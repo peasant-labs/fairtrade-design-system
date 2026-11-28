@@ -515,6 +515,7 @@ const expectedExports = [
   'parseRedactionCategoryLabel',
   'phaseLabel',
   'prefilterTurns',
+  'previewSourceBytes',
   'projectLabel',
   'providerAccent',
   'providerDisplayName',

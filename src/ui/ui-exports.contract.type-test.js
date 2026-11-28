@@ -31,6 +31,10 @@ void scrollCauseValid
 const scrollHandle = null
 void scrollHandle
 
+/** @type {import('./index.js').PreviewSourceBytes | null} */
+const previewBytes = null
+void previewBytes
+
 /** @type {import('./index.js').TranscriptViewerProps['continuation']} */
 const continuation = { state: TranscriptContinuationState.More }
 void continuation

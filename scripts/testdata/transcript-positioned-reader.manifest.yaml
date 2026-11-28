@@ -88,6 +88,10 @@ requiredMutationNames:
   - scroll handle classifies wheel input as other
   - scroll handle unsubscribe leaves listener attached
   - add a scroll cause
+  - ignore wire displayNumber in local adaptTranscript
+  - allow partial wire displayNumber in adaptTranscript
+  - classic TaskBoundary ignores turn label
+  - classic waterfall ignores turn label
 mutations:
   - name: print position plus one instead of the served number
     file: src/ui/transcript/adapter.js
@@ -274,3 +278,23 @@ mutations:
     find: "  Other: 'other',\n})"
     replace: "  Other: 'other',\n  Programmatic: 'programmatic',\n})"
     expectedDiagnostic: scroll-handle-closed-cause-set
+  - name: ignore wire displayNumber in local adaptTranscript
+    file: src/ui/transcript/adapter.js
+    find: "  const wireDisplayNumbers = servedRows ? null : parseWireDisplayNumbers(completeTurns)"
+    replace: "  const wireDisplayNumbers = null"
+    expectedDiagnostic: wire-mid-session-keeps-display-number
+  - name: allow partial wire displayNumber in adaptTranscript
+    file: src/ui/transcript/adapter.js
+    find: "  if (numbers.size !== turns.length) {"
+    replace: "  if (false) {"
+    expectedDiagnostic: wire-partial-or-malformed-display-number-refused
+  - name: classic TaskBoundary ignores turn label
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "  const label = turn?.numberAbsent ? null : (turn?.label || task.index)"
+    replace: "  const label = task.index"
+    expectedDiagnostic: wire-numbered-mounted-surfaces-agree
+  - name: classic waterfall ignores turn label
+    file: src/ui/transcript/OutlineRail.jsx
+    find: "...(!firstTurn?.numberAbsent && firstTurn?.label ? { label: firstTurn.label } : {}),"
+    replace: ""
+    expectedDiagnostic: wire-numbered-mounted-surfaces-agree
