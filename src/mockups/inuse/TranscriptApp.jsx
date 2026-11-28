@@ -1036,21 +1036,38 @@ ${mermaidGlyphs.source}
       return { ...base, turns, session: { ...base.session, turnCount: turns.length } }
     }
     if (search === 'ledger-compaction') {
-      // One producer notice at the end of the conversation, cooked by the real adapter. The built
-      // app must render it as a boundary action, not as an ordinary system row, with the trigger,
-      // both token sides and the duration.
+      // One producer notice near the end of the conversation, cooked by the real adapter, then a
+      // closing assistant turn so the boundary is not the last row (the floating zen toggle is
+      // viewer chrome and would otherwise cover the boundary's right end in a capture). The built
+      // app must render the notice as a boundary action, not as an ordinary system row, with the
+      // trigger, both token sides and the duration.
       const wire = buildWire()
+      const boundaryIndex = wire.turns.length
+      const closingIndex = boundaryIndex + 1
       const turns = [
         ...wire.turns,
         {
-          index: wire.turns.length,
+          index: boundaryIndex,
           role: 'system',
           entryType: 'system',
           content: 'Context compacted (auto): 168104 -> 24000 tokens in 4200ms',
           depth: 0,
         },
+        {
+          index: closingIndex,
+          role: 'assistant',
+          entryType: 'text',
+          content: 'the migration is complete: the ingest test and the schema fixture both pass.',
+          timestamp: turnTimestamp(closingIndex),
+          depth: 0,
+        },
       ]
-      return adaptTranscript({ ...wire, turns, turnCount: turns.length, conversationTurnCount: turns.filter(isConversationTurn).length }, [], buildAnalytics())
+      const vm = adaptTranscript({ ...wire, turns, turnCount: turns.length, conversationTurnCount: turns.filter(isConversationTurn).length }, [], buildAnalytics())
+      // The synthetic turns carry no curated time on the wire. The demo overlays its editorial
+      // "Nm ago" labels after adaptation, the documented residual, so the mounted row shows its
+      // full set of facts and the closing turn does not read as a stale real date.
+      const editorialTime = { [boundaryIndex]: '1m ago', [closingIndex]: 'just now' }
+      return { ...vm, turns: vm.turns.map((turn) => editorialTime[turn.index] ? { ...turn, time: editorialTime[turn.index] } : turn) }
     }
     if (search !== 'ledger-system') return base
     // Two ADJACENT system entries: the first is a control record the producer classified, the

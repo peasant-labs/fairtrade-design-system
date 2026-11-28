@@ -87,7 +87,7 @@ cases:
     query: 'app=transcript&transcript=ledger-compaction'
     width: 1440
     root: .txn-app
-    text: [context compacted, (auto), 168.1k, 24k, 4.2s]
+    text: [context compacted, (auto), 168.1k, 24k, 4.2s, 1m ago]
     tabular: .txn-compaction-count
     focus: .txn-compaction
   - name: returned provider

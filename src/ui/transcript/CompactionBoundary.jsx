@@ -39,20 +39,22 @@ export default function TranscriptCompactionBoundary({ turn, actions, open: open
   // eslint-disable-next-line react-hooks/exhaustive-deps -- adding setOpen, recreated each render, would reopen a disclosure the reader just closed
   }, [revealRequest])
   const bodyId = useId()
+  const descriptionId = useId()
   if (!turn?.compaction) return null
   const notice = turn.compaction
   const time = turn.time || (isKnownTime(turn.timestamp) ? formatRelative(turn.timestamp) : '')
   const hasDelta = notice.preTokens !== undefined || notice.postTokens !== undefined
   const duration = formatDurationMs(notice.durationMs)
 
-  /* the visible delta is compact chrome; the accessible name states the exact recorded sides. */
+  /* The visible delta is compact chrome. The button's accessible name is exactly what it shows
+     (label, trigger, compact counts, duration, time); the exact recorded facts live in a visually
+     hidden description referenced by aria-describedby, so speech-control users say what they see. */
   let delta = null
   if (notice.preTokens !== undefined && notice.postTokens !== undefined) {
     delta = (
       <>
         <span className="txn-compaction-count tnum">{formatCount(notice.preTokens)}</span>
         <span className="txn-compaction-arrow" aria-hidden="true">→</span>
-        <span className="txn-sr"> to </span>
         <span className="txn-compaction-count tnum">{formatCount(notice.postTokens)}</span>
         <span className="txn-compaction-unit">tokens</span>
       </>
@@ -73,17 +75,16 @@ export default function TranscriptCompactionBoundary({ turn, actions, open: open
     )
   }
 
-  const nameParts = [notice.label]
-  if (notice.trigger !== undefined) nameParts.push(notice.trigger)
+  const describedParts = []
   if (notice.preTokens !== undefined && notice.postTokens !== undefined) {
-    nameParts.push(`${formatInteger(notice.preTokens)} tokens before`, `${formatInteger(notice.postTokens)} tokens after`)
+    describedParts.push(`${formatInteger(notice.preTokens)} tokens before`, `${formatInteger(notice.postTokens)} tokens after`)
   } else if (notice.preTokens !== undefined) {
-    nameParts.push(`${formatInteger(notice.preTokens)} tokens before`)
+    describedParts.push(`${formatInteger(notice.preTokens)} tokens before`)
   } else if (notice.postTokens !== undefined) {
-    nameParts.push(`${formatInteger(notice.postTokens)} tokens after`)
+    describedParts.push(`${formatInteger(notice.postTokens)} tokens after`)
   }
-  if (duration) nameParts.push(duration)
-  if (time) nameParts.push(time)
+  if (notice.durationMs !== undefined) describedParts.push(`${formatInteger(notice.durationMs)}ms`)
+  const describedBy = describedParts.join(', ')
 
   return (
     <div className="txn-compaction" data-compaction>
@@ -91,9 +92,9 @@ export default function TranscriptCompactionBoundary({ turn, actions, open: open
         <button
           type="button"
           className="txn-compaction-head"
-          aria-label={nameParts.join(', ')}
           aria-expanded={open}
           aria-controls={bodyId}
+          aria-describedby={describedBy ? descriptionId : undefined}
           onClick={() => setOpen(!open)}
         >
           {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
@@ -104,6 +105,7 @@ export default function TranscriptCompactionBoundary({ turn, actions, open: open
           {duration && <span className="txn-compaction-duration tnum">{duration}</span>}
           {time && <span className="txn-compaction-time tnum">{time}</span>}
         </button>
+        {describedBy && <span id={descriptionId} className="txn-sr">{describedBy}</span>}
         {actions}
       </div>
       <div id={bodyId} hidden={!open} className="txn-compaction-body">

@@ -45,6 +45,8 @@ const shape = (notice) => notice === undefined ? null : {
 await withMountedSource(async ({ load, mount, window, React }) => {
   const { adaptTranscript } = await load('/src/ui/transcript/adapter.js')
   const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
+  const { default: TranscriptCompactionBoundary } = await load('/src/ui/transcript/CompactionBoundary.jsx')
+  const { default: TurnCard } = await load('/src/ui/transcript/TurnCard.jsx')
   const { parseCompactionNotice } = await load('/src/ui/transcript/compaction.js')
 
   const cook = (row) => adaptTranscript({
@@ -136,8 +138,13 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       report.check(body?.hidden === true, `${name}: the recorded notice must start hidden`)
       const controls = head?.getAttribute('aria-controls')
       report.check(!!controls && !!mounted.container.querySelector(`[id="${controls}"]`), `${name}: aria-controls must name the mounted body, received ${JSON.stringify(controls)}`)
-      const accessible = head?.getAttribute('aria-label') ?? ''
-      report.check(accessible.includes('context compacted') && accessible.includes('auto') && accessible.includes('168,104 tokens before') && accessible.includes('24,000 tokens after'), `${name}: the accessible name must state the boundary and both sides, received ${JSON.stringify(accessible)}`)
+      report.check(head?.getAttribute('aria-label') === null, `${name}: the visible compact text is the accessible name, so the button carries no aria-label override`)
+      const shownName = text(head)
+      report.check(shownName.includes('context compacted') && shownName.includes('(auto)') && shownName.includes('168.1k') && shownName.includes('24k') && shownName.includes('tokens'), `${name}: the accessible name must follow the visible compact copy, received ${JSON.stringify(shownName)}`)
+      const describedBy = head?.getAttribute('aria-describedby')
+      const described = describedBy ? mounted.container.querySelector(`[id="${describedBy}"]`) : null
+      report.check(!!described && text(described) === '168,104 tokens before, 24,000 tokens after', `${name}: aria-describedby must carry the exact recorded sides, received ${JSON.stringify(described ? text(described) : null)}`)
+      report.check(!head?.querySelector('.txn-sr'), `${name}: the button must not carry a dead hidden " to " span`)
       await mounted.act(() => click(window, head))
       report.check(head?.getAttribute('aria-expanded') === 'true', `${name}: expanding must set aria-expanded true`)
       report.check(body?.hidden === false, `${name}: expanding must reveal the recorded notice`)
@@ -155,6 +162,38 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       report.check(!!card?.querySelector('.txn-control-row'), `${name}: a producer control record must keep the control row`)
       report.check(!card?.querySelector('.txn-compaction'), `${name}: a producer control record must not render a boundary`)
       report.check(text(card?.querySelector('.txn-control-kind')) === row.controlKind, `${name}: the control kind must stay ${JSON.stringify(row.controlKind)}, received ${JSON.stringify(text(card?.querySelector('.txn-control-kind')))}`)
+      await mounted.unmount()
+    } else if (row.kind === 'generated-summary') {
+      const mounted = await viewer(cook(row))
+      const card = article(mounted.container, row.turn)
+      const head = card?.querySelector('.txn-compaction-head')
+      const body = card?.querySelector('.txn-compaction-body')
+      report.check(!!card?.querySelector('.txn-compaction'), `${name}: a generated summary must render a boundary`)
+      report.check(!!head && !card?.querySelector('.txn-compaction-trigger') && !card?.querySelector('.txn-compaction-delta') && !card?.querySelector('.txn-compaction-duration'), `${name}: a provenance boundary carries no trigger, token or duration facts`)
+      await mounted.act(() => click(window, head))
+      report.check(body?.hidden === false, `${name}: the summary disclosure must open`)
+      report.check((body?.querySelectorAll('p').length ?? 0) >= 2 || !!body?.querySelector('h2, h3, ul, ol'), `${name}: the summary must render as Markdown structure, received ${JSON.stringify(text(body))}`)
+      report.check(!text(body).includes('## '), `${name}: the summary heading must render, not remain raw Markdown`)
+      await mounted.unmount()
+    } else if (row.kind === 'reveal-request') {
+      const boundaryTurn = cook(row).turns.find((entry) => entry.index === row.turn)
+      const boundary = (revealRequest) => React.createElement(TranscriptCompactionBoundary, { turn: boundaryTurn, revealRequest })
+      const mounted = await mount(boundary(0))
+      let head = mounted.container.querySelector('.txn-compaction-head')
+      let body = mounted.container.querySelector('.txn-compaction-body')
+      report.check(head?.getAttribute('aria-expanded') === 'false' && body?.hidden === true, `${name}: the boundary must start collapsed`)
+      await mounted.rerender(boundary(1))
+      head = mounted.container.querySelector('.txn-compaction-head')
+      body = mounted.container.querySelector('.txn-compaction-body')
+      report.check(head?.getAttribute('aria-expanded') === 'true', `${name}: a reveal request must open the boundary`)
+      report.check(body?.hidden === false, `${name}: a reveal request must reveal the recorded notice`)
+      await mounted.unmount()
+    } else if (row.kind === 'both-kinds') {
+      const cooked = cook(row).turns.find((entry) => entry.index === row.turn)
+      const both = { ...cooked, controlKind: row.controlKind, isControl: true }
+      const mounted = await mount(React.createElement(TurnCard, { turn: both, presentation: 'ledger' }))
+      report.check(!!mounted.container.querySelector('.txn-compaction'), `${name}: a turn with both a compaction and a control kind must render the boundary`)
+      report.check(!mounted.container.querySelector('.txn-control-row'), `${name}: the boundary branch must win over the control row`)
       await mounted.unmount()
     } else {
       throw new Error(`${FIXTURE}: unknown case kind ${row.kind}`)

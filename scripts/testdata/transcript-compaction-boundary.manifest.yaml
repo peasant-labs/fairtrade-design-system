@@ -13,6 +13,18 @@ requiredParserNames:
   - an unrecognized tail is not a boundary
   - the bare word is not a boundary
   - punctuation after the notice is not canonical
+  - a leading label is not a boundary
+  - a lower-case bare notice is not a boundary
+  - a trigger with spaces is not a boundary
+  - surrounding whitespace is accepted
+  - an accepted duration after a bare notice
+  - an accepted duration after a trigger
+  - an accepted duration after a before count
+  - an accepted duration after an after count
+  - an accepted duration after a pre and post delta
+  - a capitalised trigger is accepted
+  - an underscored trigger is accepted
+  - comma counts are not canonical
 
 requiredCaseNames:
   - trigger and token delta cook
@@ -35,6 +47,17 @@ requiredCaseNames:
   - a mounted conversation boundary keeps its recorded label
   - a mounted ordinary system message stays a system row
   - a mounted control record stays a control row
+  - a generated summary cooks the boundary label
+  - a generated summary summary row renders as Markdown
+  - a non-system generated summary is not a boundary
+  - a nested generated summary is not a boundary
+  - a nested system notice is not a boundary
+  - a control record with the notice text stays a control row
+  - a user turn with the notice text is not a boundary
+  - an assistant turn with the notice text is not a boundary
+  - a tool turn with the notice text is not a boundary
+  - a reveal request opens the boundary disclosure
+  - a turn with both a compaction and a control kind renders the boundary
 
 requiredMutationNames:
   - any system text mentioning compaction becomes a boundary
@@ -45,6 +68,16 @@ requiredMutationNames:
   - the duration is dropped
   - the disclosure never opens
   - a one-sided count loses its side
+  - the provenance role guard is dropped
+  - the provenance depth guard is dropped
+  - the provenance boundary is dropped
+  - the notice role guard is dropped
+  - the notice depth guard is dropped
+  - the control-record guard is dropped
+  - the start anchor is dropped
+  - the case-sensitivity flag is added
+  - the trigger pattern is widened to spaces
+  - the notice is not trimmed
 
 mutations:
   - name: any system text mentioning compaction becomes a boundary
@@ -87,3 +120,53 @@ mutations:
     find: '        <span className="txn-compaction-unit">tokens before</span>'
     replace: '        <span className="txn-compaction-unit">tokens</span>'
     expectedDiagnostic: "a mounted one-sided count says before: the delta"
+  - name: the provenance role guard is dropped
+    file: src/ui/transcript/adapter.js
+    find: '    if (depth === 0 && t.role === Role.System && t.provenance?.origin === ContentOrigin.GeneratedSummary) {'
+    replace: '    if (depth === 0 && t.provenance?.origin === ContentOrigin.GeneratedSummary) {'
+    expectedDiagnostic: "a non-system generated summary is not a boundary"
+  - name: the provenance depth guard is dropped
+    file: src/ui/transcript/adapter.js
+    find: '    if (depth === 0 && t.role === Role.System && t.provenance?.origin === ContentOrigin.GeneratedSummary) {'
+    replace: '    if (t.role === Role.System && t.provenance?.origin === ContentOrigin.GeneratedSummary) {'
+    expectedDiagnostic: "a nested generated summary is not a boundary"
+  - name: the provenance boundary is dropped
+    file: src/ui/transcript/adapter.js
+    find: "      turnVM.compaction = { label: 'context compacted', text: content }"
+    replace: '      void content'
+    expectedDiagnostic: "a generated summary cooks the boundary label"
+  - name: the notice role guard is dropped
+    file: src/ui/transcript/adapter.js
+    find: '    } else if (depth === 0 && t.role === Role.System && !t.controlKind && !t.provenance) {'
+    replace: '    } else if (depth === 0 && !t.controlKind && !t.provenance) {'
+    expectedDiagnostic: "a user turn with the notice text is not a boundary"
+  - name: the notice depth guard is dropped
+    file: src/ui/transcript/adapter.js
+    find: '    } else if (depth === 0 && t.role === Role.System && !t.controlKind && !t.provenance) {'
+    replace: '    } else if (t.role === Role.System && !t.controlKind && !t.provenance) {'
+    expectedDiagnostic: "a nested system notice is not a boundary"
+  - name: the control-record guard is dropped
+    file: src/ui/transcript/adapter.js
+    find: '    } else if (depth === 0 && t.role === Role.System && !t.controlKind && !t.provenance) {'
+    replace: '    } else if (depth === 0 && t.role === Role.System && !t.provenance) {'
+    expectedDiagnostic: "a control record with the notice text stays a control row"
+  - name: the start anchor is dropped
+    file: src/ui/transcript/compaction.js
+    find: '/^(Context|Conversation) compacted'
+    replace: '/(Context|Conversation) compacted'
+    expectedDiagnostic: "a leading label is not a boundary"
+  - name: the case-sensitivity flag is added
+    file: src/ui/transcript/compaction.js
+    find: '(?: in (\d+)ms)?$/'
+    replace: '(?: in (\d+)ms)?$/i'
+    expectedDiagnostic: "a lower-case bare notice is not a boundary"
+  - name: the trigger pattern is widened to spaces
+    file: src/ui/transcript/compaction.js
+    find: '(?: \(([A-Za-z][A-Za-z_-]*)\))?'
+    replace: '(?: \(([^)]*)\))?'
+    expectedDiagnostic: "a trigger with spaces is not a boundary"
+  - name: the notice is not trimmed
+    file: src/ui/transcript/compaction.js
+    find: 'BOUNDARY_NOTICE.exec(content.trim())'
+    replace: 'BOUNDARY_NOTICE.exec(content)'
+    expectedDiagnostic: "surrounding whitespace is accepted"

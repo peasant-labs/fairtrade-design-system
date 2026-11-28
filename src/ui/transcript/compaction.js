@@ -1,8 +1,17 @@
 /* compaction - the producer's context-compaction boundary, cooked once.
 
-   The canonical wire does not carry a part type or compact metadata today, so the
-   only compaction signal fairtrade receives is the notice peasant already serves as
-   a system turn's content. These are the exact one-line previews
+   The adapter classifies by provenance first: a depth-0 system turn whose
+   `provenance.origin` is `ContentOrigin.GeneratedSummary` is a compaction
+   boundary, whatever its content holds. That is the harness-neutral signal and
+   it covers OpenCode today; Claude Code and Codex follow once peasant marks
+   them. A `generated_summary` descriptor carries no trigger, token or duration
+   facts, so its label is `context compacted` and the disclosure shows the
+   summary as ordinary Markdown.
+
+   The text parser below is the temporary fallback for today's Claude Code
+   boundary rows, which carry no provenance yet (peasant-labs/peasant#1193).
+   It runs only for a depth-0 system turn with no `controlKind` and no
+   `provenance`. These are the exact one-line previews
    `claudeCompactBoundaryPreview` emits:
 
      Context compacted
@@ -11,21 +20,32 @@
      Context compacted: 120000 -> 40000 tokens in 1200ms
      Context compacted: 120000 tokens before
      Context compacted: 120000 tokens after
+     Context compacted in 500ms
+     Context compacted (auto) in 500ms
      Conversation compacted
 
    The match is deliberately narrow. The trimmed text must begin, case-sensitively,
    with `Context compacted` or `Conversation compacted`; an optional parenthesized
-   trigger may follow; and a colon tail must be one of the canonical count forms.
-   A system message that merely mentions compaction, or that adds an unrecognized
-   tail, stays an ordinary system row. The adapter calls this once; components render
-   the descriptor and never parse. */
+   trigger may follow (letters, underscores and hyphens, no spaces); an optional
+   colon tail must be one of the canonical count forms; and an optional ` in Nms`
+   duration may end any accepted form. The producer never writes commas in counts,
+   so a comma is not canonical. A system message that merely mentions compaction,
+   or that adds an unrecognized tail, stays an ordinary system row. The adapter
+   calls this once; components render the descriptor and never parse.
 
-const BOUNDARY_NOTICE = /^(Context|Conversation) compacted(?: \(([a-z][a-z-]*)\))?(?:: (?:(\d[\d,]*) -> (\d[\d,]*) tokens(?: in (\d+)ms)?|(\d[\d,]*) tokens before|(\d[\d,]*) tokens after))?$/
+   Follow-up peasant-labs/fairtrade-design-system#337 removes this parser once
+   peasant-labs/schema#301 carries the compaction facts on the wire. That change
+   also coalesces the future adjacent Claude marker+summary pair (a
+   `system_control` marker with the facts plus a `generated_summary` summary) into
+   ONE boundary row: facts from the marker, the summary in the disclosure. This
+   file must never produce two boundary rows for that pair. */
+
+const BOUNDARY_NOTICE = /^(Context|Conversation) compacted(?: \(([A-Za-z][A-Za-z_-]*)\))?(?:: (?:(\d+) -> (\d+) tokens|(\d+) tokens before|(\d+) tokens after))?(?: in (\d+)ms)?$/
 
 /** @param {string | undefined} digits @returns {number | undefined} */
 function countOf(digits) {
   if (digits === undefined) return undefined
-  const value = Number(digits.replaceAll(',', ''))
+  const value = Number(digits)
   return Number.isFinite(value) ? value : undefined
 }
 
@@ -40,7 +60,7 @@ export function parseCompactionNotice(content) {
   if (typeof content !== 'string') return undefined
   const match = BOUNDARY_NOTICE.exec(content.trim())
   if (!match) return undefined
-  const [, base, trigger, pre, post, durationMs, before, after] = match
+  const [, base, trigger, pre, post, before, after, durationMs] = match
   /** @type {import('./view-model.js').CompactionVM} */
   const notice = {
     label: base === 'Conversation' ? 'conversation compacted' : 'context compacted',

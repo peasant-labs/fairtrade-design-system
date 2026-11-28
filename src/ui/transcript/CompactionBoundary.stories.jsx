@@ -1,4 +1,5 @@
 import { expect, userEvent } from 'storybook/test'
+import { Link } from 'lucide-react'
 import TranscriptCompactionBoundary from './CompactionBoundary.jsx'
 import { frame } from '../story-frame.jsx'
 
@@ -57,7 +58,7 @@ const labelTurn = {
 
 const Anchor = () => (
   <button type="button" className="txn-anchor" aria-label="copy link to turn 3" title="copy link to this turn">
-    anchor
+    <Link size={14} aria-hidden="true" />
   </button>
 )
 
@@ -78,7 +79,10 @@ export const TriggerAndDelta = {
     await expect(canvasElement.querySelector('.txn-compaction-trigger')).toHaveTextContent(`(${turn.compaction.trigger})`)
     await expect(canvasElement.querySelector('.txn-compaction-delta')).toHaveTextContent(/168\.1k.*24k.*tokens/)
     await expect(head).toHaveAttribute('aria-expanded', 'false')
-    await expect(head.getAttribute('aria-label')).toMatch(/context compacted, auto, 168,104 tokens before, 24,000 tokens after/)
+    await expect(head).not.toHaveAttribute('aria-label')
+    await expect(head).toHaveAccessibleName(/context compacted/)
+    const describedBy = head.getAttribute('aria-describedby')
+    await expect(canvasElement.querySelector(`[id="${describedBy}"]`)).toHaveTextContent('168,104 tokens before, 24,000 tokens after')
     await expect(body).toHaveAttribute('hidden')
     await userEvent.click(head)
     await expect(head).toHaveAttribute('aria-expanded', 'true')

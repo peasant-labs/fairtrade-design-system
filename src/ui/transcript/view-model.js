@@ -204,18 +204,26 @@ export const TOOL_GROUPS = Object.freeze([
  */
 
 /**
- * A producer context-compaction boundary, cooked once from the notice peasant already serves.
- * `label` is the lowercase chrome form of the recorded boundary; `trigger` keeps the recorded
- * value verbatim. Counts and the duration are numbers so the renderer formats them through the
- * shared formatters. `text` is the recorded content, preserved verbatim.
+ * A producer context-compaction boundary, cooked once at the adapter boundary.
+ * Classification is by provenance first (`provenance.origin ===
+ * ContentOrigin.GeneratedSummary`); the Claude Code notice parser is a temporary
+ * fallback that peasant-labs/fairtrade-design-system#337 removes once the wire
+ * carries typed compaction facts (peasant-labs/schema#301).
+ *
+ * `label` is display copy, the lowercase chrome form of the boundary; `trigger`
+ * keeps the recorded value verbatim. Counts and the duration are numbers so the
+ * renderer formats them through the shared formatters. `text` is the fallback
+ * recorded content when no typed wire facts exist (the notice text, or the
+ * generated summary's Markdown), preserved verbatim; typed wire facts can replace
+ * the parser later without a breaking change.
  *
  * @typedef {object} CompactionVM
- * @property {string} label                 lowercase chrome, `context compacted` or `conversation compacted`
+ * @property {string} label                 display copy, lowercase chrome: `context compacted` or `conversation compacted`
  * @property {string} [trigger]             the recorded trigger, printed as recorded
  * @property {number} [preTokens]           context size before compaction, when recorded
  * @property {number} [postTokens]          context size after compaction, when recorded
  * @property {number} [durationMs]          compaction duration, when recorded
- * @property {string} text                  the recorded content, verbatim
+ * @property {string} text                  fallback recorded content; typed wire facts can replace the parser
  */
 
 /**
@@ -250,8 +258,9 @@ export const TOOL_GROUPS = Object.freeze([
  *                                          server classified it (mode / permission-mode / attachment /
  *                                          agent-name / custom-title); never inferred from any other field
  * @property {boolean} [isControl]          true exactly when `controlKind` is present
- * @property {CompactionVM} [compaction]    present exactly when this depth-0 system turn's recorded
- *                                          content is the producer's compaction boundary notice
+ * @property {CompactionVM} [compaction]    present exactly when this depth-0 system turn is the producer's
+ *                                          compaction boundary: a generated summary by provenance, or a
+ *                                          Claude Code boundary notice (temporary text fallback)
  * @property {ThinkingVM} [thinking]
  * @property {import('@peasant-labs/schema').UsageDetail} [usage]
  * @property {ToolCallVM[]} toolCalls

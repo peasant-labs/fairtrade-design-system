@@ -69,6 +69,42 @@ parserCases:
   - name: punctuation after the notice is not canonical
     input: Context compacted.
     expected: null
+  - name: a leading label is not a boundary
+    input: 'Note: Context compacted'
+    expected: null
+  - name: a lower-case bare notice is not a boundary
+    input: context compacted
+    expected: null
+  - name: a trigger with spaces is not a boundary
+    input: Context compacted (a b)
+    expected: null
+  - name: surrounding whitespace is accepted
+    input: '  Context compacted  '
+    expected: {label: context compacted, text: '  Context compacted  '}
+  - name: an accepted duration after a bare notice
+    input: Context compacted in 500ms
+    expected: {label: context compacted, durationMs: 500, text: Context compacted in 500ms}
+  - name: an accepted duration after a trigger
+    input: Context compacted (auto) in 500ms
+    expected: {label: context compacted, trigger: auto, durationMs: 500, text: Context compacted (auto) in 500ms}
+  - name: an accepted duration after a before count
+    input: 'Context compacted: 100 tokens before in 500ms'
+    expected: {label: context compacted, preTokens: 100, durationMs: 500, text: 'Context compacted: 100 tokens before in 500ms'}
+  - name: an accepted duration after an after count
+    input: 'Context compacted: 100 tokens after in 500ms'
+    expected: {label: context compacted, postTokens: 100, durationMs: 500, text: 'Context compacted: 100 tokens after in 500ms'}
+  - name: an accepted duration after a pre and post delta
+    input: 'Context compacted (auto): 100 -> 200 tokens in 500ms'
+    expected: {label: context compacted, trigger: auto, preTokens: 100, postTokens: 200, durationMs: 500, text: 'Context compacted (auto): 100 -> 200 tokens in 500ms'}
+  - name: a capitalised trigger is accepted
+    input: Context compacted (Auto)
+    expected: {label: context compacted, trigger: Auto, text: Context compacted (Auto)}
+  - name: an underscored trigger is accepted
+    input: Context compacted (manual_run)
+    expected: {label: context compacted, trigger: manual_run, text: Context compacted (manual_run)}
+  - name: comma counts are not canonical
+    input: 'Context compacted: 16,8104 -> 24000 tokens'
+    expected: null
 
 cases:
   - name: trigger and token delta cook
@@ -186,4 +222,84 @@ cases:
   - name: a mounted control record stays a control row
     kind: control-row
     turn: 4
+    controlKind: mode
+  # ── provenance classification (B1) ─────────────────────────────────────────
+  - name: a generated summary cooks the boundary label
+    kind: descriptor
+    turn: 1
+    turns: &generatedSummaryTurns
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        entryType: text
+        depth: 0
+        content: "## earlier work\nthe migration began with the ingest parser.\n\n- kept the schema fixture\n- moved the session record"
+        provenance: {origin: generated_summary, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    expected:
+      label: context compacted
+      text: "## earlier work\nthe migration began with the ingest parser.\n\n- kept the schema fixture\n- moved the session record"
+  - name: a generated summary summary row renders as Markdown
+    kind: generated-summary
+    turn: 1
+    turns: *generatedSummaryTurns
+  - name: a non-system generated summary is not a boundary
+    kind: not-compaction
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: assistant, content: 'a generated summary', provenance: {origin: generated_summary, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}, timestamp: '2026-10-06T12:01:00Z', depth: 0}
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+  - name: a nested generated summary is not a boundary
+    kind: not-compaction
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: system, content: 'a generated summary', provenance: {origin: generated_summary, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}, timestamp: '2026-10-06T12:01:00Z', depth: 1, parentIndex: 0}
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+  # ── the role, depth and control-row guards (I1) ─────────────────────────────
+  - name: a nested system notice is not a boundary
+    kind: not-compaction
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: system, content: 'Context compacted', timestamp: '2026-10-06T12:01:00Z', depth: 1}
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+  - name: a control record with the notice text stays a control row
+    kind: control-record
+    turn: 1
+    controlKind: mode
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: system, content: 'Context compacted', controlKind: mode, timestamp: '2026-10-06T12:01:00Z', depth: 0}
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+  - name: a user turn with the notice text is not a boundary
+    kind: not-compaction
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: user, content: 'Context compacted', timestamp: '2026-10-06T12:01:00Z', depth: 0}
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+  - name: an assistant turn with the notice text is not a boundary
+    kind: not-compaction
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: assistant, content: 'Context compacted', timestamp: '2026-10-06T12:01:00Z', depth: 0}
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+  - name: a tool turn with the notice text is not a boundary
+    kind: not-compaction
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: tool, content: 'Context compacted', timestamp: '2026-10-06T12:01:00Z', depth: 0}
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+  # ── interaction and branch-order coverage (I4) ─────────────────────────────
+  - name: a reveal request opens the boundary disclosure
+    kind: reveal-request
+    turn: 3
+  - name: a turn with both a compaction and a control kind renders the boundary
+    kind: both-kinds
+    turn: 3
     controlKind: mode
