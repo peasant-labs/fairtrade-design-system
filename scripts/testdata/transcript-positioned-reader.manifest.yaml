@@ -37,6 +37,8 @@ requiredCaseNames:
   - scroll-handle-missing-row-safe
   - scroll-handle-subscription-causes-and-unsubscribe
   - scroll-handle-closed-cause-set
+  - scroll-handle-scroll-top-read-and-set
+  - scroll-handle-scroll-top-invalid-or-unrendered
 requiredStatusNames:
   - status-409-stale
   - status-503-busy
@@ -88,6 +90,9 @@ requiredMutationNames:
   - scroll handle classifies wheel input as other
   - scroll handle unsubscribe leaves listener attached
   - add a scroll cause
+  - scroll handle getScrollTop ignores disconnected stream
+  - scroll handle setScrollTop accepts negative values
+  - scroll handle setScrollTop does not update stream scrollTop
   - ignore wire displayNumber in local adaptTranscript
   - allow partial wire displayNumber in adaptTranscript
   - classic TaskBoundary ignores turn label
@@ -278,6 +283,21 @@ mutations:
     find: "  Other: 'other',\n})"
     replace: "  Other: 'other',\n  Programmatic: 'programmatic',\n})"
     expectedDiagnostic: scroll-handle-closed-cause-set
+  - name: scroll handle getScrollTop ignores disconnected stream
+    file: src/ui/transcript/scroll-restore.js
+    find: "    if (!stream || !stream.isConnected) return undefined\n    return stream.scrollTop"
+    replace: "    if (!stream) return undefined\n    return stream.scrollTop"
+    expectedDiagnostic: scroll-handle-scroll-top-invalid-or-unrendered
+  - name: scroll handle setScrollTop accepts negative values
+    file: src/ui/transcript/scroll-restore.js
+    find: "    if (!Number.isFinite(value) || value < 0) return false"
+    replace: "    if (!Number.isFinite(value)) return false"
+    expectedDiagnostic: scroll-handle-scroll-top-invalid-or-unrendered
+  - name: scroll handle setScrollTop does not update stream scrollTop
+    file: src/ui/transcript/scroll-restore.js
+    find: "    stream.scrollTop = value\n    return true"
+    replace: "    return true"
+    expectedDiagnostic: scroll-handle-scroll-top-read-and-set
   - name: ignore wire displayNumber in local adaptTranscript
     file: src/ui/transcript/adapter.js
     find: "  const wireDisplayNumbers = servedRows ? null : parseWireDisplayNumbers(completeTurns)"

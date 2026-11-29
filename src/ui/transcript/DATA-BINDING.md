@@ -129,6 +129,11 @@ the real viewer for every case. No wire field is involved.
 a reading position by served main-row position without querying Fairtrade's private DOM classes or
 attributes:
 
+- `getScrollTop()` — returns the main stream's `scrollTop` in pixels, or `undefined` when the
+  stream is not rendered or is disconnected.
+- `setScrollTop(value)` — sets the main stream's `scrollTop` to `value` and returns `true`, or
+  returns `false` when the stream is not rendered or disconnected, or when `value` is not finite
+  or is negative.
 - `getRowOffset(position)` — returns the main row's top offset relative to the stream's top in
   pixels, or `undefined` when the stream or row is not rendered.
 - `isRowInView(position)` — returns whether the main row intersects the stream's visible viewport,
