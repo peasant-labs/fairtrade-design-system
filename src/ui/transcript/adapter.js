@@ -29,13 +29,14 @@
 
 import { parseArgs, parseResult, extractPath, callDiff, diffLines } from './adapter.parse.js'
 import { computeAnalytics, computeTurnLabels, computeTaskGroups } from './analytics.js'
-import { Role, EntryType, ToolCallKind, TurnPartType, Harness, SessionRelationshipKind, RelationshipTargetState, RelationshipNavigationStatus, PublicSourceAnchorKind, zObservedModelID, zContentProvenance, zSourceEntryRef, zSessionRelationshipNavigation, parseSessionDetailPayloadValue, TranscriptSegmentPartitionKind } from '@peasant-labs/schema'
+import { Role, EntryType, ToolCallKind, TurnPartType, Harness, SessionRelationshipKind, RelationshipTargetState, RelationshipNavigationStatus, PublicSourceAnchorKind, ContentOrigin, zObservedModelID, zContentProvenance, zSourceEntryRef, zSessionRelationshipNavigation, parseSessionDetailPayloadValue, TranscriptSegmentPartitionKind } from '@peasant-labs/schema'
 import { aggregateUsage } from './usage.js'
 import { isKnownTime } from './time.js'
 import { unwrapUserQuery, userQueryLeadLength, USER_QUERY_OPEN_TAG, USER_QUERY_CLOSE_TAG } from './title.js'
 import { EarlierHistoryState, UnknownEarlierHistoryState, parseEarlierHistoryState } from './earlier-history-state.js'
 import { historySectionId } from './history-section-id.js'
 import { TranscriptTail } from './continuation-values.js'
+import { parseCompactionNotice } from './compaction.js'
 
 /** @typedef {import('./wire-types.js').TranscriptWireInput} TranscriptWireInput */
 /** @typedef {import('./wire-types.js').SessionDetailPayload} SessionDetailPayload */
@@ -1324,6 +1325,18 @@ function cookPartition(payload, completeTurns, nativeMetadata, partition, annota
     if (t.controlKind) {
       turnVM.controlKind = t.controlKind
       turnVM.isControl = true
+    }
+    /* A compaction boundary is classified by provenance first: at the top level a system turn
+       whose content the producer marks `generated_summary` is the boundary, whatever it holds.
+       That is the harness-neutral signal, and its descriptor has no trigger or token facts. */
+    if (depth === 0 && t.role === Role.System && t.provenance?.origin === ContentOrigin.GeneratedSummary) {
+      turnVM.compaction = { label: 'context compacted', text: content }
+    } else if (depth === 0 && t.role === Role.System && !t.controlKind && !t.provenance) {
+      /* The text parser is the temporary fallback for today's Claude Code notices, which carry no
+         provenance yet (peasant-labs/peasant#1193); it is removed by fairtrade#337 once the facts
+         are on the wire. A producer-classified control record keeps its control row. */
+      const compaction = parseCompactionNotice(content)
+      if (compaction) turnVM.compaction = compaction
     }
     if (thinking) turnVM.thinking = thinking
     /* A cursor prompt's <user_query> wrapper is display chrome, and it must leave a turn's ordered
