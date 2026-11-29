@@ -52,9 +52,7 @@ package:
     - {name: the serial lane runs vitest, script: "test:lib:serial", includes: pnpm test:vitest}
 
 workflow:
-  # CI must not restart on a title or body edit: a re-run there cancels the
-  # library gate and the release jobs (see the ci.yml trigger comment).
-  ci_skipped_activity_types: [edited]
+  ci_required_activity_types: [edited]
   # Text a workflow must never contain.
   forbidden_text:
     - {name: the hold rule never dequeues a queued release PR, file: release-batch.yml, text: dequeuePullRequest}
@@ -104,10 +102,10 @@ workflow:
   # Each row breaks one fairtrade-owned contract; the test proves the matching
   # assertion in release-guard.test.mjs catches it.
   contract_mutations:
-    - name: re-adding edited to ci.yml is rejected
+    - name: dropping edited from ci.yml is rejected
       file: ci.yml
-      find: "types: [opened, synchronize, reopened]"
-      replace: "types: [opened, edited, synchronize, reopened]"
+      find: "types: [opened, edited, synchronize, reopened]"
+      replace: "types: [opened, synchronize, reopened]"
     - name: unconditional prepack is rejected
       file: ci.yml
       find: "        if: steps.kind.outputs.kind == 'release'\n        run: pnpm prepack"
@@ -121,7 +119,7 @@ workflow:
       find: "        if: steps.kind.outputs.kind != 'release'\n        run: pnpm run build:lib"
       replace: "        run: pnpm run build:lib"
     - name: warn-and-pass group resolution is rejected
-      file: title-guard.yml
+      file: ci.yml
       find: "failing closed so an unidentified entry never lands unchecked.\"\n            exit 1"
       replace: "failing closed so an unidentified entry never lands unchecked.\"\n            exit 0"
     - name: a cancellable release run is rejected
@@ -204,7 +202,7 @@ workflow:
       replace: ""
       error_contains: "the verifier must require the prepared source to equal the current tip"
     - name: a Go cache keyed on another module is rejected
-      file: title-guard.yml
+      file: release-batch.yml
       find: "cache-dependency-path: infra-tool/tools/release/go.sum"
       replace: "cache-dependency-path: go.sum"
     - name: release PR lookup only on push is rejected
@@ -255,13 +253,13 @@ workflow:
       find: "if: steps.kind.outputs.kind == 'release'"
       replace: "if: github.head_ref == 'automation/release'"
       rule: bot-branch-via-classify
-    - name: dropping edited from title-guard is rejected
-      file: title-guard.yml
+    - name: dropping edited from the guard workflow is rejected
+      file: ci.yml
       find: "types: [opened, edited, synchronize, reopened]"
       replace: "types: [opened, synchronize, reopened]"
       rule: title-guard-no-early-success
     - name: a job-level if on the guard job is rejected
-      file: title-guard.yml
+      file: ci.yml
       find: "  title-guard:\n    runs-on: ubuntu-latest"
       replace: "  title-guard:\n    if: github.event_name == 'pull_request'\n    runs-on: ubuntu-latest"
       rule: title-guard-no-early-success

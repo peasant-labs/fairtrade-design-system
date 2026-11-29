@@ -4,9 +4,10 @@
 # checker resolves each branch from the release config.
 queue:
   required:
-    - {context: lib, workflow: ci.yml, job: lib}
-    - {context: gates, workflow: ci.yml, job: gates, aggregator: true}
-    - {context: title-guard, workflow: title-guard.yml, job: title-guard, guard: true}
+    - {context: merge-gate, workflow: ci.yml, job: merge-gate, aggregator: true, guard_job: title-guard}
+  inherit_verdict:
+    context: merge-gate
+    full_suite_job: gates
   release_job:
     workflow: release-batch.yml
     job: release

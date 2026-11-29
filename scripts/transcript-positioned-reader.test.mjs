@@ -201,6 +201,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
   const { buildPositionedDemo } = await load('/src/mockups/inuse/positioned-fixture.js')
   const { historySectionId, parseHistorySectionId } = await load('/src/ui/transcript/history-section-id.js')
+  const { TranscriptScrollCause, isTranscriptScrollCause, createTranscriptScrollHandle } = await load('/src/ui/transcript/scroll-restore.js')
   const { createPositionedReader, usePositionedTranscript, PositionedLanding, PositionedReadFailureKind, PositionedReadStatus } = reader
   const start = async (options) => {
     const instance = createPositionedReader({ landing: PositionedLanding.Exact, ...options })
@@ -346,6 +347,87 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     let thrown = null
     try { adaptTranscript(mainSegment, undefined, {}, { payloadMode: 'segment', context: mainSegment.context }) } catch (error) { thrown = error }
     check(thrown instanceof TypeError && thrown.message.includes('analytics'), `precomputed analytics are refused with an actionable TypeError, received ${thrown?.message}`)
+  })
+  const wirePayload = (id, turns) => ({
+    id,
+    harness: N.wireSegment.harness,
+    startTime: '2026-11-12T08:59:00Z',
+    endTime: '2026-11-12T09:05:00Z',
+    durationMins: 6,
+    totalTokens: 100,
+    tokensIn: 60,
+    tokensOut: 40,
+    turnCount: turns.length,
+    toolCallCount: turns.reduce((n, turn) => n + (turn.toolCalls?.length ?? 0), 0),
+    turns,
+  })
+  await run('numbering', 'wire-mid-session-keeps-display-number', async (_, check) => {
+    resetSpy()
+    const vm = adaptTranscript(wirePayload('wire-mid', N.wireSegment.midSession))
+    const got = vm.turns.map((turn) => turn.label)
+    check(JSON.stringify(got) === JSON.stringify(N.wireSegment.expectedLabels) && spy.labels === 0, `mid-session wire turns keep displayNumber without calling computeTurnLabels, received ${JSON.stringify(got)}, labels calls ${spy.labels}`)
+  })
+  await run('numbering', 'wire-absent-display-number-computes', async (_, check) => {
+    resetSpy()
+    const stripped = N.wireSegment.midSession.map(({ displayNumber: _drop, ...turn }) => turn)
+    const vm = adaptTranscript(wirePayload('wire-absent', stripped))
+    const got = vm.turns.map((turn) => turn.label)
+    check(JSON.stringify(got) === JSON.stringify(N.wireSegment.expectedFallbackLabels) && spy.labels > 0, `turns without displayNumber fall back to computeTurnLabels, received ${JSON.stringify(got)}, labels calls ${spy.labels}`)
+  })
+  await run('numbering', 'wire-partial-or-malformed-display-number-refused', async (_, check) => {
+    const partialTurns = N.wireSegment.midSession.map((turn, idx) => (idx === 1 ? (({ displayNumber: _drop, ...rest }) => rest)(turn) : turn))
+    let partialErr = null
+    try { adaptTranscript(wirePayload('wire-partial', partialTurns)) } catch (error) { partialErr = error }
+    let malformedOk = true
+    for (const bad of N.wireSegment.invalidDisplayNumbers) {
+      const badTurns = N.wireSegment.midSession.map((turn, idx) => (idx === 0 ? { ...turn, displayNumber: bad } : turn))
+      let err = null
+      try { adaptTranscript(wirePayload('wire-bad', badTurns)) } catch (error) { err = error }
+      if (!(err instanceof TypeError)) malformedOk = false
+    }
+    check(partialErr instanceof TypeError && malformedOk, `partial and malformed wire displayNumbers fail closed with TypeError`)
+  })
+  await run('numbering', 'wire-two-segments-either-order-keep-labels', async (_, check) => {
+    const { turnsFromSegments, loadedRegions } = await load('/src/ui/transcript/segments.js')
+    const vm0 = adaptTranscript(wirePayload('wire-two', N.wireSegment.previousSegment))
+    const vm1 = adaptTranscript(wirePayload('wire-two', N.wireSegment.midSession))
+    const seg0 = { index: 0, firstTurn: 15, lastTurn: 15, byteLength: 50, turns: vm0.turns }
+    const seg1 = { index: 1, firstTurn: 17, lastTurn: 19, byteLength: 100, turns: vm1.turns }
+    const dir = { sessionId: 'wire-two', revision: '1', totalSegments: 2, totalTurns: 4, segments: [{ index: 0, firstTurn: 15, lastTurn: 15, byteLength: 50 }, { index: 1, firstTurn: 17, lastTurn: 19, byteLength: 100 }] }
+    const forward = turnsFromSegments([seg0, seg1]).map((t) => t.label)
+    const reverse = turnsFromSegments([seg1, seg0]).map((t) => t.label)
+    const merged = loadedRegions(dir, [seg1, seg0])[0]?.turns.map((t) => t.label)
+    const expected = ['9', ...N.wireSegment.expectedLabels]
+    check(JSON.stringify(forward) === JSON.stringify(expected) && JSON.stringify(reverse) === JSON.stringify(expected) && JSON.stringify(merged) === JSON.stringify(expected), `segment merges preserve wire labels regardless of load order, received ${JSON.stringify([forward, reverse, merged])}`)
+  })
+  await run('numbering', 'wire-numbered-mounted-surfaces-agree', async (_, check) => {
+    const { Presentation } = await load('/src/ui/transcript/state-capabilities.js')
+    const vm = adaptTranscript(wirePayload('wire-mounted', N.wireSegment.midSession))
+    let allPassed = true
+    for (const theme of ['dark', 'light']) {
+      for (const presentation of [Presentation.Ledger, Presentation.Classic]) {
+        const view = await mount(React.createElement(TranscriptViewer, { viewModel: vm, capabilities: {}, theme, presentation }))
+        const headings = [...view.container.querySelectorAll('.txn-turn-heading')].map((el) => el.textContent)
+        const headNums = [...view.container.querySelectorAll('.txn-turnnum')].map((el) => el.textContent)
+        const links = [...view.container.querySelectorAll('.txn-anchor')].map((el) => el.getAttribute('aria-label'))
+        const railLabels = presentation === Presentation.Ledger
+          ? [...view.container.querySelectorAll('.txn-rail-left .txn-rail-turn-top b')].map((el) => el.textContent)
+          : [...view.container.querySelectorAll('.txn-rail-left .swf-index')].map((el) => el.textContent)
+        const boundaryChip = view.container.querySelector('.txn-tb-chip')?.textContent ?? null
+        const okHeadings = headings.includes('assistant turn 9a') && headings.includes('user turn 10') && headings.includes('assistant turn 10a')
+        const okHeadNums = JSON.stringify(headNums) === JSON.stringify(['#9a', '#10', '#10a'])
+        const okLinks = links.includes('copy link to turn 9a') && links.includes('copy link to turn 10')
+        const okRail = JSON.stringify(railLabels) === JSON.stringify(['#9a', '#10'])
+        const okBoundary = presentation === Presentation.Ledger ? boundaryChip === null : boundaryChip === 'user turn 10'
+        await view.act(() => click(window, view.container.querySelector('[role="tab"][id$="-annotations"]')))
+        const annoTurn = view.container.querySelector('.txn-anno-turn')?.textContent ?? ''
+        const annoRail = view.container.querySelector('.txn-rail-left .txn-ol-leaf')?.textContent ?? ''
+        const okAnnos = annoTurn.startsWith('turn 9a') && annoRail === 'turn 9a'
+        if (!okHeadings || !okHeadNums || !okLinks || !okRail || !okBoundary || !okAnnos) allPassed = false
+        await view.unmount()
+      }
+    }
+    check(allPassed, 'mounted headers, user-turns rail, classic TaskBoundary, copy links, accessible headings, and annotations agree on wire displayNumbers in both presentations and themes')
   })
   await run('numbering', 'number-fixture-replay-js', async () => {})
 
@@ -773,6 +855,139 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     await view.settle(20)
     check(opens === row.opens && spy.sectionCloses === row.closes, `one toggle open and one toggle closed tell the reader ${row.opens} and ${row.closes} times, received ${opens} and ${spy.sectionCloses}`)
     await view.unmount()
+  })
+
+  /* ── scroll-restore handle ──────────────────────────────────────────────────── */
+  const mountScrollHandleHost = async ({ turn, history } = {}) => {
+    const recorded = documentTransport({ history })
+    const viewerRef = React.createRef()
+    const ScrollHost = () => {
+      const read = usePositionedTranscript({
+        transport: recorded.transport,
+        target: { transport: DOC.transport, ...(turn === undefined ? {} : { turn }) },
+        landing: PositionedLanding.Exact,
+      })
+      return React.createElement(TranscriptViewer, { ...read.viewerProps, capabilities: {}, ref: viewerRef })
+    }
+    const view = await mount(React.createElement(ScrollHost))
+    await view.settle(30)
+    const stream = view.container.querySelector('.txn-stream')
+    const setRect = (el, top, bottom) => {
+      if (!el) return
+      el.getBoundingClientRect = () => ({ top, bottom, left: 0, right: 800, width: 800, height: bottom - top, x: 0, y: top, toJSON: () => ({}) })
+    }
+    return { view, viewerRef, stream, setRect }
+  }
+
+  await run('reader', 'scroll-handle-offset-read', async (row, check) => {
+    const { view, viewerRef, stream, setRect } = await mountScrollHandleHost()
+    setRect(stream, row.streamTop, row.streamBottom)
+    const rowEl = stream?.querySelector(`[data-turn="${row.position}"]`)
+    setRect(rowEl, row.rowTop, row.rowBottom)
+    const offset = viewerRef.current?.getRowOffset(row.position)
+    check(offset === row.expectedOffset, `getRowOffset(${row.position}) equals ${row.expectedOffset}, received ${offset}`)
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-in-view', async (row, check) => {
+    const { view, viewerRef, stream, setRect } = await mountScrollHandleHost()
+    setRect(stream, row.streamTop, row.streamBottom)
+    setRect(stream?.querySelector(`[data-turn="${row.inViewPosition}"]`), row.inViewRowTop, row.inViewRowBottom)
+    setRect(stream?.querySelector(`[data-turn="${row.belowPosition}"]`), row.belowRowTop, row.belowRowBottom)
+    setRect(stream?.querySelector(`[data-turn="${row.abovePosition}"]`), row.aboveRowTop, row.aboveRowBottom)
+    const inView = viewerRef.current?.isRowInView(row.inViewPosition)
+    const below = viewerRef.current?.isRowInView(row.belowPosition)
+    const above = viewerRef.current?.isRowInView(row.abovePosition)
+    setRect(stream, row.streamTop, row.streamTop)
+    const zeroHeight = viewerRef.current?.isRowInView(row.inViewPosition)
+    check(inView === true && below === false && above === false && zeroHeight === false, `isRowInView classifies in-view/below/above/zero-height as [true,false,false,false], received ${JSON.stringify([inView, below, above, zeroHeight])}`)
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-zero-height-stream-not-in-view', async (row, check) => {
+    const { view, viewerRef, stream, setRect } = await mountScrollHandleHost()
+    setRect(stream, row.streamTop, row.streamBottom)
+    setRect(stream?.querySelector(`[data-turn="${row.position}"]`), row.rowTop, row.rowBottom)
+    const inView = viewerRef.current?.isRowInView(row.position)
+    check(inView === false, `zero-height stream (${row.streamTop}..${row.streamBottom}) with straddling row (${row.rowTop}..${row.rowBottom}) is never in view, received ${inView}`)
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-restore-applies-delta', async (row, check) => {
+    const { view, viewerRef, stream, setRect } = await mountScrollHandleHost()
+    setRect(stream, row.streamTop, row.streamBottom)
+    setRect(stream?.querySelector(`[data-turn="${row.position}"]`), row.rowTop, row.rowBottom)
+    stream.scrollTop = row.initialScrollTop
+    const applied = viewerRef.current?.restoreRowOffset(row.position, row.savedOffset)
+    const ignoredNan = viewerRef.current?.restoreRowOffset(row.position, Number.NaN)
+    check(applied === true && stream.scrollTop === row.expectedScrollTop && ignoredNan === false, `restoreRowOffset applies delta to ${row.expectedScrollTop}, received applied=${applied} scrollTop=${stream.scrollTop} ignoredNan=${ignoredNan}`)
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-earlier-history-ignored', async (row, check) => {
+    const { view, viewerRef, stream, setRect } = await mountScrollHandleHost({ turn: row.turn, history: H.section })
+    await view.act(() => click(window, view.container.querySelector('.txn-earlier-toggle')))
+    await view.settle(20)
+    setRect(stream, 100, 500)
+    const earlierCard = view.container.querySelectorAll('.txn-earlier article')[row.earlierPosition]
+    setRect(earlierCard, 180, 260)
+    const viaViewerOffset = viewerRef.current?.getRowOffset(row.earlierPosition)
+    const viaViewerInView = viewerRef.current?.isRowInView(row.earlierPosition)
+    const viaViewerRestore = viewerRef.current?.restoreRowOffset(row.earlierPosition, 10)
+    const directHandle = createTranscriptScrollHandle({
+      getStream: () => stream,
+      getRow: () => earlierCard,
+      subscribe: () => () => {},
+    })
+    const directOffset = directHandle.getRowOffset(row.earlierPosition)
+    const directInView = directHandle.isRowInView(row.earlierPosition)
+    const directRestore = directHandle.restoreRowOffset(row.earlierPosition, 10)
+    check(
+      viaViewerOffset === undefined && viaViewerInView === false && viaViewerRestore === false &&
+      directOffset === undefined && directInView === false && directRestore === false,
+      `earlier-history rows are ignored by viewer and handle, received ${JSON.stringify({ viaViewerOffset, viaViewerInView, viaViewerRestore, directOffset, directInView, directRestore })}`,
+    )
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-missing-row-safe', async (row, check) => {
+    const { view, viewerRef, stream, setRect } = await mountScrollHandleHost()
+    setRect(stream, 100, 500)
+    const results = [...row.missingPositions, Number.NaN].map((pos) => ({
+      offset: viewerRef.current?.getRowOffset(pos),
+      inView: viewerRef.current?.isRowInView(pos),
+      restore: viewerRef.current?.restoreRowOffset(pos, 10),
+    }))
+    check(results.every((r) => r.offset === undefined && r.inView === false && r.restore === false), `missing/invalid rows return undefined/false without throwing, received ${JSON.stringify(results)}`)
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-subscription-causes-and-unsubscribe', async (row, check) => {
+    const { view, viewerRef, stream } = await mountScrollHandleHost()
+    const causes = []
+    const unsubscribe = viewerRef.current?.subscribeScroll((event) => causes.push(event.cause))
+    stream.dispatchEvent(new window.Event('wheel'))
+    stream.dispatchEvent(new window.Event('touchstart'))
+    stream.dispatchEvent(new window.Event('keydown'))
+    stream.dispatchEvent(new window.Event('scroll'))
+    unsubscribe?.()
+    stream.dispatchEvent(new window.Event('wheel'))
+    stream.dispatchEvent(new window.Event('scroll'))
+    check(JSON.stringify(causes) === JSON.stringify(row.expectedCauses), `subscribeScroll classifies reader input vs other and stops after unsubscribe, received ${JSON.stringify(causes)}`)
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-closed-cause-set', async (row, check) => {
+    const sameMembers = (object, members) => Object.isFrozen(object) && JSON.stringify(Object.values(object).sort()) === JSON.stringify([...members].sort())
+    const barrel = await load('/src/ui/transcript/index.js')
+    check(
+      sameMembers(TranscriptScrollCause, row.causes) &&
+      row.causes.every(isTranscriptScrollCause) &&
+      !isTranscriptScrollCause('wheel') &&
+      barrel.TranscriptScrollCause === TranscriptScrollCause &&
+      barrel.isTranscriptScrollCause === isTranscriptScrollCause,
+      `TranscriptScrollCause is closed and exported from the transcript barrel, received ${JSON.stringify(Object.values(TranscriptScrollCause))}`,
+    )
   })
 
   /* ── integrity pairs ─────────────────────────────────────────────────────────── */

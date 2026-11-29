@@ -120,6 +120,7 @@ export {
   loadedToolGroupCounts,
   mountedCardBound,
   normaliseSegments,
+  previewSourceBytes,
   regionBoundaries,
   scrubberTicks,
   turnsFromSegments,
@@ -137,6 +138,7 @@ export {
   usePositionedTranscript,
 } from './positioned-read.js'
 export { historySectionId, parseHistorySectionId } from './history-section-id.js'
+export { TranscriptScrollCause, isTranscriptScrollCause } from './scroll-restore.js'
 export { default as TranscriptScorecard } from './Scorecard.jsx'
 export { default as TranscriptLabelPopover } from './LabelPopover.jsx'
 export {
@@ -197,6 +199,10 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
    `export {}`); listed here so consumers import the contract from the sub-barrel
    and so it lands in the published `.d.ts`. ───────────────────────────────────── */
 /** @typedef {import('./state-capabilities.js').TranscriptViewerProps} TranscriptViewerProps */
+/** @typedef {import('./scroll-restore.js').TranscriptScrollCauseValue} TranscriptScrollCauseValue */
+/** @typedef {import('./scroll-restore.js').TranscriptScrollEvent} TranscriptScrollEvent */
+/** @typedef {import('./scroll-restore.js').TranscriptScrollListener} TranscriptScrollListener */
+/** @typedef {import('./scroll-restore.js').TranscriptScrollHandle} TranscriptScrollHandle */
 /** @typedef {import('./state-capabilities.js').TranscriptInitialPosition} TranscriptInitialPosition */
 /** @typedef {import('./state-capabilities.js').BreadcrumbItem} BreadcrumbItem */
 /** @typedef {import('./state-capabilities.js').ViewerCapabilities} ViewerCapabilities */
@@ -213,6 +219,7 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
 /* ── cooked view-model types (JSDoc re-exports; erased at build) ──────────────── */
 /** @typedef {import('./view-model.js').TranscriptViewModel} TranscriptViewModel */
 /** @typedef {import('./segments.js').SegmentDirectoryVM} SegmentDirectoryVM */
+/** @typedef {import('./segments.js').PreviewSourceBytes} PreviewSourceBytes */
 /** @typedef {import('./segments.js').SegmentRefVM} SegmentRefVM */
 /** @typedef {import('./segments.js').SegmentVM} SegmentVM */
 /** @typedef {import('./segments.js').SegmentWindowVM} SegmentWindowVM */

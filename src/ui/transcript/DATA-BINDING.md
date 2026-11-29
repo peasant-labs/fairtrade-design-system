@@ -15,7 +15,11 @@ Two seams own this contract end to end:
   it is every component's prop contract.
 
 `adapter.js` (`adaptTranscript`) is the only code that reads the wire and the only legacy-compatibility
-boundary. Canonical flat `gitBranch`, `gitRemote`, and `workingDirectory` win when both shapes are
+boundary. The host passes wire turns unchanged: when every turn in a call supplies `displayNumber`
+(from `TranscriptTurn.displayNumber`), `adaptTranscript` uses those wire values as `TurnVM.label`
+without calling `computeTurnLabels` (partial or malformed `displayNumber` fails closed); when none
+supplies it, `adaptTranscript` computes labels with `computeTurnLabels` as before. Canonical flat
+`gitBranch`, `gitRemote`, and `workingDirectory` win when both shapes are
 present; nullable canonical `turns` becomes an empty list. Both data modules carry `// @ts-check` and are pinned by `tsc -p tsconfig.contract.json`
 (`pnpm test:contract`).
 
@@ -118,6 +122,27 @@ the rest; each default keeps the long-standing header.
 The combinations and the controls each one must show or omit are fixtured in
 `scripts/testdata/transcript-viewer-chrome.yaml`; `pnpm test:transcript-viewer-chrome` mounts
 the real viewer for every case. No wire field is involved.
+
+## scroll-restore handle
+
+`TranscriptViewer` accepts a React `ref` (`TranscriptScrollHandle`) so hosts can save and restore
+a reading position by served main-row position without querying Fairtrade's private DOM classes or
+attributes:
+
+- `getRowOffset(position)` — returns the main row's top offset relative to the stream's top in
+  pixels, or `undefined` when the stream or row is not rendered.
+- `isRowInView(position)` — returns whether the main row intersects the stream's visible viewport,
+  or `false` when the stream or row is not rendered.
+- `restoreRowOffset(position, savedOffset)` — shifts `stream.scrollTop` by
+  `offsetNow - savedOffset` so the main row returns to `savedOffset`, returning `true` when
+  applied and `false` when the row is not rendered or `savedOffset` is not finite.
+- `subscribeScroll(listener)` — subscribes to stream scroll events with `{ cause }` classified by
+  the closed `TranscriptScrollCause` set (`TranscriptScrollCause.ReaderInput` for `wheel`,
+  `touchstart`, and `keydown`; `TranscriptScrollCause.Other` for `scroll`), returning an
+  unsubscribe function.
+
+Rows inside earlier-history sections are never matched by any method, and missing or unrendered
+positions return `undefined` or `false` without throwing.
 
 ## integrity
 
