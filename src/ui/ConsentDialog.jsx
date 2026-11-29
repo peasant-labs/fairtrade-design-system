@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { X, ShieldCheck } from 'lucide-react'
+import { pickDataAttributes } from './data-attributes.js'
 import './ConsentDialog.css'
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -98,6 +99,7 @@ export function ConsentSummary({ axes = [], caption, className, ...rest }) {
  * @param {boolean} [props.busy=false]               disables controls + shows the primary as busy
  * @param {string} [props.labelId='cns-title']       id wiring aria-labelledby (unique it if two can co-exist)
  * @param {React.RefObject<HTMLElement>} [props.returnFocusRef]  where to send focus on close
+ * @param {import('./data-attributes.js').DataAttributes} [props.panelProps]  consumer `data-*` attributes applied to the dialog panel element
  */
 export default function ConsentDialog({
   open,
@@ -117,6 +119,7 @@ export default function ConsentDialog({
   busy = false,
   labelId = 'cns-title',
   returnFocusRef,
+  panelProps,
 }) {
   const dialogRef = useRef(null)
   const [consented, setConsented] = useState(false)
@@ -181,6 +184,8 @@ export default function ConsentDialog({
     onConfirm?.()
   }
 
+  const panelDataProps = pickDataAttributes(panelProps)
+
   return (
     <div
       className="cns-overlay"
@@ -188,6 +193,7 @@ export default function ConsentDialog({
     >
       <div className="cns-scrim" />
       <div
+        {...panelDataProps}
         className="cns-dialog"
         ref={dialogRef}
         role="dialog"

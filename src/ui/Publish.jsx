@@ -437,6 +437,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {() => void} [props.onRecover] - stopped-state prerequisite read/sign-in recovery only; may run before a scan or audience exists, but never with an explicitly refused review. Mutually exclusive with onRetry. Must not publish.
  * @param {() => void} [props.onRetry] - stopped-state actual publication retry; requires a valid review and audience. Mutually exclusive with onRecover.
  * @param {{ url: string, collectives: string[], pending?: string[], pullRequest?: { number: number, branch: string, href?: string } }} [props.done]
+ * @param {import('./data-attributes.js').DataAttributes} [props.panelProps] - consumer `data-*` attributes applied to the dialog panel element.
  */
 export function PublishDialog({
   open,
@@ -464,6 +465,7 @@ export function PublishDialog({
   onRecover,
   onRetry,
   done,
+  panelProps,
 }) {
   const labelId = useId()
   const sectionId = useId()
@@ -568,7 +570,7 @@ export function PublishDialog({
   }
 
   return (
-    <Dialog open={open} onClose={onClose} dismissible={dismissible} title={heading} labelId={labelId} size="wide" className="pub-dialog" footer={<div className="pub-foot">{footer}</div>}>
+    <Dialog open={open} onClose={onClose} dismissible={dismissible} title={heading} labelId={labelId} size="wide" className="pub-dialog" panelProps={panelProps} footer={<div className="pub-foot">{footer}</div>}>
       {state === 'connect' && (
         <div className="pub-gate">
           <p className="pub-line">connect this computer to peasant online once to publish.</p>

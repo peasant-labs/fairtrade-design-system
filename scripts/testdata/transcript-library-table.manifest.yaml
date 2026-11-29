@@ -40,6 +40,9 @@ requiredCaseNames:
   - a collapse on one page leaves another page's groups open
   - the column picker and group-by picker are keyboard reachable
   - the table does not write window.location or localStorage
+  - groupHeaderProps forwards data-* attributes to group header, continuation, and continues rows
+  - groupHeaderProps ignores non-data props and preserves internal row attributes
+  - groupHeaderProps is not called for the ungrouped group
 
 requiredHelperNames:
   - groupKeysFor returns bare keys without duplicates in first-appearance order
@@ -75,6 +78,14 @@ requiredMutationNames:
   - a resolved grouping fallback is not reported
   - an unknown saved column hides every column
   - a group toggle writes the view to storage
+  - groupHeaderProps is ignored on header rows
+  - groupHeaderProps skips continuation header rows
+  - groupHeaderProps skips continues marker rows
+  - groupHeaderProps bypasses pickDataAttributes
+  - headerRow spreads headerAttrs after data-row-kind
+  - continuationRow spreads headerAttrs after data-row-kind
+  - continuesRow spreads headerAttrs after data-row-kind
+  - groupHeaderProps is called for the ungrouped group
 mutations:
   - name: a continued group renders a full header
     file: src/ui/TranscriptLibraryTable.jsx
@@ -141,3 +152,43 @@ mutations:
     find: "const toggleGroup = (groupId) => {"
     replace: "const toggleGroup = (groupId) => { try { window.localStorage.setItem('library-view', groupId) } catch {}"
     expectedDiagnostic: "a group toggle reports the collapsed group"
+  - name: groupHeaderProps is ignored on header rows
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: "pickDataAttributes(groupHeaderProps(group.id))"
+    replace: "undefined"
+    expectedDiagnostic: "groupHeaderProps forwards data-* attributes to group header, continuation, and continues rows"
+  - name: groupHeaderProps skips continuation header rows
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: "? continuationRow(group, columnCount, expanded, toggle, headerAttrs)"
+    replace: "? continuationRow(group, columnCount, expanded, toggle)"
+    expectedDiagnostic: "groupHeaderProps forwards data-* attributes to group header, continuation, and continues rows"
+  - name: groupHeaderProps skips continues marker rows
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: "continuesRow(group, columnCount, safePage, currentPage, headerAttrs)"
+    replace: "continuesRow(group, columnCount, safePage, currentPage)"
+    expectedDiagnostic: "groupHeaderProps forwards data-* attributes to group header, continuation, and continues rows"
+  - name: groupHeaderProps bypasses pickDataAttributes
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: "pickDataAttributes(groupHeaderProps(group.id))"
+    replace: "groupHeaderProps(group.id)"
+    expectedDiagnostic: "groupHeaderProps ignores non-data props and preserves internal row attributes"
+  - name: headerRow spreads headerAttrs after data-row-kind
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: '<tr {...headerAttrs} className="libt-group" data-row-kind="group">'
+    replace: '<tr className="libt-group" data-row-kind="group" {...headerAttrs}>'
+    expectedDiagnostic: "groupHeaderProps ignores non-data props and preserves internal row attributes"
+  - name: continuationRow spreads headerAttrs after data-row-kind
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: '<tr {...headerAttrs} className="libt-continuation" data-row-kind="continuation">'
+    replace: '<tr className="libt-continuation" data-row-kind="continuation" {...headerAttrs}>'
+    expectedDiagnostic: "groupHeaderProps ignores non-data props and preserves internal row attributes"
+  - name: continuesRow spreads headerAttrs after data-row-kind
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: '<tr {...headerAttrs} className="libt-continues" data-row-kind="continues">'
+    replace: '<tr className="libt-continues" data-row-kind="continues" {...headerAttrs}>'
+    expectedDiagnostic: "groupHeaderProps ignores non-data props and preserves internal row attributes"
+  - name: groupHeaderProps is called for the ungrouped group
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: "group.id !== '' && typeof groupHeaderProps === 'function'"
+    replace: "typeof groupHeaderProps === 'function'"
+    expectedDiagnostic: "groupHeaderProps is not called for the ungrouped group"

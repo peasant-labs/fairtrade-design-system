@@ -18,6 +18,7 @@
     "src/ui/**/*.jsx",
     "src/ui/index.js",
     "src/ui/closed-value.js",
+    "src/ui/data-attributes.js",
     "src/ui/groupPageRows.js",
     "src/ui/table/column-align.js",
     "src/ui/table/align-class.js",
