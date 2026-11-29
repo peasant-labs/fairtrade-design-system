@@ -990,6 +990,50 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     )
   })
 
+  await run('reader', 'scroll-handle-scroll-top-read-and-set', async (row, check) => {
+    const { view, viewerRef, stream } = await mountScrollHandleHost()
+    stream.scrollTop = row.initialScrollTop
+    const initial = viewerRef.current?.getScrollTop()
+    const appliedNext = viewerRef.current?.setScrollTop(row.nextScrollTop)
+    const afterNext = viewerRef.current?.getScrollTop()
+    const appliedZero = viewerRef.current?.setScrollTop(row.zeroScrollTop)
+    const afterZero = viewerRef.current?.getScrollTop()
+    check(
+      initial === row.initialScrollTop &&
+      appliedNext === true &&
+      afterNext === row.nextScrollTop &&
+      appliedZero === true &&
+      stream.scrollTop === row.zeroScrollTop &&
+      afterZero === row.zeroScrollTop,
+      `getScrollTop/setScrollTop read and set scrollTop (${row.initialScrollTop} -> ${row.nextScrollTop} -> ${row.zeroScrollTop}), received ${JSON.stringify({ initial, appliedNext, afterNext, appliedZero, streamScrollTop: stream.scrollTop, afterZero })}`,
+    )
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-scroll-top-invalid-or-unrendered', async (row, check) => {
+    const { view, viewerRef, stream } = await mountScrollHandleHost()
+    stream.scrollTop = row.initialScrollTop
+    const invalidResults = [...row.invalidValues, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY].map((value) => viewerRef.current?.setScrollTop(value))
+    const preserved = viewerRef.current?.getScrollTop()
+    const unrenderedHandle = createTranscriptScrollHandle({ getStream: () => null, getRow: () => null, subscribe: () => () => {} })
+    const unrenderedGet = unrenderedHandle.getScrollTop()
+    const unrenderedSet = unrenderedHandle.setScrollTop(row.validScrollTop)
+    await view.unmount()
+    const disconnectedHandle = createTranscriptScrollHandle({ getStream: () => stream, getRow: () => null, subscribe: () => () => {} })
+    const disconnectedGet = disconnectedHandle.getScrollTop()
+    const disconnectedSet = disconnectedHandle.setScrollTop(row.validScrollTop)
+    check(
+      invalidResults.every((result) => result === false) &&
+      preserved === row.initialScrollTop &&
+      unrenderedGet === undefined &&
+      unrenderedSet === false &&
+      disconnectedGet === undefined &&
+      disconnectedSet === false &&
+      stream.scrollTop === row.initialScrollTop,
+      `getScrollTop/setScrollTop reject invalid values and unrendered/disconnected streams, received ${JSON.stringify({ invalidResults, preserved, unrenderedGet, unrenderedSet, disconnectedGet, disconnectedSet, streamScrollTop: stream.scrollTop })}`,
+    )
+  })
+
   /* ── integrity pairs ─────────────────────────────────────────────────────────── */
   const I = families.integrity
   const rows = I.rows.map((row) => ({ ...row, partition: 'main' }))

@@ -31,6 +31,13 @@ export function isTranscriptScrollCause(value) {
 
 /**
  * @typedef {object} TranscriptScrollHandle
+ * @property {() => number | undefined} getScrollTop
+ *   Read the main stream's current `scrollTop` in pixels. Returns undefined
+ *   when the stream is not rendered or is disconnected.
+ * @property {(value: number) => boolean} setScrollTop
+ *   Set the main stream's `scrollTop` in pixels. Returns true when applied,
+ *   false when the stream is not rendered or `value` is not finite or is
+ *   negative.
  * @property {(position: number) => number | undefined} getRowOffset
  *   Read the main row's top offset relative to the stream's top, in pixels.
  *   Returns undefined when the stream or row is not rendered, or when the row
@@ -77,6 +84,22 @@ function resolveMainRow(stream, row, position) {
  * @returns {TranscriptScrollHandle}
  */
 export function createTranscriptScrollHandle({ getStream, getRow, subscribe }) {
+  /** @returns {number | undefined} */
+  function getScrollTop() {
+    const stream = getStream()
+    if (!stream || !stream.isConnected) return undefined
+    return stream.scrollTop
+  }
+
+  /** @param {number} value @returns {boolean} */
+  function setScrollTop(value) {
+    if (!Number.isFinite(value) || value < 0) return false
+    const stream = getStream()
+    if (!stream || !stream.isConnected) return false
+    stream.scrollTop = value
+    return true
+  }
+
   /** @param {number} position @returns {number | undefined} */
   function getRowOffset(position) {
     const resolved = resolveMainRow(getStream(), getRow(position), position)
@@ -112,6 +135,8 @@ export function createTranscriptScrollHandle({ getStream, getRow, subscribe }) {
   }
 
   return Object.freeze({
+    getScrollTop,
+    setScrollTop,
     getRowOffset,
     isRowInView,
     restoreRowOffset,

@@ -177,3 +177,11 @@ cases:
     expectedCauses: [reader-input, reader-input, reader-input, other]
   - name: scroll-handle-closed-cause-set
     causes: [reader-input, other]
+  - name: scroll-handle-scroll-top-read-and-set
+    initialScrollTop: 240
+    nextScrollTop: 480
+    zeroScrollTop: 0
+  - name: scroll-handle-scroll-top-invalid-or-unrendered
+    initialScrollTop: 120
+    validScrollTop: 300
+    invalidValues: [-1, -0.5]

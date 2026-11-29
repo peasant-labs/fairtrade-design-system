@@ -86,6 +86,10 @@ function host(read) {
   // @ts-expect-error scroll cause is a closed set, never an arbitrary DOM event name
   /** @type {TranscriptScrollCauseValue} */ const invalidCause = 'wheel'
   if (viewerRef.current) {
+    /** @type {number | undefined} */ const scrollTop = viewerRef.current.getScrollTop()
+    /** @type {boolean} */ const scrollSet = viewerRef.current.setScrollTop(scrollTop ?? 0)
+    // @ts-expect-error setScrollTop requires a numeric offset
+    viewerRef.current.setScrollTop('0')
     /** @type {number | undefined} */ const offset = viewerRef.current.getRowOffset(0)
     /** @type {boolean} */ const inView = viewerRef.current.isRowInView(0)
     /** @type {boolean} */ const restored = viewerRef.current.restoreRowOffset(0, offset ?? 0)
@@ -93,6 +97,7 @@ function host(read) {
       /** @type {TranscriptScrollCauseValue} */ const cause = event.cause
       void cause
     })
+    void scrollSet
     void inView
     void restored
     unsubscribe()
