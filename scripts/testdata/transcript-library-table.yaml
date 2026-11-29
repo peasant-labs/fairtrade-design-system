@@ -525,6 +525,40 @@ cases:
       - { kind: group, text: 'project:alpha' }
       - { kind: row, text: alpha one }
 
+  - name: groupHeaderProps forwards data-* attributes to group header and continuation rows
+    rows:
+      - { key: a1, title: alpha one, turns: 3, projects: [alpha] }
+      - { key: b1, title: beta one, turns: 1, projects: [beta] }
+    nextGroupKeys: null
+    continuedGroupKeys: [alpha]
+    page: { index: 2, size: 25, total: 120 }
+    expectedPage: page 2 of 5
+    groupHeaderData:
+      data-feedback-mask: project-name
+    expectedHeaderIds: ['project:alpha', 'project:beta']
+    expectedHeaderKinds: [continuation, group]
+    expectedRows:
+      - { kind: continuation, text: 'project:alpha, continued' }
+      - { kind: row, text: alpha one }
+      - { kind: group, text: 'project:beta' }
+      - { kind: row, text: beta one }
+
+  - name: groupHeaderProps ignores non-data props and preserves internal row attributes
+    rows:
+      - { key: a1, title: alpha one, turns: 3, projects: [alpha] }
+    nextGroupKeys: null
+    continuedGroupKeys: null
+    page: { index: 1, size: 25, total: 1 }
+    expectedPage: page 1 of 1
+    groupHeaderData:
+      data-feedback-mask: project-name
+    rejectNonDataProps: true
+    expectedHeaderIds: ['project:alpha']
+    expectedHeaderKinds: [group]
+    expectedRows:
+      - { kind: group, text: 'project:alpha' }
+      - { kind: row, text: alpha one }
+
 helpers:
   - name: groupKeysFor returns bare keys without duplicates in first-appearance order
     rows:

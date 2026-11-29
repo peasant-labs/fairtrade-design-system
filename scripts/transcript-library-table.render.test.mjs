@@ -88,7 +88,7 @@ await withMountedSource(async ({ load, mount, React, window }) => {
     assert.ok(Array.isArray(row.rows), `${row.name}: rows must be a list`)
     assert.ok(row.omitRowKey || row.omitViewCallback || row.omitPageSizeCallback || Array.isArray(row.expectedRows), `${row.name}: expectedRows must be a list`)
 
-    const calls = { labels: [], pages: [], sizes: [], views: [] }
+    const calls = { labels: [], headerIds: [], forbiddenClicks: 0, pages: [], sizes: [], views: [] }
     const elementFor = (viewSpec) => React.createElement(TranscriptLibraryTable, {
       caption: fixture.caption,
       rows: row.rows,
@@ -101,6 +101,24 @@ await withMountedSource(async ({ load, mount, React, window }) => {
         calls.labels.push(id)
         return id
       },
+      ...(row.groupHeaderData ? {
+        groupHeaderProps: (id) => {
+          calls.headerIds.push(id)
+          return {
+            ...row.groupHeaderData,
+            'data-group-id': id,
+            ...(row.rejectNonDataProps ? {
+              'data-row-kind': 'hijacked',
+              'data-': 'empty',
+              'data-count': 3,
+              className: 'injected',
+              style: { color: 'red' },
+              role: 'presentation',
+              onClick: () => { calls.forbiddenClicks += 1 },
+            } : {}),
+          }
+        },
+      } : {}),
       nextGroupKeys: row.nextGroupKeys ?? null,
       continuedGroupKeys: row.continuedGroupKeys ?? null,
       page: row.page ?? null,
@@ -139,6 +157,33 @@ await withMountedSource(async ({ load, mount, React, window }) => {
       }
       if (row.expectedLabels) {
         assert.deepEqual(calls.labels, row.expectedLabels, `${row.name}: groupLabel receives the qualified id exactly once per group`)
+      }
+      if (row.groupHeaderData) {
+        assert.deepEqual(calls.headerIds, row.expectedHeaderIds, `${row.name}: groupHeaderProps receives the qualified id once per header`)
+        const headerRows = [...container.querySelectorAll('tbody tr.libt-group, tbody tr.libt-continuation')]
+        assert.deepEqual(headerRows.map((tr) => tr.getAttribute('data-row-kind')), row.expectedHeaderKinds, `${row.name}: header row kinds stay intact`)
+        headerRows.forEach((tr, index) => {
+          for (const [attr, expected] of Object.entries(row.groupHeaderData)) {
+            assert.equal(tr.getAttribute(attr), expected, `${row.name}: header row ${index} receives ${attr}`)
+          }
+          assert.equal(tr.getAttribute('data-group-id'), row.expectedHeaderIds[index], `${row.name}: header row ${index} receives data-group-id`)
+        })
+        for (const dataRow of container.querySelectorAll('tbody tr[data-row-kind="row"]')) {
+          for (const attr of Object.keys(row.groupHeaderData)) {
+            assert.equal(dataRow.getAttribute(attr), null, `${row.name}: data rows must not receive ${attr}`)
+          }
+        }
+        if (row.rejectNonDataProps) {
+          for (const tr of headerRows) {
+            assert.equal(tr.classList.contains('injected'), false, `${row.name}: className is not forwarded`)
+            assert.equal(tr.getAttribute('style'), null, `${row.name}: style is not forwarded`)
+            assert.equal(tr.getAttribute('role'), null, `${row.name}: role is not forwarded`)
+            assert.equal(tr.getAttribute('data-'), null, `${row.name}: empty data- key is not forwarded`)
+            assert.equal(tr.getAttribute('data-count'), null, `${row.name}: non-string data-* value is not forwarded`)
+            await mounted.act(() => tr.click())
+          }
+          assert.equal(calls.forbiddenClicks, 0, `${row.name}: onClick is not forwarded`)
+        }
       }
       if (row.expectedAlignClasses) {
         const headers = [...container.querySelectorAll('thead th')]

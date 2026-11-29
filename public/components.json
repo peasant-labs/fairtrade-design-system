@@ -685,7 +685,7 @@
       "exports": [
         "Dialog"
       ],
-      "doc": "",
+      "doc": "A real, accessible modal dialog. `role=\"dialog\"` + `aria-modal` + `aria-labelledby`;",
       "props": {
         "title": {
           "control": "text"

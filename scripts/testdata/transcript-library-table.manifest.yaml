@@ -40,6 +40,8 @@ requiredCaseNames:
   - a collapse on one page leaves another page's groups open
   - the column picker and group-by picker are keyboard reachable
   - the table does not write window.location or localStorage
+  - groupHeaderProps forwards data-* attributes to group header and continuation rows
+  - groupHeaderProps ignores non-data props and preserves internal row attributes
 
 requiredHelperNames:
   - groupKeysFor returns bare keys without duplicates in first-appearance order
@@ -75,6 +77,8 @@ requiredMutationNames:
   - a resolved grouping fallback is not reported
   - an unknown saved column hides every column
   - a group toggle writes the view to storage
+  - groupHeaderProps is ignored on header rows
+  - groupHeaderProps skips continuation header rows
 mutations:
   - name: a continued group renders a full header
     file: src/ui/TranscriptLibraryTable.jsx
@@ -141,3 +145,13 @@ mutations:
     find: "const toggleGroup = (groupId) => {"
     replace: "const toggleGroup = (groupId) => { try { window.localStorage.setItem('library-view', groupId) } catch {}"
     expectedDiagnostic: "a group toggle reports the collapsed group"
+  - name: groupHeaderProps is ignored on header rows
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: "pickDataAttributes(groupHeaderProps(group.id))"
+    replace: "undefined"
+    expectedDiagnostic: "groupHeaderProps forwards data-* attributes to group header and continuation rows"
+  - name: groupHeaderProps skips continuation header rows
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: "? continuationRow(group, columnCount, expanded, toggle, headerAttrs)"
+    replace: "? continuationRow(group, columnCount, expanded, toggle)"
+    expectedDiagnostic: "groupHeaderProps forwards data-* attributes to group header and continuation rows"

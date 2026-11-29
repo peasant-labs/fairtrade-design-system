@@ -60,6 +60,7 @@ export { default as Timeline, TimelineItem, ToolCall, ThinkingBlock } from './Ti
 export { default as ToastProvider, useToast } from './ToastHost.jsx'
 export { default as DateRange, DateRangeCalendar, formatRange, DATE_PRESETS } from './DateRange.jsx'
 export { default as Dialog } from './Dialog.jsx'
+/** @typedef {import('./data-attributes.js').DataAttributes} DataAttributes */
 export { default as CommandPalette } from './CommandPalette.jsx'
 /* tier-3 "in use" composites (peasant app families). these ship their OWN colocated css file
    (imported by the component), not src/index.css, so they stay self-contained; the styling still
