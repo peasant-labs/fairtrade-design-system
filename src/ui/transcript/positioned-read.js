@@ -226,6 +226,7 @@ export function createPositionedReader(options) {
       context: null,
       directory: null,
       directoryPages: 1,
+      directoryPositionsDropped: false,
       pageRefetched: false,
       windows: { default: null, target: null },
       fetchSet: null,
@@ -361,6 +362,7 @@ export function createPositionedReader(options) {
       establish(directory.context)
       if (page === 1) {
         state.directory = usableDirectory(directory)
+        state.directoryPositionsDropped = state.directory !== directory
         const pages = directory.directoryPerPage ? Math.ceil(directory.context.totalSegments / directory.directoryPerPage) : 1
         state.directoryPages = pages
         emit()
@@ -378,8 +380,10 @@ export function createPositionedReader(options) {
     const partition = partitionRequest()
     try {
       const directory = await read('directory', { partition, page }, zPositionedDirectory, (body) => contextMatches(body.context) && samePartition(body.partition, partition))
-      const usable = usableDirectory(directory)
-      state.directory = { ...state.directory, segments: [...state.directory.segments, ...usable.segments] }
+      const merged = { ...state.directory, segments: [...state.directory.segments, ...directory.segments] }
+      const totalsDiffer = directory.context.totalConversationTurns !== state.directory.context.totalConversationTurns
+      state.directory = usableDirectory(merged, state.directoryPositionsDropped || totalsDiffer)
+      state.directoryPositionsDropped = state.directory !== merged
       emit()
       return true
     } catch (error) {
@@ -694,8 +698,8 @@ export function createPositionedReader(options) {
 
 /** A directory whose conversation positions break the shared rule keeps its refs and loses only
     those positions: they are optional, and an unusable one is dropped, not trusted. */
-function usableDirectory(directory) {
-  if (isPositionedDirectoryPositionsValid(directory)) return directory
+function usableDirectory(directory, forceDrop = false) {
+  if (!forceDrop && isPositionedDirectoryPositionsValid(directory)) return directory
   return {
     ...directory,
     context: { ...directory.context, totalConversationTurns: undefined },
