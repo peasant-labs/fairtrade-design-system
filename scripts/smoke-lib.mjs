@@ -415,6 +415,7 @@ const expectedExports = [
   'Tooltip',
   'Tour',
   'TranscriptCheckRow',
+  'TranscriptCompactionBoundary',
   'TranscriptContinuationLabels',
   'TranscriptContinuationState',
   'TranscriptControlRow',
