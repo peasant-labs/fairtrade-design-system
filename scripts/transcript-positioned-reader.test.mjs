@@ -651,6 +651,11 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     instance.dispose()
     const caption = await mountPagedCaption(transport)
     check(caption === row.fallbackCaption, `discontinuous seam falls back to ${JSON.stringify(row.fallbackCaption)}, received ${JSON.stringify(caption)}`)
+    const targeted = await start({ transport, target: { transport: DOC.transport, turn: row.targetTurn } })
+    const landed = targeted.getSnapshot().landing
+    check(landed?.position === row.expectedPosition && landed?.anchorSegment === row.expectedSegment, `dropping positions leaves landing unchanged at position ${row.expectedPosition}, segment ${row.expectedSegment}, received ${JSON.stringify(landed)}`)
+    check(targeted.getSnapshot().segments.has(row.expectedSegment), `dropping positions still loads target segment ${row.expectedSegment}`)
+    targeted.dispose()
   })
   await run('reader', 'controller-directory-paging-span-past-total-drops-positions', async (row, check) => {
     const { transport, main } = documentTransport({
@@ -684,6 +689,56 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     check(snap.directory?.segments.length === row.perPage && snap.directory.segments.length < DOC.segments, `missing later page leaves directory incomplete with ${row.perPage} refs, received ${snap.directory?.segments.length}`)
     check(snap.failure?.kind === PositionedReadFailureKind.Failed && snap.failure?.operation === 'directory', `missing later page records a directory failure, received ${JSON.stringify(snap.failure)}`)
     check(snap.status !== PositionedReadStatus.Ready, `missing later page never marks the read ready, received ${snap.status}`)
+    instance.dispose()
+  })
+  await run('reader', 'controller-directory-paging-omitted-span-breaks-chain', async (row, check) => {
+    const { transport, main } = documentTransport({
+      perPage: row.perPage,
+      respond: (operation, request) => {
+        if (operation !== Operation.Directory || request.page !== 2) return undefined
+        const omitted = main.refs.slice(row.perPage, row.perPage * 2).map(({ conversationTurns: _omitted, ...ref }) => ref)
+        return {
+          status: 200,
+          body: parse(zPositionedDirectory, {
+            context: main.bodies[0].context, partition: main.partition, segments: omitted, usagePresent: 'empty', directoryPage: 2, directoryPerPage: row.perPage,
+          }, 'directory'),
+        }
+      },
+    })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const snap = instance.getSnapshot()
+    const dir = snap.directory
+    check(snap.failure === null && snap.status === PositionedReadStatus.Ready, `omitted spans on page 2 leave no failure, received status=${snap.status} failure=${JSON.stringify(snap.failure)}`)
+    check(dir?.context.totalConversationTurns === row.totalConversationTurns, `omitted spans on page 2 keep totalConversationTurns=${row.totalConversationTurns}, received ${dir?.context.totalConversationTurns}`)
+    check(dir?.segments.slice(0, row.perPage).every((ref) => ref.conversationTurns != null), 'page 1 refs keep conversationTurns when page 2 omits them')
+    check(dir?.segments.slice(row.perPage, row.perPage * 2).every((ref) => ref.conversationTurns === undefined), 'page 2 refs have no conversationTurns')
+    check(dir?.segments.slice(row.perPage * 2).every((ref) => ref.conversationTurns != null), 'page 3 refs keep conversationTurns because page 2 broke the chain')
+    instance.dispose()
+    const caption = await mountPagedCaption(transport)
+    check(caption === row.fallbackCaption, `boundary spanning omitted page 2 falls back to ${JSON.stringify(row.fallbackCaption)}, received ${JSON.stringify(caption)}`)
+  })
+  await run('reader', 'controller-directory-paging-page-one-invalid-sticky-drop', async (row, check) => {
+    const { transport, main } = documentTransport({
+      perPage: row.perPage,
+      respond: (operation, request) => {
+        if (operation !== Operation.Directory || request.page !== 1) return undefined
+        const invalid = main.refs.slice(0, row.perPage).map((ref, idx) => (
+          idx === 1 ? { ...ref, conversationTurns: { before: ref.conversationTurns.before + row.seamOffset, count: ref.conversationTurns.count } } : ref
+        ))
+        return {
+          status: 200,
+          body: parse(zPositionedDirectory, {
+            context: main.bodies[0].context, partition: main.partition, segments: invalid, usagePresent: 'empty', directoryPage: 1, directoryPerPage: row.perPage,
+          }, 'directory'),
+        }
+      },
+    })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const snap = instance.getSnapshot()
+    const dir = snap.directory
+    check(snap.failure === null && snap.status === PositionedReadStatus.Ready, `invalid page 1 positions leave no failure, received status=${snap.status} failure=${JSON.stringify(snap.failure)}`)
+    check(dir?.context.totalConversationTurns === undefined, `invalid page 1 drops totalConversationTurns, received ${dir?.context.totalConversationTurns}`)
+    check(dir?.segments.length === DOC.segments && dir.segments.every((ref) => ref.conversationTurns === undefined), 'sticky drop keeps conversationTurns dropped on every ref across later valid pages')
     instance.dispose()
   })
   await run('reader', 'controller-section-open-close-aborts', async (_, check) => {

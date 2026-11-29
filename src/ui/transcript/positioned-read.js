@@ -226,6 +226,7 @@ export function createPositionedReader(options) {
       context: null,
       directory: null,
       directoryPages: 1,
+      directoryPositionsDropped: false,
       pageRefetched: false,
       windows: { default: null, target: null },
       fetchSet: null,
@@ -381,7 +382,7 @@ export function createPositionedReader(options) {
       const directory = await read('directory', { partition, page }, zPositionedDirectory, (body) => contextMatches(body.context) && samePartition(body.partition, partition))
       const merged = { ...state.directory, segments: [...state.directory.segments, ...directory.segments] }
       state.directory = usableDirectory(merged, state.directoryPositionsDropped)
-      state.directoryPositionsDropped = state.directoryPositionsDropped || state.directory !== merged
+      state.directoryPositionsDropped = state.directory !== merged
       emit()
       return true
     } catch (error) {
