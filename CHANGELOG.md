@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.6.1
+
+- check conversation positions across directory pages (#347)
+
 ## 0.6.0
 
 - let hosts read and set the transcript stream scroll offset (#345)
