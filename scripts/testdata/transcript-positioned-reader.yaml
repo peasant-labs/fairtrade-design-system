@@ -87,6 +87,20 @@ cases:
   - name: controller-directory-paging-refetch-page-one
     perPage: 5
     pages: [1, 2, 1, 2, 3]
+  - name: controller-directory-paging-continuous-seam-keeps-positions
+    perPage: 5
+    totalConversationTurns: 36
+    expectedCaption: turns 4–36 of 36
+  - name: controller-directory-paging-discontinuous-seam-drops-positions
+    perPage: 5
+    seamOffset: 1
+    fallbackCaption: 11 segments, 1.1 KiB
+  - name: controller-directory-paging-span-past-total-drops-positions
+    perPage: 5
+    overshootCount: 35
+  - name: controller-directory-paging-missing-page-never-complete
+    perPage: 5
+    status: 500
   - name: controller-section-open-close-aborts
   # A segment read from before a restart settles after the new read took its place: the new
   # read stays recorded, so asking for the segment again sends no third request.

@@ -19,6 +19,10 @@ requiredCaseNames:
   - controller-throwing-failure-handler-settled
   - controller-transport-mismatch-discards
   - controller-directory-paging-refetch-page-one
+  - controller-directory-paging-continuous-seam-keeps-positions
+  - controller-directory-paging-discontinuous-seam-drops-positions
+  - controller-directory-paging-span-past-total-drops-positions
+  - controller-directory-paging-missing-page-never-complete
   - controller-section-open-close-aborts
   - controller-segment-fetch-survives-restart
   - controller-landing-exact-vs-snapped
@@ -97,6 +101,7 @@ requiredMutationNames:
   - allow partial wire displayNumber in adaptTranscript
   - classic TaskBoundary ignores turn label
   - classic waterfall ignores turn label
+  - skip merged-directory position check on later page
 mutations:
   - name: print position plus one instead of the served number
     file: src/ui/transcript/adapter.js
@@ -318,3 +323,8 @@ mutations:
     find: "...(!firstTurn?.numberAbsent && firstTurn?.label ? { label: firstTurn.label } : {}),"
     replace: ""
     expectedDiagnostic: wire-numbered-mounted-surfaces-agree
+  - name: skip merged-directory position check on later page
+    file: src/ui/transcript/positioned-read.js
+    find: "      const merged = { ...state.directory, segments: [...state.directory.segments, ...directory.segments] }\n      state.directory = usableDirectory(merged, state.directoryPositionsDropped)\n      state.directoryPositionsDropped = state.directoryPositionsDropped || state.directory !== merged"
+    replace: "      const usable = usableDirectory(directory)\n      state.directory = { ...state.directory, segments: [...state.directory.segments, ...usable.segments] }"
+    expectedDiagnostic: controller-directory-paging-discontinuous-seam-drops-positions

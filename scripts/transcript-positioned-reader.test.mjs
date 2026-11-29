@@ -606,6 +606,86 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     check(instance.getSnapshot().directory?.segments.length === DOC.segments && !instance.getSnapshot().failure, `the directory holds every ref after the refetch, received ${instance.getSnapshot().directory?.segments.length}`)
     instance.dispose()
   })
+  const mountPagedCaption = async (transport) => {
+    const Host = () => {
+      const read = usePositionedTranscript({ transport, target: { transport: DOC.transport }, landing: PositionedLanding.Exact })
+      return React.createElement(TranscriptViewer, { ...read.viewerProps, capabilities: {} })
+    }
+    const view = await mount(React.createElement(Host))
+    await view.settle(30)
+    const caption = view.container.querySelector('.txn-segboundary-caption')?.textContent ?? ''
+    await view.unmount()
+    return caption
+  }
+  await run('reader', 'controller-directory-paging-continuous-seam-keeps-positions', async (row, check) => {
+    const { transport } = documentTransport({ perPage: row.perPage })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const dir = instance.getSnapshot().directory
+    check(dir?.context.totalConversationTurns === row.totalConversationTurns, `continuous pages keep totalConversationTurns=${row.totalConversationTurns}, received ${dir?.context.totalConversationTurns}`)
+    check(dir?.segments.length === DOC.segments && dir.segments.every((ref) => ref.conversationTurns != null), 'continuous pages keep conversationTurns on every ref')
+    instance.dispose()
+    const caption = await mountPagedCaption(transport)
+    check(caption === row.expectedCaption, `continuous pages show positioned caption ${JSON.stringify(row.expectedCaption)}, received ${JSON.stringify(caption)}`)
+  })
+  await run('reader', 'controller-directory-paging-discontinuous-seam-drops-positions', async (row, check) => {
+    const { transport, main } = documentTransport({
+      perPage: row.perPage,
+      respond: (operation, request) => {
+        if (operation !== Operation.Directory || request.page !== 2) return undefined
+        const shifted = main.refs.slice(row.perPage, row.perPage * 2).map((ref) => ({
+          ...ref,
+          conversationTurns: { before: ref.conversationTurns.before + row.seamOffset, count: ref.conversationTurns.count },
+        }))
+        return {
+          status: 200,
+          body: parse(zPositionedDirectory, {
+            context: main.bodies[0].context, partition: main.partition, segments: shifted, usagePresent: 'empty', directoryPage: 2, directoryPerPage: row.perPage,
+          }, 'directory'),
+        }
+      },
+    })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const dir = instance.getSnapshot().directory
+    check(dir?.context.totalConversationTurns === undefined, `discontinuous seam drops totalConversationTurns, received ${dir?.context.totalConversationTurns}`)
+    check(dir?.segments.length === DOC.segments && dir.segments.every((ref) => ref.conversationTurns === undefined), 'discontinuous seam drops conversationTurns on every ref')
+    instance.dispose()
+    const caption = await mountPagedCaption(transport)
+    check(caption === row.fallbackCaption, `discontinuous seam falls back to ${JSON.stringify(row.fallbackCaption)}, received ${JSON.stringify(caption)}`)
+  })
+  await run('reader', 'controller-directory-paging-span-past-total-drops-positions', async (row, check) => {
+    const { transport, main } = documentTransport({
+      perPage: row.perPage,
+      respond: (operation, request) => {
+        if (operation !== Operation.Directory || request.page !== 2) return undefined
+        const refs = main.refs.slice(row.perPage, row.perPage * 2).map((ref, idx) => (
+          idx === 0 ? { ...ref, conversationTurns: { before: ref.conversationTurns.before, count: row.overshootCount } } : ref
+        ))
+        return {
+          status: 200,
+          body: parse(zPositionedDirectory, {
+            context: main.bodies[0].context, partition: main.partition, segments: refs, usagePresent: 'empty', directoryPage: 2, directoryPerPage: row.perPage,
+          }, 'directory'),
+        }
+      },
+    })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const dir = instance.getSnapshot().directory
+    check(dir?.context.totalConversationTurns === undefined, `span past total drops totalConversationTurns, received ${dir?.context.totalConversationTurns}`)
+    check(dir?.segments.length === DOC.segments && dir.segments.every((ref) => ref.conversationTurns === undefined), 'span past total drops conversationTurns on every ref')
+    instance.dispose()
+  })
+  await run('reader', 'controller-directory-paging-missing-page-never-complete', async (row, check) => {
+    const { transport } = documentTransport({
+      perPage: row.perPage,
+      respond: (operation, request) => (operation === Operation.Directory && request.page === 2 ? { status: row.status, body: null } : undefined),
+    })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const snap = instance.getSnapshot()
+    check(snap.directory?.segments.length === row.perPage && snap.directory.segments.length < DOC.segments, `missing later page leaves directory incomplete with ${row.perPage} refs, received ${snap.directory?.segments.length}`)
+    check(snap.failure?.kind === PositionedReadFailureKind.Failed && snap.failure?.operation === 'directory', `missing later page records a directory failure, received ${JSON.stringify(snap.failure)}`)
+    check(snap.status !== PositionedReadStatus.Ready, `missing later page never marks the read ready, received ${snap.status}`)
+    instance.dispose()
+  })
   await run('reader', 'controller-section-open-close-aborts', async (_, check) => {
     let release
     const held = new Promise((done) => { release = done })
