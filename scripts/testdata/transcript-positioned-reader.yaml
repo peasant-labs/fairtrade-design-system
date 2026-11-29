@@ -111,6 +111,9 @@ cases:
   - name: controller-directory-paging-page-one-invalid-sticky-drop
     perPage: 5
     seamOffset: 1
+  - name: controller-directory-paging-total-mismatch-drops-positions
+    perPage: 5
+    pageTwoTotal: 39
   - name: controller-section-open-close-aborts
   # A segment read from before a restart settles after the new read took its place: the new
   # read stays recorded, so asking for the segment again sends no third request.

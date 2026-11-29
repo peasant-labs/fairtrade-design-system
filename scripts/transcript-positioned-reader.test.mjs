@@ -741,6 +741,32 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     check(dir?.segments.length === DOC.segments && dir.segments.every((ref) => ref.conversationTurns === undefined), 'sticky drop keeps conversationTurns dropped on every ref across later valid pages')
     instance.dispose()
   })
+  await run('reader', 'controller-directory-paging-total-mismatch-drops-positions', async (row, check) => {
+    const { transport, main } = documentTransport({
+      perPage: row.perPage,
+      respond: (operation, request) => {
+        if (operation !== Operation.Directory || request.page !== 2) return undefined
+        return {
+          status: 200,
+          body: parse(zPositionedDirectory, {
+            context: { ...main.bodies[0].context, totalConversationTurns: row.pageTwoTotal },
+            partition: main.partition,
+            segments: main.refs.slice(row.perPage, row.perPage * 2),
+            usagePresent: 'empty',
+            directoryPage: 2,
+            directoryPerPage: row.perPage,
+          }, 'directory'),
+        }
+      },
+    })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const snap = instance.getSnapshot()
+    const dir = snap.directory
+    check(snap.failure === null && snap.status === PositionedReadStatus.Ready, `cross-page total mismatch leaves no failure, received status=${snap.status} failure=${JSON.stringify(snap.failure)}`)
+    check(dir?.context.totalConversationTurns === undefined, `cross-page total mismatch drops totalConversationTurns, received ${dir?.context.totalConversationTurns}`)
+    check(dir?.segments.length === DOC.segments && dir.segments.every((ref) => ref.conversationTurns === undefined), 'cross-page total mismatch drops conversationTurns on every ref')
+    instance.dispose()
+  })
   await run('reader', 'controller-section-open-close-aborts', async (_, check) => {
     let release
     const held = new Promise((done) => { release = done })

@@ -381,7 +381,8 @@ export function createPositionedReader(options) {
     try {
       const directory = await read('directory', { partition, page }, zPositionedDirectory, (body) => contextMatches(body.context) && samePartition(body.partition, partition))
       const merged = { ...state.directory, segments: [...state.directory.segments, ...directory.segments] }
-      state.directory = usableDirectory(merged, state.directoryPositionsDropped)
+      const totalsDiffer = directory.context.totalConversationTurns !== state.directory.context.totalConversationTurns
+      state.directory = usableDirectory(merged, state.directoryPositionsDropped || totalsDiffer)
       state.directoryPositionsDropped = state.directory !== merged
       emit()
       return true
