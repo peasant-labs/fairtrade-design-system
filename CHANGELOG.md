@@ -4,6 +4,11 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.5.0
+
+- render compaction boundaries (#334)
+- accept data-* attributes on dialog panels and table group rows (#342)
+
 ## 0.4.0
 
 - add a scroll-restore handle to the transcript viewer (#335)
