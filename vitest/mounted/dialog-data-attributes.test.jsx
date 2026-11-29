@@ -48,10 +48,41 @@ const forbiddenProps = (onClick) => ({
   style: { color: 'red' },
   id: 'hijacked-id',
   'aria-label': 'hijacked-label',
+  'aria-modal': 'false',
+  'aria-labelledby': 'hijacked-title',
   role: 'presentation',
   tabIndex: 0,
   onClick,
 })
+
+/**
+ * Assert that consumer `panelProps` kept valid `data-*` attributes and
+ * dropped all non-`data-*` props without overriding dialog-owned attributes.
+ * @param {Element | null} panel
+ * @param {ReturnType<typeof vi.fn>} onClick
+ * @param {string} [expectedLabelId]
+ */
+async function assertForbiddenPropsDropped(panel, onClick, expectedLabelId) {
+  expect(panel).not.toBeNull()
+  expect(panel?.getAttribute('data-feedback-mask')).toBe('transcript-content')
+  expect(panel?.classList.contains('injected-panel')).toBe(false)
+  expect(panel?.getAttribute('style')).toBeNull()
+  expect(panel?.getAttribute('id')).toBeNull()
+  expect(panel?.getAttribute('aria-label')).toBeNull()
+  expect(panel?.getAttribute('role')).toBe('dialog')
+  expect(panel?.getAttribute('aria-modal')).toBe('true')
+  const headingId = panel?.querySelector('h3')?.id
+  expect(headingId).toBeTruthy()
+  expect(panel?.getAttribute('aria-labelledby')).toBe(expectedLabelId ?? headingId)
+  expect(panel?.getAttribute('aria-labelledby')).not.toBe('hijacked-title')
+  expect(panel?.getAttribute('tabindex')).toBe('-1')
+  expect(panel?.getAttribute('data-')).toBeNull()
+  expect(panel?.getAttribute('data-count')).toBeNull()
+  await act(async () => {
+    /** @type {HTMLElement | null} */ (panel)?.click()
+  })
+  expect(onClick).not.toHaveBeenCalled()
+}
 
 describe('pickDataAttributes', () => {
   it('keeps only own data-* string attributes', () => {
@@ -109,19 +140,7 @@ describe('Dialog, PublishDialog, and ConsentDialog panelProps', () => {
       </Dialog>,
     )
     const panel = body.querySelector('[role="dialog"]')
-    expect(panel).not.toBeNull()
-    expect(panel?.getAttribute('data-feedback-mask')).toBe('transcript-content')
-    expect(panel?.classList.contains('injected-panel')).toBe(false)
-    expect(panel?.getAttribute('style')).toBeNull()
-    expect(panel?.getAttribute('id')).toBeNull()
-    expect(panel?.getAttribute('aria-label')).toBeNull()
-    expect(panel?.getAttribute('tabindex')).toBe('-1')
-    expect(panel?.getAttribute('data-')).toBeNull()
-    expect(panel?.getAttribute('data-count')).toBeNull()
-    await act(async () => {
-      panel?.click()
-    })
-    expect(onClick).not.toHaveBeenCalled()
+    await assertForbiddenPropsDropped(panel, onClick, 'dlg-title')
   })
 
   it('forwards data-* attributes through PublishDialog to Dialog and strips non-data props', async () => {
@@ -139,15 +158,7 @@ describe('Dialog, PublishDialog, and ConsentDialog panelProps', () => {
       />,
     )
     const panel = body.querySelector('.pub-dialog[role="dialog"]')
-    expect(panel).not.toBeNull()
-    expect(panel?.getAttribute('data-feedback-mask')).toBe('transcript-content')
-    expect(panel?.classList.contains('injected-panel')).toBe(false)
-    expect(panel?.getAttribute('style')).toBeNull()
-    expect(panel?.getAttribute('data-count')).toBeNull()
-    await act(async () => {
-      panel?.click()
-    })
-    expect(onClick).not.toHaveBeenCalled()
+    await assertForbiddenPropsDropped(panel, onClick)
   })
 
   it('applies data-* attributes to the ConsentDialog panel only and strips non-data props', async () => {
@@ -164,17 +175,8 @@ describe('Dialog, PublishDialog, and ConsentDialog panelProps', () => {
     const panel = body.querySelector('.cns-dialog[role="dialog"]')
     const overlay = body.querySelector('.cns-overlay')
     const scrim = body.querySelector('.cns-scrim')
-    expect(panel).not.toBeNull()
-    expect(panel?.getAttribute('data-feedback-mask')).toBe('transcript-content')
-    expect(panel?.classList.contains('injected-panel')).toBe(false)
-    expect(panel?.getAttribute('style')).toBeNull()
-    expect(panel?.getAttribute('id')).toBeNull()
-    expect(panel?.getAttribute('data-count')).toBeNull()
+    await assertForbiddenPropsDropped(panel, onClick, 'cns-title')
     expect(overlay?.getAttribute('data-feedback-mask')).toBeNull()
     expect(scrim?.getAttribute('data-feedback-mask')).toBeNull()
-    await act(async () => {
-      panel?.click()
-    })
-    expect(onClick).not.toHaveBeenCalled()
   })
 })

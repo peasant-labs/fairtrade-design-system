@@ -22,6 +22,12 @@ const { fixture } = loadFixturePair(FIXTURE, MANIFEST, {
   refusals: 'requiredRefusalNames',
 })
 
+const HEADER_ROW_CLASS = {
+  group: 'libt-group',
+  continuation: 'libt-continuation',
+  continues: 'libt-continues',
+}
+
 /* One runtime call per refusal kind. Kept beside the fixture so a case cannot name
    a branch the gate never executes. */
 const REFUSALS = {
@@ -160,13 +166,19 @@ await withMountedSource(async ({ load, mount, React, window }) => {
       }
       if (row.groupHeaderData) {
         assert.deepEqual(calls.headerIds, row.expectedHeaderIds, `${row.name}: groupHeaderProps receives the qualified id once per header`)
-        const headerRows = [...container.querySelectorAll('tbody tr.libt-group, tbody tr.libt-continuation')]
+        const headerRows = [...container.querySelectorAll('tbody tr.libt-group, tbody tr.libt-continuation, tbody tr.libt-continues')]
+        const expectedRowGroupIds = row.expectedHeaderRowIds ?? row.expectedHeaderIds
         assert.deepEqual(headerRows.map((tr) => tr.getAttribute('data-row-kind')), row.expectedHeaderKinds, `${row.name}: header row kinds stay intact`)
+        assert.deepEqual(
+          headerRows.map((tr) => tr.className),
+          row.expectedHeaderKinds.map((kind) => HEADER_ROW_CLASS[kind]),
+          `${row.name}: header row classes stay intact`,
+        )
         headerRows.forEach((tr, index) => {
           for (const [attr, expected] of Object.entries(row.groupHeaderData)) {
             assert.equal(tr.getAttribute(attr), expected, `${row.name}: header row ${index} receives ${attr}`)
           }
-          assert.equal(tr.getAttribute('data-group-id'), row.expectedHeaderIds[index], `${row.name}: header row ${index} receives data-group-id`)
+          assert.equal(tr.getAttribute('data-group-id'), expectedRowGroupIds[index], `${row.name}: header row ${index} receives data-group-id`)
         })
         for (const dataRow of container.querySelectorAll('tbody tr[data-row-kind="row"]')) {
           for (const attr of Object.keys(row.groupHeaderData)) {

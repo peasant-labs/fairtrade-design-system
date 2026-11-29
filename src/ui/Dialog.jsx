@@ -4,12 +4,14 @@ import { X } from 'lucide-react'
 import { pickDataAttributes } from './data-attributes.js'
 
 /**
- * A real, accessible modal dialog. `role="dialog"` + `aria-modal` + `aria-labelledby`;
- * focus is trapped while open; Escape and a scrim click close it; focus returns
- * to the opener; background scroll is locked. `size="wide"` uses `--dialog-w-wide`
- * and becomes a full-width bottom sheet below the md breakpoint. `dismissible={false}`
- * holds the dialog open while work is in flight: Escape and the scrim do nothing and
- * the close button is disabled.
+ * Dialog - a real, accessible modal dialog.
+ *
+ * `role="dialog"` + `aria-modal` + `aria-labelledby`; focus is trapped while
+ * open; Escape and a scrim click close it; focus returns to the opener;
+ * background scroll is locked. `size="wide"` uses `--dialog-w-wide` and becomes
+ * a full-width bottom sheet below the md breakpoint. `dismissible={false}`
+ * holds the dialog open while work is in flight: Escape and the scrim do nothing
+ * and the close button is disabled.
  *
  * @param {object} props
  * @param {boolean} props.open

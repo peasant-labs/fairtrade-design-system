@@ -81,7 +81,7 @@ export { groupPageRows, groupKeysFor } from './groupPageRows.js'
  * @property {readonly GroupBy[]} [groupByOptions] the grouping members the picker offers; defaults to `[groupBy]`.
  * @property {(row: Row) => readonly string[]} groupKeys bare keys, such as [row.projectHash].
  * @property {(groupId: string) => string} groupLabel receives `${groupBy.wire}:${key}`.
- * @property {(groupId: string) => import('./data-attributes.js').DataAttributes} [groupHeaderProps] receives `${groupBy.wire}:${key}`; returns `data-*` attributes spread on each group header row element.
+ * @property {(groupId: string) => import('./data-attributes.js').DataAttributes} [groupHeaderProps] receives `${groupBy.wire}:${key}`; returns `data-*` attributes spread on every row that shows the group label (header, continuation, and "continues" rows).
  * @property {readonly string[] | null} nextGroupKeys bare keys from `page.nextItems`, or null.
  * @property {readonly string[] | null} continuedGroupKeys bare keys from the previous page, or null.
  * @property {TranscriptLibraryPage | null} page
@@ -272,7 +272,7 @@ export function TranscriptLibraryTable({
                         </tr>
                       )
                     })}
-                    {group.continues && continues && continuesRow(group, columnCount, safePage, currentPage)}
+                    {group.continues && continues && continuesRow(group, columnCount, safePage, currentPage, headerAttrs)}
                   </Fragment>
                 )
               })
@@ -392,11 +392,12 @@ function GroupToggle({ groupId, label, expanded, onToggle }) {
  * @param {number} columnCount
  * @param {TranscriptLibraryPage | null} page
  * @param {number} currentPage
+ * @param {import('./data-attributes.js').DataAttributes} [headerAttrs]
  */
-function continuesRow(group, columnCount, page, currentPage) {
+function continuesRow(group, columnCount, page, currentPage, headerAttrs) {
   const where = page ? `on page ${currentPage + 1}` : 'on the next page'
   return (
-    <tr className="libt-continues" data-row-kind="continues">
+    <tr {...headerAttrs} className="libt-continues" data-row-kind="continues">
       <td colSpan={columnCount}>{`${group.label} continues ${where}`}</td>
     </tr>
   )
