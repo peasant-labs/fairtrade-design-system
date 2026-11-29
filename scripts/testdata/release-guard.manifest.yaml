@@ -75,7 +75,7 @@ requiredPolicyMutationNames:
   - cancelling ci on every event is rejected
   - dropping merge_group from ci is rejected
   - comparing a bot branch literally is rejected
-  - dropping edited from title-guard is rejected
+  - dropping edited from the guard workflow is rejected
   - a job-level if on the guard job is rejected
   - interpolating a title is rejected
   - a range reader without the floor is rejected

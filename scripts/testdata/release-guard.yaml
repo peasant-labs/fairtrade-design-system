@@ -253,13 +253,13 @@ workflow:
       find: "if: steps.kind.outputs.kind == 'release'"
       replace: "if: github.head_ref == 'automation/release'"
       rule: bot-branch-via-classify
-    - name: dropping edited from title-guard is rejected
-      file: title-guard.yml
+    - name: dropping edited from the guard workflow is rejected
+      file: ci.yml
       find: "types: [opened, edited, synchronize, reopened]"
       replace: "types: [opened, synchronize, reopened]"
       rule: title-guard-no-early-success
     - name: a job-level if on the guard job is rejected
-      file: title-guard.yml
+      file: ci.yml
       find: "  title-guard:\n    runs-on: ubuntu-latest"
       replace: "  title-guard:\n    if: github.event_name == 'pull_request'\n    runs-on: ubuntu-latest"
       rule: title-guard-no-early-success
