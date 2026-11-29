@@ -47,6 +47,10 @@ const WorkflowStepId = Object.freeze({
 })
 /** The files a Go module checkout carries that setup-go reads or caches. */
 const GoModuleFile = Object.freeze({ Mod: 'go.mod', Sum: 'go.sum' })
+/** The `needs.<job>.result` values the merge-gate fixtures set. */
+const NeedsResult = Object.freeze({ Success: 'success', Skipped: 'skipped' })
+/** The `verdict` job's `inherit` output values. */
+const InheritOutput = Object.freeze({ Yes: 'true', No: 'false' })
 /** The release tool is built from this module in the shared infra repository. */
 const RELEASE_TOOL_REPOSITORY = 'peasant-labs/infra'
 const RELEASE_TOOL_MODULE = 'tools/release'
@@ -926,9 +930,9 @@ test('single merge-gate enforces inline title-guard, verdict inheritance, and pr
       assert.equal(exitCode, row.expected_exit, `${row.name}: exit code mismatch`)
 
       const markerMatches = [
-        row.gates_result === 'success' ? 'full' : null,
-        row.inherit === 'true' ? 'inherited' : null,
-        row.gates_result === 'skipped' && row.inherit !== 'true' ? 'unaffected' : null,
+        row.gates_result === NeedsResult.Success ? 'full' : null,
+        row.inherit === InheritOutput.Yes ? 'inherited' : null,
+        row.gates_result === NeedsResult.Skipped && row.inherit !== InheritOutput.Yes ? 'unaffected' : null,
       ].filter(Boolean)
       if (row.expected_exit === 0) {
         assert.deepEqual(markerMatches, [row.expected_marker], `${row.name}: expected exactly one marker`)
