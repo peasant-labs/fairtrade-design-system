@@ -202,8 +202,8 @@ workflowMutations:
     replace: "        run: pnpm journey:ci --workers=3 --project=dark\n"
     expectedField: project
   - name: workflow-gates-aggregator-drops-a-need
-    find: "    needs: [fairtest, journeys]\n"
-    replace: "    needs: [fairtest]\n"
+    find: "    needs: [verdict, lib, fairtest, journeys]\n"
+    replace: "    needs: [verdict, lib, fairtest]\n"
     expectedField: needs
   - name: workflow-gates-aggregator-ignores-failure
     find: "          test \"${{ needs.journeys.result }}\" = \"success\"\n"
@@ -222,8 +222,8 @@ workflowMutations:
     replace: "pnpm test:timeline-rendered"
     expectedField: pnpm test:timeline-rendered
   - name: workflow-gates-aggregator-suppresses-failure
-    find: "      - name: Require both gate jobs\n        run:"
-    replace: "      - name: Require both gate jobs\n        continue-on-error: true\n        run:"
+    find: "      - name: Require all suite jobs\n        run:"
+    replace: "      - name: Require all suite jobs\n        continue-on-error: true\n        run:"
     expectedField: needs.result
   - name: workflow-gates-aggregator-always-passes
     find: '          test "${{ needs.journeys.result }}" = "success"'
@@ -246,20 +246,20 @@ workflowMutations:
     replace: "      fail-fast: false\n      max-parallel: 1\n      matrix:\n"
     expectedField: journeys
   - name: workflow-journey-serializes-job
-    find: "  journeys:\n    needs: determine-runner\n"
-    replace: "  journeys:\n    concurrency: journeys\n    needs: determine-runner\n"
+    find: "  journeys:\n    needs: [verdict, determine-runner]\n"
+    replace: "  journeys:\n    concurrency: journeys\n    needs: [verdict, determine-runner]\n"
     expectedField: journeys
   - name: workflow-journey-duplicates-timeline
     find: "      - name: Timeline route gate (production build + source mutation)\n"
     replace: "      - name: Timeline route gate (production build + source mutation)\n        run: pnpm test:timeline-rendered\n      - name: Timeline route gate (production build + source mutation)\n"
     expectedField: pnpm test:timeline-rendered
   - name: workflow-renames-fairtest-job
-    find: "  fairtest:\n    needs: determine-runner\n"
-    replace: "  fairtest-renamed:\n    needs: determine-runner\n"
+    find: "  fairtest:\n    needs: [verdict, determine-runner]\n"
+    replace: "  fairtest-renamed:\n    needs: [verdict, determine-runner]\n"
     expectedField: jobs.fairtest
   - name: workflow-renames-gates-job
-    find: "  gates:\n    # The required check"
-    replace: "  gates-renamed:\n    # The required check"
+    find: "  gates:\n    # Full-suite job"
+    replace: "  gates-renamed:\n    # Full-suite job"
     expectedField: jobs.gates
   - name: workflow-journeys-drops-build
     find: "      # gate 1: contrast (pure JS, no browser) + production build -> dist/.\n      - name: Build (contrast gate + vite build)\n        run: pnpm build\n\n      - name: Build Storybook"
@@ -338,8 +338,8 @@ workflowMutations:
     replace: '          echo missing'
     expectedField: timing merge
   - name: workflow-actions-read-dropped
-    find: '  actions: read'
-    replace: '  actions: none'
+    find: "  actions: read\n  pull-requests: read"
+    replace: "  actions: none\n  pull-requests: read"
     expectedField: permissions.actions
   - name: workflow-recording-invariant-dropped
     find: 'scripts/journey/recording-policy.test.mjs'

@@ -42,7 +42,7 @@ requiredRecoveryGateNames:
   - arm an unchanged unarmed release PR
   - hold an unchanged armed release PR
 requiredContractMutationNames:
-  - re-adding edited to ci.yml is rejected
+  - dropping edited from ci.yml is rejected
   - unconditional prepack is rejected
   - prepack on a bot PR that is not the release PR is rejected
   - a content build that also runs on the release PR is rejected
