@@ -19,6 +19,11 @@ import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { extname, join, normalize } from 'node:path'
 
+// Storybook's render-phase vocabulary: the phases after which a story stops rendering.
+const STORY_RENDER_TERMINAL_PHASES = new Set(['completed', 'errored', 'aborted'])
+// Playwright's console message type for errors.
+const PlaywrightConsoleType = Object.freeze({ Error: 'error' })
+
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const ROOT = 'storybook-static'
 const PORT = Number(process.env.SB_PORT) || 6017 // env override so concurrent review runs don't collide on the port; default 6017 preserved
@@ -61,7 +66,7 @@ const installSettleHook = (page) => page.evaluateOnNewDocument(() => {
       // render lifecycle: 'completed' fires AFTER a play() finishes; errored/
       // aborted are terminal too (the error itself surfaces via console/pageerror)
       channel.on('storyRenderPhaseChanged', ({ newPhase }) => {
-        if (newPhase === 'completed' || newPhase === 'errored' || newPhase === 'aborted') resolve(newPhase)
+        if (STORY_RENDER_TERMINAL_PHASES.has(newPhase)) resolve(newPhase)
       })
       channel.on('storyRendered', done('rendered'))
       channel.on('storyErrored', done('storyErrored'))
@@ -87,7 +92,7 @@ const checkStory = async (id) => {
   await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true })
   const errs = []
   const res404 = []
-  page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()) })
+  page.on('console', (m) => { if (m.type() === PlaywrightConsoleType.Error) errs.push(m.text()) })
   page.on('pageerror', (e) => errs.push('pageerror: ' + e.message))
   page.on('requestfailed', (r) => res404.push(r.url().split('/').pop() + ' (' + (r.failure()?.errorText || 'failed') + ')'))
   page.on('response', (r) => { if (r.status() === 404) res404.push(r.url().split('/').pop() + ' (404)') })
