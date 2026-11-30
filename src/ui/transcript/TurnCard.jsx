@@ -85,9 +85,7 @@ function turnTimeLabel(ts) {
  *        heading gains a hidden suffix naming the flag, and a visible mark shows in the head (or the system row's
  *        trailing cluster, or the start of a ledger detail turn's work block)
  * @property {ReadonlySet<number>} [flaggedPositions] source positions marked in a work group this card renders
- * @property {'loading' | 'ready'} [contentState] hydration state: `'loading'` paints a static turn shell from an outline row; `'ready'` (default) renders full turn content
- * @property {import('./view-model.js').SubagentChildDetailVM | null} [childDetail] optional later-arriving child-session summary for a subagent card
- * @property {ReadonlyMap<string, import('./view-model.js').SubagentChildDetailVM> | Record<string, import('./view-model.js').SubagentChildDetailVM>} [childDetailsBySessionId] optional map of child session ids to later-arriving summaries for subagent shells
+ * @property {ReadonlyMap<string, import('./view-model.js').SubagentChildDetailVM> | Record<string, import('./view-model.js').SubagentChildDetailVM>} [childDetailsBySessionId] optional map of child session ids to later-arriving summaries for subagent cards and outline shells
  * @property {'classic' | 'ledger'} [presentation='classic'] chrome presentation. `ledger` leads with a
  *        square role well and the role word, groups the turn's tool calls into one work panel, and renders a
  *        system turn as a compact row; absent, the classic card renders exactly as before. In ledger the head
@@ -124,8 +122,6 @@ export default function TurnCard({
   presentation = Presentation.Classic,
   flagged = false,
   flaggedPositions,
-  contentState,
-  childDetail,
   childDetailsBySessionId,
 }) {
   const resolvedImageUrl = useImageUrl(imageUrl, attachmentUrl)
@@ -141,7 +137,7 @@ export default function TurnCard({
     if (revealRequest) setExpanded(true)
   }, [revealRequest])
   if (!turn) return null
-  const resolvedContentState = contentState ?? turn.contentState ?? TurnContentState.Ready
+  const resolvedContentState = turn.contentState ?? TurnContentState.Ready
   const isLoading = resolvedContentState === TurnContentState.Loading
   const isUser = turn.role === Role.User
   const isEarlier = !!turn.partition && turn.partition !== 'main'
@@ -271,7 +267,8 @@ export default function TurnCard({
   const hasRenderablePart = images.length > 0 || (parts ?? []).some((part) => part?.type === 'text' && String(part.text ?? '').trim() !== '')
   let imagePosition = 0
   const bodyContent = isLoading ? (
-    <div className="txn-turn-shell-body" aria-label="loading turn content">
+    <div className="txn-turn-shell-body">
+      <span className="txn-sr">loading turn content</span>
       <span className="txn-shell-line txn-shell-line-wide" aria-hidden="true" />
       <span className="txn-shell-line txn-shell-line-mid" aria-hidden="true" />
     </div>
@@ -296,7 +293,7 @@ export default function TurnCard({
     <Markdown text={turn.displayContent ?? turn.content} />
   )
 
-  const resolvedChildDetail = childDetail ?? turn.childDetail ?? lookupChildDetail(turn.childDetail?.sessionId, childDetailsBySessionId)
+  const resolvedChildDetail = turn.childDetail ?? lookupChildDetail(turn.subagentSessionId, childDetailsBySessionId)
   const subagentShells = turn.subagentStubs?.length ? (
     <div className="txn-subagent-shells">
       {turn.subagentStubs.map((stub) => {
@@ -318,7 +315,8 @@ export default function TurnCard({
               {stubDetail ? (
                 <SubagentChildDetail detail={stubDetail} />
               ) : (
-                <div className="txn-turn-shell-body" aria-label="loading subagent details">
+                <div className="txn-turn-shell-body">
+                  <span className="txn-sr">loading subagent details</span>
                   <span className="txn-shell-line txn-shell-line-mid" aria-hidden="true" />
                 </div>
               )}

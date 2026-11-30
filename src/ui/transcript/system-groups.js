@@ -37,8 +37,14 @@ export function systemGroups(visibleTurns = []) {
     run = []
   }
   for (const turn of visibleTurns) {
-    if (turn?.role === Role.System) run.push(turn)
-    else flush()
+    if (turn?.role === Role.System) {
+      /* A row with an inline resume boundary opens a new provenance run and must never be
+         folded behind an earlier system group's disclosure. */
+      if (turn.resumeBoundary) flush()
+      run.push(turn)
+    } else {
+      flush()
+    }
   }
   flush()
   return byMember

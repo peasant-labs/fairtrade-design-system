@@ -302,6 +302,7 @@ export const TurnContentState = Object.freeze({
  * @property {'loading' | 'ready'} [contentState] outline shell (`'loading'`) vs hydrated segment row (`'ready'`); omitted means `'ready'`
  * @property {import('./earlier-history-state.js').ParsedEarlierHistoryState | true} [resumeBoundary] inline resume provenance boundary rendered before this row; `true` on an outline shell before the segment supplies the exact EarlierHistoryState
  * @property {import('@peasant-labs/schema').TurnOutlineSubagentStub[]} [subagentStubs] outline-only subagent stubs rendered as subagent shells before segment content arrives
+ * @property {string} [subagentSessionId] child session id for a subagent turn card, used to look up later-arriving detail in `childDetailsBySessionId`
  * @property {SubagentChildDetailVM} [childDetail] optional later-arriving child-session summary for a subagent card
  * @property {boolean} [hasProse]           outline hint: row carries prose
  * @property {boolean} [hasThinking]        outline hint: row carries thinking

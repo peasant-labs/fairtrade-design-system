@@ -124,6 +124,7 @@ const caseOf = (name) => {
 await withMountedSource(async ({ load, mount, window, React }) => {
   const { usePositionedTranscript, PositionedLanding } = await load('/src/ui/transcript/positioned-read.js')
   const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
+  const { default: TurnCard } = await load('/src/ui/transcript/TurnCard.jsx')
   const { default: TaskBody } = await load('/src/ui/transcript/TaskBody.jsx')
 
   function Harness({ transport, childDetailsBySessionId }) {
@@ -166,6 +167,11 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     report.check(
       beforeStates.every((s) => s === 'loading') && beforeArticles.every((el) => el.getAttribute('aria-busy') === 'true'),
       `${name}: every outline shell starts with contentState="loading" and aria-busy="true" (got ${JSON.stringify(beforeStates)})`,
+    )
+    const shellBody = beforeArticles[0].querySelector('.txn-turn-shell-body')
+    report.check(
+      shellBody !== null && !shellBody.hasAttribute('aria-label') && text(shellBody.querySelector('.txn-sr')) === 'loading turn content',
+      `${name}: loading shell uses sr-only text instead of aria-label on a role-less div`,
     )
     report.check(
       text(beforeArticles[0]).includes('#1') && text(beforeArticles[2]).includes('#2'),
@@ -220,6 +226,29 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       segment: async () => ({ status: 200, body: segment }),
       outline: async () => outlineGate.promise,
     }
+    const observedLoadingShells = []
+    const recordLoading = (node) => {
+      if (!node || node.nodeType !== 1) return
+      if (node.getAttribute?.('data-content-state') === 'loading' || node.classList?.contains('txn-turn-loading')) {
+        observedLoadingShells.push(node.tagName)
+      }
+      for (const match of node.querySelectorAll?.('[data-content-state="loading"], .txn-turn-loading') ?? []) {
+        observedLoadingShells.push(match.tagName)
+      }
+    }
+    const observer = new window.MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (mutation.type === 'attributes') recordLoading(mutation.target)
+        for (const added of mutation.addedNodes) recordLoading(added)
+      }
+    })
+    observer.observe(window.document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-content-state', 'class'],
+    })
+
     const mounted = await mount(React.createElement(Harness, { transport }))
     await mounted.settle(20)
 
@@ -232,12 +261,17 @@ await withMountedSource(async ({ load, mount, window, React }) => {
 
     outlineGate.resolve({ status: 200, body: outline })
     await mounted.settle(20)
+    observer.disconnect()
 
     const loadingAfter = mounted.container.querySelectorAll('[data-content-state="loading"]').length
     const readyAfter = mounted.container.querySelectorAll('article[data-turn][data-content-state="ready"]').length
     report.check(
       loadingAfter === 0 && readyAfter === 2 && text(mounted.container).includes('Ready content without any outline shell.'),
       `${name}: late outline never overwrites ready segment 0 with shells (loading=${loadingAfter}, ready=${readyAfter})`,
+    )
+    report.check(
+      observedLoadingShells.length === 0,
+      `${name}: MutationObserver observed zero loading-shell nodes across mount and outline resolve (observed=${observedLoadingShells.length})`,
     )
     await mounted.unmount()
   }
@@ -305,6 +339,11 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       text(shell).includes(row.subagentSessionId) && text(shell).includes('subagent'),
       `${name}: subagent shell identifies itself and its child session id`,
     )
+    const stubBody = shell?.querySelector('.txn-turn-shell-body')
+    report.check(
+      stubBody !== null && !stubBody.hasAttribute('aria-label') && text(stubBody.querySelector('.txn-sr')) === 'loading subagent details',
+      `${name}: subagent loading shell uses sr-only text instead of aria-label on a role-less div`,
+    )
     await mounted.unmount()
   }
 
@@ -347,7 +386,36 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     )
     await mounted.unmount()
 
-    // 5b: TaskBody fills in child-detail slot after initial paint
+    // 5b: subagent TurnCard with subagentSessionId resolves detail via childDetailsBySessionId after paint
+    const subagentTurn = {
+      index: 5,
+      role: 'assistant',
+      label: '5a',
+      depth: 1,
+      agentName: 'researcher',
+      subagentSessionId: row.subagentSessionId,
+      content: 'Subagent turn body.',
+      toolCalls: [],
+      annotations: [],
+    }
+    const cardMount = await mount(React.createElement(TurnCard, { turn: subagentTurn, presentation: 'ledger' }))
+    report.check(
+      cardMount.container.querySelector('[data-child-detail]') === null,
+      `${name}: subagent TurnCard starts without child detail before childDetailsBySessionId arrives`,
+    )
+    await cardMount.rerender(React.createElement(TurnCard, {
+      turn: subagentTurn,
+      presentation: 'ledger',
+      childDetailsBySessionId: { [row.subagentSessionId]: row.detail },
+    }))
+    const cardSlot = cardMount.container.querySelector('[data-child-detail]')
+    report.check(
+      cardSlot !== null && text(cardSlot).includes(row.detail.title) && text(cardSlot).includes('14 turns'),
+      `${name}: subagent TurnCard looks up child detail by subagentSessionId after paint`,
+    )
+    await cardMount.unmount()
+
+    // 5c: TaskBody fills in child-detail slot after initial paint
     const taskMount = await mount(React.createElement(TaskBody, { tool: row.taskTool }))
     report.check(
       taskMount.container.querySelector('[data-child-detail]') === null,
@@ -362,6 +430,29 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     )
     await taskMount.unmount()
   }
+
+  /* ── 6. resume_boundary_breaks_system_group ──────────────────────────────── */
+  {
+    const name = 'resume_boundary_breaks_system_group'
+    const row = caseOf(name)
+    const { directory, windowBody, segment } = makeBodies(row.segmentRows, null)
+    const transport = {
+      directory: async () => ({ status: 200, body: directory }),
+      window: async () => ({ status: 200, body: windowBody }),
+      segment: async () => ({ status: 200, body: segment }),
+    }
+    const mounted = await mount(React.createElement(Harness, { transport }))
+    await mounted.settle(20)
+
+    const boundary = mounted.container.querySelector('[data-resume-boundary="uncertain_migrated"]')
+    const turn1 = mounted.container.querySelector('article[data-turn="1"]')
+    const hiddenContainer = boundary?.closest('[hidden]')
+    report.check(
+      boundary !== null && hiddenContainer === null && turn1 !== null && !!(boundary.compareDocumentPosition(turn1) & 4),
+      `${name}: consecutive system row carrying resumeBoundary is never folded into an earlier system group and renders its inline boundary visibly before turn 1`,
+    )
+    await mounted.unmount()
+  }
 })
 
-report.finish('5 cases ran.')
+report.finish('6 cases ran.')

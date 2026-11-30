@@ -6,6 +6,7 @@ requiredCaseNames:
   - resume_boundary_renders_inline_marker
   - subagent_shell_from_outline_stub
   - child_detail_slot_fills_after_paint
+  - resume_boundary_breaks_system_group
 
 requiredMutationNames:
   - skip outline load in positioned reader
@@ -14,6 +15,7 @@ requiredMutationNames:
   - skip rendering inline resume boundary in viewer
   - skip rendering subagentStubs shells in TurnCard
   - drop SubagentChildDetail in TaskBody
+  - fold resumeBoundary system turn into earlier system group
 
 mutations:
   - name: skip outline load in positioned reader
@@ -51,3 +53,9 @@ mutations:
     find: '      <SubagentChildDetail detail={detail} />'
     replace: '      {null}'
     expectedDiagnostic: child_detail_slot_fills_after_paint
+
+  - name: fold resumeBoundary system turn into earlier system group
+    file: src/ui/transcript/system-groups.js
+    find: '      if (turn.resumeBoundary) flush()'
+    replace: '      if (false && turn.resumeBoundary) flush()'
+    expectedDiagnostic: resume_boundary_breaks_system_group

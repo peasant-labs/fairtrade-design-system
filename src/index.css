@@ -4449,6 +4449,7 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 .txn-child-link:hover,
 .txn-child-link:focus-visible { text-decoration: underline solid; }
 .txn-child-link:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
+@media (pointer: coarse) { .txn-child-link { min-height: var(--target-comfortable); } }
 
 /* a run of consecutive system entries folds into one head; the owner renders in place under
    it and members 2..N inside the disclosure, so a closed group is one laid-out row. Both the
