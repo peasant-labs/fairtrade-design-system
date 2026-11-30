@@ -1385,19 +1385,23 @@ function compactionMetadataOf(nativeMetadata, turn) {
 
 /**
  * Extract typed compaction facts (trigger, preTokens, postTokens, durationMs) from
- * a `claude-code.compaction.details` or `pi.compaction.details` native metadata record.
+ * a `claude-code.compaction.details` native metadata record. Pi's `pi.compaction.details`
+ * payload is free-form and yields no typed facts.
  * @param {import('@peasant-labs/schema').NativeMetadataRecord | undefined} record
  * @returns {Partial<import('./view-model.js').CompactionVM>}
  */
 function compactionFactsFromMetadata(record) {
-  const data = record?.data
+  if (record?.kind !== NativeMetadataKind.ClaudeCodeCompactionDetails) return {}
+  const data = record.data
   if (!data || typeof data !== 'object' || Array.isArray(data)) return {}
   const raw = /** @type {Record<string, unknown>} */ (data)
+  /** @param {unknown} v @returns {v is number} */
+  const isNonNegativeSafeInt = (v) => Number.isSafeInteger(v) && /** @type {number} */ (v) >= 0
   /** @type {Partial<import('./view-model.js').CompactionVM>} */
   const facts = {}
   if (isClaudeCodeCompactionTrigger(raw.trigger)) facts.trigger = raw.trigger
-  if (typeof raw.preTokens === 'number' && Number.isFinite(raw.preTokens)) facts.preTokens = raw.preTokens
-  if (typeof raw.postTokens === 'number' && Number.isFinite(raw.postTokens)) facts.postTokens = raw.postTokens
-  if (typeof raw.durationMs === 'number' && Number.isFinite(raw.durationMs)) facts.durationMs = raw.durationMs
+  if (isNonNegativeSafeInt(raw.preTokens)) facts.preTokens = raw.preTokens
+  if (isNonNegativeSafeInt(raw.postTokens)) facts.postTokens = raw.postTokens
+  if (isNonNegativeSafeInt(raw.durationMs)) facts.durationMs = raw.durationMs
   return facts
 }

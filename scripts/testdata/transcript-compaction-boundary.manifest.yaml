@@ -8,6 +8,7 @@ requiredCaseNames:
   - absent counts still cook the boundary label
   - a row without facts cooks the boundary with no numbers
   - a pi compaction details record cooks the boundary
+  - a pi compaction details record ignores free-form trigger and numeric fields
   - an ordinary system message mentioning compaction stays a system row
   - notice text without provenance or metadata is not a boundary
   - a control record keeps its control kind

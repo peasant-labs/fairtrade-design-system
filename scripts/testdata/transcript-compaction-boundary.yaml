@@ -159,6 +159,27 @@ cases:
         data: {Phase: Planning}
     turn: 1
     expected: {label: context compacted, text: 'Earlier history summary.'}
+  - name: a pi compaction details record ignores free-form trigger and numeric fields
+    kind: descriptor
+    harness: pi
+    turns:
+      - {index: 0, role: user, content: 'before the boundary', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-pi-freeform
+        content: 'Earlier history summary.'
+        usage: {ownerId: owner-pi-freeform, sourceEntryRef: entry-pi-freeform, scope: summary, completeness: unknown}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 0
+      - {index: 2, role: assistant, content: 'after the boundary', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-pi-freeform
+        kind: pi.compaction.details
+        source: {entryRef: entry-pi-freeform, sourceType: pi.compaction}
+        attachment: {turnIndex: 1}
+        data: {Phase: Planning, trigger: auto, preTokens: 90000, postTokens: 12000, durationMs: 500}
+    turn: 1
+    expected: {label: context compacted, text: 'Earlier history summary.'}
   - name: an ordinary system message mentioning compaction stays a system row
     kind: not-compaction
     turn: 7
