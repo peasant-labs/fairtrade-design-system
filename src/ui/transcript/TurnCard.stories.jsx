@@ -98,3 +98,66 @@ export const LedgerSystemTurn = {
     await expect(head).toHaveAttribute('aria-expanded', 'false')
   },
 }
+
+const loadingOutlineTurn = {
+  index: 2,
+  position: 2,
+  role: 'assistant',
+  label: '2',
+  depth: 0,
+  provider: 'claude-code',
+  content: '',
+  contentState: 'loading',
+  hasProse: true,
+  toolCalls: [],
+  annotations: [],
+}
+
+const subagentSessionId = '3c4f6b20-1d7a-4b92-8e1a-9a0b1c2d3e4f'
+
+const loadingSubagentStubTurn = {
+  ...loadingOutlineTurn,
+  subagentStubs: [{ subagentSessionId }],
+}
+
+export const LoadingShell = {
+  args: { turn: loadingOutlineTurn, presentation: 'ledger' },
+  play: async ({ canvasElement }) => {
+    const article = canvasElement.querySelector('article[data-turn="2"]')
+    await expect(article).toHaveAttribute('data-content-state', 'loading')
+    await expect(article).toHaveAttribute('aria-busy', 'true')
+    await expect(within(canvasElement).getByText('#2')).toBeInTheDocument()
+  },
+}
+
+export const LoadingSubagentStub = {
+  args: { turn: loadingSubagentStubTurn, presentation: 'ledger' },
+  play: async ({ canvasElement }) => {
+    const shell = canvasElement.querySelector(`[data-subagent-shell="${subagentSessionId}"]`)
+    await expect(shell).not.toBeNull()
+    await expect(shell).toHaveAttribute('data-content-state', 'loading')
+  },
+}
+
+export const SubagentWithChildDetail = {
+  args: {
+    turn: loadingSubagentStubTurn,
+    presentation: 'ledger',
+    childDetailsBySessionId: {
+      [subagentSessionId]: {
+        sessionId: subagentSessionId,
+        title: 'Inspect positioned reader types',
+        turnCount: 14,
+        status: 'completed',
+        href: `/sessions/${subagentSessionId}`,
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const shell = canvasElement.querySelector(`[data-subagent-shell="${subagentSessionId}"]`)
+    await expect(shell).toHaveAttribute('data-content-state', 'ready')
+    await expect(canvasElement.querySelector('[data-child-detail]')).toHaveTextContent('Inspect positioned reader types')
+    await expect(canvasElement.querySelector('.txn-child-turns')).toHaveTextContent('14 turns')
+    await expect(canvasElement.querySelector('a.txn-child-link')).toHaveAttribute('href', `/sessions/${subagentSessionId}`)
+  },
+}

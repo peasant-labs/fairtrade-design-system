@@ -1,0 +1,231 @@
+# Fixtures for page-1 outline turn shells, inline resume provenance boundary,
+# subagent outline stubs, and the later-arriving child-session detail slot.
+# Required case names and production mutations live in
+# scripts/testdata/transcript-outline-resume.manifest.yaml.
+document:
+  sessionId: '0b9a3e7c-5d41-4c1f-9a7e-2f6b8c1d4e50'
+  revision: '7'
+  representation: 'r1'
+  harness: 'claude-code'
+  model: 'claude-opus-4-5'
+  transport:
+    kind: 'local_session'
+    sessionId: '0b9a3e7c-5d41-4c1f-9a7e-2f6b8c1d4e50'
+
+cases:
+  - name: outline_first_then_segment_upgrades_in_place
+    outlineRows:
+      - position: 0
+        displayNumber: '1'
+        role: user
+        entryType: text
+        depth: 0
+        recordedIndex: 0
+        recordedIndexState: present
+        hasProse: true
+        hasThinking: false
+        hasToolUse: false
+        isError: false
+        compaction: false
+        resumeBoundary: false
+        timestampMs: 1764400000000
+      - position: 1
+        role: system
+        entryType: system
+        depth: 0
+        recordedIndex: 1
+        recordedIndexState: present
+        hasProse: false
+        hasThinking: false
+        hasToolUse: false
+        isError: false
+        compaction: true
+        resumeBoundary: false
+        timestampMs: 1764400060000
+      - position: 2
+        displayNumber: '2'
+        role: assistant
+        entryType: text
+        depth: 0
+        recordedIndex: 2
+        recordedIndexState: present
+        hasProse: true
+        hasThinking: false
+        hasToolUse: false
+        isError: false
+        compaction: false
+        resumeBoundary: true
+        timestampMs: 1764400120000
+    segmentRows:
+      - position: 0
+        displayNumber: '1'
+        recordedIndex: 0
+        recordedIndexState: present
+        turn:
+          index: 0
+          role: user
+          depth: 0
+          content: 'Audit the positioned reader outline path.'
+          timestamp: '2026-11-29T07:06:40Z'
+      - position: 1
+        recordedIndex: 1
+        recordedIndexState: present
+        turn:
+          index: 1
+          role: system
+          depth: 0
+          content: 'Context compacted'
+          provenance:
+            origin: generated_summary
+          timestamp: '2026-11-29T07:07:40Z'
+      - position: 2
+        displayNumber: '2'
+        recordedIndex: 2
+        recordedIndexState: present
+        resumeBoundary: uncertain_migrated
+        turn:
+          index: 2
+          role: assistant
+          depth: 0
+          content: 'Hydrated turn content replaces the loading shell in place.'
+          timestamp: '2026-11-29T07:08:40Z'
+
+  - name: segment_first_renders_ready_without_shells
+    outlineRows:
+      - position: 0
+        displayNumber: '1'
+        role: user
+        entryType: text
+        depth: 0
+        recordedIndex: 0
+        recordedIndexState: present
+        hasProse: true
+        hasThinking: false
+        hasToolUse: false
+        isError: false
+        compaction: false
+        resumeBoundary: false
+        timestampMs: 1764400000000
+      - position: 1
+        displayNumber: '2'
+        role: assistant
+        entryType: text
+        depth: 0
+        recordedIndex: 1
+        recordedIndexState: present
+        hasProse: true
+        hasThinking: false
+        hasToolUse: false
+        isError: false
+        compaction: false
+        resumeBoundary: false
+        timestampMs: 1764400060000
+    segmentRows:
+      - position: 0
+        displayNumber: '1'
+        recordedIndex: 0
+        recordedIndexState: present
+        turn:
+          index: 0
+          role: user
+          depth: 0
+          content: 'Segment arrived first.'
+          timestamp: '2026-11-29T07:06:40Z'
+      - position: 1
+        displayNumber: '2'
+        recordedIndex: 1
+        recordedIndexState: present
+        turn:
+          index: 1
+          role: assistant
+          depth: 0
+          content: 'Ready content without any outline shell.'
+          timestamp: '2026-11-29T07:07:40Z'
+
+  - name: resume_boundary_renders_inline_marker
+    segmentRows:
+      - position: 0
+        displayNumber: '1'
+        recordedIndex: 0
+        recordedIndexState: present
+        turn:
+          index: 0
+          role: user
+          depth: 0
+          content: 'Initial prompt before resume.'
+          timestamp: '2026-11-29T07:06:40Z'
+      - position: 1
+        displayNumber: '2'
+        recordedIndex: 1
+        recordedIndexState: present
+        resumeBoundary: uncertain_migrated
+        turn:
+          index: 1
+          role: assistant
+          depth: 0
+          content: 'Continued after migrated history.'
+          timestamp: '2026-11-29T07:07:40Z'
+      - position: 2
+        displayNumber: '3'
+        recordedIndex: 2
+        recordedIndexState: present
+        resumeBoundary: uncertain_unresolved
+        turn:
+          index: 2
+          role: user
+          depth: 0
+          content: 'Continued after unresolved history.'
+          timestamp: '2026-11-29T07:08:40Z'
+
+  - name: subagent_shell_from_outline_stub
+    subagentSessionId: '3c4f6b20-1d7a-4b92-8e1a-9a0b1c2d3e4f'
+    outlineRows:
+      - position: 0
+        displayNumber: '1'
+        role: user
+        entryType: text
+        depth: 0
+        recordedIndex: 0
+        recordedIndexState: present
+        hasProse: true
+        hasThinking: false
+        hasToolUse: false
+        isError: false
+        compaction: false
+        resumeBoundary: false
+        timestampMs: 1764400000000
+      - position: 1
+        displayNumber: '2'
+        role: assistant
+        entryType: tool_use
+        depth: 0
+        recordedIndex: 1
+        recordedIndexState: present
+        hasProse: true
+        hasThinking: false
+        hasToolUse: true
+        isError: false
+        compaction: false
+        resumeBoundary: false
+        timestampMs: 1764400060000
+        subagentStubs:
+          - subagentSessionId: '3c4f6b20-1d7a-4b92-8e1a-9a0b1c2d3e4f'
+
+  - name: child_detail_slot_fills_after_paint
+    subagentSessionId: '3c4f6b20-1d7a-4b92-8e1a-9a0b1c2d3e4f'
+    detail:
+      sessionId: '3c4f6b20-1d7a-4b92-8e1a-9a0b1c2d3e4f'
+      title: 'Inspect positioned reader types'
+      turnCount: 14
+      status: 'completed'
+      href: '/sessions/3c4f6b20-1d7a-4b92-8e1a-9a0b1c2d3e4f'
+    taskTool:
+      id: 'task-call-1'
+      name: 'Task'
+      kind: 'other'
+      group: 'tasks'
+      preview: 'Inspect positioned reader types'
+      args:
+        subagent_type: 'researcher'
+        description: 'Inspect positioned reader types'
+      output: 'Checked contract types.'

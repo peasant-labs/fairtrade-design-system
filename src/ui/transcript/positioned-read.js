@@ -821,7 +821,7 @@ function segmentsVM(segments, directory, outline, context) {
       turns: record.turns,
     }
   })
-  if (outline && !segments.has(0)) {
+  if (outline) {
     const turns = outlineTurnVMs(outline, context)
     if (turns.length > 0) {
       const ref = refs.get(0)
