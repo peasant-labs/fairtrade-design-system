@@ -61,5 +61,3 @@ cases:
   - name: wire-two-segments-either-order-keep-labels
   - name: wire-numbered-mounted-surfaces-agree
   - name: number-fixture-replay-js
-    pending: true
-    note: needs @peasant-labs/schema/fixtures/transcript-numbering, the numbering corpus export the next Schema release adds; enabled by the Fairtrade re-pin to that release
