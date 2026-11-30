@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-/* Mounted-source gate for the producer's context-compaction boundary. It checks the pure
-   notice parser, cooks the REAL adapter, and mounts the REAL TranscriptViewer through vite:
-   the canonical notices become their own boundary row at the recorded position, with a
-   trigger, a pre/post or one-sided token delta, and a duration when recorded; the recorded
-   notice stays behind a focusable disclosure; and an ordinary system message, an
-   unrecognized tail, or a control record is never reclassified.
+/* Mounted-source gate for the producer's context-compaction boundary. It cooks the REAL
+   adapter and mounts the REAL TranscriptViewer through vite: boundaries classified by
+   provenance and/or attached compaction native metadata become their own boundary row at
+   the recorded position, with a trigger, a pre/post or one-sided token delta, and a
+   duration when recorded; the recorded content stays behind a focusable disclosure; and
+   an ordinary system message, a bare notice string without wire metadata, or a control
+   record is never reclassified.
    Cases: scripts/testdata/transcript-compaction-boundary.yaml (+ .manifest.yaml).
    Run: pnpm test:transcript-compaction-boundary;
    mutations: node scripts/parts-mutations.mjs scripts/transcript-compaction-boundary.test.mjs
@@ -15,7 +16,6 @@ import { loadFixturePair, withMountedSource, click, createReport } from './mount
 const FIXTURE = 'scripts/testdata/transcript-compaction-boundary.yaml'
 const MANIFEST = 'scripts/testdata/transcript-compaction-boundary.manifest.yaml'
 const { fixture } = loadFixturePair(FIXTURE, MANIFEST, {
-  parserCases: 'requiredParserNames',
   cases: 'requiredCaseNames',
 })
 const report = createReport('transcript compaction boundaries')
@@ -47,13 +47,20 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
   const { default: TranscriptCompactionBoundary } = await load('/src/ui/transcript/CompactionBoundary.jsx')
   const { default: TurnCard } = await load('/src/ui/transcript/TurnCard.jsx')
-  const { parseCompactionNotice } = await load('/src/ui/transcript/compaction.js')
 
-  const cook = (row) => adaptTranscript({
-    ...fixture.payload,
-    ...(row.harness ? { harness: row.harness } : {}),
-    ...(row.turns ? { turns: row.turns, turnCount: row.turns.length } : {}),
-  })
+  const cook = (row) => {
+    const base = { ...fixture.payload }
+    if (row.harness) base.harness = row.harness
+    if (row.turns) {
+      base.turns = row.turns
+      base.turnCount = row.turns.length
+      if (row.nativeMetadata) base.nativeMetadata = row.nativeMetadata
+      else delete base.nativeMetadata
+    } else if (row.nativeMetadata) {
+      base.nativeMetadata = row.nativeMetadata
+    }
+    return adaptTranscript(base)
+  }
   const viewer = (vm) => mount(React.createElement(TranscriptViewer, {
     viewModel: vm,
     capabilities: CAPABILITIES,
@@ -61,12 +68,6 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     filters: SYSTEM_ON,
   }))
   const article = (container, index) => container.querySelector(`article[data-turn="${index}"]`)
-
-  /* ── the pure parser ─────────────────────────────────────────────────────── */
-  for (const row of fixture.parserCases) {
-    const actual = shape(parseCompactionNotice(row.input))
-    report.check(same(actual, row.expected), `${row.name}: expected ${JSON.stringify(row.expected)}, received ${JSON.stringify(actual)}`)
-  }
 
   for (const row of fixture.cases) {
     const name = row.name
@@ -145,7 +146,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const described = describedBy ? mounted.container.querySelector(`[id="${describedBy}"]`) : null
       report.check(!!described && text(described) === '168,104 tokens before, 24,000 tokens after', `${name}: aria-describedby must carry the exact recorded sides, received ${JSON.stringify(described ? text(described) : null)}`)
       report.check(!head?.querySelector('.txn-sr'), `${name}: the button must not carry a dead hidden " to " span`)
-      await mounted.act(() => click(window, head))
+      if (head) await mounted.act(() => click(window, head))
       report.check(head?.getAttribute('aria-expanded') === 'true', `${name}: expanding must set aria-expanded true`)
       report.check(body?.hidden === false, `${name}: expanding must reveal the recorded notice`)
       report.check(text(body) === row.expected, `${name}: the body must show the recorded notice verbatim, expected ${JSON.stringify(row.expected)}, received ${JSON.stringify(text(body))}`)
@@ -170,7 +171,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const body = card?.querySelector('.txn-compaction-body')
       report.check(!!card?.querySelector('.txn-compaction'), `${name}: a generated summary must render a boundary`)
       report.check(!!head && !card?.querySelector('.txn-compaction-trigger') && !card?.querySelector('.txn-compaction-delta') && !card?.querySelector('.txn-compaction-duration'), `${name}: a provenance boundary carries no trigger, token or duration facts`)
-      await mounted.act(() => click(window, head))
+      if (head) await mounted.act(() => click(window, head))
       report.check(body?.hidden === false, `${name}: the summary disclosure must open`)
       report.check((body?.querySelectorAll('p').length ?? 0) >= 2 || !!body?.querySelector('h2, h3, ul, ol'), `${name}: the summary must render as Markdown structure, received ${JSON.stringify(text(body))}`)
       report.check(!text(body).includes('## '), `${name}: the summary heading must render, not remain raw Markdown`)
@@ -201,4 +202,4 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   }
 })
 
-report.finish(`${fixture.parserCases.length} parser cases and ${fixture.cases.length} cooked and mounted cases over context-compaction boundaries.`)
+report.finish(`${fixture.cases.length} cooked and mounted cases over context-compaction boundaries.`)

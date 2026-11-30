@@ -1,40 +1,15 @@
 # Required-NAME manifests for transcript-compaction-boundary.yaml: deletion protection for the
-# parser cases, the mounted cases, and the production mutations the gate must kill.
-requiredParserNames:
-  - an accepted bare context notice
-  - an accepted context notice with a trigger
-  - an accepted trigger with a pre and post delta
-  - an accepted delta with a duration
-  - an accepted before count
-  - an accepted after count
-  - an accepted conversation notice
-  - a lower-case mention is not a boundary
-  - a different compaction word is not a boundary
-  - an unrecognized tail is not a boundary
-  - the bare word is not a boundary
-  - punctuation after the notice is not canonical
-  - a leading label is not a boundary
-  - a lower-case bare notice is not a boundary
-  - a trigger with spaces is not a boundary
-  - surrounding whitespace is accepted
-  - an accepted duration after a bare notice
-  - an accepted duration after a trigger
-  - an accepted duration after a before count
-  - an accepted duration after an after count
-  - an accepted duration after a pre and post delta
-  - a capitalised trigger is accepted
-  - an underscored trigger is accepted
-  - comma counts are not canonical
-
+# mounted cases and the production mutations the gate must kill.
 requiredCaseNames:
   - trigger and token delta cook
   - duration cooks
   - one-sided before count cooks
   - one-sided after count cooks
   - absent counts still cook the boundary label
-  - a conversation notice cooks
+  - a row without facts cooks the boundary with no numbers
+  - a pi compaction details record cooks the boundary
   - an ordinary system message mentioning compaction stays a system row
-  - an unrecognized tail is not a boundary
+  - notice text without provenance or metadata is not a boundary
   - a control record keeps its control kind
   - a boundary keeps its recorded turn position
   - a boundary participates in system grouping
@@ -44,14 +19,14 @@ requiredCaseNames:
   - a mounted one-sided count says before
   - a mounted one-sided count says after
   - a mounted boundary without counts still shows its label
-  - a mounted conversation boundary keeps its recorded label
+  - a mounted boundary without facts shows only its label
   - a mounted ordinary system message stays a system row
   - a mounted control record stays a control row
   - a generated summary cooks the boundary label
   - a generated summary summary row renders as Markdown
   - a non-system generated summary is not a boundary
   - a nested generated summary is not a boundary
-  - a nested system notice is not a boundary
+  - a nested system metadata record is not a boundary
   - a control record with the notice text stays a control row
   - a user turn with the notice text is not a boundary
   - an assistant turn with the notice text is not a boundary
@@ -60,9 +35,9 @@ requiredCaseNames:
   - a turn with both a compaction and a control kind renders the boundary
 
 requiredMutationNames:
-  - any system text mentioning compaction becomes a boundary
-  - the boundary notice is never cooked
-  - the conversation label is lost
+  - any system_control turn becomes a boundary
+  - the compaction metadata lookup is dropped
+  - the compaction facts extraction is dropped
   - the trigger is dropped
   - the token delta is dropped
   - the duration is dropped
@@ -70,31 +45,24 @@ requiredMutationNames:
   - a one-sided count loses its side
   - the provenance role guard is dropped
   - the provenance depth guard is dropped
-  - the provenance boundary is dropped
-  - the notice role guard is dropped
-  - the notice depth guard is dropped
-  - the control-record guard is dropped
-  - the start anchor is dropped
-  - the case-sensitivity flag is added
-  - the trigger pattern is widened to spaces
-  - the notice is not trimmed
+  - the boundary descriptor is dropped
 
 mutations:
-  - name: any system text mentioning compaction becomes a boundary
+  - name: any system_control turn becomes a boundary
     file: src/ui/transcript/adapter.js
-    find: "      const compaction = parseCompactionNotice(content)"
-    replace: "      const compaction = parseCompactionNotice(content) ?? (/compacted/i.test(content) ? { label: 'context compacted', text: content } : undefined)"
-    expectedDiagnostic: "an ordinary system message mentioning compaction stays a system row"
-  - name: the boundary notice is never cooked
+    find: '    if (depth === 0 && t.role === Role.System && (t.provenance?.origin === ContentOrigin.GeneratedSummary || compactionRecord !== undefined)) {'
+    replace: '    if (depth === 0 && t.role === Role.System && (t.provenance?.origin === ContentOrigin.GeneratedSummary || t.provenance?.origin === ContentOrigin.SystemControl || compactionRecord !== undefined)) {'
+    expectedDiagnostic: "a control record keeps its control kind: the recorded text must not cook a compaction boundary"
+  - name: the compaction metadata lookup is dropped
     file: src/ui/transcript/adapter.js
-    find: "      if (compaction) turnVM.compaction = compaction"
-    replace: "      void compaction"
+    find: '    const compactionRecord = depth === 0 && t.role === Role.System ? compactionMetadataOf(nativeMetadata, t) : undefined'
+    replace: '    const compactionRecord = undefined'
     expectedDiagnostic: "trigger and token delta cook: turn 3"
-  - name: the conversation label is lost
-    file: src/ui/transcript/compaction.js
-    find: "label: base === 'Conversation' ? 'conversation compacted' : 'context compacted',"
-    replace: "label: 'context compacted',"
-    expectedDiagnostic: "an accepted conversation notice: expected"
+  - name: the compaction facts extraction is dropped
+    file: src/ui/transcript/adapter.js
+    find: '        ...compactionFactsFromMetadata(compactionRecord),'
+    replace: '        ...{},'
+    expectedDiagnostic: "trigger and token delta cook: turn 3"
   - name: the trigger is dropped
     file: src/ui/transcript/CompactionBoundary.jsx
     find: '          {notice.trigger !== undefined && <span className="txn-compaction-trigger">({notice.trigger})</span>}'
@@ -122,51 +90,16 @@ mutations:
     expectedDiagnostic: "a mounted one-sided count says before: the delta"
   - name: the provenance role guard is dropped
     file: src/ui/transcript/adapter.js
-    find: '    if (depth === 0 && t.role === Role.System && t.provenance?.origin === ContentOrigin.GeneratedSummary) {'
-    replace: '    if (depth === 0 && t.provenance?.origin === ContentOrigin.GeneratedSummary) {'
+    find: '    if (depth === 0 && t.role === Role.System && (t.provenance?.origin === ContentOrigin.GeneratedSummary || compactionRecord !== undefined)) {'
+    replace: '    if (depth === 0 && (t.provenance?.origin === ContentOrigin.GeneratedSummary || compactionRecord !== undefined)) {'
     expectedDiagnostic: "a non-system generated summary is not a boundary"
   - name: the provenance depth guard is dropped
     file: src/ui/transcript/adapter.js
-    find: '    if (depth === 0 && t.role === Role.System && t.provenance?.origin === ContentOrigin.GeneratedSummary) {'
-    replace: '    if (t.role === Role.System && t.provenance?.origin === ContentOrigin.GeneratedSummary) {'
+    find: '    if (depth === 0 && t.role === Role.System && (t.provenance?.origin === ContentOrigin.GeneratedSummary || compactionRecord !== undefined)) {'
+    replace: '    if (t.role === Role.System && (t.provenance?.origin === ContentOrigin.GeneratedSummary || compactionRecord !== undefined)) {'
     expectedDiagnostic: "a nested generated summary is not a boundary"
-  - name: the provenance boundary is dropped
+  - name: the boundary descriptor is dropped
     file: src/ui/transcript/adapter.js
-    find: "      turnVM.compaction = { label: 'context compacted', text: content }"
-    replace: '      void content'
-    expectedDiagnostic: "a generated summary cooks the boundary label"
-  - name: the notice role guard is dropped
-    file: src/ui/transcript/adapter.js
-    find: '    } else if (depth === 0 && t.role === Role.System && !t.controlKind && !t.provenance) {'
-    replace: '    } else if (depth === 0 && !t.controlKind && !t.provenance) {'
-    expectedDiagnostic: "a user turn with the notice text is not a boundary"
-  - name: the notice depth guard is dropped
-    file: src/ui/transcript/adapter.js
-    find: '    } else if (depth === 0 && t.role === Role.System && !t.controlKind && !t.provenance) {'
-    replace: '    } else if (t.role === Role.System && !t.controlKind && !t.provenance) {'
-    expectedDiagnostic: "a nested system notice is not a boundary"
-  - name: the control-record guard is dropped
-    file: src/ui/transcript/adapter.js
-    find: '    } else if (depth === 0 && t.role === Role.System && !t.controlKind && !t.provenance) {'
-    replace: '    } else if (depth === 0 && t.role === Role.System && !t.provenance) {'
-    expectedDiagnostic: "a control record with the notice text stays a control row"
-  - name: the start anchor is dropped
-    file: src/ui/transcript/compaction.js
-    find: '/^(Context|Conversation) compacted'
-    replace: '/(Context|Conversation) compacted'
-    expectedDiagnostic: "a leading label is not a boundary"
-  - name: the case-sensitivity flag is added
-    file: src/ui/transcript/compaction.js
-    find: '(?: in (\d+)ms)?$/'
-    replace: '(?: in (\d+)ms)?$/i'
-    expectedDiagnostic: "a lower-case bare notice is not a boundary"
-  - name: the trigger pattern is widened to spaces
-    file: src/ui/transcript/compaction.js
-    find: '(?: \(([A-Za-z][A-Za-z_-]*)\))?'
-    replace: '(?: \(([^)]*)\))?'
-    expectedDiagnostic: "a trigger with spaces is not a boundary"
-  - name: the notice is not trimmed
-    file: src/ui/transcript/compaction.js
-    find: 'BOUNDARY_NOTICE.exec(content.trim())'
-    replace: 'BOUNDARY_NOTICE.exec(content)'
-    expectedDiagnostic: "surrounding whitespace is accepted"
+    find: "      turnVM.compaction = {"
+    replace: "      const _droppedCompaction = {"
+    expectedDiagnostic: "trigger and token delta cook: turn 3"

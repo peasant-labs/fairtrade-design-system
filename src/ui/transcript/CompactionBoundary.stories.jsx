@@ -52,8 +52,8 @@ const afterTurn = {
 
 const labelTurn = {
   ...turn,
-  content: 'Conversation compacted',
-  compaction: { label: 'conversation compacted', text: 'Conversation compacted' },
+  content: 'Context compacted',
+  compaction: { label: 'context compacted', text: 'Context compacted' },
 }
 
 const Anchor = () => (

@@ -75,7 +75,6 @@ rules:
     scripts/repo-picker.test.mjs: 5
     scripts/responsive.mjs: 1
     scripts/sbshot.mjs: 1
-    scripts/sbsmoke.mjs: 1
     scripts/selection-node-values.test.mjs: 1
     scripts/setting-row.test.mjs: 7
     scripts/settings-nav.test.mjs: 2
