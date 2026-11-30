@@ -43,6 +43,8 @@ import TranscriptBoundary from './TranscriptBoundary.jsx'
 import { turnAtReadingLine } from './scroll-position.js'
 import useReaderWidthAnchor from './useReaderWidthAnchor.js'
 import TurnCard from './TurnCard.jsx'
+import TranscriptResumeBoundary from './ResumeBoundary.jsx'
+import { TurnContentState } from './view-model.js'
 import IntegrityBadge from './IntegrityBadge.jsx'
 import { integrityView } from './integrity.js'
 import Collapsible from './Collapsible.jsx'
@@ -359,6 +361,7 @@ export default function TranscriptViewer({
   ref,
   continuation: continuationProp,
   positionedRead,
+  childDetailsBySessionId,
 }) {
   if (continuationProp != null && !CONTINUATION_STATES.has(continuationProp.state)) {
     throw new TypeError(`TranscriptViewer refused continuation.state ${String(continuationProp.state)}: pass one of ${[...CONTINUATION_STATES].join(', ')} to describe the segment continuation.`)
@@ -1060,7 +1063,7 @@ export default function TranscriptViewer({
   /* A model-actions block is not a turn: only a turn that draws a card (prose, an image, or the
      system row) owns the reading position and the keyboard step. */
   const cardTurns = useMemo(
-    () => visibleTurns.filter((t) => t.role === 'system' || hasImageParts(t) || String(t.displayContent ?? t.content ?? '').trim() !== ''),
+    () => visibleTurns.filter((t) => t.role === 'system' || t.contentState === TurnContentState.Loading || hasImageParts(t) || String(t.displayContent ?? t.content ?? '').trim() !== ''),
     [visibleTurns],
   )
 
@@ -2299,6 +2302,7 @@ export default function TranscriptViewer({
                             suppressWork={foldedWork.has(t.index)}
                             flagged={integrityState?.positions.has(t.sourcePosition) ?? false}
                             flaggedPositions={integrityState?.positions}
+                            childDetailsBySessionId={childDetailsBySessionId}
                           />
                           {t.truncated && (
                             <div className="txn-truncation" role="note">
@@ -2373,6 +2377,7 @@ export default function TranscriptViewer({
                                     the turn head carries the per-turn identity, so the classic
                                     boundary would repeat both before the first line of prose. */}
                                 {!ledger && t.role === 'user' && task && <TaskBoundary task={task} turn={t} />}
+                                {t.resumeBoundary && <TranscriptResumeBoundary state={t.resumeBoundary} />}
                                 {group ? (
                                   <TranscriptSystemGroup
                                     group={group}

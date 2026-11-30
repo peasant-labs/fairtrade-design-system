@@ -1,0 +1,61 @@
+# Required-NAME manifest for transcript-outline-resume.yaml, plus the production
+# mutations the gate must kill (run by scripts/parts-mutations.mjs).
+requiredCaseNames:
+  - outline_first_then_segment_upgrades_in_place
+  - segment_first_renders_ready_without_shells
+  - resume_boundary_renders_inline_marker
+  - subagent_shell_from_outline_stub
+  - child_detail_slot_fills_after_paint
+  - resume_boundary_breaks_system_group
+
+requiredMutationNames:
+  - skip outline load in positioned reader
+  - let late outline overwrite loaded segment 0
+  - drop resumeBoundary when cooking positioned segment rows
+  - skip rendering inline resume boundary in viewer
+  - skip rendering subagentStubs shells in TurnCard
+  - drop SubagentChildDetail in TaskBody
+  - fold resumeBoundary system turn into earlier system group
+
+mutations:
+  - name: skip outline load in positioned reader
+    file: src/ui/transcript/positioned-read.js
+    find: "    if (typeof transport.outline === 'function') tasks.push(loadOutline())"
+    replace: "    if (false && typeof transport.outline === 'function') tasks.push(loadOutline())"
+    expectedDiagnostic: outline_first_then_segment_upgrades_in_place
+
+  - name: let late outline overwrite loaded segment 0
+    file: src/ui/transcript/positioned-read.js
+    find: '      if (state.segments.has(0)) return'
+    replace: '      if (false && state.segments.has(0)) return'
+    expectedDiagnostic: segment_first_renders_ready_without_shells
+
+  - name: drop resumeBoundary when cooking positioned segment rows
+    file: src/ui/transcript/adapter.js
+    find: '      if (row.resumeBoundary !== undefined) turnVM.resumeBoundary = parseEarlierHistoryState(row.resumeBoundary)'
+    replace: '      if (false && row.resumeBoundary !== undefined) turnVM.resumeBoundary = parseEarlierHistoryState(row.resumeBoundary)'
+    expectedDiagnostic: resume_boundary_renders_inline_marker
+
+  - name: skip rendering inline resume boundary in viewer
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: '                                {t.resumeBoundary && <TranscriptResumeBoundary state={t.resumeBoundary} />}'
+    replace: '                                {false && t.resumeBoundary && <TranscriptResumeBoundary state={t.resumeBoundary} />}'
+    expectedDiagnostic: resume_boundary_renders_inline_marker
+
+  - name: skip rendering subagentStubs shells in TurnCard
+    file: src/ui/transcript/TurnCard.jsx
+    find: "  const subagentShells = turn.subagentStubs?.length ? ("
+    replace: "  const subagentShells = false && turn.subagentStubs?.length ? ("
+    expectedDiagnostic: subagent_shell_from_outline_stub
+
+  - name: drop SubagentChildDetail in TaskBody
+    file: src/ui/transcript/TaskBody.jsx
+    find: '      <SubagentChildDetail detail={detail} />'
+    replace: '      {null}'
+    expectedDiagnostic: child_detail_slot_fills_after_paint
+
+  - name: fold resumeBoundary system turn into earlier system group
+    file: src/ui/transcript/system-groups.js
+    find: '      if (turn.resumeBoundary) flush()'
+    replace: '      if (false && turn.resumeBoundary) flush()'
+    expectedDiagnostic: resume_boundary_breaks_system_group

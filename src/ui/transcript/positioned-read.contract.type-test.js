@@ -37,6 +37,10 @@ const answer = (_request, _signal) => Promise.resolve(busy)
 
 /** @type {PositionedReadTransport} */
 const transport = { directory: answer, segment: answer, window: answer, header: answer }
+/** @type {PositionedReadTransport} */
+const transportWithOutline = { directory: answer, segment: answer, window: answer, header: answer, outline: answer }
+// @ts-expect-error outline, when supplied, must be a transport read function
+/** @type {PositionedReadTransport} */ const badOutlineTransport = { directory: answer, segment: answer, window: answer, outline: 'not-a-function' }
 // @ts-expect-error a transport without its segment read is not a transport
 /** @type {PositionedReadTransport} */ const partial = { directory: answer, window: answer }
 
@@ -105,4 +109,4 @@ function host(read) {
   return { again, snapped, vm, props: propsWithRef, causeCheck, invalidCause }
 }
 
-export { partial, nearest, loose, failure, timeout, ready, dataValue, unknownDataValue, options, host, sectionId, badSectionId, parsedSection }
+export { partial, transportWithOutline, badOutlineTransport, nearest, loose, failure, timeout, ready, dataValue, unknownDataValue, options, host, sectionId, badSectionId, parsedSection }
