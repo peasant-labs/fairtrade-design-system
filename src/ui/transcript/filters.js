@@ -179,16 +179,29 @@ export const Category = Object.freeze({
 /** @typedef {(typeof Category)[keyof typeof Category]} Category */
 
 /**
+ * Whether a system turn marks timeline structure (context compaction or inline resume
+ * provenance) rather than harness bookkeeping. Timeline boundaries stay visible
+ * regardless of `categories.system` and are not counted under the `system` filter.
+ *
+ * @param {TurnVM} turn
+ * @returns {boolean}
+ */
+function isTimelineBoundary(turn) {
+  return !!(turn.compaction || turn.resumeBoundary)
+}
+
+/**
  * Every part kind a cooked turn carries, in rail order. Empty for turns no
- * category governs. A turn with text and tool calls reports
- * both; the rail badges count turns per kind from this.
+ * category governs (including timeline boundaries such as compaction or resume
+ * markers). A turn with text and tool calls reports both; the rail badges count
+ * turns per kind from this.
  *
  * @param {TurnVM} turn
  * @returns {Category[]}
  */
 export function kindsOf(turn) {
   if (turn.role === Role.User) return [Category.Prompts]
-  if (turn.role === Role.System) return [Category.System]
+  if (turn.role === Role.System) return isTimelineBoundary(turn) ? [] : [Category.System]
   if (turn.role !== Role.Assistant) return []
   /** @type {Category[]} */
   const kinds = []
@@ -249,7 +262,7 @@ export function projectTurn(turn, filters, ctx = {}) {
   if (!passesTags(turn, tags, annotationsByTurn)) return null
 
   if (turn.role === Role.User) return categories.prompts ? turn : null
-  if (turn.role === Role.System) return categories.system === true ? turn : null
+  if (turn.role === Role.System) return isTimelineBoundary(turn) || categories.system === true ? turn : null
   if (turn.role !== Role.Assistant) return turn
 
   const hasText = (turn.content ?? '').trim() !== ''

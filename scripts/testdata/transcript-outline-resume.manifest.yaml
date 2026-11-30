@@ -7,6 +7,7 @@ requiredCaseNames:
   - subagent_shell_from_outline_stub
   - child_detail_slot_fills_after_paint
   - resume_boundary_breaks_system_group
+  - resume_boundary_on_system_row_visible_under_default_filters
 
 requiredMutationNames:
   - skip outline load in positioned reader

@@ -13,7 +13,10 @@ requiredCaseNames:
   - notice text without provenance or metadata is not a boundary
   - a control record keeps its control kind
   - a boundary keeps its recorded turn position
-  - a boundary participates in system grouping
+  - a boundary is never folded into a system group
+  - a boundary splits adjacent system groups
+  - default filters render a generated_summary boundary while plain system stays hidden
+  - default filters keep adjacent compaction boundaries ungrouped
   - a mounted boundary shows the trigger and delta
   - a mounted boundary shows its duration
   - a mounted boundary discloses the recorded notice
@@ -49,6 +52,9 @@ requiredMutationNames:
   - the provenance role guard is dropped
   - the provenance depth guard is dropped
   - the boundary descriptor is dropped
+  - default filters drop compaction boundaries
+  - compaction boundaries inflate the system filter count
+  - compaction boundaries fold into system groups
 
 mutations:
   - name: any system_control turn becomes a boundary
@@ -106,3 +112,18 @@ mutations:
     find: "      turnVM.compaction = {"
     replace: "      const _droppedCompaction = {"
     expectedDiagnostic: "trigger and token delta cook: turn 3"
+  - name: default filters drop compaction boundaries
+    file: src/ui/transcript/filters.js
+    find: "  if (turn.role === Role.System) return isTimelineBoundary(turn) || categories.system === true ? turn : null"
+    replace: "  if (turn.role === Role.System) return categories.system === true ? turn : null"
+    expectedDiagnostic: "default filters render a generated_summary boundary while plain system stays hidden"
+  - name: compaction boundaries inflate the system filter count
+    file: src/ui/transcript/filters.js
+    find: "  if (turn.role === Role.System) return isTimelineBoundary(turn) ? [] : [Category.System]"
+    replace: "  if (turn.role === Role.System) return [Category.System]"
+    expectedDiagnostic: "default filters render a generated_summary boundary while plain system stays hidden"
+  - name: compaction boundaries fold into system groups
+    file: src/ui/transcript/system-groups.js
+    find: "    if (turn?.role === Role.System && !turn.compaction) {"
+    replace: "    if (turn?.role === Role.System) {"
+    expectedDiagnostic: "a boundary is never folded into a system group"

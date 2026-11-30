@@ -199,12 +199,48 @@ cases:
     expected: [0, 1, 2, 3, 4, 5, 6, 7, 8]
     before: 2
     after: 4
-  - name: a boundary participates in system grouping
+  - name: a boundary is never folded into a system group
     kind: system-group
-    owner: 3
-    members: [3, 4, 5]
-    summary: '3 entries: 2 system, 1 mode'
-    unclassified: 2
+    turnsPresent: [3, 4, 5]
+  - name: a boundary splits adjacent system groups
+    kind: system-group-split
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: system, content: 'mode: normal', controlKind: mode, timestamp: '2026-10-06T12:01:00Z', depth: 0}
+      - {index: 2, role: system, content: 'permission mode: auto', controlKind: permission-mode, timestamp: '2026-10-06T12:01:30Z', depth: 0}
+      - index: 3
+        role: system
+        content: 'Summary of earlier work.'
+        provenance: {origin: generated_summary, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:02:00Z'
+        depth: 0
+      - {index: 4, role: system, content: 'mode: accept edits', controlKind: mode, timestamp: '2026-10-06T12:02:30Z', depth: 0}
+      - {index: 5, role: system, content: 'agent name: researcher', controlKind: agent-name, timestamp: '2026-10-06T12:03:00Z', depth: 0}
+      - {index: 6, role: assistant, content: 'continuing', timestamp: '2026-10-06T12:04:00Z', depth: 0}
+    boundaryTurn: 3
+    groups: [[1, 2], [4, 5]]
+  - name: default filters render a generated_summary boundary while plain system stays hidden
+    kind: default-filters
+    turns:
+      - {index: 0, role: user, entryType: text, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        entryType: text
+        depth: 0
+        content: 'Summary of earlier work.'
+        provenance: {origin: generated_summary, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+      - {index: 2, role: system, entryType: text, content: 'ordinary harness bookkeeping notice', timestamp: '2026-10-06T12:01:30Z', depth: 0}
+      - {index: 3, role: assistant, entryType: text, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    compactionTurn: 1
+    plainSystemTurn: 2
+    expectedSystemBadge: 1
+    expectedTraceCount: '2 turns'
+  - name: default filters keep adjacent compaction boundaries ungrouped
+    kind: default-filters-adjacent
+    compactionTurns: [1, 3, 5]
+    hiddenSystemTurns: [4, 7]
+    expectedSystemBadge: 2
   - name: a mounted boundary shows the trigger and delta
     kind: mounted
     turn: 3

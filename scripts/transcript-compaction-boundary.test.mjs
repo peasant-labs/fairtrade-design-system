@@ -44,6 +44,7 @@ const shape = (notice) => notice === undefined ? null : {
 
 await withMountedSource(async ({ load, mount, window, React }) => {
   const { adaptTranscript } = await load('/src/ui/transcript/adapter.js')
+  const { Category } = await load('/src/ui/transcript/filters.js')
   const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
   const { default: TranscriptCompactionBoundary } = await load('/src/ui/transcript/CompactionBoundary.jsx')
   const { default: TurnCard } = await load('/src/ui/transcript/TurnCard.jsx')
@@ -61,12 +62,17 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     }
     return adaptTranscript(base)
   }
-  const viewer = (vm) => mount(React.createElement(TranscriptViewer, {
+  const viewer = (vm, filters = SYSTEM_ON) => mount(React.createElement(TranscriptViewer, {
     viewModel: vm,
     capabilities: CAPABILITIES,
     presentation: 'ledger',
-    filters: SYSTEM_ON,
+    ...(filters !== null ? { filters } : {}),
   }))
+  const systemBadgeText = (container) => {
+    const row = [...container.querySelectorAll('.txn-catlist .txn-checkrow')]
+      .find((el) => text(el.querySelector('.txn-cr-label')) === Category.System)
+    return text(row?.querySelector('.txn-cr-count'))
+  }
   const article = (container, index) => container.querySelector(`article[data-turn="${index}"]`)
 
   for (const row of fixture.cases) {
@@ -92,12 +98,50 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       report.check(before?.role === Role.Assistant && after?.role === Role.System, `${name}: the boundary must sit between the same neighbouring turns, received ${JSON.stringify([before?.role, after?.role])}`)
     } else if (row.kind === 'system-group') {
       const mounted = await viewer(cook(row))
-      const group = mounted.container.querySelector('.txn-systemgroup')
-      const members = [...(group?.querySelectorAll('article[data-turn]') ?? [])].map((entry) => Number(entry.dataset.turn))
-      report.check(same(members, row.members), `${name}: the group must hold the same members, expected ${JSON.stringify(row.members)}, received ${JSON.stringify(members)}`)
-      report.check(text(group?.querySelector('.txn-systemgroup-summary')) === row.summary, `${name}: the group summary must keep the boundary in the unclassified bucket, expected ${JSON.stringify(row.summary)}, received ${JSON.stringify(text(group?.querySelector('.txn-systemgroup-summary')))}`)
-      const chip = group?.querySelector('.txn-systemgroup-chip[data-facet-kind="unclassified"] .txn-systemgroup-chip-count')
-      report.check(text(chip) === String(row.unclassified), `${name}: the unclassified facet must count ${row.unclassified}, received ${JSON.stringify(text(chip))}`)
+      const groups = mounted.container.querySelectorAll('.txn-systemgroup')
+      report.check(groups.length === 0, `${name}: compaction boundaries must not fold into a system group, received ${groups.length} group(s)`)
+      for (const index of row.turnsPresent) {
+        const card = article(mounted.container, index)
+        report.check(!!card && !card.closest('.txn-systemgroup'), `${name}: turn ${index} must render inline outside any system group`)
+      }
+      await mounted.unmount()
+    } else if (row.kind === 'system-group-split') {
+      const mounted = await viewer(cook(row))
+      const groups = [...mounted.container.querySelectorAll('.txn-systemgroup')]
+      const actualGroups = groups.map((group) => [...group.querySelectorAll('article[data-turn]')].map((entry) => Number(entry.dataset.turn)))
+      report.check(same(actualGroups, row.groups), `${name}: compaction boundary must split adjacent system runs into ${JSON.stringify(row.groups)}, received ${JSON.stringify(actualGroups)}`)
+      const boundary = article(mounted.container, row.boundaryTurn)
+      report.check(!!boundary?.querySelector('[data-compaction]') && !boundary.closest('.txn-systemgroup'), `${name}: boundary turn ${row.boundaryTurn} must render inline outside any system group`)
+      await mounted.unmount()
+    } else if (row.kind === 'default-filters') {
+      const vm = cook(row)
+      const defaultMounted = await viewer(vm, null)
+      const compactionCard = article(defaultMounted.container, row.compactionTurn)
+      report.check(!!compactionCard?.querySelector('[data-compaction]'), `${name}: default filters must render [data-compaction] for turn ${row.compactionTurn}`)
+      report.check(!compactionCard?.closest('.txn-systemgroup') && !compactionCard?.closest('[hidden]'), `${name}: compaction boundary must render visibly inline under default filters`)
+      report.check(!article(defaultMounted.container, row.plainSystemTurn), `${name}: plain system turn ${row.plainSystemTurn} must stay hidden under default filters`)
+      report.check(systemBadgeText(defaultMounted.container) === String(row.expectedSystemBadge), `${name}: system filter count must exclude the compaction boundary, expected ${row.expectedSystemBadge}, received ${JSON.stringify(systemBadgeText(defaultMounted.container))}`)
+      report.check(text(defaultMounted.container.querySelector('.txn-trace-count')) === row.expectedTraceCount, `${name}: trace count must report conversation turns only, expected ${JSON.stringify(row.expectedTraceCount)}, received ${JSON.stringify(text(defaultMounted.container.querySelector('.txn-trace-count')))}`)
+      await defaultMounted.unmount()
+
+      const systemOnMounted = await viewer(vm, SYSTEM_ON)
+      const compactionOn = article(systemOnMounted.container, row.compactionTurn)
+      const plainOn = article(systemOnMounted.container, row.plainSystemTurn)
+      report.check(!!compactionOn?.querySelector('[data-compaction]'), `${name}: with system on, turn ${row.compactionTurn} must render [data-compaction]`)
+      report.check(!!plainOn?.querySelector('.txn-systemrow'), `${name}: with system on, plain system turn ${row.plainSystemTurn} must render a system row`)
+      report.check(systemOnMounted.container.querySelectorAll('.txn-systemgroup').length === 0, `${name}: with system on, compaction boundary and adjacent plain system turn must not fold into a system group`)
+      await systemOnMounted.unmount()
+    } else if (row.kind === 'default-filters-adjacent') {
+      const mounted = await viewer(cook(row), null)
+      for (const index of row.compactionTurns) {
+        const card = article(mounted.container, index)
+        report.check(!!card?.querySelector('[data-compaction]') && !card.closest('.txn-systemgroup'), `${name}: turn ${index} must render [data-compaction] inline under default filters`)
+      }
+      for (const index of row.hiddenSystemTurns) {
+        report.check(!article(mounted.container, index), `${name}: non-compaction system turn ${index} must stay hidden under default filters`)
+      }
+      report.check(mounted.container.querySelectorAll('.txn-systemgroup').length === 0, `${name}: adjacent compaction boundaries must never fold into a system group`)
+      report.check(systemBadgeText(mounted.container) === String(row.expectedSystemBadge), `${name}: system filter count must count only non-compaction system turns (${row.expectedSystemBadge}), received ${JSON.stringify(systemBadgeText(mounted.container))}`)
       await mounted.unmount()
     } else if (row.kind === 'mounted') {
       const mounted = await viewer(cook(row))
