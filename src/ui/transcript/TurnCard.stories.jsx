@@ -126,7 +126,7 @@ export const LoadingShell = {
     const article = canvasElement.querySelector('article[data-turn="2"]')
     await expect(article).toHaveAttribute('data-content-state', 'loading')
     await expect(article).toHaveAttribute('aria-busy', 'true')
-    await expect(within(canvasElement).getByText('#2')).toBeInTheDocument()
+    await expect(within(canvasElement).getByText(`#${loadingOutlineTurn.label}`)).toBeInTheDocument()
   },
 }
 

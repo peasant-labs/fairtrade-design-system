@@ -123,6 +123,7 @@ const caseOf = (name) => {
 
 await withMountedSource(async ({ load, mount, window, React }) => {
   const { usePositionedTranscript, PositionedLanding } = await load('/src/ui/transcript/positioned-read.js')
+  const { TurnContentState } = await load('/src/ui/transcript/view-model.js')
   const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
   const { default: TurnCard } = await load('/src/ui/transcript/TurnCard.jsx')
   const { default: TaskBody } = await load('/src/ui/transcript/TaskBody.jsx')
@@ -165,7 +166,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     )
     const beforeStates = beforeArticles.map((el) => el.getAttribute('data-content-state'))
     report.check(
-      beforeStates.every((s) => s === 'loading') && beforeArticles.every((el) => el.getAttribute('aria-busy') === 'true'),
+      beforeStates.every((s) => s === TurnContentState.Loading) && beforeArticles.every((el) => el.getAttribute('aria-busy') === 'true'),
       `${name}: every outline shell starts with contentState="loading" and aria-busy="true" (got ${JSON.stringify(beforeStates)})`,
     )
     const shellBody = beforeArticles[0].querySelector('.txn-turn-shell-body')
@@ -199,7 +200,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     )
     const afterStates = afterArticles.map((el) => el.getAttribute('data-content-state'))
     report.check(
-      afterStates.every((s) => s === 'ready') && afterArticles.every((el) => !el.hasAttribute('aria-busy')),
+      afterStates.every((s) => s === TurnContentState.Ready) && afterArticles.every((el) => !el.hasAttribute('aria-busy')),
       `${name}: upgraded rows carry contentState="ready" and clear aria-busy (got ${JSON.stringify(afterStates)})`,
     )
     report.check(
@@ -229,7 +230,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const observedLoadingShells = []
     const recordLoading = (node) => {
       if (!node || node.nodeType !== 1) return
-      if (node.getAttribute?.('data-content-state') === 'loading' || node.classList?.contains('txn-turn-loading')) {
+      if (node.getAttribute?.('data-content-state') === TurnContentState.Loading || node.classList?.contains('txn-turn-loading')) {
         observedLoadingShells.push(node.tagName)
       }
       for (const match of node.querySelectorAll?.('[data-content-state="loading"], .txn-turn-loading') ?? []) {
@@ -332,7 +333,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
 
     const shell = mounted.container.querySelector(`[data-subagent-shell="${row.subagentSessionId}"]`)
     report.check(
-      shell !== null && shell.getAttribute('data-content-state') === 'loading' && shell.getAttribute('aria-busy') === 'true',
+      shell !== null && shell.getAttribute('data-content-state') === TurnContentState.Loading && shell.getAttribute('aria-busy') === 'true',
       `${name}: subagentStubs paints a loading subagent shell for ${row.subagentSessionId}`,
     )
     report.check(
@@ -377,7 +378,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const slot = shell?.querySelector('[data-child-detail]')
     const link = slot?.querySelector('a.txn-child-link')
     report.check(
-      shell?.getAttribute('data-content-state') === 'ready' && slot !== null,
+      shell?.getAttribute('data-content-state') === TurnContentState.Ready && slot !== null,
       `${name}: subagent shell upgrades to ready and renders child-detail slot after paint`,
     )
     report.check(
