@@ -260,3 +260,43 @@ cases:
           depth: 0
           content: 'Third system row following the resumed boundary.'
           timestamp: '2026-11-29T07:08:40Z'
+
+  - name: resume_boundary_on_system_row_visible_under_default_filters
+    segmentRows:
+      - position: 0
+        recordedIndex: 0
+        recordedIndexState: present
+        turn:
+          index: 0
+          role: user
+          depth: 0
+          content: 'Start session before resume.'
+          timestamp: '2026-11-29T07:06:00Z'
+      - position: 1
+        recordedIndex: 1
+        recordedIndexState: present
+        turn:
+          index: 1
+          role: system
+          depth: 0
+          content: 'Plain system bookkeeping row hidden under default filters.'
+          timestamp: '2026-11-29T07:06:40Z'
+      - position: 2
+        recordedIndex: 2
+        recordedIndexState: present
+        resumeBoundary: uncertain_migrated
+        turn:
+          index: 2
+          role: system
+          depth: 0
+          content: 'System row opening resumed provenance.'
+          timestamp: '2026-11-29T07:07:40Z'
+      - position: 3
+        recordedIndex: 3
+        recordedIndexState: present
+        turn:
+          index: 3
+          role: user
+          depth: 0
+          content: 'Continue after resume.'
+          timestamp: '2026-11-29T07:08:40Z'

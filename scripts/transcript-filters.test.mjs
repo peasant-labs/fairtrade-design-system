@@ -115,6 +115,48 @@ check('system turns are hidden by default and absent means hidden', () => {
   assert.deepEqual(visible({ ...DEFAULT_FILTERS, categories: { ...older, system: true } }), [6])
 })
 
+check('compaction and resume boundaries stay visible under default filters while plain system turns stay hidden', () => {
+  const compactionTurn = {
+    index: 10,
+    role: 'system',
+    content: 'Summary of earlier work.',
+    compaction: { label: 'context compacted', text: 'Summary of earlier work.' },
+    toolCalls: [],
+  }
+  const resumeTurn = {
+    index: 11,
+    role: 'system',
+    content: 'Resumed session row.',
+    resumeBoundary: { wire: 'uncertain_migrated', label: 'migrated history' },
+    toolCalls: [],
+  }
+  const plainSystemTurn = TURNS[6]
+  const sample = [TURNS[0], plainSystemTurn, compactionTurn, resumeTurn, TURNS[1]]
+
+  // Under default filters (system: false), boundaries survive and plain system turns stay hidden.
+  const defaultVisible = sample.filter((t) => matchesFilters(t, DEFAULT_FILTERS)).map((t) => t.index)
+  assert.deepEqual(defaultVisible, [0, 10, 11, 1])
+
+  // Absent `system` key behaves identically to default.
+  const absentSystem = { ...DEFAULT_FILTERS, categories: { prompts: true, responses: true, thinking: true, toolcalls: true } }
+  assert.deepEqual(sample.filter((t) => matchesFilters(t, absentSystem)).map((t) => t.index), [0, 10, 11, 1])
+
+  // With system on, plain system turns and boundaries both render.
+  const systemOnVisible = sample.filter((t) => matchesFilters(t, withCategories({ system: true }))).map((t) => t.index)
+  assert.deepEqual(systemOnVisible, [0, 6, 10, 11, 1])
+
+  // Boundaries are timeline structure, not governed by Category.System, so they do not inflate the system filter count.
+  assert.deepEqual(kindsOf(compactionTurn), [])
+  assert.deepEqual(kindsOf(resumeTurn), [])
+  assert.equal(categoryCounts(sample).system, 1)
+
+  // Checkpoint scoping and semantic tags still narrow boundaries.
+  assert.equal(projectTurn(compactionTurn, DEFAULT_FILTERS, { checkpointTurn: 9 }), null)
+  assert.equal(projectTurn(compactionTurn, DEFAULT_FILTERS, { checkpointTurn: 10 }), compactionTurn)
+  assert.equal(projectTurn(compactionTurn, withTags({ errors: true })), null)
+  assert.equal(projectTurn(resumeTurn, withTags({ errors: true })), null)
+})
+
 check('a multi-part turn leaves only when every part it carries is unwanted', () => {
   assert.deepEqual(visible(withCategories({ responses: false, thinking: false })), [0, 3, 4, 5, 8, 9])
   assert.deepEqual(visible(withCategories({ responses: false, toolcalls: false })), [0, 2, 7])

@@ -128,7 +128,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const { default: TurnCard } = await load('/src/ui/transcript/TurnCard.jsx')
   const { default: TaskBody } = await load('/src/ui/transcript/TaskBody.jsx')
 
-  function Harness({ transport, childDetailsBySessionId }) {
+  function Harness({ transport, childDetailsBySessionId, filters = SYSTEM_ON }) {
     const { viewerProps } = usePositionedTranscript({
       transport,
       target: { transport: DOC.transport },
@@ -138,7 +138,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       ...viewerProps,
       capabilities: CAPABILITIES,
       presentation: 'ledger',
-      filters: SYSTEM_ON,
+      ...(filters !== null ? { filters } : {}),
       childDetailsBySessionId,
     })
   }
@@ -454,6 +454,34 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     )
     await mounted.unmount()
   }
+
+  /* ── 7. resume_boundary_on_system_row_visible_under_default_filters ─────── */
+  {
+    const name = 'resume_boundary_on_system_row_visible_under_default_filters'
+    const row = caseOf(name)
+    const { directory, windowBody, segment } = makeBodies(row.segmentRows, null)
+    const transport = {
+      directory: async () => ({ status: 200, body: directory }),
+      window: async () => ({ status: 200, body: windowBody }),
+      segment: async () => ({ status: 200, body: segment }),
+    }
+    const mounted = await mount(React.createElement(Harness, { transport, filters: null }))
+    await mounted.settle(20)
+
+    const boundary = mounted.container.querySelector('[data-resume-boundary="uncertain_migrated"]')
+    const plainSystem = mounted.container.querySelector('article[data-turn="1"]')
+    const resumeTurn = mounted.container.querySelector('article[data-turn="2"]')
+    const userTurn = mounted.container.querySelector('article[data-turn="3"]')
+    report.check(
+      boundary !== null && resumeTurn !== null && !!(boundary.compareDocumentPosition(resumeTurn) & 4),
+      `${name}: resume boundary on a system row stays visible under default filters`,
+    )
+    report.check(
+      plainSystem === null && userTurn !== null,
+      `${name}: plain system row stays hidden under default filters while user turn renders`,
+    )
+    await mounted.unmount()
+  }
 })
 
-report.finish('6 cases ran.')
+report.finish('7 cases ran.')
