@@ -55,7 +55,7 @@ assertExactNames(
   `${READER} status rows`,
 )
 /** The transport's request names, as the recording transport logs them. */
-const Operation = Object.freeze({ Header: 'header', Directory: 'directory', Window: 'window', Segment: 'segment', Locate: 'locate' })
+const Operation = Object.freeze({ Header: 'header', Directory: 'directory', Window: 'window', Segment: 'segment', Locate: 'locate', Outline: 'outline' })
 const report = createReport('transcript positioned reader')
 const caseOf = (family, name) => {
   const row = families[family].cases.find((item) => item.name === name)
@@ -516,7 +516,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       stale: { status: 409, body: null }, busy: { status: 503, body: null }, denied: { status: 404, body: null }, unavailable: { status: 410, body: null },
       failed: { status: 500, body: null }, malformed: { status: 200, body: { rows: [] } }, network: 'reject',
     }
-    const allowed = new Set(['directory', 'segment', 'window', 'header', 'locate'])
+    const allowed = new Set(['directory', 'segment', 'window', 'header', 'locate', 'outline'])
     for (const kind of row.kinds) {
       const { transport } = documentTransport({
         respond: (operation, request) => {

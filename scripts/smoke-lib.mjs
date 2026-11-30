@@ -416,6 +416,7 @@ const expectedExports = [
   'Tour',
   'TranscriptCheckRow',
   'TranscriptCompactionBoundary',
+  'TranscriptResumeBoundary',
   'TranscriptContinuationLabels',
   'TranscriptContinuationState',
   'TranscriptControlRow',

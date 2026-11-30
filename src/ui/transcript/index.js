@@ -27,7 +27,7 @@ export {
 } from './wire-types.js'
 
 /* ── view-model enum-value array (runtime) ───────────────────────────────────── */
-export { TOOL_GROUPS } from './view-model.js'
+export { TOOL_GROUPS, TurnContentState } from './view-model.js'
 
 /* ── transcript adapter + shared analytics util (runtime) ─────────────────────────
    The ONE wire→view-model projection (`adaptTranscript`) — the sole JSON.parse +
@@ -38,6 +38,7 @@ export { adaptTranscript, prefilterTurns, diffLines, buildFiles, buildToolGroupC
 export { TranscriptContinuationState, TranscriptContinuationLabels, TranscriptTail } from './continuation-values.js'
 export { default as TranscriptControlRow } from './ControlRow.jsx'
 export { default as TranscriptCompactionBoundary } from './CompactionBoundary.jsx'
+export { default as TranscriptResumeBoundary } from './ResumeBoundary.jsx'
 export { default as TranscriptSystemGroup } from './SystemGroup.jsx'
 export { systemGroups } from './system-groups.js'
 export {
@@ -236,6 +237,7 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
 /** @typedef {import('./view-model.js').CommitVM} CommitVM */
 /** @typedef {import('./view-model.js').TurnVM} TurnVM */
 /** @typedef {import('./view-model.js').CompactionVM} CompactionVM */
+/** @typedef {import('./view-model.js').SubagentChildDetailVM} SubagentChildDetailVM */
 /** @typedef {import('./view-model.js').ThinkingVM} ThinkingVM */
 /** @typedef {import('./view-model.js').ToolCallVM} ToolCallVM */
 /** @typedef {import('./view-model.js').ToolGroup} ToolGroup */

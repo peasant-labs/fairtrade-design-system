@@ -4394,6 +4394,62 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 .txn-compaction-time { flex: none; color: var(--ink-4); }
 .txn-compaction-body { margin-top: var(--sp-1); padding-inline-start: var(--sp-5); border-inline-start: var(--bd); }
 
+/* an inline resume provenance boundary marks where earlier history meets the current run
+   inside the single timeline. Sibling of .txn-compaction: lowercase chrome, verbatim wire
+   state, disclosure button for the explanation, and a static row when painted from an outline. */
+.txn-resume { margin-top: var(--sp-3); border-top: var(--bd); }
+.txn-ledger .txn-resume { border-top: 0; }
+.txn-resume-head-row { display: flex; align-items: center; gap: var(--sp-2); }
+.txn-resume-head {
+  display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap;
+  flex: 1 1 auto; min-width: 0;
+  min-height: var(--target-comfortable);
+  padding: 0;
+  background: transparent; border: 0;
+  font-family: var(--font-mono); font-size: var(--fs-label); line-height: var(--lh-mono);
+  color: var(--ink-3);
+  text-align: left; cursor: pointer;
+}
+.txn-resume-head-static { cursor: default; }
+.txn-resume-head:not(.txn-resume-head-static):hover { color: var(--ink-2); }
+.txn-resume-head:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
+.txn-resume-label { flex: none; font-weight: 700; color: var(--ink-2); text-transform: lowercase; }
+.txn-resume-state { flex: none; color: var(--ink-3); text-transform: lowercase; }
+.txn-resume-wire { flex: none; color: var(--ink-4); text-transform: none; }
+.txn-resume-body { margin-top: var(--sp-1); padding-inline-start: var(--sp-5); border-inline-start: var(--bd); }
+.txn-resume-explanation { margin: 0; font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink-2); }
+
+/* static loading shell lines for outline-painted turns and subagent stubs:
+   never animate or shimmer (only the named busy-spinner may loop). */
+.txn-turn-shell-body { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2) 0; }
+.txn-shell-line { display: block; height: var(--sp-3); background: var(--surface-hover); }
+.txn-shell-line-wide { width: 82%; }
+.txn-shell-line-mid { width: 54%; }
+.txn-subagent-shells { display: flex; flex-direction: column; gap: var(--sp-2); margin-top: var(--sp-2); }
+.txn-subtask-shell-body { padding: var(--sp-2) var(--sp-4); }
+.txn-subtask-id { color: var(--ink-4); text-transform: none; }
+
+/* optional later-arriving child-session detail slot on subagent cards and TaskBody */
+.txn-child-detail { margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: var(--bd); }
+.txn-child-title { color: var(--ink); text-transform: none; }
+.txn-child-turns { color: var(--ink-2); }
+.txn-child-status { color: var(--ink-2); text-transform: lowercase; }
+.txn-child-link {
+  display: inline-flex; align-items: center; gap: var(--sp-1);
+  min-height: var(--target-min);
+  padding: 0;
+  background: transparent; border: 0;
+  font-family: var(--font-mono); font-size: var(--fs-label); line-height: var(--lh-mono);
+  text-transform: lowercase;
+  color: var(--amber);
+  text-decoration: underline dotted;
+  text-underline-offset: var(--sp-1);
+  cursor: pointer;
+}
+.txn-child-link:hover,
+.txn-child-link:focus-visible { text-decoration: underline solid; }
+.txn-child-link:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
+
 /* a run of consecutive system entries folds into one head; the owner renders in place under
    it and members 2..N inside the disclosure, so a closed group is one laid-out row. Both the
    owner row and the folded members share one inset, so the run reads as one aligned column. */

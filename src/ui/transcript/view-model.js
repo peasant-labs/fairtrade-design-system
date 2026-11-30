@@ -121,6 +121,12 @@ export const TOOL_GROUPS = Object.freeze([
   'other',
 ])
 
+/** Content hydration state for a turn card: outline shell ('loading') vs hydrated segment ('ready'). Closed. */
+export const TurnContentState = Object.freeze({
+  Loading: 'loading',
+  Ready: 'ready',
+})
+
 /**
  * One line of a rendered diff hunk (cooked from a parsed edit/write result).
  * @typedef {object} DiffLineVM
@@ -135,6 +141,19 @@ export const TOOL_GROUPS = Object.freeze([
  * @typedef {object} DiffHunkVM
  * @property {string} [header]              the hunk range header line, when present
  * @property {DiffLineVM[]} lines
+ */
+
+/**
+ * Optional, later-arriving summary of the child session a subagent card or outline stub
+ * refers to. Every field is render-when-present so a host can populate them after first
+ * paint without building its own subagent UI.
+ * @typedef {object} SubagentChildDetailVM
+ * @property {string} [sessionId]
+ * @property {string} [title]
+ * @property {number} [turnCount]
+ * @property {string} [status]
+ * @property {string} [href]
+ * @property {() => void} [onOpen]
  */
 
 /**
@@ -167,6 +186,7 @@ export const TOOL_GROUPS = Object.freeze([
  * @property {DiffHunkVM[]} [diff]          present for edit/write kinds
  * @property {number} [adds]                churn for edit/write
  * @property {number} [dels]
+ * @property {SubagentChildDetailVM} [childDetail] optional later-arriving child-session summary for Task/subagent tool calls
  */
 
 /* ── Turns ─────────────────────────────────────────────────────────────────── */
@@ -279,6 +299,14 @@ export const TOOL_GROUPS = Object.freeze([
  * @property {import('@peasant-labs/schema').TranscriptRecordedIndexState} [recordedIndexState] positioned reads only
  * @property {boolean} [numberAbsent]       positioned reads only: the server sent no display number for this row, so
  *                                          the reader prints none (`label` is empty)
+ * @property {'loading' | 'ready'} [contentState] outline shell (`'loading'`) vs hydrated segment row (`'ready'`); omitted means `'ready'`
+ * @property {import('./earlier-history-state.js').ParsedEarlierHistoryState | true} [resumeBoundary] inline resume provenance boundary rendered before this row; `true` on an outline shell before the segment supplies the exact EarlierHistoryState
+ * @property {import('@peasant-labs/schema').TurnOutlineSubagentStub[]} [subagentStubs] outline-only subagent stubs rendered as subagent shells before segment content arrives
+ * @property {SubagentChildDetailVM} [childDetail] optional later-arriving child-session summary for a subagent card
+ * @property {boolean} [hasProse]           outline hint: row carries prose
+ * @property {boolean} [hasThinking]        outline hint: row carries thinking
+ * @property {boolean} [hasToolUse]         outline hint: row carries tool use
+ * @property {string[]} [toolNames]         outline hint: tool names recorded on this row
  */
 
 /* ── Annotations (cooked, per-turn) ──────────────────────────────────────────── */

@@ -1058,6 +1058,7 @@ export function adaptTranscript(payload, annotations, analytics, options) {
  * @property {string | undefined} displayNumber
  * @property {number | undefined} recordedIndex
  * @property {import('@peasant-labs/schema').TranscriptRecordedIndexState} recordedIndexState
+ * @property {import('@peasant-labs/schema').EarlierHistoryState | undefined} [resumeBoundary]
  * @property {number} segmentIndex
  */
 
@@ -1097,7 +1098,14 @@ function adaptPositionedSegment(segment, annotations, analytics, options) {
   const turns = []
   for (const row of /** @type {import('@peasant-labs/schema').TranscriptSegmentRow[]} */ (body.rows)) {
     const turn = /** @type {TurnDetail} */ (/** @type {unknown} */ ({ ...row.turn }))
-    served.set(turn, { position: row.position, displayNumber: row.displayNumber, recordedIndex: row.recordedIndex, recordedIndexState: row.recordedIndexState, segmentIndex })
+    served.set(turn, {
+      position: row.position,
+      displayNumber: row.displayNumber,
+      recordedIndex: row.recordedIndex,
+      recordedIndexState: row.recordedIndexState,
+      ...(row.resumeBoundary !== undefined ? { resumeBoundary: row.resumeBoundary } : {}),
+      segmentIndex,
+    })
     turns.push(turn)
   }
   const payload = /** @type {TranscriptWireInput} */ (/** @type {unknown} */ ({ harness: context.harness, model: context.model }))
@@ -1316,6 +1324,7 @@ function cookPartition(payload, completeTurns, nativeMetadata, partition, annota
       turnVM.recordedIndexState = row.recordedIndexState
       if (row.recordedIndex !== undefined) turnVM.recordedIndex = row.recordedIndex
       if (row.displayNumber === undefined) turnVM.numberAbsent = true
+      if (row.resumeBoundary !== undefined) turnVM.resumeBoundary = parseEarlierHistoryState(row.resumeBoundary)
     }
     if (depth === 0 && t.role === Role.Assistant) turnVM.provider = provider
     if (t.agentName) turnVM.agentName = t.agentName
