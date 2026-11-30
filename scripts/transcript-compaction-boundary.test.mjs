@@ -196,6 +196,17 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       report.check(!!mounted.container.querySelector('.txn-compaction'), `${name}: a turn with both a compaction and a control kind must render the boundary`)
       report.check(!mounted.container.querySelector('.txn-control-row'), `${name}: the boundary branch must win over the control row`)
       await mounted.unmount()
+    } else if (row.kind === 'refused-payload') {
+      let thrown
+      try {
+        cook(row)
+      } catch (error) {
+        thrown = error
+      }
+      report.check(
+        thrown instanceof TypeError && thrown.message.includes(row.expectedError),
+        `${name}: must refuse payload with ${JSON.stringify(row.expectedError)}, received ${thrown ? thrown.message : 'no error'}`,
+      )
     } else {
       throw new Error(`${FIXTURE}: unknown case kind ${row.kind}`)
     }
