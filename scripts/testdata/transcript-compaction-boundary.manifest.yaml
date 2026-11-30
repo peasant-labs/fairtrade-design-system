@@ -28,6 +28,8 @@ requiredCaseNames:
   - a non-system generated summary is not a boundary
   - a nested generated summary is not a boundary
   - a nested system metadata record is not a boundary
+  - a compaction record attached to a toolCallId is refused
+  - a compaction record with a mismatched source.entryRef is refused
   - a control record with the notice text stays a control row
   - a user turn with the notice text is not a boundary
   - an assistant turn with the notice text is not a boundary

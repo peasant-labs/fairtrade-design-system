@@ -344,6 +344,44 @@ cases:
         source: {entryRef: entry-nested-meta, sourceType: claude-code.compaction}
         attachment: {turnIndex: 1}
         data: {trigger: auto}
+  - name: a compaction record attached to a toolCallId is refused
+    kind: refused-payload
+    expectedError: attachment.toolCallId is forbidden
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-toolcall-meta
+        content: 'Context compacted'
+        provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 0
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-toolcall
+        kind: claude-code.compaction.details
+        source: {entryRef: entry-toolcall-meta, sourceType: claude-code.compaction}
+        attachment: {turnIndex: 1, toolCallId: call-1}
+        data: {trigger: auto}
+  - name: a compaction record with a mismatched source.entryRef is refused
+    kind: refused-payload
+    expectedError: compaction metadata matrix disagrees
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-turn-ref
+        content: 'Context compacted'
+        provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 0
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-mismatched-ref
+        kind: claude-code.compaction.details
+        source: {entryRef: entry-other-ref, sourceType: claude-code.compaction}
+        attachment: {turnIndex: 1}
+        data: {trigger: auto}
   - name: a control record with the notice text stays a control row
     kind: control-record
     turn: 1
