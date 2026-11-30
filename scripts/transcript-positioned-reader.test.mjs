@@ -18,7 +18,11 @@
 
    Run: pnpm test:transcript-positioned-reader
    Mutations: pnpm test:transcript-positioned-reader:mutations */
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import YAML from 'yaml'
 import {
+  Harness,
   TranscriptSegmentPartitionKind,
   TranscriptUsagePresence,
   UsageCompleteness,
@@ -31,6 +35,7 @@ import { assertExactNames, loadFixturePair, withMountedSource, click, createRepo
 
 const NUMBERING = 'scripts/testdata/transcript-positioned-numbering.yaml'
 const NUMBERING_MANIFEST = 'scripts/testdata/transcript-positioned-numbering.manifest.yaml'
+const NUMBERING_CORPUS = '@peasant-labs/schema/fixtures/transcript-numbering'
 const READER = 'scripts/testdata/transcript-positioned-reader.yaml'
 const READER_MANIFEST = 'scripts/testdata/transcript-positioned-reader.manifest.yaml'
 const USAGE = 'scripts/testdata/transcript-usage-accumulator.yaml'
@@ -194,7 +199,8 @@ const residentOf = (reader) => [...reader.getSnapshot().segments.keys()].sort((a
 
 await withMountedSource(async ({ load, mount, window, React }) => {
   const reader = await load('/src/ui/transcript/positioned-read.js')
-  const { adaptTranscript } = await load('/src/ui/transcript/adapter.js')
+  const { adaptTranscript, prefilterTurns } = await load('/src/ui/transcript/adapter.js')
+  const { computeTurnLabels } = await load('/src/ui/transcript/analytics.js')
   const { createUsageAccumulator, aggregateUsage } = await load('/src/ui/transcript/usage.js')
   const { positionedIntegrity, integrityView } = await load('/src/ui/transcript/integrity.js')
   const { default: TurnCard } = await load('/src/ui/transcript/TurnCard.jsx')
@@ -429,7 +435,58 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     }
     check(allPassed, 'mounted headers, user-turns rail, classic TaskBoundary, copy links, accessible headings, and annotations agree on wire displayNumbers in both presentations and themes')
   })
-  await run('numbering', 'number-fixture-replay-js', async () => {})
+  await run('numbering', 'number-fixture-replay-js', async (_, check) => {
+    const require = createRequire(import.meta.url)
+    const corpusPath = require.resolve(NUMBERING_CORPUS)
+    const corpus = YAML.parse(readFileSync(corpusPath, 'utf8'))
+    const cases = corpus?.versions?.c1?.cases ?? []
+    const failures = []
+    let cookedCount = 0
+    let cookRefusedCount = 0
+    for (const entry of cases) {
+      const { harness, turnsJSON } = entry.input
+      const turns = JSON.parse(turnsJSON)
+      const outcome = entry.expect?.outcome
+      if (outcome === 'cooked') {
+        cookedCount += 1
+        try {
+          const kept = harness === Harness.Pi ? turns : prefilterTurns(turns)
+          const labels = computeTurnLabels(kept)
+          const keptIndex = new Map(kept.map((turn, servedPosition) => [turn, servedPosition]))
+          const actual = turns.map((turn, position) => {
+            const servedPosition = keptIndex.get(turn)
+            return servedPosition === undefined
+              ? { position, keep: false, servedPosition: -1, displayNumber: '' }
+              : { position, keep: true, servedPosition, displayNumber: labels[servedPosition] }
+          })
+          if (JSON.stringify(actual) !== JSON.stringify(entry.expected)) {
+            failures.push(`${entry.name}: expected ${JSON.stringify(entry.expected)}, received ${JSON.stringify(actual)}`)
+          }
+        } catch (error) {
+          failures.push(`${entry.name}: threw ${error?.message ?? error}`)
+        }
+      } else if (outcome === 'refused' && entry.expect?.stage === 'cook') {
+        cookRefusedCount += 1
+        let threw = false
+        try {
+          const kept = harness === Harness.Pi ? turns : prefilterTurns(turns)
+          computeTurnLabels(kept)
+        } catch {
+          threw = true
+        }
+        if (!threw) failures.push(`${entry.name}: expected cook refusal, but succeeded`)
+      } else if (outcome === 'refused' && entry.expect?.stage === 'constructor') {
+        // Constructor-stage cases test strict JSON duplicate-key refusal in Go before cooking;
+        // JavaScript JSON.parse collapses duplicate keys before Fairtrade's rule sees turn objects.
+      } else {
+        failures.push(`${entry.name}: unexpected corpus expectation ${JSON.stringify(entry.expect)}`)
+      }
+    }
+    check(
+      cases.length > 0 && cookedCount > 0 && cookRefusedCount > 0 && failures.length === 0,
+      `shared numbering corpus (${cases.length} cases, ${cookedCount} cooked, ${cookRefusedCount} cook-refused) matches Fairtrade's whole-document browser numbering rule${failures.length > 0 ? `: ${failures.slice(0, 3).join('; ')}` : ''}`,
+    )
+  })
 
   /* ── the reader controller ─────────────────────────────────────────────────── */
 

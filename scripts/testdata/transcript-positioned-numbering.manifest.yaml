@@ -1,6 +1,5 @@
 # Required-NAME manifest for transcript-positioned-numbering.yaml: deletion protection.
-# Membership is asserted, never a count. number-fixture-replay-js is pending until the
-# Schema release that exports the numbering corpus is pinned.
+# Membership is asserted, never a count.
 requiredCaseNames:
   - number-segment-prints-served-value
   - number-segment-never-cooks
@@ -22,5 +21,4 @@ requiredCaseNames:
   - number-fixture-replay-js
 # The cases the runner may skip, exactly: a case marked pending in the fixture and not named
 # here, or named here and not pending, fails the gate.
-pendingCaseNames:
-  - number-fixture-replay-js
+pendingCaseNames: []

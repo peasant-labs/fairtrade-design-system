@@ -106,6 +106,8 @@ requiredMutationNames:
   - classic waterfall ignores turn label
   - skip merged-directory position check on later page
   - ignore cross-page totalConversationTurns mismatch
+  - browser numbering drops multi-letter suffix past z
+  - browser prefilter weakens short system banner threshold
 mutations:
   - name: print position plus one instead of the served number
     file: src/ui/transcript/adapter.js
@@ -337,3 +339,13 @@ mutations:
     find: "      const totalsDiffer = directory.context.totalConversationTurns !== state.directory.context.totalConversationTurns"
     replace: "      const totalsDiffer = false"
     expectedDiagnostic: controller-directory-paging-total-mismatch-drops-positions
+  - name: browser numbering drops multi-letter suffix past z
+    file: src/ui/transcript/analytics.js
+    find: "    out = String.fromCharCode(97 + ((x - 1) % 26)) + out\n    x = Math.floor((x - 1) / 26)"
+    replace: "    out = String.fromCharCode(97 + ((x - 1) % 26)) + out\n    x = 0"
+    expectedDiagnostic: number-fixture-replay-js
+  - name: browser prefilter weakens short system banner threshold
+    file: src/ui/transcript/adapter.js
+    find: "    if (t.role === Role.System && !hasTools && (!t.content || t.content.trim().length < 8)) return false"
+    replace: "    if (t.role === Role.System && !hasTools && (!t.content || t.content.trim().length < 4)) return false"
+    expectedDiagnostic: number-fixture-replay-js
