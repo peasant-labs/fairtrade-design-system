@@ -4,7 +4,7 @@
    The tag prefix is not written here: the release config owns it, and each
    tag-triggered workflow reads it from that config and passes it in. Titles,
    package content, and pull-request checks belong to the release-intent tool
-   and title-guard; this script keeps only the tag grammar, the release kind,
+   and `ci.yml`'s `title-guard` job; this script keeps only the tag grammar, the release kind,
    and the outputs the workflows read. */
 import fs from 'node:fs'
 import { closed } from '../src/ui/closed-value.js'
@@ -71,7 +71,7 @@ const GUARD_COMMAND_BY_WIRE = Object.freeze(Object.fromEntries(ALL_GUARD_COMMAND
  */
 export function parseGuardCommand(raw) {
   if (typeof raw === 'string' && Object.hasOwn(GUARD_COMMAND_BY_WIRE, raw)) return GUARD_COMMAND_BY_WIRE[raw]
-  throw new Error(`Release guard command failed in scripts/release-guard.mjs: ${JSON.stringify(raw)} is not one of ${ALL_GUARD_COMMANDS.map((command) => command.wire).join(', ')}. Title, package, pull-request, and approval checks moved to the release-intent tool and title-guard; this script keeps only the tag parser the tag-triggered workflows call.`)
+  throw new Error(`Release guard command failed in scripts/release-guard.mjs: ${JSON.stringify(raw)} is not one of ${ALL_GUARD_COMMANDS.map((command) => command.wire).join(', ')}. Title, package, pull-request, and approval checks moved to the release-intent tool and ci.yml's title-guard job; this script keeps only the tag parser the tag-triggered workflows call.`)
 }
 
 const CORE_NUMBER = '(?:0|[1-9][0-9]*)'

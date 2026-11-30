@@ -5,8 +5,8 @@
    Nothing here restates the release contract. The tag prefix, the bot kinds,
    and the workflow files are read from the release config and the queue policy
    through scripts/release-config.mjs. Rules the release-intent tool owns are
-   judged by running the policy and config checks title-guard runs, spelled once
-   in title-guard.yml, over this repository and over each policy mutation. Cases
+   judged by running the policy and config checks `title-guard` runs, spelled once
+   in `ci.yml`'s inline `title-guard` job, over this repository and over each policy mutation. Cases
    live in scripts/testdata/release-guard.yaml; the required-name manifest is
    scripts/testdata/release-guard.manifest.yaml. */
 import assert from 'node:assert/strict'
@@ -819,35 +819,21 @@ test('release candidate provenance runs the real workflow step', async (t) => {
   }
 })
 
-test('single merge-gate enforces inline title-guard, verdict inheritance, and preserves legacy title-guard.yml', async (t) => {
+test('single merge-gate enforces inline title-guard and verdict inheritance without standalone title-guard.yml', async (t) => {
   const fixture = YAML.parse(fs.readFileSync(shadowMergeGateFixturePath, 'utf8'), { merge: true })
   const queuePolicy = YAML.parse(fs.readFileSync(path.join(REPO_ROOT, RepoPath.QueuePolicy), 'utf8'))
   assert.deepEqual(queuePolicy.queue?.required, fixture.expected_required_contexts, 'required contexts must be the single merge-gate aggregator')
   assert.deepEqual(queuePolicy.queue?.inherit_verdict, fixture.expected_inherit_verdict, 'inherit_verdict must target merge-gate and gates')
 
+  assert.equal(
+    fs.existsSync(path.join(REPO_ROOT, RepoPath.Workflows, 'title-guard.yml')),
+    false,
+    'standalone title-guard.yml must be absent now that merge-gate enforces inline title-guard',
+  )
+
   const ci = readWorkflow('ci.yml')
-  const titleGuard = readWorkflow('title-guard.yml')
-  assert.equal(titleGuard.workflow.name, fixture.expected_title_guard.name)
-  assert.deepEqual(titleGuard.trigger.pull_request?.types, fixture.expected_title_guard.pull_request_types)
-  assert.ok(titleGuard.trigger.pull_request?.types.includes('edited'), 'standalone title-guard must still handle edited PRs')
-  assert.ok(Object.hasOwn(titleGuard.trigger, 'merge_group'))
-  assert.ok(Object.hasOwn(titleGuard.trigger, 'workflow_call'))
-  assert.equal(
-    titleGuard.workflow.concurrency?.group,
-    fixture.expected_title_guard.concurrency_group,
-    'title-guard concurrency group must include github.workflow to isolate standalone and reusable runs',
-  )
-  assert.match(
-    String(titleGuard.workflow.concurrency?.group ?? ''),
-    /\$\{\{\s*github\.workflow\s*\}\}/,
-    'title-guard concurrency group must reference github.workflow',
-  )
-  assert.equal(
-    normalizeIf(String(titleGuard.workflow.concurrency?.['cancel-in-progress'] ?? '')),
-    fixture.expected_title_guard.cancel_in_progress,
-    'title-guard must only cancel in-progress runs for pull_request',
-  )
   assert.deepEqual(ci.trigger.pull_request?.types, fixture.expected_ci_pull_request_types, 'ci.yml pull_request types must include edited for the inline title guard')
+  assert.ok(ci.trigger.pull_request?.types.includes('edited'), 'ci.yml must handle edited PRs so title edits are still re-checked')
   assert.equal(ci.trigger.pull_request?.paths, undefined, 'ci.yml must not filter pull_request by paths')
   assert.equal(ci.trigger.pull_request?.['paths-ignore'], undefined, 'ci.yml must not filter pull_request by paths-ignore')
 

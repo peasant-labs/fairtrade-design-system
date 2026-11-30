@@ -11,16 +11,6 @@ expected_ci_pull_request_types:
   - synchronize
   - reopened
 
-expected_title_guard:
-  name: title-guard
-  pull_request_types:
-    - opened
-    - edited
-    - synchronize
-    - reopened
-  concurrency_group: "title-guard-${{ github.workflow }}-${{ github.ref }}"
-  cancel_in_progress: "${{ github.event_name == 'pull_request' }}"
-
 expected_needs:
   - title-guard
   - verdict
