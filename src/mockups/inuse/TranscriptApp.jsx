@@ -1,5 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
-import { isConversationTurn } from '@peasant-labs/schema'
+import {
+  isConversationTurn,
+  Role,
+  EntryType,
+  ContentOrigin,
+  ActorOrigin,
+  DeliveryOrigin,
+  ContentOwnership,
+  EvidenceKind,
+  InputModality,
+  NativeMetadataKind,
+  NativeMetadataSourceType,
+  ClaudeCodeCompactionTrigger,
+} from '@peasant-labs/schema'
 import separatorsRaw from '../../../scripts/testdata/transcript-ledger-turns-separators.yaml?raw'
 const separators = JSON.parse(separatorsRaw)
 import mermaidGlyphsRaw from '../../../scripts/testdata/transcript-mermaid-glyphs.yaml?raw'
@@ -1044,25 +1057,50 @@ ${mermaidGlyphs.source}
       const wire = buildWire()
       const boundaryIndex = wire.turns.length
       const closingIndex = boundaryIndex + 1
+      const boundaryRef = 'entry-compaction-boundary'
       const turns = [
         ...wire.turns,
         {
           index: boundaryIndex,
-          role: 'system',
-          entryType: 'system',
+          role: Role.System,
+          entryType: EntryType.System,
+          sourceEntryRef: boundaryRef,
           content: 'Context compacted (auto): 168104 -> 24000 tokens in 4200ms',
+          timestamp: turnTimestamp(boundaryIndex),
+          provenance: {
+            origin: ContentOrigin.SystemControl,
+            actor: ActorOrigin.Harness,
+            delivery: DeliveryOrigin.SystemLifecycle,
+            ownership: ContentOwnership.Local,
+            evidence: EvidenceKind.NativeTyped,
+            inputModality: InputModality.None,
+          },
           depth: 0,
         },
         {
           index: closingIndex,
-          role: 'assistant',
-          entryType: 'text',
+          role: Role.Assistant,
+          entryType: EntryType.Text,
           content: 'the migration is complete: the ingest test and the schema fixture both pass.',
           timestamp: turnTimestamp(closingIndex),
           depth: 0,
         },
       ]
-      const vm = adaptTranscript({ ...wire, turns, turnCount: turns.length, conversationTurnCount: turns.filter(isConversationTurn).length }, [], buildAnalytics())
+      const nativeMetadata = [
+        {
+          id: 'meta-compaction-boundary',
+          kind: NativeMetadataKind.ClaudeCodeCompactionDetails,
+          source: { entryRef: boundaryRef, sourceType: NativeMetadataSourceType.ClaudeCodeCompaction },
+          attachment: { turnIndex: boundaryIndex },
+          data: {
+            trigger: ClaudeCodeCompactionTrigger.Auto,
+            preTokens: 168104,
+            postTokens: 24000,
+            durationMs: 4200,
+          },
+        },
+      ]
+      const vm = adaptTranscript({ ...wire, turns, nativeMetadata, turnCount: turns.length, conversationTurnCount: turns.filter(isConversationTurn).length }, [], buildAnalytics())
       // The synthetic turns carry no curated time on the wire. The demo overlays its editorial
       // "Nm ago" labels after adaptation, the documented residual, so the mounted row shows its
       // full set of facts and the closing turn does not read as a stale real date.
