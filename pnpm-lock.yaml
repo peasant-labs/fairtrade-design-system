@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@peasant-labs/schema':
-        specifier: 0.66.1
-        version: 0.66.1
+        specifier: 0.67.0
+        version: 0.67.0
       '@shikijs/core':
         specifier: 4.6.0
         version: 4.6.0
@@ -818,8 +818,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@peasant-labs/schema@0.66.1':
-    resolution: {integrity: sha512-EBfqmSJt0QASaxLaeN/l7xU3vfmtwlC/qEtEYXhHzodCRW2dP82x3mzIZB0TDT4zynYC1CJA1tTu8BA4Gout5A==}
+  '@peasant-labs/schema@0.67.0':
+    resolution: {integrity: sha512-2oYUXmCpH7vnf72jZj/RIKFV/ubnYdzcLOQ2vA6E7RgUA/1dnyrxav4USvwfdtAeqjNbXwNHXutLJsbCdxw8wQ==}
     engines: {node: '>=26'}
 
   '@playwright/test@1.63.0':
@@ -4028,7 +4028,7 @@ snapshots:
   '@oxc-resolver/binding-win32-x64-msvc@11.21.3':
     optional: true
 
-  '@peasant-labs/schema@0.66.1':
+  '@peasant-labs/schema@0.67.0':
     dependencies:
       yaml: 2.9.0
       zod: 4.4.3
