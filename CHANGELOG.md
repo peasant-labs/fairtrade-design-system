@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.7.0
+
+- paint turn outline shells, an inline resume marker and a child-detail slot (#355)
+
 ## 0.6.2
 
 - read compaction facts from the wire and delete the notice parser (#350)
