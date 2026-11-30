@@ -447,6 +447,7 @@ const expectedExports = [
   'TranscriptViewer',
   'TranscriptWorkGroup',
   'Treemap',
+  'TurnContentState',
   'TurnContextBar',
   'UnverifiedPullRequests',
   'VillageObservations',
