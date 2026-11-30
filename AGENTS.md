@@ -96,7 +96,7 @@ deps bumps`. Scopes are free-form. Below 1.0 a breaking change is `![minor]`;
 `1.0.0`. Never write a version, a CHANGELOG entry, or a spec number: the bot
 owns `CHANGELOG.md` as a whole file and the `version` field of `package.json`.
 An author PR that touches either fails `title-guard` with `protected-path`;
-other `package.json` fields stay ordinary content. `title-guard.yml` checks the
+other `package.json` fields stay ordinary content. `ci.yml`'s `title-guard` job checks the
 live title, author, and SHAs on every pull-request event and again in every
 merge-group build, and refuses an unidentified group entry closed rather than
 letting it land unchecked. The shared `release-intent` command lives in
@@ -205,6 +205,6 @@ repo; (3) on npmjs.com,
 this repo + `npm-publish.yml` + that environment registered as the package's **Trusted
 Publisher**. Never add a token secret as a fallback; if OIDC exchange fails, fix the
 registration. Also maintainer-side: repository setting `allow_auto_merge` on, squash commit
-title `PR_TITLE`, the `Merge queue` ruleset on `main` (required contexts `lib`, `gates`,
-`title-guard`, compared with `.github/release-queue.policy.yml`), and
+title `PR_TITLE`, the `Merge queue` ruleset on `main` (required context
+`merge-gate`, compared with `.github/release-queue.policy.yml`), and
 `RELEASE_BATCH_MODE=tag` after the first landed group is checked.

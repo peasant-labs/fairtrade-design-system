@@ -264,12 +264,12 @@ workflow:
       replace: "  title-guard:\n    if: github.event_name == 'pull_request'\n    runs-on: ubuntu-latest"
       rule: title-guard-no-early-success
     - name: interpolating a title is rejected
-      file: title-guard.yml
+      file: ci.yml
       find: "PR_TITLE: ${{ steps.pr.outputs.title }}"
       replace: "PR_TITLE: ${{ github.event.pull_request.title }}"
       rule: titles-never-interpolated
     - name: a range reader without the floor is rejected
-      file: title-guard.yml
+      file: ci.yml
       find: " --floor \"${{ vars.RELEASE_BATCH_FLOOR }}\""
       replace: ""
       rule: range-readers-take-the-floor
@@ -334,7 +334,7 @@ workflow:
       replace: "          PR_NUMBER: ${{ needs.plan.outputs.pr }}\n        run: gh pr merge --auto --squash -- \"${PR_NUMBER}\""
       rule: credential-steps-run-one-template
     - name: a checkout that keeps its credentials is rejected
-      file: title-guard.yml
+      file: ci.yml
       find: "persist-credentials: false"
       replace: "persist-credentials: true"
       rule: default-token-read-only
