@@ -29,14 +29,13 @@
 
 import { parseArgs, parseResult, extractPath, callDiff, diffLines } from './adapter.parse.js'
 import { computeAnalytics, computeTurnLabels, computeTaskGroups } from './analytics.js'
-import { Role, EntryType, ToolCallKind, TurnPartType, Harness, SessionRelationshipKind, RelationshipTargetState, RelationshipNavigationStatus, PublicSourceAnchorKind, ContentOrigin, zObservedModelID, zContentProvenance, zSourceEntryRef, zSessionRelationshipNavigation, parseSessionDetailPayloadValue, TranscriptSegmentPartitionKind } from '@peasant-labs/schema'
+import { Role, EntryType, ToolCallKind, TurnPartType, Harness, SessionRelationshipKind, RelationshipTargetState, RelationshipNavigationStatus, PublicSourceAnchorKind, ContentOrigin, NativeMetadataKind, isClaudeCodeCompactionTrigger, zObservedModelID, zContentProvenance, zSourceEntryRef, zSessionRelationshipNavigation, parseSessionDetailPayloadValue, TranscriptSegmentPartitionKind } from '@peasant-labs/schema'
 import { aggregateUsage } from './usage.js'
 import { isKnownTime } from './time.js'
 import { unwrapUserQuery, userQueryLeadLength, USER_QUERY_OPEN_TAG, USER_QUERY_CLOSE_TAG } from './title.js'
 import { EarlierHistoryState, UnknownEarlierHistoryState, parseEarlierHistoryState } from './earlier-history-state.js'
 import { historySectionId } from './history-section-id.js'
 import { TranscriptTail } from './continuation-values.js'
-import { parseCompactionNotice } from './compaction.js'
 
 /** @typedef {import('./wire-types.js').TranscriptWireInput} TranscriptWireInput */
 /** @typedef {import('./wire-types.js').SessionDetailPayload} SessionDetailPayload */
@@ -1326,17 +1325,17 @@ function cookPartition(payload, completeTurns, nativeMetadata, partition, annota
       turnVM.controlKind = t.controlKind
       turnVM.isControl = true
     }
-    /* A compaction boundary is classified by provenance first: at the top level a system turn
-       whose content the producer marks `generated_summary` is the boundary, whatever it holds.
-       That is the harness-neutral signal, and its descriptor has no trigger or token facts. */
-    if (depth === 0 && t.role === Role.System && t.provenance?.origin === ContentOrigin.GeneratedSummary) {
-      turnVM.compaction = { label: 'context compacted', text: content }
-    } else if (depth === 0 && t.role === Role.System && !t.controlKind && !t.provenance) {
-      /* The text parser is the temporary fallback for today's Claude Code notices, which carry no
-         provenance yet (peasant-labs/peasant#1193); it is removed by fairtrade#337 once the facts
-         are on the wire. A producer-classified control record keeps its control row. */
-      const compaction = parseCompactionNotice(content)
-      if (compaction) turnVM.compaction = compaction
+    /* A compaction boundary is classified from typed wire fields only: a depth-0 system turn
+       whose provenance is `generated_summary` or that carries a `claude-code.compaction.details`
+       or `pi.compaction.details` native metadata record. Facts (trigger, tokens, duration) come
+       from the attached native metadata record; a boundary without facts renders with no numbers. */
+    const compactionRecord = depth === 0 && t.role === Role.System ? compactionMetadataOf(nativeMetadata, t) : undefined
+    if (depth === 0 && t.role === Role.System && (t.provenance?.origin === ContentOrigin.GeneratedSummary || compactionRecord !== undefined)) {
+      turnVM.compaction = {
+        label: 'context compacted',
+        ...compactionFactsFromMetadata(compactionRecord),
+        text: content,
+      }
     }
     if (thinking) turnVM.thinking = thinking
     /* A cursor prompt's <user_query> wrapper is display chrome, and it must leave a turn's ordered
@@ -1366,4 +1365,39 @@ function cookPartition(payload, completeTurns, nativeMetadata, partition, annota
   }
 
   return { turns: turnVMs, toolCallsById, analytics: an, annotationsByTurn, filteredTurns: turns }
+}
+
+/**
+ * Find the compaction-details native metadata record attached to a depth-0 system turn, if any.
+ * @param {import('@peasant-labs/schema').NativeMetadataRecord[] | undefined} nativeMetadata
+ * @param {TurnDetail} turn
+ * @returns {import('@peasant-labs/schema').NativeMetadataRecord | undefined}
+ */
+function compactionMetadataOf(nativeMetadata, turn) {
+  if (!nativeMetadata?.length) return undefined
+  return nativeMetadata.find((record) =>
+    record.attachment?.turnIndex === turn.index &&
+    record.attachment?.toolCallId === undefined &&
+    (turn.sourceEntryRef === undefined || record.source?.entryRef === turn.sourceEntryRef) &&
+    (record.kind === NativeMetadataKind.ClaudeCodeCompactionDetails || record.kind === NativeMetadataKind.PiCompactionDetails)
+  )
+}
+
+/**
+ * Extract typed compaction facts (trigger, preTokens, postTokens, durationMs) from
+ * a `claude-code.compaction.details` or `pi.compaction.details` native metadata record.
+ * @param {import('@peasant-labs/schema').NativeMetadataRecord | undefined} record
+ * @returns {Partial<import('./view-model.js').CompactionVM>}
+ */
+function compactionFactsFromMetadata(record) {
+  const data = record?.data
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {}
+  const raw = /** @type {Record<string, unknown>} */ (data)
+  /** @type {Partial<import('./view-model.js').CompactionVM>} */
+  const facts = {}
+  if (isClaudeCodeCompactionTrigger(raw.trigger)) facts.trigger = raw.trigger
+  if (typeof raw.preTokens === 'number' && Number.isFinite(raw.preTokens)) facts.preTokens = raw.preTokens
+  if (typeof raw.postTokens === 'number' && Number.isFinite(raw.postTokens)) facts.postTokens = raw.postTokens
+  if (typeof raw.durationMs === 'number' && Number.isFinite(raw.durationMs)) facts.durationMs = raw.durationMs
+  return facts
 }
