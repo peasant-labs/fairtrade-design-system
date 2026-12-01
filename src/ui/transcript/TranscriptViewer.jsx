@@ -1,6 +1,6 @@
 import { formatCount, formatInteger } from '../format.js'
 import { headingTag } from '../heading.js'
-import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronRight, ChevronDown, ChevronUp, Clock, Coins, ShieldCheck, FileText,
   Search, Pencil, ListTree, LayoutList, SlidersHorizontal, Share2, Users, User, Wrench,
@@ -29,6 +29,7 @@ import {
   loadedToolGroupCounts,
   mountedCardBound,
   normaliseSegments,
+  previewSourceBytes,
   regionBoundaries,
   scrubberTicks,
   turnsFromSegments,
@@ -42,6 +43,8 @@ import TranscriptBoundary from './TranscriptBoundary.jsx'
 import { turnAtReadingLine } from './scroll-position.js'
 import useReaderWidthAnchor from './useReaderWidthAnchor.js'
 import TurnCard from './TurnCard.jsx'
+import TranscriptResumeBoundary from './ResumeBoundary.jsx'
+import { TurnContentState } from './view-model.js'
 import IntegrityBadge from './IntegrityBadge.jsx'
 import { integrityView } from './integrity.js'
 import Collapsible from './Collapsible.jsx'
@@ -69,6 +72,8 @@ import Tooltip from '../Tooltip.jsx'
 import { toolStateKey } from './tool-state-key.js'
 import { renderedSearchRanges, searchExpression } from './search-highlights.js'
 import SearchHighlights from './SearchHighlights.jsx'
+import { recordedTurnIndex } from './recorded-turn.js'
+import { attachStreamScrollObserver, createTranscriptScrollHandle } from './scroll-restore.js'
 
 /** @type {AnimationPlayState} */
 const runningAnimation = 'running'
@@ -245,7 +250,8 @@ function PhaseDivider({ phase, heading: Heading = 'h3' }) {
   )
 }
 
-function TaskBoundary({ task }) {
+function TaskBoundary({ task, turn }) {
+  const label = turn?.numberAbsent ? null : (turn?.label || task.index)
   const meta = [
     formatDurationMs(task.durationMs) || null,
     task.tools != null ? `${task.tools} tools` : null,
@@ -255,7 +261,7 @@ function TaskBoundary({ task }) {
     .join(', ')
   return (
     <div className="txn-taskboundary">
-      <span className="txn-tb-chip">user turn {task.index}</span>
+      <span className="txn-tb-chip">{label != null ? `user turn ${label}` : 'user turn'}</span>
       {meta && <span className="txn-tb-meta tnum">{meta}</span>}
     </div>
   )
@@ -352,8 +358,10 @@ export default function TranscriptViewer({
   window: windowProp,
   onLoadSegment,
   onLoadWindow,
+  ref,
   continuation: continuationProp,
   positionedRead,
+  childDetailsBySessionId,
 }) {
   if (continuationProp != null && !CONTINUATION_STATES.has(continuationProp.state)) {
     throw new TypeError(`TranscriptViewer refused continuation.state ${String(continuationProp.state)}: pass one of ${[...CONTINUATION_STATES].join(', ')} to describe the segment continuation.`)
@@ -393,6 +401,7 @@ export default function TranscriptViewer({
     [segmentMode, heldWindow, loadedSegments, coverage],
   )
   const previewSegments = segmentMode && continuationProp != null
+  const previewBytes = useMemo(() => (previewSegments ? previewSourceBytes(directory) : null), [previewSegments, directory])
   const incompleteTail = segmentMode && directory?.complete === false
   const allSegmentTurns = useMemo(() => {
     if (!segmentMode) return null
@@ -426,7 +435,11 @@ export default function TranscriptViewer({
   const caps = capabilities ?? {}
   /* the ledger presentation is a CHROME switch only: same view state, same capabilities,
      same callbacks; the root class scopes the ledger CSS block. */
+  /* classic keeps segment ticks across every segment/preview read so its sticky bar retains the
+     provider/model + scrubber layout; ledger switches to the minimap for previews and keeps segment
+     ticks only for windowed segment reads that do not hold a continuous prefix. */
   const ledger = presentation === Presentation.Ledger
+  const useSegmentTicks = segmentMode && (!ledger || !previewSegments)
 
   /* ── controllable view state (each works unmanaged via its default) ─────────── */
   const [theme] = useControllable(themeProp, onThemeChange, 'dark')
@@ -820,6 +833,26 @@ export default function TranscriptViewer({
     else delete turnRefs.current[id]
   }, [])
 
+  const scrollListenersRef = useRef(new Set())
+  useEffect(() => {
+    const stream = scrollRef.current
+    if (!stream) return undefined
+    return attachStreamScrollObserver(stream, (event) => {
+      for (const listener of [...scrollListenersRef.current]) listener(event)
+    })
+  }, [tab, viewMode])
+
+  useImperativeHandle(ref, () => createTranscriptScrollHandle({
+    getStream: () => scrollRef.current,
+    getRow: (position) => turnRefs.current[position],
+    subscribe: (listener) => {
+      scrollListenersRef.current.add(listener)
+      return () => {
+        scrollListenersRef.current.delete(listener)
+      }
+    },
+  }), [])
+
   const toggleTool = (id) => setOpenTools(previous => ({ ...previous, [id]: !previous[id] }))
   const registerActionRef = useCallback((turn, where, el) => {
     const key = `${turn}:${where}`
@@ -1030,7 +1063,7 @@ export default function TranscriptViewer({
   /* A model-actions block is not a turn: only a turn that draws a card (prose, an image, or the
      system row) owns the reading position and the keyboard step. */
   const cardTurns = useMemo(
-    () => visibleTurns.filter((t) => t.role === 'system' || hasImageParts(t) || String(t.displayContent ?? t.content ?? '').trim() !== ''),
+    () => visibleTurns.filter((t) => t.role === 'system' || t.contentState === TurnContentState.Loading || hasImageParts(t) || String(t.displayContent ?? t.content ?? '').trim() !== ''),
     [visibleTurns],
   )
 
@@ -2107,7 +2140,7 @@ export default function TranscriptViewer({
               <Collapsible open={sticky && viewMode === 'list'} className="txn-sticky-disclosure">
                 <div className="txn-sticky">
                   {ledger ? (
-                    segmentMode && !previewSegments ? (
+                    useSegmentTicks ? (
                       /* A windowed read does not hold the whole transcript. */
                       <Scrubber
                         ticks={scrubTicks}
@@ -2121,6 +2154,7 @@ export default function TranscriptViewer({
                       <TranscriptMinimap
                         turns={navigableTurns}
                         activeTurn={activeTurn}
+                        sourceBytes={previewBytes}
                         onJump={(idx) => jumpTo(idx, { switchTab: false })}
                       />
                     )
@@ -2130,9 +2164,9 @@ export default function TranscriptViewer({
                       {activeModel && <span className="txn-sticky-model mono">{activeModel}</span>}
                       <Scrubber
                         turns={turns}
-                        ticks={segmentMode ? scrubTicks : undefined}
+                        ticks={useSegmentTicks ? scrubTicks : undefined}
                         active={activeTurn}
-                        activeTick={segmentMode ? activeSegmentTick : 0}
+                        activeTick={useSegmentTicks ? activeSegmentTick : 0}
                         onSeek={seekScrub}
                         onSeekTick={seekScrubTick}
                         draggingRef={draggingRef}
@@ -2259,7 +2293,7 @@ export default function TranscriptViewer({
                             onLabel={labelTurn}
                             renderActions={renderTurnActions}
                             imageUrl={resolvedImageUrl}
-                            savedLabel={savedLabels[t.index]}
+                            savedLabel={savedLabels[recordedTurnIndex(t)]}
                             compact={filters.views.compact}
                             expandAll={filters.views.expandAll}
                             modelActions={groups.get(t.index)}
@@ -2268,6 +2302,7 @@ export default function TranscriptViewer({
                             suppressWork={foldedWork.has(t.index)}
                             flagged={integrityState?.positions.has(t.sourcePosition) ?? false}
                             flaggedPositions={integrityState?.positions}
+                            childDetailsBySessionId={childDetailsBySessionId}
                           />
                           {t.truncated && (
                             <div className="txn-truncation" role="note">
@@ -2341,7 +2376,8 @@ export default function TranscriptViewer({
                                 {/* in ledger the rail card carries the task identity and duration and
                                     the turn head carries the per-turn identity, so the classic
                                     boundary would repeat both before the first line of prose. */}
-                                {!ledger && t.role === 'user' && task && <TaskBoundary task={task} />}
+                                {!ledger && t.role === 'user' && task && <TaskBoundary task={task} turn={t} />}
+                                {t.resumeBoundary && <TranscriptResumeBoundary state={t.resumeBoundary} />}
                                 {group ? (
                                   <TranscriptSystemGroup
                                     group={group}
@@ -2535,11 +2571,13 @@ export default function TranscriptViewer({
               {annotations.map((a) => {
                 const meta = ANNOTATION_META[a.kind] ?? { label: a.kind, icon: AlertTriangle, chip: '', tip: a.kind }
                 const Icon = meta.icon
-                // the annotated turn's role is derived from the VM (not carried on the annotation).
-                const annoRole = turns.find((t) => t.index === a.turn)?.role
+                // the annotated turn's role and label are derived from the VM (not carried on the annotation).
+                const annoTurn = turns.find((t) => t.index === a.turn)
+                const annoRole = annoTurn?.role
+                const annoLabel = annoTurn && !annoTurn.numberAbsent && annoTurn.label ? annoTurn.label : a.turn
                 return (
                   <Tooltip key={a.id} content={meta.tip}><button type="button" className="txn-anno-row" onClick={() => jumpTo(a.turn)}>
-                    <span className="txn-anno-turn tnum">turn {a.turn}{annoRole ? ', ' + annoRole : ''}</span>
+                    <span className="txn-anno-turn tnum">turn {annoLabel}{annoRole ? ', ' + annoRole : ''}</span>
                     <span className={'chip txn-pill ' + meta.chip}><Icon size={14} aria-hidden="true" /> {meta.label}</span>
                     <span className="txn-anno-label">{a.label}</span>
                     {a.preview && <span className="txn-anno-preview mono">{a.preview}</span>}

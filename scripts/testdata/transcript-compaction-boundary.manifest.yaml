@@ -1,0 +1,129 @@
+# Required-NAME manifests for transcript-compaction-boundary.yaml: deletion protection for the
+# mounted cases and the production mutations the gate must kill.
+requiredCaseNames:
+  - trigger and token delta cook
+  - duration cooks
+  - one-sided before count cooks
+  - one-sided after count cooks
+  - absent counts still cook the boundary label
+  - a row without facts cooks the boundary with no numbers
+  - a pi compaction details record cooks the boundary
+  - a pi compaction details record ignores free-form trigger and numeric fields
+  - an ordinary system message mentioning compaction stays a system row
+  - notice text without provenance or metadata is not a boundary
+  - a control record keeps its control kind
+  - a boundary keeps its recorded turn position
+  - a boundary is never folded into a system group
+  - a boundary splits adjacent system groups
+  - default filters render a generated_summary boundary while plain system stays hidden
+  - default filters keep adjacent compaction boundaries ungrouped
+  - a mounted boundary shows the trigger and delta
+  - a mounted boundary shows its duration
+  - a mounted boundary discloses the recorded notice
+  - a mounted one-sided count says before
+  - a mounted one-sided count says after
+  - a mounted boundary without counts still shows its label
+  - a mounted boundary without facts shows only its label
+  - a mounted ordinary system message stays a system row
+  - a mounted control record stays a control row
+  - a generated summary cooks the boundary label
+  - a generated summary summary row renders as Markdown
+  - a non-system generated summary is not a boundary
+  - a nested generated summary is not a boundary
+  - a nested system metadata record is not a boundary
+  - a compaction record attached to a toolCallId is refused
+  - a compaction record with a mismatched source.entryRef is refused
+  - a control record with the notice text stays a control row
+  - a user turn with the notice text is not a boundary
+  - an assistant turn with the notice text is not a boundary
+  - a tool turn with the notice text is not a boundary
+  - a reveal request opens the boundary disclosure
+  - a turn with both a compaction and a control kind renders the boundary
+
+requiredMutationNames:
+  - any system_control turn becomes a boundary
+  - the compaction metadata lookup is dropped
+  - the compaction facts extraction is dropped
+  - the trigger is dropped
+  - the token delta is dropped
+  - the duration is dropped
+  - the disclosure never opens
+  - a one-sided count loses its side
+  - the provenance role guard is dropped
+  - the provenance depth guard is dropped
+  - the boundary descriptor is dropped
+  - default filters drop compaction boundaries
+  - compaction boundaries inflate the system filter count
+  - compaction boundaries fold into system groups
+
+mutations:
+  - name: any system_control turn becomes a boundary
+    file: src/ui/transcript/adapter.js
+    find: '    if (depth === 0 && t.role === Role.System && (t.provenance?.origin === ContentOrigin.GeneratedSummary || compactionRecord !== undefined)) {'
+    replace: '    if (depth === 0 && t.role === Role.System && (t.provenance?.origin === ContentOrigin.GeneratedSummary || t.provenance?.origin === ContentOrigin.SystemControl || compactionRecord !== undefined)) {'
+    expectedDiagnostic: "a control record keeps its control kind: the recorded text must not cook a compaction boundary"
+  - name: the compaction metadata lookup is dropped
+    file: src/ui/transcript/adapter.js
+    find: '    const compactionRecord = depth === 0 && t.role === Role.System ? compactionMetadataOf(nativeMetadata, t) : undefined'
+    replace: '    const compactionRecord = undefined'
+    expectedDiagnostic: "trigger and token delta cook: turn 3"
+  - name: the compaction facts extraction is dropped
+    file: src/ui/transcript/adapter.js
+    find: '        ...compactionFactsFromMetadata(compactionRecord),'
+    replace: '        ...{},'
+    expectedDiagnostic: "trigger and token delta cook: turn 3"
+  - name: the trigger is dropped
+    file: src/ui/transcript/CompactionBoundary.jsx
+    find: '          {notice.trigger !== undefined && <span className="txn-compaction-trigger">({notice.trigger})</span>}'
+    replace: '          {null}'
+    expectedDiagnostic: "a mounted boundary shows the trigger and delta: the trigger"
+  - name: the token delta is dropped
+    file: src/ui/transcript/CompactionBoundary.jsx
+    find: '          {hasDelta && <span className="txn-compaction-delta tnum">{delta}</span>}'
+    replace: '          {null}'
+    expectedDiagnostic: "a mounted boundary shows the trigger and delta: the token delta"
+  - name: the duration is dropped
+    file: src/ui/transcript/CompactionBoundary.jsx
+    find: '          {duration && <span className="txn-compaction-duration tnum">{duration}</span>}'
+    replace: '          {null}'
+    expectedDiagnostic: "a mounted boundary shows its duration: the duration"
+  - name: the disclosure never opens
+    file: src/ui/transcript/CompactionBoundary.jsx
+    find: '          onClick={() => setOpen(!open)}'
+    replace: '          onClick={() => {}}'
+    expectedDiagnostic: "a mounted boundary discloses the recorded notice: expanding"
+  - name: a one-sided count loses its side
+    file: src/ui/transcript/CompactionBoundary.jsx
+    find: '        <span className="txn-compaction-unit">tokens before</span>'
+    replace: '        <span className="txn-compaction-unit">tokens</span>'
+    expectedDiagnostic: "a mounted one-sided count says before: the delta"
+  - name: the provenance role guard is dropped
+    file: src/ui/transcript/adapter.js
+    find: '    if (depth === 0 && t.role === Role.System && (t.provenance?.origin === ContentOrigin.GeneratedSummary || compactionRecord !== undefined)) {'
+    replace: '    if (depth === 0 && (t.provenance?.origin === ContentOrigin.GeneratedSummary || compactionRecord !== undefined)) {'
+    expectedDiagnostic: "a non-system generated summary is not a boundary"
+  - name: the provenance depth guard is dropped
+    file: src/ui/transcript/adapter.js
+    find: '    if (depth === 0 && t.role === Role.System && (t.provenance?.origin === ContentOrigin.GeneratedSummary || compactionRecord !== undefined)) {'
+    replace: '    if (t.role === Role.System && (t.provenance?.origin === ContentOrigin.GeneratedSummary || compactionRecord !== undefined)) {'
+    expectedDiagnostic: "a nested generated summary is not a boundary"
+  - name: the boundary descriptor is dropped
+    file: src/ui/transcript/adapter.js
+    find: "      turnVM.compaction = {"
+    replace: "      const _droppedCompaction = {"
+    expectedDiagnostic: "trigger and token delta cook: turn 3"
+  - name: default filters drop compaction boundaries
+    file: src/ui/transcript/filters.js
+    find: "  if (turn.role === Role.System) return isTimelineBoundary(turn) || categories.system === true ? turn : null"
+    replace: "  if (turn.role === Role.System) return categories.system === true ? turn : null"
+    expectedDiagnostic: "default filters render a generated_summary boundary while plain system stays hidden"
+  - name: compaction boundaries inflate the system filter count
+    file: src/ui/transcript/filters.js
+    find: "  if (turn.role === Role.System) return isTimelineBoundary(turn) ? [] : [Category.System]"
+    replace: "  if (turn.role === Role.System) return [Category.System]"
+    expectedDiagnostic: "default filters render a generated_summary boundary while plain system stays hidden"
+  - name: compaction boundaries fold into system groups
+    file: src/ui/transcript/system-groups.js
+    find: "    if (turn?.role === Role.System && !turn.compaction) {"
+    replace: "    if (turn?.role === Role.System) {"
+    expectedDiagnostic: "a boundary is never folded into a system group"

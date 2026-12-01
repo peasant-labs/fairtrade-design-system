@@ -18,7 +18,11 @@
 
    Run: pnpm test:transcript-positioned-reader
    Mutations: pnpm test:transcript-positioned-reader:mutations */
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import YAML from 'yaml'
 import {
+  Harness,
   TranscriptSegmentPartitionKind,
   TranscriptUsagePresence,
   UsageCompleteness,
@@ -27,10 +31,11 @@ import {
   zPositionedWindow,
   zTranscriptContentHeader,
 } from '@peasant-labs/schema'
-import { loadFixturePair, withMountedSource, click, createReport } from './mounted-parts.mjs'
+import { assertExactNames, loadFixturePair, withMountedSource, click, createReport } from './mounted-parts.mjs'
 
 const NUMBERING = 'scripts/testdata/transcript-positioned-numbering.yaml'
 const NUMBERING_MANIFEST = 'scripts/testdata/transcript-positioned-numbering.manifest.yaml'
+const NUMBERING_CORPUS = '@peasant-labs/schema/fixtures/transcript-numbering'
 const READER = 'scripts/testdata/transcript-positioned-reader.yaml'
 const READER_MANIFEST = 'scripts/testdata/transcript-positioned-reader.manifest.yaml'
 const USAGE = 'scripts/testdata/transcript-usage-accumulator.yaml'
@@ -49,8 +54,13 @@ const families = {
   history: loadFixturePair(HISTORY, HISTORY_MANIFEST, { cases: 'requiredCaseNames' }).fixture,
   integrity: loadFixturePair(INTEGRITY, INTEGRITY_MANIFEST, { cases: 'requiredCaseNames' }).fixture,
 }
+assertExactNames(
+  families.reader.cases.find((row) => row.name === 'controller-status-kind-table').rows.map((row) => row.name),
+  loadFixturePair(READER, READER_MANIFEST, { cases: 'requiredCaseNames' }).manifest.requiredStatusNames,
+  `${READER} status rows`,
+)
 /** The transport's request names, as the recording transport logs them. */
-const Operation = Object.freeze({ Header: 'header', Directory: 'directory', Window: 'window', Segment: 'segment', Locate: 'locate' })
+const Operation = Object.freeze({ Header: 'header', Directory: 'directory', Window: 'window', Segment: 'segment', Locate: 'locate', Outline: 'outline' })
 const report = createReport('transcript positioned reader')
 const caseOf = (family, name) => {
   const row = families[family].cases.find((item) => item.name === name)
@@ -78,12 +88,14 @@ async function run(family, name, body) {
 }
 
 /* read-only counters on the production functions a positioned read must not call */
-const spy = { prefilter: 0, labels: 0, wholeDocument: 0 }
+const spy = { prefilter: 0, labels: 0, wholeDocument: 0, sectionOpens: 0, sectionCloses: 0 }
 globalThis.__fairtradePositionedSpy = spy
 const COUNTERS = [
   { file: 'src/ui/transcript/analytics.js', find: 'export function computeTurnLabels(turns) {', add: 'globalThis.__fairtradePositionedSpy && (globalThis.__fairtradePositionedSpy.labels += 1)' },
   { file: 'src/ui/transcript/adapter.js', find: 'export function prefilterTurns(turns) {', add: 'globalThis.__fairtradePositionedSpy && (globalThis.__fairtradePositionedSpy.prefilter += 1)' },
   { file: 'src/ui/transcript/adapter.js', find: "  const payloadMode = options?.payloadMode ?? 'local'\n", add: "if (payloadMode !== PayloadMode.Segment && globalThis.__fairtradePositionedSpy) globalThis.__fairtradePositionedSpy.wholeDocument += 1" },
+  { file: 'src/ui/transcript/positioned-read.js', find: '  async function openSection(section) {', add: 'globalThis.__fairtradePositionedSpy && (globalThis.__fairtradePositionedSpy.sectionOpens += 1)' },
+  { file: 'src/ui/transcript/positioned-read.js', find: '  function closeSection(section) {', add: 'globalThis.__fairtradePositionedSpy && (globalThis.__fairtradePositionedSpy.sectionCloses += 1)' },
 ]
 const counterPlugin = {
   name: 'fairtrade-positioned-call-counters',
@@ -99,7 +111,7 @@ const counterPlugin = {
     return next === code ? null : { code: next, map: null }
   },
 }
-const resetSpy = () => { spy.prefilter = 0; spy.labels = 0; spy.wholeDocument = 0 }
+const resetSpy = () => { spy.prefilter = 0; spy.labels = 0; spy.wholeDocument = 0; spy.sectionOpens = 0; spy.sectionCloses = 0 }
 const settle = async (rounds = 20) => { for (let i = 0; i < rounds; i += 1) await new Promise((done) => setTimeout(done, 0)) }
 
 /* ── the synthetic positioned document ─────────────────────────────────────────── */
@@ -116,7 +128,7 @@ const parse = (parser, body, name) => {
 }
 
 /** One partition: `segments` tasks of `rowsPerSegment` rows each, numbered as the server's cook would. */
-function partitionOf({ segments, rowsPerSegment, partition, offset, usage }) {
+function partitionOf({ segments, rowsPerSegment, partition, offset, usage, transcript = DOC.transport }) {
   const rows = []
   for (let segment = 0; segment < segments; segment += 1) {
     for (let row = 0; row < rowsPerSegment; row += 1) {
@@ -128,7 +140,7 @@ function partitionOf({ segments, rowsPerSegment, partition, offset, usage }) {
   }
   const totals = { totalTurns: rows.length, totalSegments: segments, totalConversationTurns: rows.length }
   const bodies = Array.from({ length: segments }, (_, index) => ({
-    index, partition, rows: rows.slice(index * rowsPerSegment, (index + 1) * rowsPerSegment), byteLength: 100, hasOlder: index > 0, hasNewer: index < segments - 1, context: context(totals),
+    index, partition, rows: rows.slice(index * rowsPerSegment, (index + 1) * rowsPerSegment), byteLength: 100, hasOlder: index > 0, hasNewer: index < segments - 1, context: context(totals, transcript),
   }))
   const refs = bodies.map((body) => ({ index: body.index, byteLength: 100, sourceFirstPosition: body.rows[0].position, sourceLastPosition: body.rows.at(-1).position, conversationTurns: { before: body.rows[0].position, count: body.rows.length } }))
   return { rows, totals, bodies, refs, partition }
@@ -138,9 +150,9 @@ function partitionOf({ segments, rowsPerSegment, partition, offset, usage }) {
  * The recording transport. `respond(operation, request)` may return a host response, a promise, or
  * undefined for the document's own answer. Every call is logged with its request and signal.
  */
-function documentTransport({ respond, perPage, usagePresent = 'empty', history } = {}) {
-  const main = partitionOf({ segments: DOC.segments, rowsPerSegment: DOC.rowsPerSegment, partition: { kind: 'main' }, offset: DOC.recordedOffset, usage: usagePresent === TranscriptUsagePresence.Present })
-  const section = history ? partitionOf({ segments: 1, rowsPerSegment: history.rows, partition: { kind: 'history', sectionIndex: history.index }, offset: 0 }) : null
+function documentTransport({ respond, perPage, usagePresent = 'empty', history, transcript = DOC.transport } = {}) {
+  const main = partitionOf({ segments: DOC.segments, rowsPerSegment: DOC.rowsPerSegment, partition: { kind: 'main' }, offset: DOC.recordedOffset, usage: usagePresent === TranscriptUsagePresence.Present, transcript })
+  const section = history ? partitionOf({ segments: 1, rowsPerSegment: history.rows, partition: { kind: 'history', sectionIndex: history.index }, offset: 0, transcript }) : null
   const log = []
   const ok = (body) => Promise.resolve({ status: 200, body })
   const answer = (operation, request) => {
@@ -181,17 +193,21 @@ function documentTransport({ respond, perPage, usagePresent = 'empty', history }
   const transport = Object.fromEntries(Object.values(Operation).map((operation) => [operation, call(operation)]))
   return { transport, log, main, section }
 }
+const historyRequests = (log) => log.filter((entry) => entry.request?.partition?.kind === TranscriptSegmentPartitionKind.History)
 const segmentRequests = (log) => log.filter((entry) => entry.operation === Operation.Segment && entry.request.partition.kind === TranscriptSegmentPartitionKind.Main).map((entry) => entry.request.index)
 const residentOf = (reader) => [...reader.getSnapshot().segments.keys()].sort((a, b) => a - b)
 
 await withMountedSource(async ({ load, mount, window, React }) => {
   const reader = await load('/src/ui/transcript/positioned-read.js')
-  const { adaptTranscript } = await load('/src/ui/transcript/adapter.js')
+  const { adaptTranscript, prefilterTurns } = await load('/src/ui/transcript/adapter.js')
+  const { computeTurnLabels } = await load('/src/ui/transcript/analytics.js')
   const { createUsageAccumulator, aggregateUsage } = await load('/src/ui/transcript/usage.js')
   const { positionedIntegrity, integrityView } = await load('/src/ui/transcript/integrity.js')
   const { default: TurnCard } = await load('/src/ui/transcript/TurnCard.jsx')
   const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
   const { buildPositionedDemo } = await load('/src/mockups/inuse/positioned-fixture.js')
+  const { historySectionId, parseHistorySectionId } = await load('/src/ui/transcript/history-section-id.js')
+  const { TranscriptScrollCause, isTranscriptScrollCause, createTranscriptScrollHandle } = await load('/src/ui/transcript/scroll-restore.js')
   const { createPositionedReader, usePositionedTranscript, PositionedLanding, PositionedReadFailureKind, PositionedReadStatus } = reader
   const start = async (options) => {
     const instance = createPositionedReader({ landing: PositionedLanding.Exact, ...options })
@@ -287,6 +303,30 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     check(bare.container.querySelector('.txn-anchor') === null, 'a row with no recorded index offers no copy link')
     await bare.unmount()
   })
+  await run('numbering', 'number-saved-label-keys-recorded-index', async (_, check) => {
+    const { turns } = cookSegment(mainSegment)
+    const turn = turns.find((item) => item.label === '7a')
+    const recorded = N.segment.rows.find((row) => row.displayNumber === '7a').recordedIndex
+    const labelled = []
+    const card = await mount(React.createElement(TurnCard, { turn, onLabel: (index) => labelled.push(index) }))
+    click(window, card.container.querySelector('.txn-labelbtn'))
+    check(labelled[0] === recorded && recorded !== turn.position, `the label names the recorded index ${recorded}, not the position ${turn.position}, received ${JSON.stringify(labelled)}`)
+    await card.unmount()
+    const bare = await mount(React.createElement(TurnCard, { turn: { ...turn, recordedIndex: undefined }, onLabel: () => {} }))
+    check(bare.container.querySelector('.txn-labelbtn') === null, 'a row with no recorded index offers no label')
+    await bare.unmount()
+    const ref = { index: N.segment.index, byteLength: 100, sourceFirstPosition: turns[0].position, sourceLastPosition: turns.at(-1).position }
+    const viewer = (savedLabels) => React.createElement(TranscriptViewer, {
+      viewModel: { session: { id: 'labels', harness: 'claude-code' }, turns: [], tasks: [], relationships: [], earlierHistory: [] },
+      capabilities: {}, presentation: 'classic', directory: { complete: true, totalSegments: 1, totalTurns: turns.length, segments: [ref] }, segments: [{ ...ref, turns }], savedLabels,
+    })
+    const chips = (container) => [...container.querySelectorAll('[title^="saved label"]')].map((node) => node.closest('[data-turn]')?.getAttribute('data-turn') ?? node.textContent)
+    const byRecorded = await mount(viewer({ [recorded]: { outcome: 'good' } }))
+    const byPosition = await mount(viewer({ [turn.position]: { outcome: 'good' } }))
+    check(chips(byRecorded.container).length === 1 && chips(byPosition.container).length === 0, `the viewer shows a label saved under the recorded index and none saved under the position, received ${JSON.stringify([chips(byRecorded.container), chips(byPosition.container)])}`)
+    await byRecorded.unmount()
+    await byPosition.unmount()
+  })
   await run('numbering', 'number-search-and-filter-unaffected', async (_, check) => {
     const { turns } = cookSegment(mainSegment)
     const ref = { index: N.segment.index, byteLength: 100, sourceFirstPosition: turns[0].position, sourceLastPosition: turns.at(-1).position }
@@ -314,7 +354,139 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     try { adaptTranscript(mainSegment, undefined, {}, { payloadMode: 'segment', context: mainSegment.context }) } catch (error) { thrown = error }
     check(thrown instanceof TypeError && thrown.message.includes('analytics'), `precomputed analytics are refused with an actionable TypeError, received ${thrown?.message}`)
   })
-  await run('numbering', 'number-fixture-replay-js', async () => {})
+  const wirePayload = (id, turns) => ({
+    id,
+    harness: N.wireSegment.harness,
+    startTime: '2026-11-12T08:59:00Z',
+    endTime: '2026-11-12T09:05:00Z',
+    durationMins: 6,
+    totalTokens: 100,
+    tokensIn: 60,
+    tokensOut: 40,
+    turnCount: turns.length,
+    toolCallCount: turns.reduce((n, turn) => n + (turn.toolCalls?.length ?? 0), 0),
+    turns,
+  })
+  await run('numbering', 'wire-mid-session-keeps-display-number', async (_, check) => {
+    resetSpy()
+    const vm = adaptTranscript(wirePayload('wire-mid', N.wireSegment.midSession))
+    const got = vm.turns.map((turn) => turn.label)
+    check(JSON.stringify(got) === JSON.stringify(N.wireSegment.expectedLabels) && spy.labels === 0, `mid-session wire turns keep displayNumber without calling computeTurnLabels, received ${JSON.stringify(got)}, labels calls ${spy.labels}`)
+  })
+  await run('numbering', 'wire-absent-display-number-computes', async (_, check) => {
+    resetSpy()
+    const stripped = N.wireSegment.midSession.map(({ displayNumber: _drop, ...turn }) => turn)
+    const vm = adaptTranscript(wirePayload('wire-absent', stripped))
+    const got = vm.turns.map((turn) => turn.label)
+    check(JSON.stringify(got) === JSON.stringify(N.wireSegment.expectedFallbackLabels) && spy.labels > 0, `turns without displayNumber fall back to computeTurnLabels, received ${JSON.stringify(got)}, labels calls ${spy.labels}`)
+  })
+  await run('numbering', 'wire-partial-or-malformed-display-number-refused', async (_, check) => {
+    const partialTurns = N.wireSegment.midSession.map((turn, idx) => (idx === 1 ? (({ displayNumber: _drop, ...rest }) => rest)(turn) : turn))
+    let partialErr = null
+    try { adaptTranscript(wirePayload('wire-partial', partialTurns)) } catch (error) { partialErr = error }
+    let malformedOk = true
+    for (const bad of N.wireSegment.invalidDisplayNumbers) {
+      const badTurns = N.wireSegment.midSession.map((turn, idx) => (idx === 0 ? { ...turn, displayNumber: bad } : turn))
+      let err = null
+      try { adaptTranscript(wirePayload('wire-bad', badTurns)) } catch (error) { err = error }
+      if (!(err instanceof TypeError)) malformedOk = false
+    }
+    check(partialErr instanceof TypeError && malformedOk, `partial and malformed wire displayNumbers fail closed with TypeError`)
+  })
+  await run('numbering', 'wire-two-segments-either-order-keep-labels', async (_, check) => {
+    const { turnsFromSegments, loadedRegions } = await load('/src/ui/transcript/segments.js')
+    const vm0 = adaptTranscript(wirePayload('wire-two', N.wireSegment.previousSegment))
+    const vm1 = adaptTranscript(wirePayload('wire-two', N.wireSegment.midSession))
+    const seg0 = { index: 0, firstTurn: 15, lastTurn: 15, byteLength: 50, turns: vm0.turns }
+    const seg1 = { index: 1, firstTurn: 17, lastTurn: 19, byteLength: 100, turns: vm1.turns }
+    const dir = { sessionId: 'wire-two', revision: '1', totalSegments: 2, totalTurns: 4, segments: [{ index: 0, firstTurn: 15, lastTurn: 15, byteLength: 50 }, { index: 1, firstTurn: 17, lastTurn: 19, byteLength: 100 }] }
+    const forward = turnsFromSegments([seg0, seg1]).map((t) => t.label)
+    const reverse = turnsFromSegments([seg1, seg0]).map((t) => t.label)
+    const merged = loadedRegions(dir, [seg1, seg0])[0]?.turns.map((t) => t.label)
+    const expected = ['9', ...N.wireSegment.expectedLabels]
+    check(JSON.stringify(forward) === JSON.stringify(expected) && JSON.stringify(reverse) === JSON.stringify(expected) && JSON.stringify(merged) === JSON.stringify(expected), `segment merges preserve wire labels regardless of load order, received ${JSON.stringify([forward, reverse, merged])}`)
+  })
+  await run('numbering', 'wire-numbered-mounted-surfaces-agree', async (_, check) => {
+    const { Presentation } = await load('/src/ui/transcript/state-capabilities.js')
+    const vm = adaptTranscript(wirePayload('wire-mounted', N.wireSegment.midSession))
+    let allPassed = true
+    for (const theme of ['dark', 'light']) {
+      for (const presentation of [Presentation.Ledger, Presentation.Classic]) {
+        const view = await mount(React.createElement(TranscriptViewer, { viewModel: vm, capabilities: {}, theme, presentation }))
+        const headings = [...view.container.querySelectorAll('.txn-turn-heading')].map((el) => el.textContent)
+        const headNums = [...view.container.querySelectorAll('.txn-turnnum')].map((el) => el.textContent)
+        const links = [...view.container.querySelectorAll('.txn-anchor')].map((el) => el.getAttribute('aria-label'))
+        const railLabels = presentation === Presentation.Ledger
+          ? [...view.container.querySelectorAll('.txn-rail-left .txn-rail-turn-top b')].map((el) => el.textContent)
+          : [...view.container.querySelectorAll('.txn-rail-left .swf-index')].map((el) => el.textContent)
+        const boundaryChip = view.container.querySelector('.txn-tb-chip')?.textContent ?? null
+        const okHeadings = headings.includes('assistant turn 9a') && headings.includes('user turn 10') && headings.includes('assistant turn 10a')
+        const okHeadNums = JSON.stringify(headNums) === JSON.stringify(['#9a', '#10', '#10a'])
+        const okLinks = links.includes('copy link to turn 9a') && links.includes('copy link to turn 10')
+        const okRail = JSON.stringify(railLabels) === JSON.stringify(['#9a', '#10'])
+        const okBoundary = presentation === Presentation.Ledger ? boundaryChip === null : boundaryChip === 'user turn 10'
+        await view.act(() => click(window, view.container.querySelector('[role="tab"][id$="-annotations"]')))
+        const annoTurn = view.container.querySelector('.txn-anno-turn')?.textContent ?? ''
+        const annoRail = view.container.querySelector('.txn-rail-left .txn-ol-leaf')?.textContent ?? ''
+        const okAnnos = annoTurn.startsWith('turn 9a') && annoRail === 'turn 9a'
+        if (!okHeadings || !okHeadNums || !okLinks || !okRail || !okBoundary || !okAnnos) allPassed = false
+        await view.unmount()
+      }
+    }
+    check(allPassed, 'mounted headers, user-turns rail, classic TaskBoundary, copy links, accessible headings, and annotations agree on wire displayNumbers in both presentations and themes')
+  })
+  await run('numbering', 'number-fixture-replay-js', async (_, check) => {
+    const require = createRequire(import.meta.url)
+    const corpusPath = require.resolve(NUMBERING_CORPUS)
+    const corpus = YAML.parse(readFileSync(corpusPath, 'utf8'))
+    const cases = corpus?.versions?.c1?.cases ?? []
+    const failures = []
+    let cookedCount = 0
+    let cookRefusedCount = 0
+    for (const entry of cases) {
+      const { harness, turnsJSON } = entry.input
+      const turns = JSON.parse(turnsJSON)
+      const outcome = entry.expect?.outcome
+      if (outcome === 'cooked') {
+        cookedCount += 1
+        try {
+          const kept = harness === Harness.Pi ? turns : prefilterTurns(turns)
+          const labels = computeTurnLabels(kept)
+          const keptIndex = new Map(kept.map((turn, servedPosition) => [turn, servedPosition]))
+          const actual = turns.map((turn, position) => {
+            const servedPosition = keptIndex.get(turn)
+            return servedPosition === undefined
+              ? { position, keep: false, servedPosition: -1, displayNumber: '' }
+              : { position, keep: true, servedPosition, displayNumber: labels[servedPosition] }
+          })
+          if (JSON.stringify(actual) !== JSON.stringify(entry.expected)) {
+            failures.push(`${entry.name}: expected ${JSON.stringify(entry.expected)}, received ${JSON.stringify(actual)}`)
+          }
+        } catch (error) {
+          failures.push(`${entry.name}: threw ${error?.message ?? error}`)
+        }
+      } else if (outcome === 'refused' && entry.expect?.stage === 'cook') {
+        cookRefusedCount += 1
+        let threw = false
+        try {
+          const kept = harness === Harness.Pi ? turns : prefilterTurns(turns)
+          computeTurnLabels(kept)
+        } catch {
+          threw = true
+        }
+        if (!threw) failures.push(`${entry.name}: expected cook refusal, but succeeded`)
+      } else if (outcome === 'refused' && entry.expect?.stage === 'constructor') {
+        // Constructor-stage cases test strict JSON duplicate-key refusal in Go before cooking;
+        // JavaScript JSON.parse collapses duplicate keys before Fairtrade's rule sees turn objects.
+      } else {
+        failures.push(`${entry.name}: unexpected corpus expectation ${JSON.stringify(entry.expect)}`)
+      }
+    }
+    check(
+      cases.length > 0 && cookedCount > 0 && cookRefusedCount > 0 && failures.length === 0,
+      `shared numbering corpus (${cases.length} cases, ${cookedCount} cooked, ${cookRefusedCount} cook-refused) matches Fairtrade's whole-document browser numbering rule${failures.length > 0 ? `: ${failures.slice(0, 3).join('; ')}` : ''}`,
+    )
+  })
 
   /* ── the reader controller ─────────────────────────────────────────────────── */
 
@@ -401,7 +573,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       stale: { status: 409, body: null }, busy: { status: 503, body: null }, denied: { status: 404, body: null }, unavailable: { status: 410, body: null },
       failed: { status: 500, body: null }, malformed: { status: 200, body: { rows: [] } }, network: 'reject',
     }
-    const allowed = new Set(['directory', 'segment', 'window', 'header', 'locate'])
+    const allowed = new Set(['directory', 'segment', 'window', 'header', 'locate', 'outline'])
     for (const kind of row.kinds) {
       const { transport } = documentTransport({
         respond: (operation, request) => {
@@ -438,6 +610,34 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     check(after.failure === null && after.segments.has(row.segment) && after.status === PositionedReadStatus.Ready, `a retry that answers settles the read as ready, received ${JSON.stringify({ status: after.status, failure: after.failure, held: [...after.segments.keys()] })}`)
     instance.dispose()
   })
+  await run('reader', 'controller-throwing-failure-handler-settled', async (row, check) => {
+    let refuse = true
+    const { transport } = documentTransport({
+      respond: (operation, request) => (refuse && operation === Operation.Segment && request.index === row.segment ? { status: row.status, body: null } : undefined),
+    })
+    const unhandled = []
+    const onUnhandled = (reason) => unhandled.push(reason)
+    process.on('unhandledRejection', onUnhandled)
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const unsubscribe = instance.subscribe(() => {
+      if (instance.getSnapshot().failure) throw new Error('boom in listener')
+    })
+    try {
+      await instance.loadSegment(row.segment)
+      await settle()
+      const afterFail = instance.getSnapshot()
+      check(unhandled.length === 0, `a throwing failure handler produces no unhandled rejection, received ${unhandled.length}`)
+      check(afterFail.failure?.kind === PositionedReadFailureKind.Failed && afterFail.failure?.operation === Operation.Segment, `the reader records the segment failure consistently, received ${JSON.stringify(afterFail.failure)}`)
+      unsubscribe()
+      refuse = false
+      await instance.retry()
+      await settle()
+      check(instance.getSnapshot().segments.has(row.segment) && instance.getSnapshot().failure === null, 'in-flight state is cleared so retry loads the segment')
+    } finally {
+      process.off('unhandledRejection', onUnhandled)
+      instance.dispose()
+    }
+  })
   await run('reader', 'controller-transport-mismatch-discards', async (row, check) => {
     const { transport, main } = documentTransport({
       respond: (operation, request) => (operation === Operation.Segment && request.index === row.segment
@@ -463,6 +663,167 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     check(instance.getSnapshot().directory?.segments.length === DOC.segments && !instance.getSnapshot().failure, `the directory holds every ref after the refetch, received ${instance.getSnapshot().directory?.segments.length}`)
     instance.dispose()
   })
+  const mountPagedCaption = async (transport) => {
+    const Host = () => {
+      const read = usePositionedTranscript({ transport, target: { transport: DOC.transport }, landing: PositionedLanding.Exact })
+      return React.createElement(TranscriptViewer, { ...read.viewerProps, capabilities: {} })
+    }
+    const view = await mount(React.createElement(Host))
+    await view.settle(30)
+    const caption = view.container.querySelector('.txn-segboundary-caption')?.textContent ?? ''
+    await view.unmount()
+    return caption
+  }
+  await run('reader', 'controller-directory-paging-continuous-seam-keeps-positions', async (row, check) => {
+    const { transport } = documentTransport({ perPage: row.perPage })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const dir = instance.getSnapshot().directory
+    check(dir?.context.totalConversationTurns === row.totalConversationTurns, `continuous pages keep totalConversationTurns=${row.totalConversationTurns}, received ${dir?.context.totalConversationTurns}`)
+    check(dir?.segments.length === DOC.segments && dir.segments.every((ref) => ref.conversationTurns != null), 'continuous pages keep conversationTurns on every ref')
+    instance.dispose()
+    const caption = await mountPagedCaption(transport)
+    check(caption === row.expectedCaption, `continuous pages show positioned caption ${JSON.stringify(row.expectedCaption)}, received ${JSON.stringify(caption)}`)
+  })
+  await run('reader', 'controller-directory-paging-discontinuous-seam-drops-positions', async (row, check) => {
+    const { transport, main } = documentTransport({
+      perPage: row.perPage,
+      respond: (operation, request) => {
+        if (operation !== Operation.Directory || request.page !== 2) return undefined
+        const shifted = main.refs.slice(row.perPage, row.perPage * 2).map((ref) => ({
+          ...ref,
+          conversationTurns: { before: ref.conversationTurns.before + row.seamOffset, count: ref.conversationTurns.count },
+        }))
+        return {
+          status: 200,
+          body: parse(zPositionedDirectory, {
+            context: main.bodies[0].context, partition: main.partition, segments: shifted, usagePresent: 'empty', directoryPage: 2, directoryPerPage: row.perPage,
+          }, 'directory'),
+        }
+      },
+    })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const dir = instance.getSnapshot().directory
+    check(dir?.context.totalConversationTurns === undefined, `discontinuous seam drops totalConversationTurns, received ${dir?.context.totalConversationTurns}`)
+    check(dir?.segments.length === DOC.segments && dir.segments.every((ref) => ref.conversationTurns === undefined), 'discontinuous seam drops conversationTurns on every ref')
+    instance.dispose()
+    const caption = await mountPagedCaption(transport)
+    check(caption === row.fallbackCaption, `discontinuous seam falls back to ${JSON.stringify(row.fallbackCaption)}, received ${JSON.stringify(caption)}`)
+    const targeted = await start({ transport, target: { transport: DOC.transport, turn: row.targetTurn } })
+    const landed = targeted.getSnapshot().landing
+    check(landed?.position === row.expectedPosition && landed?.anchorSegment === row.expectedSegment, `dropping positions leaves landing unchanged at position ${row.expectedPosition}, segment ${row.expectedSegment}, received ${JSON.stringify(landed)}`)
+    check(targeted.getSnapshot().segments.has(row.expectedSegment), `dropping positions still loads target segment ${row.expectedSegment}`)
+    targeted.dispose()
+  })
+  await run('reader', 'controller-directory-paging-span-past-total-drops-positions', async (row, check) => {
+    const { transport, main } = documentTransport({
+      perPage: row.perPage,
+      respond: (operation, request) => {
+        if (operation !== Operation.Directory || request.page !== 2) return undefined
+        const refs = main.refs.slice(row.perPage, row.perPage * 2).map((ref, idx) => (
+          idx === 0 ? { ...ref, conversationTurns: { before: ref.conversationTurns.before, count: row.overshootCount } } : ref
+        ))
+        return {
+          status: 200,
+          body: parse(zPositionedDirectory, {
+            context: main.bodies[0].context, partition: main.partition, segments: refs, usagePresent: 'empty', directoryPage: 2, directoryPerPage: row.perPage,
+          }, 'directory'),
+        }
+      },
+    })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const dir = instance.getSnapshot().directory
+    check(dir?.context.totalConversationTurns === undefined, `span past total drops totalConversationTurns, received ${dir?.context.totalConversationTurns}`)
+    check(dir?.segments.length === DOC.segments && dir.segments.every((ref) => ref.conversationTurns === undefined), 'span past total drops conversationTurns on every ref')
+    instance.dispose()
+  })
+  await run('reader', 'controller-directory-paging-missing-page-never-complete', async (row, check) => {
+    const { transport } = documentTransport({
+      perPage: row.perPage,
+      respond: (operation, request) => (operation === Operation.Directory && request.page === 2 ? { status: row.status, body: null } : undefined),
+    })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const snap = instance.getSnapshot()
+    check(snap.directory?.segments.length === row.perPage && snap.directory.segments.length < DOC.segments, `missing later page leaves directory incomplete with ${row.perPage} refs, received ${snap.directory?.segments.length}`)
+    check(snap.failure?.kind === PositionedReadFailureKind.Failed && snap.failure?.operation === 'directory', `missing later page records a directory failure, received ${JSON.stringify(snap.failure)}`)
+    check(snap.status !== PositionedReadStatus.Ready, `missing later page never marks the read ready, received ${snap.status}`)
+    instance.dispose()
+  })
+  await run('reader', 'controller-directory-paging-omitted-span-breaks-chain', async (row, check) => {
+    const { transport, main } = documentTransport({
+      perPage: row.perPage,
+      respond: (operation, request) => {
+        if (operation !== Operation.Directory || request.page !== 2) return undefined
+        const omitted = main.refs.slice(row.perPage, row.perPage * 2).map(({ conversationTurns: _omitted, ...ref }) => ref)
+        return {
+          status: 200,
+          body: parse(zPositionedDirectory, {
+            context: main.bodies[0].context, partition: main.partition, segments: omitted, usagePresent: 'empty', directoryPage: 2, directoryPerPage: row.perPage,
+          }, 'directory'),
+        }
+      },
+    })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const snap = instance.getSnapshot()
+    const dir = snap.directory
+    check(snap.failure === null && snap.status === PositionedReadStatus.Ready, `omitted spans on page 2 leave no failure, received status=${snap.status} failure=${JSON.stringify(snap.failure)}`)
+    check(dir?.context.totalConversationTurns === row.totalConversationTurns, `omitted spans on page 2 keep totalConversationTurns=${row.totalConversationTurns}, received ${dir?.context.totalConversationTurns}`)
+    check(dir?.segments.slice(0, row.perPage).every((ref) => ref.conversationTurns != null), 'page 1 refs keep conversationTurns when page 2 omits them')
+    check(dir?.segments.slice(row.perPage, row.perPage * 2).every((ref) => ref.conversationTurns === undefined), 'page 2 refs have no conversationTurns')
+    check(dir?.segments.slice(row.perPage * 2).every((ref) => ref.conversationTurns != null), 'page 3 refs keep conversationTurns because page 2 broke the chain')
+    instance.dispose()
+    const caption = await mountPagedCaption(transport)
+    check(caption === row.fallbackCaption, `boundary spanning omitted page 2 falls back to ${JSON.stringify(row.fallbackCaption)}, received ${JSON.stringify(caption)}`)
+  })
+  await run('reader', 'controller-directory-paging-page-one-invalid-sticky-drop', async (row, check) => {
+    const { transport, main } = documentTransport({
+      perPage: row.perPage,
+      respond: (operation, request) => {
+        if (operation !== Operation.Directory || request.page !== 1) return undefined
+        const invalid = main.refs.slice(0, row.perPage).map((ref, idx) => (
+          idx === 1 ? { ...ref, conversationTurns: { before: ref.conversationTurns.before + row.seamOffset, count: ref.conversationTurns.count } } : ref
+        ))
+        return {
+          status: 200,
+          body: parse(zPositionedDirectory, {
+            context: main.bodies[0].context, partition: main.partition, segments: invalid, usagePresent: 'empty', directoryPage: 1, directoryPerPage: row.perPage,
+          }, 'directory'),
+        }
+      },
+    })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const snap = instance.getSnapshot()
+    const dir = snap.directory
+    check(snap.failure === null && snap.status === PositionedReadStatus.Ready, `invalid page 1 positions leave no failure, received status=${snap.status} failure=${JSON.stringify(snap.failure)}`)
+    check(dir?.context.totalConversationTurns === undefined, `invalid page 1 drops totalConversationTurns, received ${dir?.context.totalConversationTurns}`)
+    check(dir?.segments.length === DOC.segments && dir.segments.every((ref) => ref.conversationTurns === undefined), 'sticky drop keeps conversationTurns dropped on every ref across later valid pages')
+    instance.dispose()
+  })
+  await run('reader', 'controller-directory-paging-total-mismatch-drops-positions', async (row, check) => {
+    const { transport, main } = documentTransport({
+      perPage: row.perPage,
+      respond: (operation, request) => {
+        if (operation !== Operation.Directory || request.page !== 2) return undefined
+        return {
+          status: 200,
+          body: parse(zPositionedDirectory, {
+            context: { ...main.bodies[0].context, totalConversationTurns: row.pageTwoTotal },
+            partition: main.partition,
+            segments: main.refs.slice(row.perPage, row.perPage * 2),
+            usagePresent: 'empty',
+            directoryPage: 2,
+            directoryPerPage: row.perPage,
+          }, 'directory'),
+        }
+      },
+    })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    const snap = instance.getSnapshot()
+    const dir = snap.directory
+    check(snap.failure === null && snap.status === PositionedReadStatus.Ready, `cross-page total mismatch leaves no failure, received status=${snap.status} failure=${JSON.stringify(snap.failure)}`)
+    check(dir?.context.totalConversationTurns === undefined, `cross-page total mismatch drops totalConversationTurns, received ${dir?.context.totalConversationTurns}`)
+    check(dir?.segments.length === DOC.segments && dir.segments.every((ref) => ref.conversationTurns === undefined), 'cross-page total mismatch drops conversationTurns on every ref')
+    instance.dispose()
+  })
   await run('reader', 'controller-section-open-close-aborts', async (_, check) => {
     let release
     const held = new Promise((done) => { release = done })
@@ -480,6 +841,43 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     await settle()
     check(pending?.signal.aborted === true, 'closing the section aborts its in-flight read')
     check(!instance.getSnapshot().history.has(families.history.section.index), 'a closed section releases its rows and installs nothing that arrives late')
+    instance.dispose()
+  })
+  await run('reader', 'controller-segment-fetch-survives-restart', async (row, check) => {
+    const held = []
+    let refused = false
+    const { transport, log, main } = documentTransport({
+      respond: (operation, request) => {
+        if (operation !== Operation.Segment) return undefined
+        if (request.index === row.staleSegment && !refused) { refused = true; return { status: 409, body: null } }
+        if (request.index !== row.segment) return undefined
+        let release
+        const answer = new Promise((done) => { release = done })
+        held.push(() => release({ status: 200, body: main.bodies[row.segment] }))
+        return answer
+      },
+    })
+    const instance = await start({ transport, target: { transport: DOC.transport } })
+    instance.loadSegment(row.segment)
+    await settle()
+    await instance.loadSegment(row.staleSegment)
+    await settle()
+    check(instance.getSnapshot().failure?.kind === PositionedReadFailureKind.Stale, `the stale answer fails the read, received ${JSON.stringify(instance.getSnapshot().failure)}`)
+    await instance.retry()
+    await settle()
+    const newer = instance.loadSegment(row.segment)
+    await settle()
+    held[0]()
+    await settle()
+    const again = instance.loadSegment(row.segment)
+    await settle()
+    const requests = segmentRequests(log).filter((index) => index === row.segment).length
+    check(requests === row.requests, `segment ${row.segment} is requested once before the restart and once after, received ${requests} requests`)
+    check(again === newer, 'asking again while the newer read is in flight joins that read')
+    for (const release of held.slice(1)) release()
+    await newer
+    await settle()
+    check(instance.getSnapshot().segments.has(row.segment), `the newer read installs segment ${row.segment}, received ${JSON.stringify(residentOf(instance))}`)
     instance.dispose()
   })
   await run('reader', 'controller-landing-exact-vs-snapped', async (row, check) => {
@@ -617,6 +1015,241 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const headings = [...view.container.querySelectorAll('.txn-earlier .txn-turn-heading')].map((node) => node.textContent)
     check(labels[0] === '1' && headings[0] === 'user turn 1' && section.turns.every((turn) => turn.partition === `earlier-${H.section.index}`), `the section numbers from 1 in its own partition, received ${JSON.stringify(labels)} ${JSON.stringify(headings.slice(0, 2))}`)
     await view.unmount()
+  })
+
+  await run('reader', 'hook-history-closes-on-transcript-swap', async (_, check) => {
+    const first = documentTransport({ history: H.section })
+    const otherTranscript = { kind: DOC.transport.kind, transcriptId: DOC.otherTranscriptId }
+    const second = documentTransport({ history: H.section, transcript: otherTranscript })
+    let latest = null
+    const SwapHost = ({ transport, transcript }) => {
+      const read = usePositionedTranscript({ transport, target: { transport: transcript }, landing: PositionedLanding.Exact })
+      latest = read
+      return React.createElement(TranscriptViewer, { ...read.viewerProps, capabilities: {} })
+    }
+    const view = await mount(React.createElement(SwapHost, { transport: first.transport, transcript: DOC.transport }))
+    await view.settle(20)
+    await view.act(() => click(window, view.container.querySelector('.txn-earlier-toggle')))
+    await view.settle(20)
+    check(historyRequests(first.log).length > 0 && view.container.querySelector('.txn-earlier-toggle')?.getAttribute('aria-expanded') === 'true', 'the section opens on the first transcript')
+    await view.rerender(React.createElement(SwapHost, { transport: second.transport, transcript: otherTranscript }))
+    await view.settle(30)
+    const open = Object.entries(latest.viewerProps.earlierHistoryOpen).filter(([, value]) => value).map(([id]) => id)
+    check(historyRequests(second.log).length === 0, `the swapped-in transcript reads no history section, received ${historyRequests(second.log).length} history requests`)
+    check(open.length === 0 && view.container.querySelector('.txn-earlier-toggle')?.getAttribute('aria-expanded') === 'false', `the section shows closed after the swap, received open ${JSON.stringify(open)}`)
+    await view.unmount()
+  })
+  await run('reader', 'hook-history-section-id-shared', async (row, check) => {
+    for (const { section, id } of row.ids) {
+      check(historySectionId(section) === id && parseHistorySectionId(id) === section, `section ${section} is named ${id} and read back, received ${JSON.stringify([historySectionId(section), parseHistorySectionId(id)])}`)
+    }
+    for (const value of row.rejected) check(parseHistorySectionId(value) === undefined, `${JSON.stringify(value)} is not a section id, received ${parseHistorySectionId(value)}`)
+    const barrel = await load('/src/ui/transcript/index.js')
+    check(barrel.historySectionId === historySectionId && barrel.parseHistorySectionId === parseHistorySectionId, 'historySectionId and parseHistorySectionId are exported from the transcript barrel')
+    const { view, recorded, read } = await historyHost()
+    const section = read().viewerProps.viewModel.earlierHistory[0]
+    check(section.id === historySectionId(H.section.index) && view.container.querySelector('.txn-earlier')?.getAttribute('data-earlier-section') === section.id, `the hook's view and the mounted viewer name the section ${historySectionId(H.section.index)}, received ${section.id}`)
+    await view.act(() => read().viewerProps.onEarlierHistoryOpenChange(Object.fromEntries(row.rejected.map((value) => [value, true]))))
+    await view.settle(20)
+    check(historyRequests(recorded.log).length === 0, `an open state keyed by values that are not section ids opens nothing, received ${historyRequests(recorded.log).length} history requests`)
+    await view.act(() => read().controls.openSection(H.section.index))
+    await view.settle(20)
+    check(historyRequests(recorded.log).length > 0 && read().viewerProps.earlierHistoryOpen[section.id] === true, 'the controls open the section under the same id the viewer reads')
+    await view.unmount()
+  })
+  await run('reader', 'hook-history-toggle-tells-reader-once', async (row, check) => {
+    const recorded = documentTransport({ history: H.section })
+    const StrictHost = () => {
+      const read = usePositionedTranscript({ transport: recorded.transport, target: { transport: DOC.transport }, landing: PositionedLanding.Exact })
+      return React.createElement(TranscriptViewer, { ...read.viewerProps, capabilities: {} })
+    }
+    const view = await mount(React.createElement(React.StrictMode, null, React.createElement(StrictHost)))
+    await view.settle(20)
+    resetSpy()
+    await view.act(() => click(window, view.container.querySelector('.txn-earlier-toggle')))
+    await view.settle(20)
+    const opens = spy.sectionOpens
+    await view.act(() => click(window, view.container.querySelector('.txn-earlier-toggle')))
+    await view.settle(20)
+    check(opens === row.opens && spy.sectionCloses === row.closes, `one toggle open and one toggle closed tell the reader ${row.opens} and ${row.closes} times, received ${opens} and ${spy.sectionCloses}`)
+    await view.unmount()
+  })
+
+  /* ── scroll-restore handle ──────────────────────────────────────────────────── */
+  const mountScrollHandleHost = async ({ turn, history } = {}) => {
+    const recorded = documentTransport({ history })
+    const viewerRef = React.createRef()
+    const ScrollHost = () => {
+      const read = usePositionedTranscript({
+        transport: recorded.transport,
+        target: { transport: DOC.transport, ...(turn === undefined ? {} : { turn }) },
+        landing: PositionedLanding.Exact,
+      })
+      return React.createElement(TranscriptViewer, { ...read.viewerProps, capabilities: {}, ref: viewerRef })
+    }
+    const view = await mount(React.createElement(ScrollHost))
+    await view.settle(30)
+    const stream = view.container.querySelector('.txn-stream')
+    const setRect = (el, top, bottom) => {
+      if (!el) return
+      el.getBoundingClientRect = () => ({ top, bottom, left: 0, right: 800, width: 800, height: bottom - top, x: 0, y: top, toJSON: () => ({}) })
+    }
+    return { view, viewerRef, stream, setRect }
+  }
+
+  await run('reader', 'scroll-handle-offset-read', async (row, check) => {
+    const { view, viewerRef, stream, setRect } = await mountScrollHandleHost()
+    setRect(stream, row.streamTop, row.streamBottom)
+    const rowEl = stream?.querySelector(`[data-turn="${row.position}"]`)
+    setRect(rowEl, row.rowTop, row.rowBottom)
+    const offset = viewerRef.current?.getRowOffset(row.position)
+    check(offset === row.expectedOffset, `getRowOffset(${row.position}) equals ${row.expectedOffset}, received ${offset}`)
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-in-view', async (row, check) => {
+    const { view, viewerRef, stream, setRect } = await mountScrollHandleHost()
+    setRect(stream, row.streamTop, row.streamBottom)
+    setRect(stream?.querySelector(`[data-turn="${row.inViewPosition}"]`), row.inViewRowTop, row.inViewRowBottom)
+    setRect(stream?.querySelector(`[data-turn="${row.belowPosition}"]`), row.belowRowTop, row.belowRowBottom)
+    setRect(stream?.querySelector(`[data-turn="${row.abovePosition}"]`), row.aboveRowTop, row.aboveRowBottom)
+    const inView = viewerRef.current?.isRowInView(row.inViewPosition)
+    const below = viewerRef.current?.isRowInView(row.belowPosition)
+    const above = viewerRef.current?.isRowInView(row.abovePosition)
+    setRect(stream, row.streamTop, row.streamTop)
+    const zeroHeight = viewerRef.current?.isRowInView(row.inViewPosition)
+    check(inView === true && below === false && above === false && zeroHeight === false, `isRowInView classifies in-view/below/above/zero-height as [true,false,false,false], received ${JSON.stringify([inView, below, above, zeroHeight])}`)
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-zero-height-stream-not-in-view', async (row, check) => {
+    const { view, viewerRef, stream, setRect } = await mountScrollHandleHost()
+    setRect(stream, row.streamTop, row.streamBottom)
+    setRect(stream?.querySelector(`[data-turn="${row.position}"]`), row.rowTop, row.rowBottom)
+    const inView = viewerRef.current?.isRowInView(row.position)
+    check(inView === false, `zero-height stream (${row.streamTop}..${row.streamBottom}) with straddling row (${row.rowTop}..${row.rowBottom}) is never in view, received ${inView}`)
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-restore-applies-delta', async (row, check) => {
+    const { view, viewerRef, stream, setRect } = await mountScrollHandleHost()
+    setRect(stream, row.streamTop, row.streamBottom)
+    setRect(stream?.querySelector(`[data-turn="${row.position}"]`), row.rowTop, row.rowBottom)
+    stream.scrollTop = row.initialScrollTop
+    const applied = viewerRef.current?.restoreRowOffset(row.position, row.savedOffset)
+    const ignoredNan = viewerRef.current?.restoreRowOffset(row.position, Number.NaN)
+    check(applied === true && stream.scrollTop === row.expectedScrollTop && ignoredNan === false, `restoreRowOffset applies delta to ${row.expectedScrollTop}, received applied=${applied} scrollTop=${stream.scrollTop} ignoredNan=${ignoredNan}`)
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-earlier-history-ignored', async (row, check) => {
+    const { view, viewerRef, stream, setRect } = await mountScrollHandleHost({ turn: row.turn, history: H.section })
+    await view.act(() => click(window, view.container.querySelector('.txn-earlier-toggle')))
+    await view.settle(20)
+    setRect(stream, 100, 500)
+    const earlierCard = view.container.querySelectorAll('.txn-earlier article')[row.earlierPosition]
+    setRect(earlierCard, 180, 260)
+    const viaViewerOffset = viewerRef.current?.getRowOffset(row.earlierPosition)
+    const viaViewerInView = viewerRef.current?.isRowInView(row.earlierPosition)
+    const viaViewerRestore = viewerRef.current?.restoreRowOffset(row.earlierPosition, 10)
+    const directHandle = createTranscriptScrollHandle({
+      getStream: () => stream,
+      getRow: () => earlierCard,
+      subscribe: () => () => {},
+    })
+    const directOffset = directHandle.getRowOffset(row.earlierPosition)
+    const directInView = directHandle.isRowInView(row.earlierPosition)
+    const directRestore = directHandle.restoreRowOffset(row.earlierPosition, 10)
+    check(
+      viaViewerOffset === undefined && viaViewerInView === false && viaViewerRestore === false &&
+      directOffset === undefined && directInView === false && directRestore === false,
+      `earlier-history rows are ignored by viewer and handle, received ${JSON.stringify({ viaViewerOffset, viaViewerInView, viaViewerRestore, directOffset, directInView, directRestore })}`,
+    )
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-missing-row-safe', async (row, check) => {
+    const { view, viewerRef, stream, setRect } = await mountScrollHandleHost()
+    setRect(stream, 100, 500)
+    const results = [...row.missingPositions, Number.NaN].map((pos) => ({
+      offset: viewerRef.current?.getRowOffset(pos),
+      inView: viewerRef.current?.isRowInView(pos),
+      restore: viewerRef.current?.restoreRowOffset(pos, 10),
+    }))
+    check(results.every((r) => r.offset === undefined && r.inView === false && r.restore === false), `missing/invalid rows return undefined/false without throwing, received ${JSON.stringify(results)}`)
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-subscription-causes-and-unsubscribe', async (row, check) => {
+    const { view, viewerRef, stream } = await mountScrollHandleHost()
+    const causes = []
+    const unsubscribe = viewerRef.current?.subscribeScroll((event) => causes.push(event.cause))
+    stream.dispatchEvent(new window.Event('wheel'))
+    stream.dispatchEvent(new window.Event('touchstart'))
+    stream.dispatchEvent(new window.Event('keydown'))
+    stream.dispatchEvent(new window.Event('scroll'))
+    unsubscribe?.()
+    stream.dispatchEvent(new window.Event('wheel'))
+    stream.dispatchEvent(new window.Event('scroll'))
+    check(JSON.stringify(causes) === JSON.stringify(row.expectedCauses), `subscribeScroll classifies reader input vs other and stops after unsubscribe, received ${JSON.stringify(causes)}`)
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-closed-cause-set', async (row, check) => {
+    const sameMembers = (object, members) => Object.isFrozen(object) && JSON.stringify(Object.values(object).sort()) === JSON.stringify([...members].sort())
+    const barrel = await load('/src/ui/transcript/index.js')
+    check(
+      sameMembers(TranscriptScrollCause, row.causes) &&
+      row.causes.every(isTranscriptScrollCause) &&
+      !isTranscriptScrollCause('wheel') &&
+      barrel.TranscriptScrollCause === TranscriptScrollCause &&
+      barrel.isTranscriptScrollCause === isTranscriptScrollCause,
+      `TranscriptScrollCause is closed and exported from the transcript barrel, received ${JSON.stringify(Object.values(TranscriptScrollCause))}`,
+    )
+  })
+
+  await run('reader', 'scroll-handle-scroll-top-read-and-set', async (row, check) => {
+    const { view, viewerRef, stream } = await mountScrollHandleHost()
+    stream.scrollTop = row.initialScrollTop
+    const initial = viewerRef.current?.getScrollTop()
+    const appliedNext = viewerRef.current?.setScrollTop(row.nextScrollTop)
+    const afterNext = viewerRef.current?.getScrollTop()
+    const appliedZero = viewerRef.current?.setScrollTop(row.zeroScrollTop)
+    const afterZero = viewerRef.current?.getScrollTop()
+    check(
+      initial === row.initialScrollTop &&
+      appliedNext === true &&
+      afterNext === row.nextScrollTop &&
+      appliedZero === true &&
+      stream.scrollTop === row.zeroScrollTop &&
+      afterZero === row.zeroScrollTop,
+      `getScrollTop/setScrollTop read and set scrollTop (${row.initialScrollTop} -> ${row.nextScrollTop} -> ${row.zeroScrollTop}), received ${JSON.stringify({ initial, appliedNext, afterNext, appliedZero, streamScrollTop: stream.scrollTop, afterZero })}`,
+    )
+    await view.unmount()
+  })
+
+  await run('reader', 'scroll-handle-scroll-top-invalid-or-unrendered', async (row, check) => {
+    const { view, viewerRef, stream } = await mountScrollHandleHost()
+    stream.scrollTop = row.initialScrollTop
+    const invalidResults = [...row.invalidValues, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY].map((value) => viewerRef.current?.setScrollTop(value))
+    const preserved = viewerRef.current?.getScrollTop()
+    const unrenderedHandle = createTranscriptScrollHandle({ getStream: () => null, getRow: () => null, subscribe: () => () => {} })
+    const unrenderedGet = unrenderedHandle.getScrollTop()
+    const unrenderedSet = unrenderedHandle.setScrollTop(row.validScrollTop)
+    await view.unmount()
+    const disconnectedHandle = createTranscriptScrollHandle({ getStream: () => stream, getRow: () => null, subscribe: () => () => {} })
+    const disconnectedGet = disconnectedHandle.getScrollTop()
+    const disconnectedSet = disconnectedHandle.setScrollTop(row.validScrollTop)
+    check(
+      invalidResults.every((result) => result === false) &&
+      preserved === row.initialScrollTop &&
+      unrenderedGet === undefined &&
+      unrenderedSet === false &&
+      disconnectedGet === undefined &&
+      disconnectedSet === false &&
+      stream.scrollTop === row.initialScrollTop,
+      `getScrollTop/setScrollTop reject invalid values and unrendered/disconnected streams, received ${JSON.stringify({ invalidResults, preserved, unrenderedGet, unrenderedSet, disconnectedGet, disconnectedSet, streamScrollTop: stream.scrollTop })}`,
+    )
   })
 
   /* ── integrity pairs ─────────────────────────────────────────────────────────── */

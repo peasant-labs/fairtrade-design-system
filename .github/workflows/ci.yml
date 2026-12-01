@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, 'tier-**']
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, edited, synchronize, reopened]
   merge_group:
   workflow_dispatch:
 
@@ -24,12 +24,73 @@ concurrency:
 # The classifier builds from the pinned infra release tool checkout below.
 
 jobs:
+  # Verdict inheritance check: a release-only merge-group candidate built on an
+  # exact base with a passing merge-gate verdict inherits that verdict and
+  # skips the expensive lanes. On non-merge_group events, emits inherit=false.
+  verdict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      checks: read
+      actions: read
+    outputs:
+      inherit: ${{ steps.inherit.outputs.inherit }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Check out the release-intent tool
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: peasant-labs/infra
+          ref: e4dd0ff4d827824d293fbd289aa47f831a60595e
+          path: infra-tool
+          sparse-checkout: |
+            tools/release
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: infra-tool/tools/release/go.mod
+          cache: false
+
+      - name: Build release-intent
+        env:
+          GOWORK: "off"
+        run: go build -C infra-tool/tools/release -o "${RUNNER_TEMP}/release-intent" ./cmd/release-intent
+
+      - name: Put release-intent on the path
+        run: echo "${RUNNER_TEMP}" >> "${GITHUB_PATH}"
+
+      - name: Check verdict inheritance
+        id: inherit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "merge_group" ]; then
+            release-intent inherit-verdict --base "$BASE_SHA" --head "$HEAD_SHA" --repo "$GITHUB_REPOSITORY" --wait 20m | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "inherit=false" >> "$GITHUB_OUTPUT"
+          fi
+
   # The run places four pool jobs at once (lib, fairtest, two journeys).
   # required_slots 2 admits the pool when at least half can start at once
   # and the rest wait for the next free slot. Requiring all four free would
   # almost never use the four-slot pool, and a typical slot wait (1-4
   # minutes) is about the pool speed advantage.
   determine-runner:
+    needs: verdict
+    if: needs.verdict.outputs.inherit != 'true'
     permissions: {contents: read, actions: read}
     uses: peasant-labs/infra/.github/workflows/runner-router.yml@4329b5ebd38a0270f08da3826b59ecda67eb1a40
     with:
@@ -38,6 +99,155 @@ jobs:
     secrets:
       RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
 
+  # Inline title and release-content guard enforced by merge-gate.
+  title-guard:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository (full history and tags, no blobs)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Check out the release-intent tool
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: peasant-labs/infra
+          ref: e4dd0ff4d827824d293fbd289aa47f831a60595e
+          path: infra-tool
+          sparse-checkout: |
+            tools/release
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: infra-tool/tools/release/go.mod
+          cache: false
+
+      - name: Build release-intent
+        env:
+          GOWORK: "off"
+        run: go build -C infra-tool/tools/release -o "${RUNNER_TEMP}/release-intent" ./cmd/release-intent
+
+      - name: Put release-intent on the path
+        run: echo "${RUNNER_TEMP}" >> "${GITHUB_PATH}"
+
+      - name: Check the release config
+        run: release-intent check-config --config .github/release-intent.yaml
+
+      - name: Check the workflows against the policy
+        run: release-intent check-workflows --policy .github/release-queue.policy.yml --dir .github/workflows
+
+      - name: Resolve the merge-group entry PR
+        id: entry
+        if: github.event_name == 'merge_group'
+        env:
+          GROUP_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          resolved="$(release-intent group-pr --ref "${GROUP_REF}")"
+          number="${resolved#pr=}"
+          if [ -z "${number}" ]; then
+            echo "::error::title-guard cannot resolve the merge-group entry PR from ${GROUP_REF}; failing closed so an unidentified entry never lands unchecked."
+            exit 1
+          fi
+          echo "number=${number}" >> "${GITHUB_OUTPUT}"
+
+      - name: Read the live pull request
+        id: pr
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENTRY_NUMBER: ${{ steps.entry.outputs.number }}
+          EVENT_PR_NUMBER: ${{ github.event.pull_request.number }}
+          GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          if [ -n "${ENTRY_NUMBER}" ]; then
+            number="${ENTRY_NUMBER}"
+            group=true
+          else
+            number="${EVENT_PR_NUMBER}"
+            group=false
+          fi
+          payload="$(gh pr view "${number}" --repo "${GITHUB_REPOSITORY}" --json number,title,author,headRefName,headRefOid,baseRefOid)"
+          title="$(printf '%s' "${payload}" | jq -r .title)"
+          author="$(printf '%s' "${payload}" | jq -r .author.login)"
+          head_branch="$(printf '%s' "${payload}" | jq -r .headRefName)"
+          head_sha="$(printf '%s' "${payload}" | jq -r .headRefOid)"
+          if [ "${group}" = "true" ]; then
+            base_sha="${GROUP_BASE_SHA}"
+            check_branch="${GROUP_HEAD_SHA}"
+          else
+            base_sha="$(printf '%s' "${payload}" | jq -r .baseRefOid)"
+            check_branch="${head_sha}"
+          fi
+          {
+            echo "number=${number}"
+            printf 'title=%s\n' "${title}"
+            echo "author=${author}"
+            echo "head_branch=${head_branch}"
+            echo "head_sha=${head_sha}"
+            echo "base_sha=${base_sha}"
+            echo "check_branch=${check_branch}"
+            echo "group=${group}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Classify the pull request
+        id: classify
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          PR_AUTHOR: ${{ steps.pr.outputs.author }}
+          PR_BRANCH: ${{ steps.pr.outputs.head_branch }}
+          PR_BASE: ${{ steps.pr.outputs.base_sha }}
+        run: |
+          set -euo pipefail
+          rev="${PR_BASE}"
+          if ! git cat-file -e "${PR_BASE}:.github/release-intent.yaml" 2>/dev/null; then
+            rev="$(git rev-parse HEAD)"
+          fi
+          release-intent classify --author "${PR_AUTHOR}" --head-branch "${PR_BRANCH}" --rev "${rev}"
+
+      - name: Write pull request title
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          PR_TITLE: ${{ steps.pr.outputs.title }}
+        run: printf '%s' "${PR_TITLE}" > "${RUNNER_TEMP}/pr-title.txt"
+
+      - name: Check the pull request title
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          PR_BASE: ${{ steps.pr.outputs.base_sha }}
+          PR_HEAD: ${{ steps.pr.outputs.head_sha }}
+          PR_AUTHOR: ${{ steps.pr.outputs.author }}
+          PR_BRANCH: ${{ steps.pr.outputs.head_branch }}
+        run: release-intent check-title --base "${PR_BASE}" --head "${PR_HEAD}" --author "${PR_AUTHOR}" --head-branch "${PR_BRANCH}" < "${RUNNER_TEMP}/pr-title.txt"
+
+      - name: Check out the entry head (pull request events)
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.pr.outputs.group != 'true' && steps.classify.outputs.kind == 'release'
+        env:
+          PR_HEAD: ${{ steps.pr.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --filter=blob:none origin "${PR_HEAD}"
+          git checkout --detach "${PR_HEAD}"
+
+      - name: Check the release PR content
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.classify.outputs.kind == 'release'
+        env:
+          CHECK_BRANCH: ${{ steps.pr.outputs.check_branch }}
+        run: |
+          set -euo pipefail
+          release-intent release-pr --check --branch "${CHECK_BRANCH}" --floor "${{ vars.RELEASE_BATCH_FLOOR }}"
+
   # Continuous gate on the PUBLISHABLE artifact. Before this, the library build
   # chain (vite.lib + vite.lib-css + finalize + tsc + smoke-lib + contrast-on-dist
   # + the pack-content assertion) ran ONLY at prepack/publish time — so a PR that
@@ -45,7 +255,8 @@ jobs:
   # when someone next published (the 0.0.1 incident). This validates the exact
   # tarball that would publish, on every PR/push, independent of who publishes.
   lib:
-    needs: determine-runner
+    needs: [verdict, determine-runner]
+    if: needs.verdict.outputs.inherit != 'true'
     permissions: {contents: read, actions: read}
     runs-on: ${{ fromJson(needs.determine-runner.outputs.runner) }}
     steps:
@@ -74,7 +285,13 @@ jobs:
           cache: false
 
       - name: Install ast-grep
-        run: npm install --global @ast-grep/cli@0.51.2
+        # The pool's tool cache is shared across concurrent VMs; keep this install job-private.
+        run: |
+          set -euo pipefail
+          prefix="$RUNNER_TEMP/ast-grep"
+          npm install --prefix "$prefix" --no-save --no-package-lock @ast-grep/cli@0.51.2
+          echo "$prefix/node_modules/.bin" >> "$GITHUB_PATH"
+          "$prefix/node_modules/.bin/ast-grep" --version
 
       - name: Static guard (unstring)
         run: pnpm run lint:unstring --format github
@@ -111,7 +328,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: peasant-labs/infra
-          ref: 7d2a604afe5b50a3dcc20df06f02e85c2a0d4027
+          ref: e4dd0ff4d827824d293fbd289aa47f831a60595e
           path: infra-tool
           sparse-checkout: |
             tools/release
@@ -182,7 +399,8 @@ jobs:
         run: pnpm test:lib
 
   fairtest:
-    needs: determine-runner
+    needs: [verdict, determine-runner]
+    if: needs.verdict.outputs.inherit != 'true'
     permissions: {contents: read, actions: read}
     runs-on: ${{ fromJson(needs.determine-runner.outputs.runner) }}
     timeout-minutes: 40
@@ -317,7 +535,8 @@ jobs:
           retention-days: 7
 
   journeys:
-    needs: determine-runner
+    needs: [verdict, determine-runner]
+    if: needs.verdict.outputs.inherit != 'true'
     permissions: {contents: read, actions: read}
     runs-on: ${{ fromJson(needs.determine-runner.outputs.runner) }}
     timeout-minutes: 40
@@ -420,16 +639,55 @@ jobs:
           retention-days: 7
 
   gates:
-    # The required check stays named "gates"; it fails if either the Fairtest
-    # job or any journey shard fails. It uses the hosted runner, not the pool.
-    needs: [fairtest, journeys]
+    # Full-suite job covering lib, fairtest, and both journey shards.
+    needs: [verdict, lib, fairtest, journeys]
+    if: always() && needs.verdict.result == 'success' && needs.verdict.outputs.inherit != 'true'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all suite jobs
+        run: |
+          test "${{ needs.lib.result }}" = "success"
+          test "${{ needs.fairtest.result }}" = "success"
+          test "${{ needs.journeys.result }}" = "success"
+
+  # Single aggregator for the repository. Enforces title-guard first, then
+  # requires either an inherited verdict or a passing full-suite gates job,
+  # and ends with the v1 verdict-source marker steps.
+  merge-gate:
+    name: merge-gate
+    needs: [title-guard, verdict, gates]
     if: always()
     permissions:
       contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Require both gate jobs
+      - name: Require title-guard
+        env:
+          TITLE_GUARD_RESULT: ${{ needs.title-guard.result }}
+        run: test "${TITLE_GUARD_RESULT}" = "success"
+      - name: Require verdict or full suite
+        env:
+          VERDICT_RESULT: ${{ needs.verdict.result }}
+          INHERIT: ${{ needs.verdict.outputs.inherit }}
+          GATES_RESULT: ${{ needs.gates.result }}
         run: |
-          test "${{ needs.fairtest.result }}" = "success"
-          test "${{ needs.journeys.result }}" = "success"
+          set -euo pipefail
+          test "${VERDICT_RESULT}" = "success"
+          if [ "${INHERIT}" = "true" ]; then
+            test "${GATES_RESULT}" = "skipped"
+          else
+            test "${GATES_RESULT}" = "success"
+          fi
+      - name: "verdict-source: full"
+        if: needs.gates.result == 'success'
+        run: echo "verdict-source=full" >> "$GITHUB_STEP_SUMMARY"
+      - name: "verdict-source: inherited"
+        if: needs.verdict.outputs.inherit == 'true'
+        run: echo "verdict-source=inherited" >> "$GITHUB_STEP_SUMMARY"
+      - name: "verdict-source: unaffected"
+        if: needs.gates.result == 'skipped' && needs.verdict.outputs.inherit != 'true'
+        run: echo "verdict-source=unaffected" >> "$GITHUB_STEP_SUMMARY"

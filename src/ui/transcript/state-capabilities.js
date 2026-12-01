@@ -50,7 +50,8 @@ export const Presentation = Object.freeze({ Classic: 'classic', Ledger: 'ledger'
 
 /**
  * A per-turn saved label (the LabelPopover's output). `outcome` is the verdict
- * band; `flag` is an optional friction tag. Keyed by turn index in `savedLabels`.
+ * band; `flag` is an optional friction tag. Keyed by the turn's recorded index in `savedLabels`:
+ * a positioned row's served position can move between revisions, so it is never the key.
  * @typedef {object} SavedLabel
  * @property {'good' | 'neutral' | 'bad'} outcome
  * @property {string} [flag]
@@ -112,7 +113,7 @@ export const Presentation = Object.freeze({ Classic: 'classic', Ledger: 'ledger'
  *
  * @typedef {object} ViewerCallbacks
  * @property {() => void} [onEdit]
- * @property {(turnIndex: number, label: SavedLabel) => void} [onLabel]
+ * @property {(turnIndex: number, label: SavedLabel) => void} [onLabel]  `turnIndex` is the turn's recorded index
  * @property {() => void} [onContribute]
  * @property {() => void} [onCopyLink]
  * @property {() => void} [onChangeVisibility]
@@ -186,7 +187,7 @@ export const Presentation = Object.freeze({ Classic: 'classic', Ledger: 'ledger'
  * @property {(query: string) => void} [onSearchChange]
  * @property {TranscriptFilters} [filters]
  * @property {(filters: TranscriptFilters) => void} [onFiltersChange]
- * @property {Record<number, SavedLabel>} [savedLabels]                turn index → saved label
+ * @property {Record<number, SavedLabel>} [savedLabels]                recorded index → saved label
  * @property {(savedLabels: Record<number, SavedLabel>) => void} [onSavedLabelsChange]
  * @property {boolean} [shareOpen]                                     share action-menu disclosure (default closed)
  * @property {(open: boolean) => void} [onShareOpenChange]
@@ -208,7 +209,8 @@ export const Presentation = Object.freeze({ Classic: 'classic', Ledger: 'ledger'
  * @property {boolean} [allowMarkdownImages]                          default true. Pass false for a local-only preview: Markdown images become text placeholders and make no image request. This does not change host-supplied image attachment resolvers.
  * @property {boolean} [allowClipboard] default true. False hides app-initiated copy controls without affecting native selection.
  * @property {{state: 'more' | 'loading' | 'end' | 'cut' | 'failed', notice?: import('react').ReactNode, onLoadMore?: () => void}} [continuation] segment-mode manual continuation; only activation requests more.
- * @property {{ status: string, failure: { kind: string, operation: string, retryAfterSeconds?: number } | null, retry: () => unknown }} [positionedRead] a positioned read's state, from `usePositionedTranscript`: the loading line, and each failure kind's notice with its retry or reload
+ * @property {{ status: import('./positioned-read.js').PositionedReadStatusValue, failure: import('./positioned-read.js').PositionedReadFailure | null, retry: () => unknown }} [positionedRead] a positioned read's state, from `usePositionedTranscript`: the loading line, and each failure kind's notice with its retry or reload
+ * @property {ReadonlyMap<string, import('./view-model.js').SubagentChildDetailVM> | Record<string, import('./view-model.js').SubagentChildDetailVM>} [childDetailsBySessionId] optional map of child session ids to later-arriving summaries for subagent cards and outline shells
  * @property {Presentation} [presentation]                            chrome presentation; defaults to 'ledger'. `classic` retains the report-style surface. An unrecognized runtime value fails closed to classic.
  * @property {import('react').ReactNode} [subtitle]                    optional deck under the session title; rendered in either presentation when supplied
  * @property {unknown} [pullRequests]                                  host-owned node rendered under the meta row (a pull request list and its own "show all" control); omitted renders nothing
@@ -220,6 +222,7 @@ export const Presentation = Object.freeze({ Classic: 'classic', Ledger: 'ledger'
  * @property {import('./segments.js').SegmentWindowVM | null} [window] a jump descriptor: where the window is and which covering segments to load. It carries no turn content. If a void covering load fails, the host reports the error and clears this prop to null; clearing restores held turns and offers the window request again
  * @property {(segmentIndex: number) => void | Promise<unknown>} [onLoadSegment] load one segment; the boundary, the scrubber and a window all request through this one path. Return a promise that settles on success or failure to disable the boundary while pending; rejection re-enables it. A void return leaves the boundary enabled so the host can retry. The host owns error reporting
  * @property {(anchorTurn: number, span?: number) => void | Promise<unknown>} [onLoadWindow] resolve a jump's window descriptor from a turn identity
+ * @property {import('react').Ref<import('./scroll-restore.js').TranscriptScrollHandle>} [ref] imperative scroll-restore handle for reading, checking, restoring, and observing main-row scroll offsets by served position without querying viewer DOM
  */
 
 /**

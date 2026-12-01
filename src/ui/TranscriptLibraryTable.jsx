@@ -11,6 +11,7 @@ import { ALL_COLUMN_ALIGNS, ColumnAlign } from './table/column-align.js'
 import { alignClass } from './table/align-class.js'
 import { ColumnPicker, GroupByPicker } from './table/library-pickers.jsx'
 import Pagination from './Pagination.jsx'
+import { pickDataAttributes } from './data-attributes.js'
 
 /* the grouping helpers live in their own module so a host can count without
    mounting the table; re-export them from the table module the barrel names. */
@@ -80,6 +81,7 @@ export { groupPageRows, groupKeysFor } from './groupPageRows.js'
  * @property {readonly GroupBy[]} [groupByOptions] the grouping members the picker offers; defaults to `[groupBy]`.
  * @property {(row: Row) => readonly string[]} groupKeys bare keys, such as [row.projectHash].
  * @property {(groupId: string) => string} groupLabel receives `${groupBy.wire}:${key}`.
+ * @property {(groupId: string) => import('./data-attributes.js').DataAttributes} [groupHeaderProps] receives `${groupBy.wire}:${key}`; returns `data-*` attributes spread on every row that shows the group label (header, continuation, and "continues" rows).
  * @property {readonly string[] | null} nextGroupKeys bare keys from `page.nextItems`, or null.
  * @property {readonly string[] | null} continuedGroupKeys bare keys from the previous page, or null.
  * @property {TranscriptLibraryPage | null} page
@@ -130,6 +132,7 @@ export function TranscriptLibraryTable({
   groupByOptions,
   groupKeys,
   groupLabel,
+  groupHeaderProps,
   nextGroupKeys = null,
   continuedGroupKeys = null,
   page = null,
@@ -243,11 +246,14 @@ export function TranscriptLibraryTable({
               groups.map((group) => {
                 const expanded = group.id === '' || view === null || !view.collapsed.includes(group.id)
                 const toggle = view === null ? null : toggleGroup
+                const headerAttrs = group.id !== '' && typeof groupHeaderProps === 'function'
+                  ? pickDataAttributes(groupHeaderProps(group.id))
+                  : undefined
                 return (
                   <Fragment key={group.id || '__ungrouped'}>
                     {group.id !== '' && (group.continued
-                      ? continuationRow(group, columnCount, expanded, toggle)
-                      : headerRow(group, columnCount, expanded, toggle))}
+                      ? continuationRow(group, columnCount, expanded, toggle, headerAttrs)
+                      : headerRow(group, columnCount, expanded, toggle, headerAttrs))}
                     {expanded && group.rows.map((row) => {
                       const key = readRowKey(rowKey, row)
                       return (
@@ -266,7 +272,7 @@ export function TranscriptLibraryTable({
                         </tr>
                       )
                     })}
-                    {group.continues && continues && continuesRow(group, columnCount, safePage, currentPage)}
+                    {group.continues && continues && continuesRow(group, columnCount, safePage, currentPage, headerAttrs)}
                   </Fragment>
                 )
               })
@@ -318,10 +324,11 @@ export function TranscriptLibraryTable({
  * @param {number} columnCount
  * @param {boolean} expanded
  * @param {((groupId: string) => void) | null} onToggle null when the table has no saved view to report to.
+ * @param {import('./data-attributes.js').DataAttributes} [headerAttrs]
  */
-function headerRow(group, columnCount, expanded, onToggle) {
+function headerRow(group, columnCount, expanded, onToggle, headerAttrs) {
   return (
-    <tr className="libt-group" data-row-kind="group">
+    <tr {...headerAttrs} className="libt-group" data-row-kind="group">
       <th scope="rowgroup" colSpan={columnCount}>
         <GroupToggle groupId={group.id} label={group.label} expanded={expanded} onToggle={onToggle} />
       </th>
@@ -338,10 +345,11 @@ function headerRow(group, columnCount, expanded, onToggle) {
  * @param {number} columnCount
  * @param {boolean} expanded
  * @param {((groupId: string) => void) | null} onToggle
+ * @param {import('./data-attributes.js').DataAttributes} [headerAttrs]
  */
-function continuationRow(group, columnCount, expanded, onToggle) {
+function continuationRow(group, columnCount, expanded, onToggle, headerAttrs) {
   return (
-    <tr className="libt-continuation" data-row-kind="continuation">
+    <tr {...headerAttrs} className="libt-continuation" data-row-kind="continuation">
       <th scope="rowgroup" colSpan={columnCount}>
         <GroupToggle groupId={group.id} label={`${group.label}, continued`} expanded={expanded} onToggle={onToggle} />
       </th>
@@ -384,11 +392,12 @@ function GroupToggle({ groupId, label, expanded, onToggle }) {
  * @param {number} columnCount
  * @param {TranscriptLibraryPage | null} page
  * @param {number} currentPage
+ * @param {import('./data-attributes.js').DataAttributes} [headerAttrs]
  */
-function continuesRow(group, columnCount, page, currentPage) {
+function continuesRow(group, columnCount, page, currentPage, headerAttrs) {
   const where = page ? `on page ${currentPage + 1}` : 'on the next page'
   return (
-    <tr className="libt-continues" data-row-kind="continues">
+    <tr {...headerAttrs} className="libt-continues" data-row-kind="continues">
       <td colSpan={columnCount}>{`${group.label} continues ${where}`}</td>
     </tr>
   )

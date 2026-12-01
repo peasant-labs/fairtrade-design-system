@@ -75,7 +75,6 @@ rules:
     scripts/repo-picker.test.mjs: 5
     scripts/responsive.mjs: 1
     scripts/sbshot.mjs: 1
-    scripts/sbsmoke.mjs: 1
     scripts/selection-node-values.test.mjs: 1
     scripts/setting-row.test.mjs: 7
     scripts/settings-nav.test.mjs: 2
@@ -289,7 +288,6 @@ rules:
     src/ui/graph/CodeMapComposition.stories.jsx: 26
     src/ui/graph/CodeMapNavigator.stories.jsx: 6
     src/ui/transcript/DiffEntryCard.stories.jsx: 2
-    src/ui/transcript/Minimap.stories.jsx: 1
     src/ui/transcript/OutlineRail.stories.jsx: 1
     src/ui/transcript/Scorecard.stories.jsx: 3
     src/ui/transcript/SystemRow.stories.jsx: 1

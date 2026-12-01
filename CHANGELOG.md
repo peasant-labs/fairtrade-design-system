@@ -4,6 +4,52 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.7.3
+
+- ship one file per module so consumers tree-shake unused components (#365)
+
+## 0.7.2
+
+- bump @peasant-labs/schema to 0.68.0 (#359)
+
+## 0.7.1
+
+- keep compaction and resume boundaries visible under default filters (#357)
+
+## 0.7.0
+
+- paint turn outline shells, an inline resume marker and a child-detail slot (#355)
+
+## 0.6.2
+
+- read compaction facts from the wire and delete the notice parser (#350)
+- read compaction facts only from Claude Code details as safe integers (#352)
+
+## 0.6.1
+
+- check conversation positions across directory pages (#347)
+
+## 0.6.0
+
+- let hosts read and set the transcript stream scroll offset (#345)
+
+## 0.5.0
+
+- render compaction boundaries (#334)
+- accept data-* attributes on dialog panels and table group rows (#342)
+
+## 0.4.0
+
+- add a scroll-restore handle to the transcript viewer (#335)
+
+## 0.3.0
+
+- show wire turn display numbers and draw the unloaded preview as a hollow minimap tail (#336)
+
+## 0.2.2
+
+- keep positioned reader fetches, history state and labels per read (#329)
+
 ## 0.2.1
 
 - show the minimap timeline in a preview (#325)

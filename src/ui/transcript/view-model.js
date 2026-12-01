@@ -121,6 +121,12 @@ export const TOOL_GROUPS = Object.freeze([
   'other',
 ])
 
+/** Content hydration state for a turn card: outline shell ('loading') vs hydrated segment ('ready'). Closed. */
+export const TurnContentState = Object.freeze({
+  Loading: 'loading',
+  Ready: 'ready',
+})
+
 /**
  * One line of a rendered diff hunk (cooked from a parsed edit/write result).
  * @typedef {object} DiffLineVM
@@ -135,6 +141,19 @@ export const TOOL_GROUPS = Object.freeze([
  * @typedef {object} DiffHunkVM
  * @property {string} [header]              the hunk range header line, when present
  * @property {DiffLineVM[]} lines
+ */
+
+/**
+ * Optional, later-arriving summary of the child session a subagent card or outline stub
+ * refers to. Every field is render-when-present so a host can populate them after first
+ * paint without building its own subagent UI.
+ * @typedef {object} SubagentChildDetailVM
+ * @property {string} [sessionId]
+ * @property {string} [title]
+ * @property {number} [turnCount]
+ * @property {string} [status]
+ * @property {string} [href]
+ * @property {() => void} [onOpen]
  */
 
 /**
@@ -167,6 +186,7 @@ export const TOOL_GROUPS = Object.freeze([
  * @property {DiffHunkVM[]} [diff]          present for edit/write kinds
  * @property {number} [adds]                churn for edit/write
  * @property {number} [dels]
+ * @property {SubagentChildDetailVM} [childDetail] optional later-arriving child-session summary for Task/subagent tool calls
  */
 
 /* ── Turns ─────────────────────────────────────────────────────────────────── */
@@ -204,6 +224,25 @@ export const TOOL_GROUPS = Object.freeze([
  */
 
 /**
+ * A producer context-compaction boundary, cooked once at the adapter boundary from
+ * typed wire fields: provenance (`ContentOrigin.GeneratedSummary`) and/or attached
+ * compaction native metadata (`claude-code.compaction.details` or `pi.compaction.details`).
+ *
+ * `label` is display copy, the lowercase chrome form of the boundary; `trigger`
+ * keeps the recorded value verbatim. Counts and the duration are numbers so the
+ * renderer formats them through the shared formatters. `text` is the recorded
+ * content (the notice text or the generated summary's Markdown), preserved verbatim.
+ *
+ * @typedef {object} CompactionVM
+ * @property {string} label                 display copy, lowercase chrome: `context compacted`
+ * @property {string} [trigger]             the recorded trigger, printed as recorded
+ * @property {number} [preTokens]           context size before compaction, when recorded
+ * @property {number} [postTokens]          context size after compaction, when recorded
+ * @property {number} [durationMs]          compaction duration, when recorded
+ * @property {string} text                  recorded content
+ */
+
+/**
  * One cooked turn. `toolCalls` here are the same `ToolCallVM` objects indexed in
  * `toolCallsById` (shared identity — index once, reference everywhere).
  *
@@ -235,6 +274,9 @@ export const TOOL_GROUPS = Object.freeze([
  *                                          server classified it (mode / permission-mode / attachment /
  *                                          agent-name / custom-title); never inferred from any other field
  * @property {boolean} [isControl]          true exactly when `controlKind` is present
+ * @property {CompactionVM} [compaction]    present exactly when this depth-0 system turn is a
+ *                                          compaction boundary (provenance `generated_summary` or
+ *                                          attached compaction native metadata)
  * @property {ThinkingVM} [thinking]
  * @property {import('@peasant-labs/schema').UsageDetail} [usage]
  * @property {ToolCallVM[]} toolCalls
@@ -257,6 +299,15 @@ export const TOOL_GROUPS = Object.freeze([
  * @property {import('@peasant-labs/schema').TranscriptRecordedIndexState} [recordedIndexState] positioned reads only
  * @property {boolean} [numberAbsent]       positioned reads only: the server sent no display number for this row, so
  *                                          the reader prints none (`label` is empty)
+ * @property {'loading' | 'ready'} [contentState] outline shell (`'loading'`) vs hydrated segment row (`'ready'`); omitted means `'ready'`
+ * @property {import('./earlier-history-state.js').ParsedEarlierHistoryState | true} [resumeBoundary] inline resume provenance boundary rendered before this row; `true` on an outline shell before the segment supplies the exact EarlierHistoryState
+ * @property {import('@peasant-labs/schema').TurnOutlineSubagentStub[]} [subagentStubs] outline-only subagent stubs rendered as subagent shells before segment content arrives
+ * @property {string} [subagentSessionId] child session id for a subagent turn card, used to look up later-arriving detail in `childDetailsBySessionId`
+ * @property {SubagentChildDetailVM} [childDetail] optional later-arriving child-session summary for a subagent card
+ * @property {boolean} [hasProse]           outline hint: row carries prose
+ * @property {boolean} [hasThinking]        outline hint: row carries thinking
+ * @property {boolean} [hasToolUse]         outline hint: row carries tool use
+ * @property {string[]} [toolNames]         outline hint: tool names recorded on this row
  */
 
 /* ── Annotations (cooked, per-turn) ──────────────────────────────────────────── */

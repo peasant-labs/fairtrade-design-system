@@ -79,12 +79,48 @@ cases:
     turn: 1031
     segment: 11
     status: 500
+  - name: controller-throwing-failure-handler-settled
+    segment: 5
+    status: 500
   - name: controller-transport-mismatch-discards
     segment: 0
   - name: controller-directory-paging-refetch-page-one
     perPage: 5
     pages: [1, 2, 1, 2, 3]
+  - name: controller-directory-paging-continuous-seam-keeps-positions
+    perPage: 5
+    totalConversationTurns: 36
+    expectedCaption: turns 4–36 of 36
+  - name: controller-directory-paging-discontinuous-seam-drops-positions
+    perPage: 5
+    seamOffset: 1
+    fallbackCaption: 11 segments, 1.1 KiB
+    targetTurn: 1031
+    expectedPosition: 31
+    expectedSegment: 10
+  - name: controller-directory-paging-span-past-total-drops-positions
+    perPage: 5
+    overshootCount: 35
+  - name: controller-directory-paging-missing-page-never-complete
+    perPage: 5
+    status: 500
+  - name: controller-directory-paging-omitted-span-breaks-chain
+    perPage: 5
+    totalConversationTurns: 36
+    fallbackCaption: 11 segments, 1.1 KiB
+  - name: controller-directory-paging-page-one-invalid-sticky-drop
+    perPage: 5
+    seamOffset: 1
+  - name: controller-directory-paging-total-mismatch-drops-positions
+    perPage: 5
+    pageTwoTotal: 39
   - name: controller-section-open-close-aborts
+  # A segment read from before a restart settles after the new read took its place: the new
+  # read stays recorded, so asking for the segment again sends no third request.
+  - name: controller-segment-fetch-survives-restart
+    segment: 5
+    staleSegment: 6
+    requests: 2
   - name: controller-landing-exact-vs-snapped
     # recorded index 1013 is the second row of segment 4; the window anchors on its user row
     turn: 1013
@@ -108,3 +144,71 @@ cases:
   - name: hook-viewer-props-mount-every-failure-state
     kinds: [busy, stale, denied, unavailable, failed, malformed, network]
     statuses: {busy: busy, stale: stale, denied: denied, unavailable: unavailable, failed: failed, malformed: malformed, network: network}
+  # An open history section belongs to the transcript it was opened on: after the host swaps to
+  # another transcript, the new reader opens nothing and the section shows closed.
+  - name: hook-history-closes-on-transcript-swap
+  # One builder and one parser name a history section for the adapter, the viewer and the hook.
+  # `rejected` are values that are not section ids; the hook must open nothing for them.
+  - name: hook-history-section-id-shared
+    ids:
+      - {section: 0, id: earlier-0}
+      - {section: 12, id: earlier-12}
+    rejected: [earlier-, earlier-01, earlier--1, earlier-1.5, xearlier-1, 'earlier-1 ', main]
+  # Under StrictMode, which runs state updaters twice, one toggle tells the reader once.
+  - name: hook-history-toggle-tells-reader-once
+    opens: 1
+    closes: 1
+  # Scroll-restore handle: main-row offset, viewport check, delta restore, earlier-history isolation,
+  # missing-row safety, stream scroll cause classification, and closed cause set.
+  - name: scroll-handle-offset-read
+    position: 0
+    streamTop: 100
+    streamBottom: 500
+    rowTop: 180
+    rowBottom: 260
+    expectedOffset: 80
+  - name: scroll-handle-in-view
+    streamTop: 100
+    streamBottom: 500
+    inViewPosition: 0
+    inViewRowTop: 180
+    inViewRowBottom: 260
+    belowPosition: 1
+    belowRowTop: 520
+    belowRowBottom: 600
+    abovePosition: 2
+    aboveRowTop: 20
+    aboveRowBottom: 90
+  - name: scroll-handle-zero-height-stream-not-in-view
+    position: 0
+    streamTop: 100
+    streamBottom: 100
+    rowTop: 80
+    rowBottom: 120
+  - name: scroll-handle-restore-applies-delta
+    position: 0
+    initialScrollTop: 200
+    streamTop: 100
+    streamBottom: 500
+    rowTop: 180
+    rowBottom: 260
+    savedOffset: 30
+    expectedScrollTop: 250
+  - name: scroll-handle-earlier-history-ignored
+    # recorded index 1012 is segment 4; default window loads segment 0 (positions 0..2), so position 3 is only in earlier history
+    turn: 1012
+    earlierPosition: 3
+  - name: scroll-handle-missing-row-safe
+    missingPositions: [9999, -1, 1.5]
+  - name: scroll-handle-subscription-causes-and-unsubscribe
+    expectedCauses: [reader-input, reader-input, reader-input, other]
+  - name: scroll-handle-closed-cause-set
+    causes: [reader-input, other]
+  - name: scroll-handle-scroll-top-read-and-set
+    initialScrollTop: 240
+    nextScrollTop: 480
+    zeroScrollTop: 0
+  - name: scroll-handle-scroll-top-invalid-or-unrendered
+    initialScrollTop: 120
+    validScrollTop: 300
+    invalidValues: [-1, -0.5]

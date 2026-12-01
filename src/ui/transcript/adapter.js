@@ -14,7 +14,9 @@
        `gitContext` shape — into the optional cooked
        `session.git`, so NO component ever references a git wire field;
      • cooks turns (labels, thinking, accents, per-turn annotations), diffs,
-       files, tasks, highlights, and the filter index;
+       files, tasks, highlights, and the filter index; the host passes wire
+       turns unchanged, and when every turn supplies `displayNumber` the adapter
+       shows those wire numbers as given instead of computing labels;
      • embeds the shared single-session analytics (phases / scorecard bands /
        pattern annotations / task groups) — accepting a precomputed block or
        computing it on demand (analytics.js).
@@ -27,11 +29,12 @@
 
 import { parseArgs, parseResult, extractPath, callDiff, diffLines } from './adapter.parse.js'
 import { computeAnalytics, computeTurnLabels, computeTaskGroups } from './analytics.js'
-import { Role, EntryType, ToolCallKind, TurnPartType, Harness, SessionRelationshipKind, RelationshipTargetState, RelationshipNavigationStatus, PublicSourceAnchorKind, zObservedModelID, zContentProvenance, zSourceEntryRef, zSessionRelationshipNavigation, parseSessionDetailPayloadValue, TranscriptSegmentPartitionKind } from '@peasant-labs/schema'
+import { Role, EntryType, ToolCallKind, TurnPartType, Harness, SessionRelationshipKind, RelationshipTargetState, RelationshipNavigationStatus, PublicSourceAnchorKind, ContentOrigin, NativeMetadataKind, isClaudeCodeCompactionTrigger, zObservedModelID, zContentProvenance, zSourceEntryRef, zSessionRelationshipNavigation, parseSessionDetailPayloadValue, TranscriptSegmentPartitionKind } from '@peasant-labs/schema'
 import { aggregateUsage } from './usage.js'
 import { isKnownTime } from './time.js'
 import { unwrapUserQuery, userQueryLeadLength, USER_QUERY_OPEN_TAG, USER_QUERY_CLOSE_TAG } from './title.js'
 import { EarlierHistoryState, UnknownEarlierHistoryState, parseEarlierHistoryState } from './earlier-history-state.js'
+import { historySectionId } from './history-section-id.js'
 import { TranscriptTail } from './continuation-values.js'
 
 /** @typedef {import('./wire-types.js').TranscriptWireInput} TranscriptWireInput */
@@ -912,10 +915,44 @@ function buildFilterIndex(turnVMs, annotationsByTurn) {
 
 /* ── The adapter ─────────────────────────────────────────────────────────────── */
 
+/** Wire displayNumber pattern from the schema contract: positive task number with optional lowercase suffix. */
+const DISPLAY_NUMBER_PATTERN = /^[1-9][0-9]*[a-z]*$/
+
+/**
+ * Read optional `TranscriptTurn.displayNumber` structurally with fail-closed parsing.
+ * When any turn carries `displayNumber`, every turn in the partition/segment must carry
+ * a valid value matching `DISPLAY_NUMBER_PATTERN`; partial or malformed values throw a
+ * TypeError so the adapter never mixes wire numbers with computed labels.
+ * @param {readonly TurnDetail[]} turns
+ * @returns {Map<TurnDetail, string> | null}
+ */
+function parseWireDisplayNumbers(turns) {
+  if (turns.length === 0) return null
+  /** @type {Map<TurnDetail, string>} */
+  const numbers = new Map()
+  for (let i = 0; i < turns.length; i += 1) {
+    const turn = /** @type {TurnDetail & { displayNumber?: unknown }} */ (turns[i])
+    if (!present(turn, 'displayNumber') || turn.displayNumber === undefined) continue
+    if (typeof turn.displayNumber !== 'string' || !DISPLAY_NUMBER_PATTERN.test(turn.displayNumber)) {
+      throw new TypeError(`Fairtrade adaptTranscript refused displayNumber at turn position ${i}: expected a positive task number with an optional lowercase suffix.`)
+    }
+    numbers.set(turns[i], turn.displayNumber)
+  }
+  if (numbers.size === 0) return null
+  if (numbers.size !== turns.length) {
+    throw new TypeError(`Fairtrade adaptTranscript refused partial displayNumber: only ${numbers.size} of ${turns.length} turns carry displayNumber; supply it on every turn or omit it from all.`)
+  }
+  return numbers
+}
+
 /**
  * Project the canonical wire payload (folded turns) into the cooked
  * `TranscriptViewModel` every dumb transcript component renders. The SOLE
  * wire-parse + legacy-git normalisation site.
+ *
+ * The host passes wire turns unchanged. When every turn carries a wire
+ * `displayNumber`, Fairtrade prints those values as given and never computes
+ * labels locally.
  *
  * @param {TranscriptWireInput} payload          canonical wire plus legacy git compatibility
  * @param {AnnotationSummary[]} [annotations]     separately-fetched entry annotations
@@ -936,6 +973,10 @@ export function adaptTranscript(payload, annotations, analytics, options) {
     throw new TypeError('Fairtrade adaptTranscript refused payloadMode: select local, published or segment; use published only after validating the envelope with parseTranscriptContentText, and segment only for a body parsed by zPositionedSegment.')
   }
   const hasEvidence = hasNormalizedEvidence(payload)
+  const originalTurns = Array.isArray(payload.turns) ? payload.turns : []
+  const rawDisplayNumbers = hasEvidence && payloadMode === PayloadMode.Local
+    ? parseWireDisplayNumbers(originalTurns)
+    : null
   // A future string state is preserved, while canonical validation still checks
   // every other field and every cross-partition evidence invariant.
   const originalHistory = payload.earlierHistory
@@ -954,6 +995,17 @@ export function adaptTranscript(payload, annotations, analytics, options) {
       payload = {
         ...parseSessionDetailPayloadValue(validationPayload),
         ...(payload.gitContext === undefined ? {} : { gitContext: payload.gitContext }),
+      }
+      // parseSessionDetailPayloadValue strips segment-turn fields like displayNumber on zTurnDetail;
+      // restore the already-validated wire displayNumber onto each parsed turn.
+      if (rawDisplayNumbers && Array.isArray(payload.turns)) {
+        payload = {
+          ...payload,
+          turns: payload.turns.map((turn, index) => ({
+            ...turn,
+            displayNumber: rawDisplayNumbers.get(originalTurns[index]),
+          })),
+        }
       }
     } catch (cause) {
       throw Object.assign(new TypeError(`Fairtrade adaptTranscript refused the durable payload during main/earlier evidence validation: ${cause instanceof Error ? cause.message : 'canonical validation failed'}. No transcript was cooked. Correct the producer using the canonical schema and retry.`), { cause })
@@ -985,7 +1037,7 @@ export function adaptTranscript(payload, annotations, analytics, options) {
   if (hasEvidence) vm.usageScopes = aggregateUsage(completeTurns)
   vm.relationships = cookRelationships(payload.relationships ?? [], options?.relationshipNavigation)
   vm.earlierHistory = (payload.earlierHistory ?? []).map((section, index) => {
-    const id = `earlier-${index}`
+    const id = historySectionId(index)
     const earlier = cookPartition(payload, section.turns, section.nativeMetadata, id)
     if (incompleteTail) for (const turn of earlier.turns) delete turn.isFinal
     return {
@@ -1006,12 +1058,13 @@ export function adaptTranscript(payload, annotations, analytics, options) {
  * @property {string | undefined} displayNumber
  * @property {number | undefined} recordedIndex
  * @property {import('@peasant-labs/schema').TranscriptRecordedIndexState} recordedIndexState
+ * @property {import('@peasant-labs/schema').EarlierHistoryState | undefined} [resumeBoundary]
  * @property {number} segmentIndex
  */
 
 /** The partition id a positioned read cooks into: `main`, or `earlier-N` for history section N. @param {{ kind?: string, sectionIndex?: number | null } | undefined} partition @returns {string} */
 export function positionedPartitionId(partition) {
-  if (partition?.kind === TranscriptSegmentPartitionKind.History) return `earlier-${partition.sectionIndex ?? 0}`
+  if (partition?.kind === TranscriptSegmentPartitionKind.History) return historySectionId(partition.sectionIndex ?? 0)
   return MAIN_PARTITION_ID
 }
 
@@ -1045,7 +1098,14 @@ function adaptPositionedSegment(segment, annotations, analytics, options) {
   const turns = []
   for (const row of /** @type {import('@peasant-labs/schema').TranscriptSegmentRow[]} */ (body.rows)) {
     const turn = /** @type {TurnDetail} */ (/** @type {unknown} */ ({ ...row.turn }))
-    served.set(turn, { position: row.position, displayNumber: row.displayNumber, recordedIndex: row.recordedIndex, recordedIndexState: row.recordedIndexState, segmentIndex })
+    served.set(turn, {
+      position: row.position,
+      displayNumber: row.displayNumber,
+      recordedIndex: row.recordedIndex,
+      recordedIndexState: row.recordedIndexState,
+      ...(row.resumeBoundary !== undefined ? { resumeBoundary: row.resumeBoundary } : {}),
+      segmentIndex,
+    })
     turns.push(turn)
   }
   const payload = /** @type {TranscriptWireInput} */ (/** @type {unknown} */ ({ harness: context.harness, model: context.model }))
@@ -1153,6 +1213,7 @@ function cookPartition(payload, completeTurns, nativeMetadata, partition, annota
     indexCounts.set(turn.index, (indexCounts.get(turn.index) ?? 0) + 1)
     for (const call of turn.toolCalls ?? []) if (call.id) idCounts.set(call.id, (idCounts.get(call.id) ?? 0) + 1)
   }
+  const wireDisplayNumbers = servedRows ? null : parseWireDisplayNumbers(completeTurns)
   const stickyModels = resolveStickyModels(completeTurns, payload.model)
   /* a main turn's place in payload.turns, taken before any filter or copy and carried across
      withKnownTime's copy, so a served position still finds a turn whose time was dropped */
@@ -1166,13 +1227,15 @@ function cookPartition(payload, completeTurns, nativeMetadata, partition, annota
       const copy = withKnownTime(turn)
       const position = sourcePositions.get(turn)
       if (copy !== turn && position !== undefined) sourcePositions.set(copy, position)
+      const wireNumber = wireDisplayNumbers?.get(turn)
+      if (copy !== turn && wireNumber !== undefined) wireDisplayNumbers?.set(copy, wireNumber)
       const row = servedRows?.get(turn)
       if (copy !== turn && row) servedRows?.set(copy, row)
       return copy
     })
   const visibleTurnIndices = visibleIndices === undefined ? null : new Set(visibleIndices)
   const turns = visibleTurnIndices === null ? filteredTurns : filteredTurns.filter((turn) => visibleTurnIndices.has(turn.index))
-  const labels = servedRows ? turns.map((turn) => servedRows.get(turn)?.displayNumber) : computeTurnLabels(turns)
+  const labels = servedRows ? turns.map((turn) => servedRows.get(turn)?.displayNumber) : wireDisplayNumbers ? turns.map((turn) => wireDisplayNumbers.get(turn)) : computeTurnLabels(turns)
   const provider = payload.harness
 
   // Genuine analytics — accepted precomputed, else derived once and reused below.
@@ -1261,6 +1324,7 @@ function cookPartition(payload, completeTurns, nativeMetadata, partition, annota
       turnVM.recordedIndexState = row.recordedIndexState
       if (row.recordedIndex !== undefined) turnVM.recordedIndex = row.recordedIndex
       if (row.displayNumber === undefined) turnVM.numberAbsent = true
+      if (row.resumeBoundary !== undefined) turnVM.resumeBoundary = parseEarlierHistoryState(row.resumeBoundary)
     }
     if (depth === 0 && t.role === Role.Assistant) turnVM.provider = provider
     if (t.agentName) turnVM.agentName = t.agentName
@@ -1269,6 +1333,18 @@ function cookPartition(payload, completeTurns, nativeMetadata, partition, annota
     if (t.controlKind) {
       turnVM.controlKind = t.controlKind
       turnVM.isControl = true
+    }
+    /* A compaction boundary is classified from typed wire fields only: a depth-0 system turn
+       whose provenance is `generated_summary` or that carries a `claude-code.compaction.details`
+       or `pi.compaction.details` native metadata record. Facts (trigger, tokens, duration) come
+       from the attached native metadata record; a boundary without facts renders with no numbers. */
+    const compactionRecord = depth === 0 && t.role === Role.System ? compactionMetadataOf(nativeMetadata, t) : undefined
+    if (depth === 0 && t.role === Role.System && (t.provenance?.origin === ContentOrigin.GeneratedSummary || compactionRecord !== undefined)) {
+      turnVM.compaction = {
+        label: 'context compacted',
+        ...compactionFactsFromMetadata(compactionRecord),
+        text: content,
+      }
     }
     if (thinking) turnVM.thinking = thinking
     /* A cursor prompt's <user_query> wrapper is display chrome, and it must leave a turn's ordered
@@ -1298,4 +1374,43 @@ function cookPartition(payload, completeTurns, nativeMetadata, partition, annota
   }
 
   return { turns: turnVMs, toolCallsById, analytics: an, annotationsByTurn, filteredTurns: turns }
+}
+
+/**
+ * Find the compaction-details native metadata record attached to a depth-0 system turn, if any.
+ * @param {import('@peasant-labs/schema').NativeMetadataRecord[] | undefined} nativeMetadata
+ * @param {TurnDetail} turn
+ * @returns {import('@peasant-labs/schema').NativeMetadataRecord | undefined}
+ */
+function compactionMetadataOf(nativeMetadata, turn) {
+  if (!nativeMetadata?.length) return undefined
+  return nativeMetadata.find((record) =>
+    record.attachment?.turnIndex === turn.index &&
+    record.attachment?.toolCallId === undefined &&
+    (turn.sourceEntryRef === undefined || record.source?.entryRef === turn.sourceEntryRef) &&
+    (record.kind === NativeMetadataKind.ClaudeCodeCompactionDetails || record.kind === NativeMetadataKind.PiCompactionDetails)
+  )
+}
+
+/**
+ * Extract typed compaction facts (trigger, preTokens, postTokens, durationMs) from
+ * a `claude-code.compaction.details` native metadata record. Pi's `pi.compaction.details`
+ * payload is free-form and yields no typed facts.
+ * @param {import('@peasant-labs/schema').NativeMetadataRecord | undefined} record
+ * @returns {Partial<import('./view-model.js').CompactionVM>}
+ */
+function compactionFactsFromMetadata(record) {
+  if (record?.kind !== NativeMetadataKind.ClaudeCodeCompactionDetails) return {}
+  const data = record.data
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return {}
+  const raw = /** @type {Record<string, unknown>} */ (data)
+  /** @param {unknown} v @returns {v is number} */
+  const isNonNegativeSafeInt = (v) => Number.isSafeInteger(v) && /** @type {number} */ (v) >= 0
+  /** @type {Partial<import('./view-model.js').CompactionVM>} */
+  const facts = {}
+  if (isClaudeCodeCompactionTrigger(raw.trigger)) facts.trigger = raw.trigger
+  if (isNonNegativeSafeInt(raw.preTokens)) facts.preTokens = raw.preTokens
+  if (isNonNegativeSafeInt(raw.postTokens)) facts.postTokens = raw.postTokens
+  if (isNonNegativeSafeInt(raw.durationMs)) facts.durationMs = raw.durationMs
+  return facts
 }

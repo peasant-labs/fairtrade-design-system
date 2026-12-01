@@ -685,7 +685,7 @@
       "exports": [
         "Dialog"
       ],
-      "doc": "",
+      "doc": "Dialog - a real, accessible modal dialog.",
       "props": {
         "title": {
           "control": "text"

@@ -62,6 +62,7 @@ const props = {
   groupByOptions: [GroupBy.Project, GroupBy.None],
   groupKeys: (row) => row.projects,
   groupLabel: (id) => id,
+  groupHeaderProps: (groupId) => ({ 'data-feedback-mask': groupId }),
   nextGroupKeys: [],
   continuedGroupKeys: null,
   page: { index: 1, size, total: 3 },
@@ -117,3 +118,13 @@ void badPage
 
 // @ts-expect-error - groupKeys returns bare strings, never numbers
 groupKeysFor(rows, (row) => row.turns)
+
+/** @type {ReturnType<NonNullable<import('./TranscriptLibraryTable.jsx').TranscriptLibraryTableProps<Row, HostGroupBy, HostColumnId>['groupHeaderProps']>>} */
+// @ts-expect-error - groupHeaderProps only accepts data-* attributes, never className/style/events
+const badGroupHeaderReturn = { className: 'override' }
+void badGroupHeaderReturn
+
+/** @type {import('./TranscriptLibraryTable.jsx').TranscriptLibraryTableProps<Row, HostGroupBy, HostColumnId>['groupHeaderProps']} */
+// @ts-expect-error - groupHeaderProps data-* values must be strings
+const badGroupHeaderValue = () => ({ 'data-count': 3 })
+void badGroupHeaderValue

@@ -15,7 +15,25 @@
    carries `// @ts-check` because that program sets `checkJs: false`. */
 
 import { closed } from './closed-value.js'
-import { ColumnAlign, TranscriptLibraryTable, TranscriptContinuationState, TranscriptContinuationLabels, TranscriptTail, adaptTranscript } from './index.js'
+import { ColumnAlign, ConsentDialog, Dialog, PublishDialog, TranscriptLibraryTable, TranscriptContinuationState, TranscriptContinuationLabels, TranscriptTail, TranscriptScrollCause, isTranscriptScrollCause, adaptTranscript, historySectionId, parseHistorySectionId } from './index.js'
+
+/** @type {string} */
+const earlierSectionId = historySectionId(0)
+/** @type {number | undefined} */
+const earlierSectionIndex = parseHistorySectionId(earlierSectionId)
+void earlierSectionIndex
+
+/** @type {boolean} */
+const scrollCauseValid = isTranscriptScrollCause(TranscriptScrollCause.ReaderInput)
+void scrollCauseValid
+
+/** @type {import('./index.js').TranscriptScrollHandle | null} */
+const scrollHandle = null
+void scrollHandle
+
+/** @type {import('./index.js').PreviewSourceBytes | null} */
+const previewBytes = null
+void previewBytes
 
 /** @type {import('./index.js').TranscriptViewerProps['continuation']} */
 const continuation = { state: TranscriptContinuationState.More }
@@ -69,6 +87,7 @@ const props = {
   groupBy: GroupBy,
   groupKeys: (row) => [row.project],
   groupLabel: (id) => id,
+  groupHeaderProps: (id) => ({ 'data-feedback-mask': id }),
   nextGroupKeys: null,
   continuedGroupKeys: null,
   page,
@@ -97,3 +116,27 @@ const foreignGroupBy = /** @type {import('./index.js').SavedView<typeof GroupBy,
   visibleColumns: [ColumnId],
 })
 void foreignGroupBy
+
+/** @type {import('./index.js').DataAttributes} */
+const panelData = { 'data-feedback-mask': 'transcript-content' }
+/** @type {Parameters<typeof Dialog>[0]['panelProps']} */
+const dialogPanelProps = panelData
+/** @type {Parameters<typeof PublishDialog>[0]['panelProps']} */
+const publishPanelProps = panelData
+/** @type {Parameters<typeof ConsentDialog>[0]['panelProps']} */
+const consentPanelProps = panelData
+void [dialogPanelProps, publishPanelProps, consentPanelProps]
+
+/** @type {Parameters<typeof Dialog>[0]['panelProps']} */
+// @ts-expect-error - Dialog panelProps rejects non-data props such as className
+const badDialogClass = { className: 'override' }
+/** @type {Parameters<typeof PublishDialog>[0]['panelProps']} */
+// @ts-expect-error - PublishDialog panelProps rejects event handlers
+const badPublishHandler = { onClick: () => {} }
+/** @type {Parameters<typeof ConsentDialog>[0]['panelProps']} */
+// @ts-expect-error - ConsentDialog panelProps rejects style overrides
+const badConsentStyle = { style: { color: 'red' } }
+/** @type {Parameters<typeof Dialog>[0]['panelProps']} */
+// @ts-expect-error - panelProps data-* values must be strings
+const badPanelValue = { 'data-count': 1 }
+void [badDialogClass, badPublishHandler, badConsentStyle, badPanelValue]

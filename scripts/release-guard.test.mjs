@@ -5,8 +5,8 @@
    Nothing here restates the release contract. The tag prefix, the bot kinds,
    and the workflow files are read from the release config and the queue policy
    through scripts/release-config.mjs. Rules the release-intent tool owns are
-   judged by running the policy and config checks title-guard runs, spelled once
-   in title-guard.yml, over this repository and over each policy mutation. Cases
+   judged by running the policy and config checks `title-guard` runs, spelled once
+   in `ci.yml`'s inline `title-guard` job, over this repository and over each policy mutation. Cases
    live in scripts/testdata/release-guard.yaml; the required-name manifest is
    scripts/testdata/release-guard.manifest.yaml. */
 import assert from 'node:assert/strict'
@@ -26,6 +26,8 @@ const fixturePath = path.join(import.meta.dirname, FIXTURE_RELATIVE_PATH)
 const manifestPath = path.join(import.meta.dirname, MANIFEST_RELATIVE_PATH)
 const PROVENANCE_FIXTURE_RELATIVE_PATH = 'testdata/release-provenance.yaml'
 const provenanceFixturePath = path.join(import.meta.dirname, PROVENANCE_FIXTURE_RELATIVE_PATH)
+const SHADOW_MERGE_GATE_FIXTURE_RELATIVE_PATH = 'testdata/shadow-merge-gate.yaml'
+const shadowMergeGateFixturePath = path.join(import.meta.dirname, SHADOW_MERGE_GATE_FIXTURE_RELATIVE_PATH)
 /** Per-command ceiling for one throwaway-repository git call, in ms. */
 const GIT_COMMAND_TIMEOUT_MS = 10000
 /** Ceiling for the whole release-tag case, in ms: a regression fails instead of hanging. */
@@ -43,6 +45,10 @@ const WorkflowStepId = Object.freeze({
 })
 /** The files a Go module checkout carries that setup-go reads or caches. */
 const GoModuleFile = Object.freeze({ Mod: 'go.mod', Sum: 'go.sum' })
+/** The `needs.<job>.result` values the merge-gate fixtures set. */
+const NeedsResult = Object.freeze({ Success: 'success', Skipped: 'skipped' })
+/** The `verdict` job's `inherit` output values. */
+const InheritOutput = Object.freeze({ Yes: 'true', No: 'false' })
 /** The release tool is built from this module in the shared infra repository. */
 const RELEASE_TOOL_REPOSITORY = 'peasant-labs/infra'
 const RELEASE_TOOL_MODULE = 'tools/release'
@@ -177,8 +183,8 @@ function validateFixtures(f, manifest, workflowFiles, checkedFiles) {
     return Object.freeze({ name: row.name, script: string(row.script, `package.scripts.${row.name}.script`), check, operand: row[check.wire] })
   })
 
-  keys(f.workflow, ['ci_skipped_activity_types', 'forbidden_text', 'recovery_gates', 'contract_mutations', 'policy_mutations'], 'workflow')
-  array(f.workflow.ci_skipped_activity_types, 'workflow.ci_skipped_activity_types').forEach((type, index) => string(type, `workflow.ci_skipped_activity_types[${index}]`))
+  keys(f.workflow, ['ci_required_activity_types', 'forbidden_text', 'recovery_gates', 'contract_mutations', 'policy_mutations'], 'workflow')
+  array(f.workflow.ci_required_activity_types, 'workflow.ci_required_activity_types').forEach((type, index) => string(type, `workflow.ci_required_activity_types[${index}]`))
   /** @param {any} row @param {string} where */
   const knownFile = (row, where) => assert.ok(workflowFiles.has(row.file), `${where}.${row.name}.file ${JSON.stringify(row.file)} is not a workflow the queue policy names (${[...workflowFiles].join(', ')})`)
   /** @param {any} row @param {string} where */
@@ -243,17 +249,19 @@ const fixtures = loadFixtures()
  * read from the queue policy and the release config.
  */
 function workflowRoles() {
-  const lib = policy.required.find((check) => check.job === LIB_JOB)
-  assert.ok(lib, `${RepoPath.QueuePolicy} must list the ${LIB_JOB} job as a required check: the library build runs the release PR's publish build`)
-  const guards = policy.required.filter((check) => check.guard)
-  assert.equal(guards.length, 1, `${RepoPath.QueuePolicy} must mark exactly one required check as the guard`)
+  const aggregator = policy.required.find((check) => check.aggregator)
+  assert.ok(aggregator, `${RepoPath.QueuePolicy} must declare an aggregator required check`)
+  const guardJob = aggregator.guardJob
+  assert.ok(guardJob, `${RepoPath.QueuePolicy} aggregator ${aggregator.context} must declare guard_job`)
+  const guard = Object.freeze({ workflow: aggregator.workflow, job: guardJob, context: guardJob })
+  const lib = policy.required.find((check) => check.job === LIB_JOB) ?? Object.freeze({ workflow: aggregator.workflow, job: LIB_JOB, context: LIB_JOB })
   // The release config's bot kinds that no bot job owns: what is left is the
   // kind of the PR the release job opens. Exactly one must be left, or the
   // library build cannot tell which bot PR carries the release content.
   const botJobKinds = new Set(policy.botJobs.map((job) => job.kind))
   const releaseKinds = [...config.botKinds].filter((kind) => !botJobKinds.has(kind))
   assert.equal(releaseKinds.length, 1, `${RepoPath.ReleaseConfig} bot kinds ${[...config.botKinds].join(', ')} minus the bot jobs' kinds in ${RepoPath.QueuePolicy} must leave exactly the release job's kind, found ${releaseKinds.join(', ') || 'none'}`)
-  return Object.freeze({ lib, guard: guards[0], release: policy.releaseJob, releasePRKind: releaseKinds[0] })
+  return Object.freeze({ lib, guard, aggregator, release: policy.releaseJob, releasePRKind: releaseKinds[0] })
 }
 
 const roles = workflowRoles()
@@ -285,7 +293,7 @@ function jobOf(parsed, jobId) { return object(parsed.workflow.jobs?.[jobId], `${
  */
 function assertLibraryBuildContract(ci) {
   const types = ci.trigger.pull_request?.types ?? []
-  for (const skipped of fixtures.workflow.ci_skipped_activity_types) assert.ok(!types.includes(skipped), `${ci.file} must not run on pull_request ${skipped}: a title or body edit would restart the library gate`)
+  for (const required of fixtures.workflow.ci_required_activity_types) assert.ok(types.includes(required), `${ci.file} must include pull_request ${required} for the inline title guard`)
   const where = `${ci.file} job ${roles.lib.job}`
   const lib = jobOf(ci, roles.lib.job)
   const releaseBuild = scriptStep(lib, fixtures.package.release_build, where)
@@ -806,6 +814,101 @@ test('release candidate provenance runs the real workflow step', async (t) => {
         }
       } finally {
         fs.rmSync(dir, { recursive: true, force: true })
+      }
+    })
+  }
+})
+
+test('single merge-gate enforces inline title-guard and verdict inheritance without standalone title-guard.yml', async (t) => {
+  const fixture = YAML.parse(fs.readFileSync(shadowMergeGateFixturePath, 'utf8'), { merge: true })
+  const queuePolicy = YAML.parse(fs.readFileSync(path.join(REPO_ROOT, RepoPath.QueuePolicy), 'utf8'))
+  assert.deepEqual(queuePolicy.queue?.required, fixture.expected_required_contexts, 'required contexts must be the single merge-gate aggregator')
+  assert.deepEqual(queuePolicy.queue?.inherit_verdict, fixture.expected_inherit_verdict, 'inherit_verdict must target merge-gate and gates')
+
+  assert.equal(
+    fs.existsSync(path.join(REPO_ROOT, RepoPath.Workflows, 'title-guard.yml')),
+    false,
+    'standalone title-guard.yml must be absent now that merge-gate enforces inline title-guard',
+  )
+
+  const ci = readWorkflow('ci.yml')
+  assert.deepEqual(ci.trigger.pull_request?.types, fixture.expected_ci_pull_request_types, 'ci.yml pull_request types must include edited for the inline title guard')
+  assert.ok(ci.trigger.pull_request?.types.includes('edited'), 'ci.yml must handle edited PRs so title edits are still re-checked')
+  assert.equal(ci.trigger.pull_request?.paths, undefined, 'ci.yml must not filter pull_request by paths')
+  assert.equal(ci.trigger.pull_request?.['paths-ignore'], undefined, 'ci.yml must not filter pull_request by paths-ignore')
+
+  const inlineGuard = jobOf(ci, 'title-guard')
+  assert.equal(inlineGuard.if, undefined, 'inline title-guard must not carry a job-level if')
+  assert.equal(inlineGuard.uses, undefined, 'inline title-guard must not be a reusable workflow call')
+  const verdict = jobOf(ci, 'verdict')
+  assert.deepEqual(verdict.permissions, { contents: 'read', checks: 'read', actions: 'read' })
+
+  const mergeGate = jobOf(ci, 'merge-gate')
+  assert.equal(mergeGate.name, 'merge-gate')
+  assert.equal(normalizeIf(String(mergeGate.if ?? '')), 'always()')
+  assert.deepEqual(mergeGate.needs, fixture.expected_needs, 'merge-gate must depend on title-guard, verdict, and gates')
+  assert.equal(mergeGate.steps.length, 5, 'merge-gate must have guard step, verdict/gates step, and 3 v1 marker steps')
+
+  const [guardStep, verdictStep, ...markerSteps] = mergeGate.steps
+  assert.equal(guardStep.if, undefined, 'guard enforcement step must be unconditional')
+  assert.ok(typeof guardStep.run === 'string' && guardStep.run.includes('test "${TITLE_GUARD_RESULT}" = "success"'))
+  assert.ok(typeof verdictStep.run === 'string' && verdictStep.run.length > 0)
+  assert.deepEqual(markerSteps.map((step) => step.name), fixture.expected_marker_steps)
+
+  const names = fixture.cases.map((row) => row.name)
+  assert.equal(new Set(names).size, names.length, 'merge-gate fixture case names must be unique')
+  assert.deepEqual(new Set(names), new Set(fixture.required_cases), 'merge-gate fixture must cover every required case')
+
+  for (const row of fixture.cases) {
+    await t.test(row.name, () => {
+      const guardResult = spawnSync('bash', ['-euo', 'pipefail', '-c', guardStep.run], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+        timeout: 10000,
+        env: { ...process.env, TITLE_GUARD_RESULT: row.title_guard_result },
+      })
+      assert.equal(guardResult.error, undefined)
+
+      let exitCode = guardResult.status ?? 1
+      if (exitCode === 0) {
+        const verdictResult = spawnSync('bash', ['-c', verdictStep.run], {
+          cwd: REPO_ROOT,
+          encoding: 'utf8',
+          timeout: 10000,
+          env: {
+            ...process.env,
+            VERDICT_RESULT: row.verdict_result,
+            INHERIT: row.inherit,
+            GATES_RESULT: row.gates_result,
+          },
+        })
+        assert.equal(verdictResult.error, undefined)
+        exitCode = verdictResult.status ?? 1
+      }
+      assert.equal(exitCode, row.expected_exit, `${row.name}: exit code mismatch`)
+
+      const markerMatches = [
+        row.gates_result === NeedsResult.Success ? 'full' : null,
+        row.inherit === InheritOutput.Yes ? 'inherited' : null,
+        row.gates_result === NeedsResult.Skipped && row.inherit !== InheritOutput.Yes ? 'unaffected' : null,
+      ].filter(Boolean)
+      if (row.expected_exit === 0) {
+        assert.deepEqual(markerMatches, [row.expected_marker], `${row.name}: expected exactly one marker`)
+        const markerIndex = ['full', 'inherited', 'unaffected'].indexOf(row.expected_marker)
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fairtrade-merge-gate-summary-'))
+        try {
+          const summaryFile = path.join(dir, 'summary.txt')
+          const markerResult = spawnSync('bash', ['-euo', 'pipefail', '-c', markerSteps[markerIndex].run], {
+            cwd: REPO_ROOT,
+            encoding: 'utf8',
+            timeout: 10000,
+            env: { ...process.env, GITHUB_STEP_SUMMARY: summaryFile },
+          })
+          assert.equal(markerResult.status, 0, markerResult.stderr)
+          assert.equal(fs.readFileSync(summaryFile, 'utf8').trim(), `verdict-source=${row.expected_marker}`)
+        } finally {
+          fs.rmSync(dir, { recursive: true, force: true })
+        }
       }
     })
   }

@@ -731,7 +731,7 @@ function inspectJourneyWorkflow(text) {
   if (Object.keys(job.strategy.matrix).some((key) => key !== 'project')) {
     workflowFail('matrix.project', 'the journey matrix must not add, exclude, or override project combinations')
   }
-  if (job.if !== undefined || job['continue-on-error'] !== undefined || job.strategy['fail-fast'] !== false || job.concurrency !== undefined ||
+  if (job.if !== "needs.verdict.outputs.inherit != 'true'" || job['continue-on-error'] !== undefined || job.strategy['fail-fast'] !== false || job.concurrency !== undefined ||
       (job.strategy['max-parallel'] !== undefined && (!Number.isInteger(job.strategy['max-parallel']) || job.strategy['max-parallel'] < 2))) {
     workflowFail('journeys', 'the journey job must run both projects concurrently and preserve their failures')
   }
@@ -802,16 +802,16 @@ function inspectTimingWorkflow(text) {
 function inspectWorkflowAggregator(text) {
   const job = jobByName(text, 'gates')
   const needs = Array.isArray(job.needs) ? job.needs : [job.needs]
-  if (!needs.includes('fairtest') || !needs.includes('journeys')) {
-    workflowFail('needs', `the gates aggregator must need fairtest and journeys, observed ${JSON.stringify(job.needs)}`)
+  if (!needs.includes('verdict') || !needs.includes('lib') || !needs.includes('fairtest') || !needs.includes('journeys')) {
+    workflowFail('needs', `the gates aggregator must need verdict, lib, fairtest, and journeys, observed ${JSON.stringify(job.needs)}`)
   }
-  if (job.if !== 'always()') workflowFail('if', `the gates aggregator must run always, observed ${JSON.stringify(job.if)}`)
-  const matches = Array.isArray(job.steps) ? job.steps.filter((entry) => entry.name === 'Require both gate jobs') : []
+  if (job.if !== "always() && needs.verdict.result == 'success' && needs.verdict.outputs.inherit != 'true'") workflowFail('if', `the gates aggregator must run whenever verdict does not inherit, observed ${JSON.stringify(job.if)}`)
+  const matches = Array.isArray(job.steps) ? job.steps.filter((entry) => entry.name === 'Require all suite jobs') : []
   const step = matches[0]
   const run = String(step?.run ?? '')
   if (job['continue-on-error'] !== undefined || job.defaults !== undefined || matches.length !== 1 || step?.if !== undefined || step?.shell !== undefined || step?.['continue-on-error'] !== undefined ||
-      run.trim() !== 'test "${{ needs.fairtest.result }}" = "success"\ntest "${{ needs.journeys.result }}" = "success"') {
-    workflowFail('needs.result', `the gates aggregator must assert both job results, observed ${JSON.stringify(run)}`)
+      run.trim() !== 'test "${{ needs.lib.result }}" = "success"\ntest "${{ needs.fairtest.result }}" = "success"\ntest "${{ needs.journeys.result }}" = "success"') {
+    workflowFail('needs.result', `the gates aggregator must assert all suite job results, observed ${JSON.stringify(run)}`)
   }
 }
 

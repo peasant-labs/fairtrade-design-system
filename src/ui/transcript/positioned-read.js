@@ -24,11 +24,14 @@ import {
   zPositionedWindow,
   zTranscriptContentHeader,
   zTranscriptEntryMatch,
+  zTranscriptPageOutline,
 } from '@peasant-labs/schema'
-import { adaptTranscript, positionedPartitionId } from './adapter.js'
+import { adaptTranscript, MAIN_PARTITION_ID, positionedPartitionId } from './adapter.js'
 import { createUsageAccumulator } from './usage.js'
 import { parseEarlierHistoryState } from './earlier-history-state.js'
+import { historySectionId, parseHistorySectionId } from './history-section-id.js'
 import { positionedIntegrity } from './integrity.js'
+import { TurnContentState } from './view-model.js'
 
 /** Why a positioned read did not produce content. Closed. */
 export const PositionedReadFailureKind = Object.freeze({
@@ -58,6 +61,7 @@ export const PositionedReadStatus = Object.freeze({
 /** @typedef {(typeof PositionedReadFailureKind)[keyof typeof PositionedReadFailureKind]} PositionedReadFailureKindValue */
 /** @typedef {(typeof PositionedLanding)[keyof typeof PositionedLanding]} PositionedLandingValue */
 /** @typedef {(typeof PositionedReadStatus)[keyof typeof PositionedReadStatus]} PositionedReadStatusValue */
+/** @typedef {PositionedReadStatusValue | PositionedReadFailureKindValue} PositionedReadDataValue */
 
 const FAILURE_KINDS = new Set(Object.values(PositionedReadFailureKind))
 const LANDINGS = new Set(Object.values(PositionedLanding))
@@ -158,6 +162,7 @@ const samePartition = (served, requested) => served?.kind === requested.kind && 
  * @property {(request: object, signal: AbortSignal) => Promise<PositionedHostResponse>} window
  * @property {(request: object, signal: AbortSignal) => Promise<PositionedHostResponse>} [header]
  * @property {(request: object, signal: AbortSignal) => Promise<PositionedHostResponse>} [locate]
+ * @property {(request: object, signal: AbortSignal) => Promise<PositionedHostResponse>} [outline]
  * @typedef {object} PositionedTarget
  * @property {{ kind: string, transcriptId?: string, sessionId?: string }} transport  the read identity every context must carry
  * @property {number} [turn]   a deep link's recorded index
@@ -190,8 +195,11 @@ function validateReaderOptions(options) {
   }
 }
 
+/** No history section open: the hook's starting value, and its value for a target it has not opened one on. */
+const NO_SECTIONS_OPEN = Object.freeze({})
+
 /** The stand-in a hook reads before its effect has created a reader: loading, nothing held. */
-const IDLE_SNAPSHOT = Object.freeze({ status: PositionedReadStatus.Loading, header: null, context: null, directory: null, windows: { default: null, target: null }, fetchSet: null, landing: null, segments: new Map(), history: new Map(), failure: null, usageScopes: undefined })
+const IDLE_SNAPSHOT = Object.freeze({ status: PositionedReadStatus.Loading, header: null, context: null, directory: null, outline: null, windows: { default: null, target: null }, fetchSet: null, landing: null, segments: new Map(), history: new Map(), failure: null, usageScopes: undefined })
 const idle = () => Promise.resolve()
 const IDLE_READER = Object.freeze({
   getSnapshot: () => IDLE_SNAPSHOT,
@@ -220,7 +228,9 @@ export function createPositionedReader(options) {
       header: null,
       context: null,
       directory: null,
+      outline: null,
       directoryPages: 1,
+      directoryPositionsDropped: false,
       pageRefetched: false,
       windows: { default: null, target: null },
       fetchSet: null,
@@ -242,6 +252,7 @@ export function createPositionedReader(options) {
       header: state.header,
       context: state.context,
       directory: state.directory,
+      outline: state.outline,
       windows: state.windows,
       fetchSet: state.fetchSet,
       landing: state.landing,
@@ -327,6 +338,7 @@ export function createPositionedReader(options) {
     const main = partitionRequest()
     const tasks = []
     if (typeof transport.header === 'function') tasks.push(loadHeader())
+    if (typeof transport.outline === 'function') tasks.push(loadOutline())
     tasks.push(loadDirectory(1))
     const defaultWindow = loadWindow('default', { partition: main })
     const targetWindow = Number.isInteger(target.turn) ? loadWindow('target', { partition: main, turn: target.turn }) : Promise.resolve(null)
@@ -349,6 +361,25 @@ export function createPositionedReader(options) {
     } catch (error) { fail(error, () => loadHeader()) }
   }
 
+  /** Optional page-1 outline: paints styled loading shells before segment 0 arrives. Dropped if
+      segment 0 wins the race, and never blocks or fails the authoritative segment read. */
+  async function loadOutline() {
+    try {
+      const outline = await read(
+        'outline',
+        {},
+        zTranscriptPageOutline,
+        (body) => (!state.context || (body.revision === state.context.revision && body.representation === state.context.representation)) &&
+          (!target.transport.sessionId || body.sessionId === target.transport.sessionId),
+      )
+      if (state.segments.has(0)) return
+      state.outline = outline
+      emit()
+    } catch {
+      /* outline is a progressive enhancement; segment reads remain authoritative */
+    }
+  }
+
   async function loadDirectory(page) {
     const partition = partitionRequest()
     try {
@@ -356,6 +387,7 @@ export function createPositionedReader(options) {
       establish(directory.context)
       if (page === 1) {
         state.directory = usableDirectory(directory)
+        state.directoryPositionsDropped = state.directory !== directory
         const pages = directory.directoryPerPage ? Math.ceil(directory.context.totalSegments / directory.directoryPerPage) : 1
         state.directoryPages = pages
         emit()
@@ -373,8 +405,10 @@ export function createPositionedReader(options) {
     const partition = partitionRequest()
     try {
       const directory = await read('directory', { partition, page }, zPositionedDirectory, (body) => contextMatches(body.context) && samePartition(body.partition, partition))
-      const usable = usableDirectory(directory)
-      state.directory = { ...state.directory, segments: [...state.directory.segments, ...usable.segments] }
+      const merged = { ...state.directory, segments: [...state.directory.segments, ...directory.segments] }
+      const totalsDiffer = directory.context.totalConversationTurns !== state.directory.context.totalConversationTurns
+      state.directory = usableDirectory(merged, state.directoryPositionsDropped || totalsDiffer)
+      state.directoryPositionsDropped = state.directory !== merged
       emit()
       return true
     } catch (error) {
@@ -434,7 +468,9 @@ export function createPositionedReader(options) {
   /* ── segments: install, visit, evict ──────────────────────────────────────── */
 
   const inFlight = new Map()
-  /** Read one segment of the main partition (or of an open history section) unless it is resident. */
+  /** Read one segment of the main partition (or of an open history section) unless it is resident.
+      The run's promise is recorded before its first await, and it removes its own key only: a run
+      from before a restart settles after a newer run took the key, and must leave that one alone. */
   function loadSegment(ordinal, section) {
     const segments = section === undefined ? state.segments : state.history.get(section)?.segments
     if (!segments) return Promise.resolve()
@@ -443,18 +479,36 @@ export function createPositionedReader(options) {
     if (inFlight.has(key)) return inFlight.get(key)
     const partition = partitionRequest(section)
     const signal = section === undefined ? undefined : state.history.get(section)?.abort.signal
-    const run = (async () => {
+    let settled
+    const run = new Promise((done) => { settled = done })
+    inFlight.set(key, run)
+    ;(async () => {
       try {
         const body = await readScoped('segment', withEcho({ partition, index: ordinal }), zPositionedSegment, (payload) => contextMatches(payload.context) && samePartition(payload.partition, partition) && payload.index === ordinal, signal)
         installSegment(ordinal, body, section)
       } catch (error) {
-        if (section === undefined) fail(error, () => loadSegment(ordinal))
-        else failSection(section, error)
+        try {
+          if (section === undefined) fail(error, () => loadSegment(ordinal))
+          else failSection(section, error)
+        } catch {
+          if (section === undefined && !state.failure) {
+            state.failure = { kind: PositionedReadFailureKind.Failed, operation: 'segment' }
+            if (state.status === PositionedReadStatus.Loading && state.segments.size === 0) state.status = PositionedReadStatus.Failed
+            snapshot = freeze()
+          } else if (section !== undefined) {
+            const record = state.history.get(section)
+            if (record && !record.failure) {
+              record.status = PositionedReadStatus.Failed
+              record.failure = { kind: PositionedReadFailureKind.Failed, operation: 'segment' }
+              snapshot = freeze()
+            }
+          }
+        }
       } finally {
-        inFlight.delete(key)
+        if (inFlight.get(key) === run) inFlight.delete(key)
+        settled()
       }
     })()
-    inFlight.set(key, run)
     return run
   }
 
@@ -480,6 +534,7 @@ export function createPositionedReader(options) {
     touch(record)
     if (section === undefined) {
       state.segments.set(ordinal, record)
+      if (ordinal === 0) state.outline = null
     } else {
       const open = state.history.get(section)
       if (!open) return
@@ -669,8 +724,8 @@ export function createPositionedReader(options) {
 
 /** A directory whose conversation positions break the shared rule keeps its refs and loses only
     those positions: they are optional, and an unusable one is dropped, not trusted. */
-function usableDirectory(directory) {
-  if (isPositionedDirectoryPositionsValid(directory)) return directory
+function usableDirectory(directory, forceDrop = false) {
+  if (!forceDrop && isPositionedDirectoryPositionsValid(directory)) return directory
   return {
     ...directory,
     context: { ...directory.context, totalConversationTurns: undefined },
@@ -711,10 +766,51 @@ function directoryVM(directory) {
   }
 }
 
-/** The viewer's loaded segments from the resident records. */
-function segmentsVM(segments, directory) {
+/** Loading turn shells from a page-1 outline, keyed by the same served position as segment 0. */
+function outlineTurnVMs(outline, context) {
+  if (!outline?.rows?.length) return []
+  const provider = context?.harness
+  return outline.rows.map((row) => {
+    const timestampMs = Number(row.timestampMs)
+    const timestamp = Number.isFinite(timestampMs) && timestampMs > 0 ? new Date(timestampMs).toISOString() : undefined
+    const turn = {
+      index: row.position,
+      position: row.position,
+      sourcePosition: row.position,
+      sourceIndexUnique: true,
+      identity: `${MAIN_PARTITION_ID}:position-${row.position}`,
+      partition: MAIN_PARTITION_ID,
+      segmentIndex: 0,
+      role: row.role,
+      entryType: row.entryType,
+      label: row.displayNumber ?? '',
+      content: '',
+      depth: row.depth,
+      isError: row.isError,
+      recordedIndexState: row.recordedIndexState,
+      contentState: TurnContentState.Loading,
+      hasProse: row.hasProse,
+      hasThinking: row.hasThinking,
+      hasToolUse: row.hasToolUse,
+      toolCalls: [],
+      annotations: [],
+    }
+    if (row.recordedIndex !== undefined) turn.recordedIndex = row.recordedIndex
+    if (row.displayNumber === undefined) turn.numberAbsent = true
+    if (row.depth === 0 && row.role === Role.Assistant && provider) turn.provider = provider
+    if (timestamp) turn.timestamp = timestamp
+    if (row.compaction) turn.compaction = { label: 'context compacted', text: '' }
+    if (row.resumeBoundary) turn.resumeBoundary = true
+    if (row.subagentStubs?.length) turn.subagentStubs = row.subagentStubs
+    if (row.toolNames?.length) turn.toolNames = row.toolNames
+    return turn
+  })
+}
+
+/** The viewer's loaded segments from the resident records, plus page-1 outline shells while segment 0 is absent. */
+function segmentsVM(segments, directory, outline, context) {
   const refs = new Map((directory?.segments ?? []).map((ref) => [ref.index, ref]))
-  return [...segments.values()].sort((a, b) => a.index - b.index).map((record) => {
+  const list = [...segments.values()].sort((a, b) => a.index - b.index).map((record) => {
     const ref = refs.get(record.index)
     return {
       index: record.index,
@@ -725,6 +821,23 @@ function segmentsVM(segments, directory) {
       turns: record.turns,
     }
   })
+  if (outline) {
+    const turns = outlineTurnVMs(outline, context)
+    if (turns.length > 0) {
+      const ref = refs.get(0)
+      const shellSegment = {
+        index: 0,
+        byteLength: ref?.byteLength ?? 0,
+        hasOlder: false,
+        hasNewer: outline.hasMore,
+        sourceFirstPosition: ref?.sourceFirstPosition ?? turns[0].position,
+        sourceLastPosition: ref?.sourceLastPosition ?? turns[turns.length - 1].position,
+        turns,
+      }
+      return [shellSegment, ...list]
+    }
+  }
+  return list
 }
 
 /** History sections for the viewer: the closed count is the recorded one, qualified; the exact count
@@ -736,7 +849,7 @@ function historyVM(directory, history, reopen) {
     const exact = open?.directory ? open.directory.context.totalConversationTurns ?? open.directory.context.totalTurns : undefined
     const recorded = typeof meta.totalConversationTurns === 'number' ? meta.totalConversationTurns : undefined
     return {
-      id: `earlier-${meta.index}`,
+      id: historySectionId(meta.index),
       section: meta.index,
       state: parseEarlierHistoryState(meta.state),
       turns,
@@ -775,7 +888,7 @@ function loadedTasks(turns) {
  * @property {import('@peasant-labs/schema').TranscriptContentHeader | null} header
  * @property {{ mode: PositionedLandingValue, position?: number, requestedAnchor?: number, anchorTurn?: number, requestedPosition?: number, anchorPosition?: number, anchorSegment?: number, snapped: boolean } | null} landing
  * @typedef {object} PositionedTranscript
- * @property {Partial<import('./state-capabilities.js').TranscriptViewerBaseProps>} viewerProps  every prop the viewer needs for this read; spread it onto TranscriptViewer
+ * @property {Partial<import('./state-capabilities.js').TranscriptViewerBaseProps> & Pick<import('./state-capabilities.js').TranscriptViewerBaseProps, 'viewModel'>} viewerProps  every prop the viewer needs for this read; spread it onto TranscriptViewer
  * @property {PositionedReadControls} controls
  */
 
@@ -807,7 +920,11 @@ export function usePositionedTranscript(options) {
   }, [readerOptions])
   const live = reader ?? IDLE_READER
   const snapshot = useSyncExternalStore(live.subscribe, live.getSnapshot, live.getSnapshot)
-  const [historyOpen, setHistoryOpen] = useState({})
+  /* Which history sections the reader has open, for this target only: the state names the options
+     it was set for, so a swap to another transcript starts with every section closed instead of
+     opening the same section numbers on the new one. */
+  const [historyState, setHistoryState] = useState(() => ({ for: readerOptions, open: NO_SECTIONS_OPEN }))
+  const historyOpen = historyState.for === readerOptions ? historyState.open : NO_SECTIONS_OPEN
   const historyOpenRef = useRef(historyOpen)
   historyOpenRef.current = historyOpen
 
@@ -819,25 +936,27 @@ export function usePositionedTranscript(options) {
     return () => clearTimeout(handle)
   }, [failure, live])
 
+  /* The reader is told outside the state updater: React may run an updater more than once. The ref
+     moves with each change, so two changes before the next render each see the one before. */
   const onEarlierHistoryOpenChange = useCallback((next) => {
-    setHistoryOpen((previous) => {
-      const value = typeof next === 'function' ? next(previous) : next
-      for (const [id, open] of Object.entries(value)) {
-        const section = Number(id.replace('earlier-', ''))
-        if (!Number.isInteger(section)) continue
-        if (open && !previous[id]) live.openSection(section)
-        if (!open && previous[id]) live.closeSection(section)
-      }
-      return value
-    })
-  }, [live])
+    const previous = historyOpenRef.current
+    const value = typeof next === 'function' ? next(previous) : next
+    historyOpenRef.current = value
+    for (const [id, open] of Object.entries(value)) {
+      const section = parseHistorySectionId(id)
+      if (section === undefined) continue
+      if (open && !previous[id]) live.openSection(section)
+      if (!open && previous[id]) live.closeSection(section)
+    }
+    setHistoryState({ for: readerOptions, open: value })
+  }, [live, readerOptions])
 
   /* a section opened before this reader existed (or by the reader it replaced) opens on it too */
   useEffect(() => {
     if (!reader) return
     for (const [id, open] of Object.entries(historyOpenRef.current)) {
-      const section = Number(id.replace('earlier-', ''))
-      if (open && Number.isInteger(section)) reader.openSection(section)
+      const section = parseHistorySectionId(id)
+      if (open && section !== undefined) reader.openSection(section)
     }
   }, [reader])
 
@@ -851,17 +970,18 @@ export function usePositionedTranscript(options) {
 
   const header = snapshot.header
   const directory = useMemo(() => directoryVM(snapshot.directory), [snapshot.directory])
-  const segments = useMemo(() => segmentsVM(snapshot.segments, snapshot.directory), [snapshot.segments, snapshot.directory])
+  const segments = useMemo(() => segmentsVM(snapshot.segments, snapshot.directory, snapshot.outline, snapshot.context), [snapshot.segments, snapshot.directory, snapshot.outline, snapshot.context])
   const earlierHistory = useMemo(() => historyVM(snapshot.directory, snapshot.history, live.openSection), [snapshot.directory, snapshot.history, live])
   const loadedTurns = useMemo(() => segments.flatMap((segment) => segment.turns), [segments])
-  const integrity = useMemo(() => positionedIntegrity(header, loadedTurns), [header, loadedTurns])
+  const readyTurns = useMemo(() => loadedTurns.filter((turn) => turn.contentState !== TurnContentState.Loading), [loadedTurns])
+  const integrity = useMemo(() => positionedIntegrity(header, readyTurns), [header, readyTurns])
   const viewModel = useMemo(() => ({
     session: {
       ...(header?.sessionHeader ?? {}),
       ...(session ?? {}),
       id: session?.id ?? snapshot.context?.contentSessionId ?? header?.sessionHeader?.id ?? '',
       /* a read that has nothing to show still names the page, so the heading is never empty */
-      ...(session?.title === undefined && loadedTurns.length === 0 ? { title: POSITIONED_READ_COPY.untitled } : {}),
+      ...(session?.title === undefined && readyTurns.length === 0 ? { title: POSITIONED_READ_COPY.untitled } : {}),
       harness: session?.harness ?? snapshot.context?.harness ?? header?.sessionHeader?.harness,
       model: session?.model ?? snapshot.context?.model ?? header?.sessionHeader?.model,
     },
@@ -876,7 +996,7 @@ export function usePositionedTranscript(options) {
     relationships: [],
     earlierHistory,
     ...(snapshot.usageScopes ? { usageScopes: snapshot.usageScopes } : {}),
-  }), [header, session, snapshot.context, earlierHistory, snapshot.usageScopes, loadedTurns])
+  }), [header, session, snapshot.context, earlierHistory, snapshot.usageScopes, loadedTurns, readyTurns])
 
   const positionedRead = useMemo(() => ({ status: snapshot.status, failure, retry: live.retry }), [snapshot.status, failure, live])
   const viewerProps = useMemo(() => ({
@@ -898,8 +1018,8 @@ export function usePositionedTranscript(options) {
   }), [viewModel, directory, segments, live, historyOpen, onEarlierHistoryOpenChange, onActiveTurnChange, integrity, positionedRead, snapshot.landing])
   const controls = useMemo(() => ({
     retry: live.retry,
-    openSection: (section) => onEarlierHistoryOpenChange((previous) => ({ ...previous, [`earlier-${section}`]: true })),
-    closeSection: (section) => onEarlierHistoryOpenChange((previous) => ({ ...previous, [`earlier-${section}`]: false })),
+    openSection: (section) => onEarlierHistoryOpenChange((previous) => ({ ...previous, [historySectionId(section)]: true })),
+    closeSection: (section) => onEarlierHistoryOpenChange((previous) => ({ ...previous, [historySectionId(section)]: false })),
     header,
     landing: snapshot.landing,
   }), [live, onEarlierHistoryOpenChange, header, snapshot.landing])

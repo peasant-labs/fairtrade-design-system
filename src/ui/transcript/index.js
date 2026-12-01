@@ -27,7 +27,7 @@ export {
 } from './wire-types.js'
 
 /* ── view-model enum-value array (runtime) ───────────────────────────────────── */
-export { TOOL_GROUPS } from './view-model.js'
+export { TOOL_GROUPS, TurnContentState } from './view-model.js'
 
 /* ── transcript adapter + shared analytics util (runtime) ─────────────────────────
    The ONE wire→view-model projection (`adaptTranscript`) — the sole JSON.parse +
@@ -37,6 +37,8 @@ export { TOOL_GROUPS } from './view-model.js'
 export { adaptTranscript, prefilterTurns, diffLines, buildFiles, buildToolGroupCounts } from './adapter.js'
 export { TranscriptContinuationState, TranscriptContinuationLabels, TranscriptTail } from './continuation-values.js'
 export { default as TranscriptControlRow } from './ControlRow.jsx'
+export { default as TranscriptCompactionBoundary } from './CompactionBoundary.jsx'
+export { default as TranscriptResumeBoundary } from './ResumeBoundary.jsx'
 export { default as TranscriptSystemGroup } from './SystemGroup.jsx'
 export { systemGroups } from './system-groups.js'
 export {
@@ -119,6 +121,7 @@ export {
   loadedToolGroupCounts,
   mountedCardBound,
   normaliseSegments,
+  previewSourceBytes,
   regionBoundaries,
   scrubberTicks,
   turnsFromSegments,
@@ -135,6 +138,8 @@ export {
   createPositionedReader,
   usePositionedTranscript,
 } from './positioned-read.js'
+export { historySectionId, parseHistorySectionId } from './history-section-id.js'
+export { TranscriptScrollCause, isTranscriptScrollCause } from './scroll-restore.js'
 export { default as TranscriptScorecard } from './Scorecard.jsx'
 export { default as TranscriptLabelPopover } from './LabelPopover.jsx'
 export {
@@ -167,6 +172,7 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
 /** @typedef {import('./positioned-read.js').PositionedReadFailureKindValue} PositionedReadFailureKindValue */
 /** @typedef {import('./positioned-read.js').PositionedLandingValue} PositionedLandingValue */
 /** @typedef {import('./positioned-read.js').PositionedReadStatusValue} PositionedReadStatusValue */
+/** @typedef {import('./positioned-read.js').PositionedReadDataValue} PositionedReadDataValue */
 /** @typedef {import('./wire-types.js').Role} Role */
 /** @typedef {import('./wire-types.js').EntryType} EntryType */
 /** @typedef {import('./wire-types.js').ToolCallKind} ToolCallKind */
@@ -194,6 +200,10 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
    `export {}`); listed here so consumers import the contract from the sub-barrel
    and so it lands in the published `.d.ts`. ───────────────────────────────────── */
 /** @typedef {import('./state-capabilities.js').TranscriptViewerProps} TranscriptViewerProps */
+/** @typedef {import('./scroll-restore.js').TranscriptScrollCauseValue} TranscriptScrollCauseValue */
+/** @typedef {import('./scroll-restore.js').TranscriptScrollEvent} TranscriptScrollEvent */
+/** @typedef {import('./scroll-restore.js').TranscriptScrollListener} TranscriptScrollListener */
+/** @typedef {import('./scroll-restore.js').TranscriptScrollHandle} TranscriptScrollHandle */
 /** @typedef {import('./state-capabilities.js').TranscriptInitialPosition} TranscriptInitialPosition */
 /** @typedef {import('./state-capabilities.js').BreadcrumbItem} BreadcrumbItem */
 /** @typedef {import('./state-capabilities.js').ViewerCapabilities} ViewerCapabilities */
@@ -210,6 +220,7 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
 /* ── cooked view-model types (JSDoc re-exports; erased at build) ──────────────── */
 /** @typedef {import('./view-model.js').TranscriptViewModel} TranscriptViewModel */
 /** @typedef {import('./segments.js').SegmentDirectoryVM} SegmentDirectoryVM */
+/** @typedef {import('./segments.js').PreviewSourceBytes} PreviewSourceBytes */
 /** @typedef {import('./segments.js').SegmentRefVM} SegmentRefVM */
 /** @typedef {import('./segments.js').SegmentVM} SegmentVM */
 /** @typedef {import('./segments.js').SegmentWindowVM} SegmentWindowVM */
@@ -225,6 +236,8 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
 /** @typedef {import('./view-model.js').SessionGitVM} SessionGitVM */
 /** @typedef {import('./view-model.js').CommitVM} CommitVM */
 /** @typedef {import('./view-model.js').TurnVM} TurnVM */
+/** @typedef {import('./view-model.js').CompactionVM} CompactionVM */
+/** @typedef {import('./view-model.js').SubagentChildDetailVM} SubagentChildDetailVM */
 /** @typedef {import('./view-model.js').ThinkingVM} ThinkingVM */
 /** @typedef {import('./view-model.js').ToolCallVM} ToolCallVM */
 /** @typedef {import('./view-model.js').ToolGroup} ToolGroup */

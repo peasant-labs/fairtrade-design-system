@@ -15,7 +15,11 @@ Two seams own this contract end to end:
   it is every component's prop contract.
 
 `adapter.js` (`adaptTranscript`) is the only code that reads the wire and the only legacy-compatibility
-boundary. Canonical flat `gitBranch`, `gitRemote`, and `workingDirectory` win when both shapes are
+boundary. The host passes wire turns unchanged: when every turn in a call supplies `displayNumber`
+(from `TranscriptTurn.displayNumber`), `adaptTranscript` uses those wire values as `TurnVM.label`
+without calling `computeTurnLabels` (partial or malformed `displayNumber` fails closed); when none
+supplies it, `adaptTranscript` computes labels with `computeTurnLabels` as before. Canonical flat
+`gitBranch`, `gitRemote`, and `workingDirectory` win when both shapes are
 present; nullable canonical `turns` becomes an empty list. Both data modules carry `// @ts-check` and are pinned by `tsc -p tsconfig.contract.json`
 (`pnpm test:contract`).
 
@@ -42,6 +46,8 @@ belong to the complete-payload adapter boundary, never a synthetic partial paylo
 The adapter cooks the canonical parser's returned value, including its optional-empty-ref
 normalization, while retaining the explicitly supported legacy `gitContext` extension.
 Optional empty refs do not weaken required usage-owner/source or attachment validation.
+
+The adapter classifies a context-compaction boundary from typed wire fields only. A depth-0 system turn whose `provenance.origin` equals `ContentOrigin.GeneratedSummary` or that carries an attached `NativeMetadataKind.ClaudeCodeCompactionDetails` or `NativeMetadataKind.PiCompactionDetails` record (matched by `turnIndex` and `source.entryRef`) cooks `TurnVM.compaction` with label `context compacted`. Trigger, pre/post token counts, and duration are read from the native metadata `data` payload using `isClaudeCodeCompactionTrigger` and numeric checks; a boundary without native metadata facts still renders with no numbers, and its disclosure renders the recorded content as Markdown. Do not compare closed sets with string literals: import `ContentOrigin`, `NativeMetadataKind`, and `isClaudeCodeCompactionTrigger` from `@peasant-labs/schema`.
 
 `TurnDetail.contentParts` is the producer's ordered text/image blocks, and the adapter copies them
 into `TurnVM.contentParts` in the recorded order. `content` stays the text fallback: a payload with
@@ -112,6 +118,32 @@ the rest; each default keeps the long-standing header.
 The combinations and the controls each one must show or omit are fixtured in
 `scripts/testdata/transcript-viewer-chrome.yaml`; `pnpm test:transcript-viewer-chrome` mounts
 the real viewer for every case. No wire field is involved.
+
+## scroll-restore handle
+
+`TranscriptViewer` accepts a React `ref` (`TranscriptScrollHandle`) so hosts can save and restore
+a reading position by served main-row position without querying Fairtrade's private DOM classes or
+attributes:
+
+- `getScrollTop()` — returns the main stream's `scrollTop` in pixels, or `undefined` when the
+  stream is not rendered or is disconnected.
+- `setScrollTop(value)` — sets the main stream's `scrollTop` to `value` and returns `true`, or
+  returns `false` when the stream is not rendered or disconnected, or when `value` is not finite
+  or is negative.
+- `getRowOffset(position)` — returns the main row's top offset relative to the stream's top in
+  pixels, or `undefined` when the stream or row is not rendered.
+- `isRowInView(position)` — returns whether the main row intersects the stream's visible viewport,
+  or `false` when the stream or row is not rendered.
+- `restoreRowOffset(position, savedOffset)` — shifts `stream.scrollTop` by
+  `offsetNow - savedOffset` so the main row returns to `savedOffset`, returning `true` when
+  applied and `false` when the row is not rendered or `savedOffset` is not finite.
+- `subscribeScroll(listener)` — subscribes to stream scroll events with `{ cause }` classified by
+  the closed `TranscriptScrollCause` set (`TranscriptScrollCause.ReaderInput` for `wheel`,
+  `touchstart`, and `keydown`; `TranscriptScrollCause.Other` for `scroll`), returning an
+  unsubscribe function.
+
+Rows inside earlier-history sections are never matched by any method, and missing or unrendered
+positions return `undefined` or `false` without throwing.
 
 ## integrity
 

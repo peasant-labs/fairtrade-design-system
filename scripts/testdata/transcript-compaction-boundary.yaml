@@ -1,0 +1,457 @@
+# Cases for rendering a producer context-compaction boundary (adaptTranscript -> TranscriptViewer).
+# scripts/transcript-compaction-boundary.test.mjs cooks the REAL adapter and mounts the REAL
+# viewer through vite. The fixture is a synthetic mixed conversation and control input in the
+# shape peasant serves:
+#   - boundaries are classified solely from typed wire fields (`provenance.origin = generated_summary`
+#     or attached `claude-code.compaction.details` / `pi.compaction.details` native metadata);
+#   - trigger, pre/post or one-sided token counts, and duration come from native metadata;
+#   - a boundary without facts still renders as a boundary with no numbers;
+#   - an ordinary system message, a bare notice string without wire metadata, and a
+#     producer-classified control record stay exactly what they were;
+#   - every turn keeps its recorded position.
+payload:
+  id: compaction-boundary
+  harness: claude-code
+  startTime: '2026-10-06T12:00:00Z'
+  endTime: '2026-10-06T12:08:00Z'
+  durationMins: 8
+  totalTokens: 0
+  tokensIn: 0
+  tokensOut: 0
+  turnCount: 9
+  toolCallCount: 0
+  turns:
+    - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+    - index: 1
+      role: system
+      content: 'Summary of earlier work.'
+      provenance: {origin: generated_summary, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+      timestamp: '2026-10-06T12:01:00Z'
+      depth: 0
+    - {index: 2, role: assistant, content: 'the migration started', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    - index: 3
+      role: system
+      sourceEntryRef: entry-compact-3
+      content: 'Context compacted (auto): 168104 -> 24000 tokens'
+      provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+      timestamp: '2026-10-06T12:03:00Z'
+      depth: 0
+    - index: 4
+      role: system
+      content: 'mode: normal'
+      controlKind: mode
+      provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+      timestamp: '2026-10-06T12:03:30Z'
+      depth: 0
+    - index: 5
+      role: system
+      sourceEntryRef: entry-compact-5
+      content: 'Context compacted: 120000 -> 40000 tokens in 1200ms'
+      provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+      timestamp: '2026-10-06T12:04:00Z'
+      depth: 0
+    - {index: 6, role: user, content: 'continue the migration', timestamp: '2026-10-06T12:05:00Z', depth: 0}
+    - {index: 7, role: system, content: "the conversation was compacted.\nsummary: the migration notes were kept.", timestamp: '2026-10-06T12:06:00Z', depth: 0}
+    - {index: 8, role: assistant, content: 'the migration is done', timestamp: '2026-10-06T12:08:00Z', depth: 0}
+  nativeMetadata:
+    - id: meta-compact-3
+      kind: claude-code.compaction.details
+      source: {entryRef: entry-compact-3, sourceType: claude-code.compaction}
+      attachment: {turnIndex: 3}
+      data: {trigger: auto, preTokens: 168104, postTokens: 24000}
+    - id: meta-compact-5
+      kind: claude-code.compaction.details
+      source: {entryRef: entry-compact-5, sourceType: claude-code.compaction}
+      attachment: {turnIndex: 5}
+      data: {trigger: manual, preTokens: 120000, postTokens: 40000, durationMs: 1200}
+
+cases:
+  - name: trigger and token delta cook
+    kind: descriptor
+    turn: 3
+    expected: {label: context compacted, trigger: auto, preTokens: 168104, postTokens: 24000, text: 'Context compacted (auto): 168104 -> 24000 tokens'}
+  - name: duration cooks
+    kind: descriptor
+    turn: 5
+    expected: {label: context compacted, trigger: manual, preTokens: 120000, postTokens: 40000, durationMs: 1200, text: 'Context compacted: 120000 -> 40000 tokens in 1200ms'}
+  - name: one-sided before count cooks
+    kind: descriptor
+    turns:
+      - {index: 0, role: user, content: 'before the boundary', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-before
+        content: 'Context compacted'
+        provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 0
+      - {index: 2, role: assistant, content: 'after the boundary', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-before
+        kind: claude-code.compaction.details
+        source: {entryRef: entry-before, sourceType: claude-code.compaction}
+        attachment: {turnIndex: 1}
+        data: {trigger: auto, preTokens: 90000}
+    turn: 1
+    expected: {label: context compacted, trigger: auto, preTokens: 90000, text: 'Context compacted'}
+  - name: one-sided after count cooks
+    kind: descriptor
+    turns:
+      - {index: 0, role: user, content: 'before the boundary', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-after
+        content: 'Context compacted'
+        provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 0
+      - {index: 2, role: assistant, content: 'after the boundary', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-after
+        kind: claude-code.compaction.details
+        source: {entryRef: entry-after, sourceType: claude-code.compaction}
+        attachment: {turnIndex: 1}
+        data: {trigger: manual, postTokens: 12000}
+    turn: 1
+    expected: {label: context compacted, trigger: manual, postTokens: 12000, text: 'Context compacted'}
+  - name: absent counts still cook the boundary label
+    kind: descriptor
+    turns:
+      - {index: 0, role: user, content: 'before the boundary', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-no-counts
+        content: 'Context compacted'
+        provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 0
+      - {index: 2, role: assistant, content: 'after the boundary', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-no-counts
+        kind: claude-code.compaction.details
+        source: {entryRef: entry-no-counts, sourceType: claude-code.compaction}
+        attachment: {turnIndex: 1}
+        data: {trigger: auto}
+    turn: 1
+    expected: {label: context compacted, trigger: auto, text: 'Context compacted'}
+  - name: a row without facts cooks the boundary with no numbers
+    kind: descriptor
+    turn: 1
+    expected: {label: context compacted, text: 'Summary of earlier work.'}
+  - name: a pi compaction details record cooks the boundary
+    kind: descriptor
+    harness: pi
+    turns:
+      - {index: 0, role: user, content: 'before the boundary', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-pi-summary
+        content: 'Earlier history summary.'
+        usage: {ownerId: owner-pi-summary, sourceEntryRef: entry-pi-summary, scope: summary, completeness: unknown}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 0
+      - {index: 2, role: assistant, content: 'after the boundary', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-pi-summary
+        kind: pi.compaction.details
+        source: {entryRef: entry-pi-summary, sourceType: pi.compaction}
+        attachment: {turnIndex: 1}
+        data: {Phase: Planning}
+    turn: 1
+    expected: {label: context compacted, text: 'Earlier history summary.'}
+  - name: a pi compaction details record ignores free-form trigger and numeric fields
+    kind: descriptor
+    harness: pi
+    turns:
+      - {index: 0, role: user, content: 'before the boundary', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-pi-freeform
+        content: 'Earlier history summary.'
+        usage: {ownerId: owner-pi-freeform, sourceEntryRef: entry-pi-freeform, scope: summary, completeness: unknown}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 0
+      - {index: 2, role: assistant, content: 'after the boundary', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-pi-freeform
+        kind: pi.compaction.details
+        source: {entryRef: entry-pi-freeform, sourceType: pi.compaction}
+        attachment: {turnIndex: 1}
+        data: {Phase: Planning, trigger: auto, preTokens: 90000, postTokens: 12000, durationMs: 500}
+    turn: 1
+    expected: {label: context compacted, text: 'Earlier history summary.'}
+  - name: an ordinary system message mentioning compaction stays a system row
+    kind: not-compaction
+    turn: 7
+  - name: notice text without provenance or metadata is not a boundary
+    kind: not-compaction
+    turns:
+      - {index: 0, role: user, content: 'before the boundary', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: system, content: 'Context compacted (auto): 168104 -> 24000 tokens', timestamp: '2026-10-06T12:01:00Z', depth: 0}
+      - {index: 2, role: assistant, content: 'after the boundary', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    turn: 1
+  - name: a control record keeps its control kind
+    kind: control-record
+    turn: 4
+    controlKind: mode
+  - name: a boundary keeps its recorded turn position
+    kind: position
+    expected: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    before: 2
+    after: 4
+  - name: a boundary is never folded into a system group
+    kind: system-group
+    turnsPresent: [3, 4, 5]
+  - name: a boundary splits adjacent system groups
+    kind: system-group-split
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: system, content: 'mode: normal', controlKind: mode, timestamp: '2026-10-06T12:01:00Z', depth: 0}
+      - {index: 2, role: system, content: 'permission mode: auto', controlKind: permission-mode, timestamp: '2026-10-06T12:01:30Z', depth: 0}
+      - index: 3
+        role: system
+        content: 'Summary of earlier work.'
+        provenance: {origin: generated_summary, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:02:00Z'
+        depth: 0
+      - {index: 4, role: system, content: 'mode: accept edits', controlKind: mode, timestamp: '2026-10-06T12:02:30Z', depth: 0}
+      - {index: 5, role: system, content: 'agent name: researcher', controlKind: agent-name, timestamp: '2026-10-06T12:03:00Z', depth: 0}
+      - {index: 6, role: assistant, content: 'continuing', timestamp: '2026-10-06T12:04:00Z', depth: 0}
+    boundaryTurn: 3
+    groups: [[1, 2], [4, 5]]
+  - name: default filters render a generated_summary boundary while plain system stays hidden
+    kind: default-filters
+    turns:
+      - {index: 0, role: user, entryType: text, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        entryType: text
+        depth: 0
+        content: 'Summary of earlier work.'
+        provenance: {origin: generated_summary, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+      - {index: 2, role: system, entryType: text, content: 'ordinary harness bookkeeping notice', timestamp: '2026-10-06T12:01:30Z', depth: 0}
+      - {index: 3, role: assistant, entryType: text, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    compactionTurn: 1
+    plainSystemTurn: 2
+    expectedSystemBadge: 1
+    expectedTraceCount: '2 turns'
+  - name: default filters keep adjacent compaction boundaries ungrouped
+    kind: default-filters-adjacent
+    compactionTurns: [1, 3, 5]
+    hiddenSystemTurns: [4, 7]
+    expectedSystemBadge: 2
+  - name: a mounted boundary shows the trigger and delta
+    kind: mounted
+    turn: 3
+    expected: {label: context compacted, trigger: auto, pre: 168.1k, post: 24k}
+  - name: a mounted boundary shows its duration
+    kind: mounted
+    turn: 5
+    expected: {label: context compacted, trigger: manual, pre: 120k, post: 40k, duration: 1.2s}
+  - name: a mounted boundary discloses the recorded notice
+    kind: disclosure
+    turn: 3
+    expected: 'Context compacted (auto): 168104 -> 24000 tokens'
+  - name: a mounted one-sided count says before
+    kind: mounted
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'before the boundary', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-mounted-before
+        content: 'Context compacted'
+        provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 0
+      - {index: 2, role: assistant, content: 'after the boundary', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-mounted-before
+        kind: claude-code.compaction.details
+        source: {entryRef: entry-mounted-before, sourceType: claude-code.compaction}
+        attachment: {turnIndex: 1}
+        data: {trigger: auto, preTokens: 90000}
+    expected: {label: context compacted, trigger: auto, deltaSide: before}
+  - name: a mounted one-sided count says after
+    kind: mounted
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'before the boundary', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-mounted-after
+        content: 'Context compacted'
+        provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 0
+      - {index: 2, role: assistant, content: 'after the boundary', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-mounted-after
+        kind: claude-code.compaction.details
+        source: {entryRef: entry-mounted-after, sourceType: claude-code.compaction}
+        attachment: {turnIndex: 1}
+        data: {trigger: manual, postTokens: 12000}
+    expected: {label: context compacted, trigger: manual, deltaSide: after}
+  - name: a mounted boundary without counts still shows its label
+    kind: mounted
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'before the boundary', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-mounted-none
+        content: 'Context compacted'
+        provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 0
+      - {index: 2, role: assistant, content: 'after the boundary', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-mounted-none
+        kind: claude-code.compaction.details
+        source: {entryRef: entry-mounted-none, sourceType: claude-code.compaction}
+        attachment: {turnIndex: 1}
+        data: {trigger: auto}
+    expected: {label: context compacted, trigger: auto, noDelta: true}
+  - name: a mounted boundary without facts shows only its label
+    kind: mounted
+    turn: 1
+    expected: {label: context compacted, noDelta: true}
+  - name: a mounted ordinary system message stays a system row
+    kind: ordinary
+    turn: 7
+  - name: a mounted control record stays a control row
+    kind: control-row
+    turn: 4
+    controlKind: mode
+  # ── provenance classification (B1) ─────────────────────────────────────────
+  - name: a generated summary cooks the boundary label
+    kind: descriptor
+    turn: 1
+    turns: &generatedSummaryTurns
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        entryType: text
+        depth: 0
+        content: "## earlier work\nthe migration began with the ingest parser.\n\n- kept the schema fixture\n- moved the session record"
+        provenance: {origin: generated_summary, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    expected:
+      label: context compacted
+      text: "## earlier work\nthe migration began with the ingest parser.\n\n- kept the schema fixture\n- moved the session record"
+  - name: a generated summary summary row renders as Markdown
+    kind: generated-summary
+    turn: 1
+    turns: *generatedSummaryTurns
+  - name: a non-system generated summary is not a boundary
+    kind: not-compaction
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: assistant, content: 'a generated summary', provenance: {origin: generated_summary, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}, timestamp: '2026-10-06T12:01:00Z', depth: 0}
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+  - name: a nested generated summary is not a boundary
+    kind: not-compaction
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: system, content: 'a generated summary', provenance: {origin: generated_summary, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}, timestamp: '2026-10-06T12:01:00Z', depth: 1, parentIndex: 0}
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+  # ── the role, depth and control-row guards (I1) ─────────────────────────────
+  - name: a nested system metadata record is not a boundary
+    kind: not-compaction
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-nested-meta
+        content: 'Context compacted'
+        provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 1
+        parentIndex: 0
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-nested
+        kind: claude-code.compaction.details
+        source: {entryRef: entry-nested-meta, sourceType: claude-code.compaction}
+        attachment: {turnIndex: 1}
+        data: {trigger: auto}
+  - name: a compaction record attached to a toolCallId is refused
+    kind: refused-payload
+    expectedError: attachment.toolCallId is forbidden
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-toolcall-meta
+        content: 'Context compacted'
+        provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 0
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-toolcall
+        kind: claude-code.compaction.details
+        source: {entryRef: entry-toolcall-meta, sourceType: claude-code.compaction}
+        attachment: {turnIndex: 1, toolCallId: call-1}
+        data: {trigger: auto}
+  - name: a compaction record with a mismatched source.entryRef is refused
+    kind: refused-payload
+    expectedError: compaction metadata matrix disagrees
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - index: 1
+        role: system
+        sourceEntryRef: entry-turn-ref
+        content: 'Context compacted'
+        provenance: {origin: system_control, actor: harness, delivery: system_lifecycle, ownership: local, evidence: native_typed, inputModality: none}
+        timestamp: '2026-10-06T12:01:00Z'
+        depth: 0
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+    nativeMetadata:
+      - id: meta-mismatched-ref
+        kind: claude-code.compaction.details
+        source: {entryRef: entry-other-ref, sourceType: claude-code.compaction}
+        attachment: {turnIndex: 1}
+        data: {trigger: auto}
+  - name: a control record with the notice text stays a control row
+    kind: control-record
+    turn: 1
+    controlKind: mode
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: system, content: 'Context compacted', controlKind: mode, timestamp: '2026-10-06T12:01:00Z', depth: 0}
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+  - name: a user turn with the notice text is not a boundary
+    kind: not-compaction
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: user, content: 'Context compacted', timestamp: '2026-10-06T12:01:00Z', depth: 0}
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+  - name: an assistant turn with the notice text is not a boundary
+    kind: not-compaction
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: assistant, content: 'Context compacted', timestamp: '2026-10-06T12:01:00Z', depth: 0}
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+  - name: a tool turn with the notice text is not a boundary
+    kind: not-compaction
+    turn: 1
+    turns:
+      - {index: 0, role: user, content: 'start the migration', timestamp: '2026-10-06T12:00:00Z', depth: 0}
+      - {index: 1, role: tool, content: 'Context compacted', timestamp: '2026-10-06T12:01:00Z', depth: 0}
+      - {index: 2, role: assistant, content: 'the migration resumed', timestamp: '2026-10-06T12:02:00Z', depth: 0}
+  # ── interaction and branch-order coverage (I4) ─────────────────────────────
+  - name: a reveal request opens the boundary disclosure
+    kind: reveal-request
+    turn: 3
+  - name: a turn with both a compaction and a control kind renders the boundary
+    kind: both-kinds
+    turn: 3
+    controlKind: mode

@@ -52,10 +52,11 @@ export const ALL_CONFIG_KEYS = Object.freeze([ConfigKey.TagPrefix, ConfigKey.Cha
  */
 
 /**
- * @typedef {{ context: string, workflow: string, job: string, guard: boolean, aggregator: boolean }} RequiredCheck
+ * @typedef {{ context: string, workflow: string, job: string, guard: boolean, aggregator: boolean, guardJob?: string }} RequiredCheck
+ * @typedef {{ context: string, fullSuiteJob: string }} InheritVerdict
  * @typedef {{ workflow: string, job: string }} ReleaseJob
  * @typedef {{ workflow: string, job: string, kind: string }} BotJob
- * @typedef {{ required: readonly RequiredCheck[], releaseJob: ReleaseJob, botJobs: readonly BotJob[] }} QueuePolicy
+ * @typedef {{ required: readonly RequiredCheck[], inheritVerdict?: InheritVerdict, releaseJob: ReleaseJob, botJobs: readonly BotJob[] }} QueuePolicy
  */
 
 /**
@@ -134,8 +135,16 @@ export function loadQueuePolicy(root = REPO_ROOT) {
       job: text(row.job, `${where} queue.required[${index}].job`),
       guard: row.guard === true,
       aggregator: row.aggregator === true,
+      ...(row.guard_job !== undefined ? { guardJob: text(row.guard_job, `${where} queue.required[${index}].guard_job`) } : {}),
     })
   })
+  const inheritRaw = queue.inherit_verdict !== undefined ? record(queue.inherit_verdict, `${where} queue.inherit_verdict`) : undefined
+  const inheritVerdict = inheritRaw
+    ? Object.freeze({
+        context: text(inheritRaw.context, `${where} queue.inherit_verdict.context`),
+        fullSuiteJob: text(inheritRaw.full_suite_job, `${where} queue.inherit_verdict.full_suite_job`),
+      })
+    : undefined
   const release = record(queue.release_job, `${where} queue.release_job`)
   const botJobs = list(queue.bot_jobs, `${where} queue.bot_jobs`).map((value, index) => {
     const row = record(value, `${where} queue.bot_jobs[${index}]`)
@@ -147,6 +156,7 @@ export function loadQueuePolicy(root = REPO_ROOT) {
   })
   return Object.freeze({
     required: Object.freeze(required),
+    ...(inheritVerdict ? { inheritVerdict } : {}),
     releaseJob: Object.freeze({ workflow: text(release.workflow, `${where} queue.release_job.workflow`), job: text(release.job, `${where} queue.release_job.job`) }),
     botJobs: Object.freeze(botJobs),
   })
