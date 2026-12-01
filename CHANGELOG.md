@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.7.2
+
+- bump @peasant-labs/schema to 0.68.0 (#359)
+
 ## 0.7.1
 
 - keep compaction and resume boundaries visible under default filters (#357)
