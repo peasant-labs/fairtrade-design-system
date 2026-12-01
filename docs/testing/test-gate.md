@@ -104,7 +104,9 @@ test:fairtest:verify` reads it and compares every recorded SHA-256 against the
 current artifact bytes before it parses any JSON artifact; a changed byte,
 missing or malformed record, extra or missing digest entry, invalid hash,
 missing artifact, or extra row file fails closed with the row and artifact
-named. The producer hashes the screenshot buffer Playwright returned, not a
+named. `pnpm test:fairtest:verify` visits `policy.requiredRows` only, so an
+unlisted directory under `producer/` is ignored and cannot satisfy a required
+row. The producer hashes the screenshot buffer Playwright returned, not a
 later file read. `pnpm test:fairtest:digest-boundary` runs after the mounted
 producer and proves the untouched run verifies and every one of those mutations
 fails on an isolated copy. This is change detection relative to an unchanged

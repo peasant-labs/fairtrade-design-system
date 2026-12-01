@@ -95,7 +95,7 @@ mutations:
     kind: trailing-document
     target: document
     expectedField: document[1]
-expectedWorkflowMutationCount: 55
+expectedWorkflowMutationCount: 57
 requiredWorkflowMutationNames:
   - workflow-upload-pin-becomes-a-tag
   - workflow-upload-drops-no-files-error
@@ -152,6 +152,8 @@ requiredWorkflowMutationNames:
   - workflow-fairtest-timing-attempt-collides
   - workflow-journey-timing-project-collides
   - workflow-journey-artifact-project-collides
+  - workflow-drops-the-digest-boundary-contract-gate
+  - workflow-drops-the-digest-boundary-step
 workflowMutations:
   - name: workflow-upload-pin-becomes-a-tag
     find: "      - name: Fairtest evidence upload\n        if: always()\n        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2\n"
@@ -373,6 +375,14 @@ workflowMutations:
     find: '          name: journey-artifacts-${{ matrix.project }}-${{ github.run_id }}-${{ github.run_attempt }}'
     replace: '          name: journey-artifacts-${{ github.run_id }}-${{ github.run_attempt }}'
     expectedField: journey artifacts
+  - name: workflow-drops-the-digest-boundary-contract-gate
+    find: "          pnpm test:fairtest:digest-boundary:contract\n"
+    replace: ''
+    expectedField: test:fairtest:digest-boundary:contract
+  - name: workflow-drops-the-digest-boundary-step
+    find: "      - name: Fairtest artifact digest boundary\n        run: pnpm test:fairtest:digest-boundary\n"
+    replace: ''
+    expectedField: Fairtest artifact digest boundary
 expectedSourceMutationCount: 5
 requiredSourceMutationNames:
   - dropped-process-receipt-requirement

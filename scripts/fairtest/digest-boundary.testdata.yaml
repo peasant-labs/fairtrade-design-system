@@ -139,7 +139,7 @@ cases:
     row: product-dark
     sourceRow: product-light
     expectStatus: 1
-    expectedErrorContains: [malformed-digest-record, product-dark, digests.json, '.row', product-light, 'repair:']
+    expectedErrorContains: [malformed-digest-record, product-dark, digests.json, 'digests.json.row', product-light, 'repair:']
   # An unsupported schema version must be refused by name, not read as v1.
   - name: digest-record-wrong-version
     check: verifier

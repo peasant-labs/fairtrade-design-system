@@ -19,8 +19,10 @@
 //     other pass or fail differently.
 //
 // The command never writes to the source run root. Every case owns one
-// mkdtemp parent and is removed in a finally step on every exit path. Cases and
-// their required-name inventory live in digest-boundary.testdata.yaml and
+// mkdtemp parent and removes it with rmSync in a finally block on normal exit
+// and thrown errors, whereas SIGKILL or a runner timeout/kill leaves that
+// mkdtemp directory under the OS temp root. Cases and their required-name
+// inventory live in digest-boundary.testdata.yaml and
 // digest-boundary.testdata.manifest.yaml; this module owns no inline case
 // table. Browser-free: it starts no service and opens no page. The mounted
 // producer is run by the caller before this command.

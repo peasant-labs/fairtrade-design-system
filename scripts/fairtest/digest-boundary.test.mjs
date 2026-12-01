@@ -278,9 +278,10 @@ describe('artifact digest record writer and reader', () => {
         'the parser must keep actionable invalid-JSON context',
       )
 
-      // A deterministic post-validation filesystem race is not available
-      // without a production test seam, so this narrow source guard proves the
-      // CLI is wired to the verified buffers rather than readJson(re-read).
+      // Refactor tripwire: a deterministic post-validation filesystem race
+      // (TOCTOU) is not available without a production test seam, so this
+      // deliberate source guard pairs with the behavioral snapshot test above
+      // to catch a refactor that re-reads row files after validation.
       const source = readFileSync(resolve(HERE, 'verify-fairtest.mjs'), 'utf8')
       assert.match(source, /verifiedArtifactContent\(verified\.artifacts, 'record\.json', required\.key\)/, 'the verifier must parse the verified record buffer')
       assert.match(source, /verifiedArtifactContent\(verified\.artifacts, 'resolution\.json', required\.key\)/, 'the verifier must parse the verified resolution buffer')
