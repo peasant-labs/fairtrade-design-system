@@ -308,8 +308,12 @@
    row is a >=24px target. when unticked, the primary stays disabled. the dialog
    renders it in the pinned foot; a consumer may reuse the class for its own
    choice row inside the body (a retract option), which keeps the same look. */
+/* flex: none: a consumer's choice row sits in the capped, scrolling body, and
+   the explicit min-height below replaces the flex item's automatic minimum, so
+   without it the body squeezes the row and clips a label that wraps. */
 .cns-consent {
   display: flex;
+  flex: none;
   align-items: flex-start;
   gap: var(--sp-3);
   min-height: var(--target-comfortable);

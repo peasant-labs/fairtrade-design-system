@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import YAML from 'yaml'
 import { assertExactNames, assertFields } from '../../scripts/mounted-parts.mjs'
+import { walkCss, isStyleRule } from '../../scripts/css-source.mjs'
 
 /* The consent gate renders in the dialog's pinned foot, above the buttons, and
  * never in the scrolling body. jsdom does no layout, so this pins the DOM
@@ -17,6 +18,7 @@ import { assertExactNames, assertFields } from '../../scripts/mounted-parts.mjs'
 // repository-root fixture paths resolve from the command's working directory.
 const FIXTURE_PATH = 'scripts/testdata/consent-gate.yaml'
 const MANIFEST_PATH = 'scripts/testdata/consent-gate.manifest.yaml'
+const STYLESHEET_PATH = 'src/ui/ConsentDialog.css'
 const readYaml = (path) => YAML.parse(readFileSync(resolve(process.cwd(), path), 'utf8'), { strict: true, uniqueKeys: true })
 const fixture = readYaml(FIXTURE_PATH)
 const manifest = readYaml(MANIFEST_PATH)
@@ -105,6 +107,22 @@ describe('ConsentDialog consent gate placement', () => {
       expect(primary?.disabled).toBe(!testCase.primaryEnabledBeforeTick)
       if (gate) await act(async () => gate.click())
       expect(primary?.disabled).toBe(!testCase.primaryEnabledAfterTick)
+    })
+  }
+})
+
+/* jsdom does no layout, so the shrink rule is read from the stylesheet: a row
+ * in the capped, scrolling body must opt out of flex shrinking, or a wrapped
+ * label is clipped at the row's min-height on a narrow screen. */
+describe('ConsentDialog body rows keep their height', () => {
+  const blocks = walkCss(readFileSync(resolve(process.cwd(), STYLESHEET_PATH), 'utf8')).blocks.filter(isStyleRule)
+  const shrinkOff = (decl) =>
+    fixture.shrinkOffDeclarations.some((off) => decl.prop === off.prop && decl.value === off.value)
+  for (const selector of fixture.bodyRowsKeepTheirHeight) {
+    it(`${selector} does not shrink`, () => {
+      const rules = blocks.filter((block) => block.context.length === 0 && block.prelude === selector)
+      expect(rules.length).toBeGreaterThan(0)
+      expect(rules.some((block) => block.decls.some(shrinkOff))).toBe(true)
     })
   }
 })
