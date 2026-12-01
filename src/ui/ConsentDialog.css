@@ -4,7 +4,8 @@
    reuses the system's .dialog / .dlg-* look (scrim + bordered square modal,
    head / body / foot) but namespaced `cns-` so nothing collides with index.css.
    the body holds a <ConsentSummary> — an aligned grid of governance axes — and
-   a consent gate that holds the amber primary disabled until ticked.
+   scrolls; the pinned foot holds the consent gate, which keeps the amber primary
+   disabled until ticked, above the buttons.
 
    chrome (title, keys, checkbox, buttons) is mono + lowercase; the intro is
    reading prose (var(--font-body)); user content (.cns-name / .cns-mono) is mono
@@ -108,8 +109,8 @@
 .cns-close .lucide { width: var(--ic-md); height: var(--ic-md); }
 
 /* ── body ────────────────────────────────────────────────────────────────────
-   stacks the intro prose, the summary, any extra children, and the consent gate;
-   scrolls within the capped panel height. */
+   stacks the intro prose, the summary, and any extra children; scrolls within
+   the capped panel height. the consent gate is in the foot, never here. */
 .cns-body {
   display: flex;
   flex-direction: column;
@@ -304,7 +305,9 @@
 /* ── the consent gate ────────────────────────────────────────────────────────
    reproduces the system .check / .check-box control, namespaced. the styled box
    IS the native input (appearance:none; ::after draws the tick). the whole label
-   row is a >=24px target. when unticked, the primary stays disabled. */
+   row is a >=24px target. when unticked, the primary stays disabled. the dialog
+   renders it in the pinned foot; a consumer may reuse the class for its own
+   choice row inside the body (a retract option), which keeps the same look. */
 .cns-consent {
   display: flex;
   align-items: flex-start;
@@ -355,16 +358,23 @@
 .cns-consent:has(.cns-consent-box:disabled) .cns-consent-label { color: var(--ink-4); }
 
 /* ── foot + buttons ──────────────────────────────────────────────────────────
-   right-aligned: a ghost cancel and the primary confirm. buttons mirror the
-   system .btn (square, hairline, one shared height, mono lowercase). */
+   pinned under the scrolling body (flex: none): the consent gate at full width,
+   then a right-aligned row of a ghost cancel and the primary confirm. buttons
+   mirror the system .btn (square, hairline, one shared height, mono lowercase). */
 .cns-foot {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  flex-direction: column;
   gap: var(--sp-3);
   flex: none;
   padding: var(--sp-3) var(--sp-4);
   border-top: var(--bd);
+}
+.cns-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-3);
 }
 .cns-btn {
   display: inline-flex;
