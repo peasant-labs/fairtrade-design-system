@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.7.4
+
+- keep the consent gate in the dialog's pinned footer (#367)
+
 ## 0.7.3
 
 - ship one file per module so consumers tree-shake unused components (#365)
