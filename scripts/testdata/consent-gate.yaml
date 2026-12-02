@@ -1,0 +1,38 @@
+# Where the ConsentDialog consent gate renders. The body scrolls inside a capped
+# panel and the foot is pinned, so the gate must sit in the foot: in the body, a
+# tall summary on a short screen pushes it below the fold while the primary stays
+# disabled. bodyCheckboxes is an exact count because the count is the contract:
+# the dialog adds nothing to the body, and a consumer's own choice row stays there.
+consentLabel: i understand and consent
+# Rows a consumer may place in the scrolling body. The body is a height-capped
+# flex column, and these rows set an explicit min-height, which replaces the
+# flex item's automatic minimum: without flex: none the body squeezes them to
+# that min-height and clips a label that wraps onto a second line.
+bodyRowsKeepTheirHeight:
+  - .cns-consent
+# Either declaration turns flex shrinking off for such a row.
+shrinkOffDeclarations:
+  - { prop: flex, value: none }
+  - { prop: flex-shrink, value: '0' }
+cases:
+  - name: gate sits in the pinned foot above the buttons
+    requireConsent: true
+    childChoiceRow: false
+    gateInFoot: true
+    bodyCheckboxes: 0
+    primaryEnabledBeforeTick: false
+    primaryEnabledAfterTick: true
+  - name: no gate when consent is not required
+    requireConsent: false
+    childChoiceRow: false
+    gateInFoot: false
+    bodyCheckboxes: 0
+    primaryEnabledBeforeTick: true
+    primaryEnabledAfterTick: true
+  - name: a consumer choice row stays in the scrolling body
+    requireConsent: true
+    childChoiceRow: true
+    gateInFoot: true
+    bodyCheckboxes: 1
+    primaryEnabledBeforeTick: false
+    primaryEnabledAfterTick: true
