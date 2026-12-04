@@ -464,13 +464,20 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         stream.dispatchEvent(new window.Event('scroll', { bubbles: true }))
       })
       await mounted.settle()
-      const scrubber = mounted.container.querySelector('.txn-scrub')
-      const tickTitles = [...mounted.container.querySelectorAll('.txn-scrub-segment-tick')].map((node) => node.getAttribute('title'))
-      const valueText = scrubber?.getAttribute('aria-valuetext') ?? null
-      report.check(tickTitles.length > 0 && valueText != null, `${row.name}: the scrubber must be mounted with its ticks`)
-      if (row.expect.tickTitles) report.check(JSON.stringify(tickTitles) === JSON.stringify(row.expect.tickTitles), `${row.name}: tick titles ${JSON.stringify(tickTitles)} must equal ${JSON.stringify(row.expect.tickTitles)}`)
-      if (row.expect.valueText) report.check(valueText === row.expect.valueText, `${row.name}: slider value text ${JSON.stringify(valueText)} must equal ${JSON.stringify(row.expect.valueText)}`)
-      copies.push(...tickTitles, valueText ?? '')
+      const completeLedger = row.loaded.length === def.segments.length && (!row.refs || row.refs.length === def.segments.length)
+      if (completeLedger) {
+        const minimap = mounted.container.querySelector('.txn-sticky .txn-minimap')
+        const valueText = minimap?.getAttribute('aria-valuetext') ?? null
+        report.check(!!minimap && valueText != null && !mounted.container.querySelector('.txn-sticky .txn-scrub'), `${row.name}: the minimap must be mounted instead of the scrubber when every segment is loaded`)
+      } else {
+        const scrubber = mounted.container.querySelector('.txn-scrub')
+        const tickTitles = [...mounted.container.querySelectorAll('.txn-scrub-segment-tick')].map((node) => node.getAttribute('title'))
+        const valueText = scrubber?.getAttribute('aria-valuetext') ?? null
+        report.check(tickTitles.length > 0 && valueText != null, `${row.name}: the scrubber must be mounted with its ticks`)
+        if (row.expect.tickTitles) report.check(JSON.stringify(tickTitles) === JSON.stringify(row.expect.tickTitles), `${row.name}: tick titles ${JSON.stringify(tickTitles)} must equal ${JSON.stringify(row.expect.tickTitles)}`)
+        if (row.expect.valueText) report.check(valueText === row.expect.valueText, `${row.name}: slider value text ${JSON.stringify(valueText)} must equal ${JSON.stringify(row.expect.valueText)}`)
+        copies.push(...tickTitles, valueText ?? '')
+      }
       /* the slider with a stated segment active: the production scrubber over the same sample */
       if (row.expect.sliderAt) {
         const slider = await mount(React.createElement(Scrubber, { ticks: scrubberTicks(directory), activeTick: row.expect.sliderAt.segment }))

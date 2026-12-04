@@ -6,6 +6,7 @@ requiredCases:
   - failed-shows-host-control
 requiredMutationNames:
   - preview uses segment ticks
+  - complete ledger segments use segment ticks
   - remove hollow tail element
   - mis-size loaded minimap share
   - seek ignores hollow tail boundary
@@ -23,6 +24,7 @@ requiredAssertions:
   - preview-timeline-is-the-minimap-over-loaded-turns
   - preview-minimap-grows-when-a-segment-appends
   - windowed-segment-read-keeps-segment-ticks
+  - complete-segment-read-renders-minimap
   - open-directory-scrubber-draws-no-caption
   - continuation-values-are-exported
   - unknown-continuation-state-throws
@@ -62,9 +64,14 @@ requiredAssertions:
 mutations:
   - name: preview uses segment ticks
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "const useSegmentTicks = segmentMode && (!ledger || !previewSegments)"
+    find: "const useSegmentTicks = segmentMode && (!ledger || (!previewSegments && !completeLedgerSegments))"
     replace: "const useSegmentTicks = segmentMode"
     expectedDiagnostic: preview-timeline-is-the-minimap-over-loaded-turns
+  - name: complete ledger segments use segment ticks
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "const useSegmentTicks = segmentMode && (!ledger || (!previewSegments && !completeLedgerSegments))"
+    replace: "const useSegmentTicks = segmentMode && (!ledger || !previewSegments)"
+    expectedDiagnostic: complete-segment-read-renders-minimap
   - name: remove hollow tail element
     file: src/ui/transcript/Minimap.jsx
     find: '<span className="txn-minimap-tail" />'

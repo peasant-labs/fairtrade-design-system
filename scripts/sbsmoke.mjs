@@ -17,6 +17,7 @@ import puppeteer from 'puppeteer-core'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { extname, join, normalize } from 'node:path'
 
 // Storybook's render-phase vocabulary: the phases after which a story stops rendering.
@@ -27,7 +28,8 @@ const PlaywrightConsoleType = Object.freeze({ Error: 'error' })
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const ROOT = 'storybook-static'
 const PORT = Number(process.env.SB_PORT) || 6017 // env override so concurrent review runs don't collide on the port; default 6017 preserved
-const TABS = Math.max(1, Math.min(4, Number(process.env.SMOKE_TABS) || 4))
+const MAX_TABS = Math.min(4, Math.max(1, Math.floor(availableParallelism() / 4)))
+const TABS = Math.max(1, Math.min(MAX_TABS, Number(process.env.SMOKE_TABS) || MAX_TABS))
 const SETTLE_CEILING_MS = 15000 // failure boundary for a story that never signals (not a pacing knob)
 const MIME = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.mp4':'video/mp4', '.woff2':'font/woff2', '.woff':'font/woff', '.ttf':'font/ttf' }
 const server = createServer(async (req, res) => {
@@ -48,7 +50,7 @@ const filter = process.argv[2]
 const ids = filter ? allIds.filter((id) => id.includes(filter)) : allIds
 if (filter) console.log(`FILTERED run: ${ids.length} of ${allIds.length} stories match "${filter}" — not a full-catalog result`)
 
-const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', defaultViewport: { width: 900, height: 700 } })
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', defaultViewport: { width: 1280, height: 720 } })
 const bad = []
 const noise = []
 let n = 0
@@ -57,7 +59,8 @@ let n = 0
    soon as it exists and expose ONE promise the runner awaits. Every terminal
    story state resolves it — completed play() included — so the runner never
    guesses how long a story needs. */
-const installSettleHook = (page) => page.evaluateOnNewDocument(() => {
+const installSettleHook = (page) => page.evaluateOnNewDocument((terminalPhases) => {
+  const terminalSet = new Set(terminalPhases)
   window.__SB_SETTLED__ = new Promise((resolve) => {
     const hook = () => {
       const channel = window.__STORYBOOK_ADDONS_CHANNEL__
@@ -66,7 +69,7 @@ const installSettleHook = (page) => page.evaluateOnNewDocument(() => {
       // render lifecycle: 'completed' fires AFTER a play() finishes; errored/
       // aborted are terminal too (the error itself surfaces via console/pageerror)
       channel.on('storyRenderPhaseChanged', ({ newPhase }) => {
-        if (STORY_RENDER_TERMINAL_PHASES.has(newPhase)) resolve(newPhase)
+        if (terminalSet.has(newPhase)) resolve(newPhase)
       })
       channel.on('storyRendered', done('rendered'))
       channel.on('storyErrored', done('storyErrored'))
@@ -76,7 +79,7 @@ const installSettleHook = (page) => page.evaluateOnNewDocument(() => {
     }
     hook()
   })
-})
+}, [...STORY_RENDER_TERMINAL_PHASES])
 
 /* Run one story to completion and return its findings (no shared state — the
    caller decides what a failure means, so the isolation-retry pass below can

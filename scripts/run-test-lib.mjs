@@ -28,7 +28,7 @@
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { availableParallelism, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { createInterface } from 'node:readline'
@@ -67,6 +67,27 @@ export const LANES = Object.freeze({
 // it with the lighter lanes, while an exclusive lane reserves all of it so it
 // runs alone. Weights are scheduling shares, not measured memory bounds.
 export const GLOBAL_WEIGHT = 10
+
+/**
+ * Resolve the hard ceiling on concurrent test gates (`max(1, floor(cpuCount / 4))`).
+ * @param {number} [cpuCount] logical CPU count
+ * @param {string | undefined} [envMax] optional FAIRTRADE_MAX_WORKERS override
+ * @returns {number} clamped worker count
+ */
+export function maxConcurrentGates(
+  cpuCount = availableParallelism(),
+  envMax = process.env.FAIRTRADE_MAX_WORKERS,
+) {
+  const ceiling = Math.max(1, Math.floor(cpuCount / 4))
+  if (envMax === undefined || envMax === '') return ceiling
+  const parsed = Number(envMax)
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new Error(
+      `test:lib runner: invalid FAIRTRADE_MAX_WORKERS ${JSON.stringify(envMax)} for field "FAIRTRADE_MAX_WORKERS" at path cli.env; repair: use a positive integer <= ${ceiling}, or unset it.`,
+    )
+  }
+  return Math.min(parsed, ceiling)
+}
 
 const MUTATION_RE = /parts-mutations\.mjs|\.mutations\.mjs/
 const PACK_RE = /packed-tarball|assert-pack-contents/
@@ -295,7 +316,7 @@ function execute(gate, lane, state) {
  * Run one lane's gates with its own concurrency budget.
  * @param {string} laneName lane name
  * @param {{ command: string, label: string, lane: string }[]} gates lane gates
- * @param {{ semaphore: WeightedSemaphore, failFast: boolean, aborted: boolean, signalled: NodeJS.Signals | null, failed: boolean, results: any[], children: Set<import('node:child_process').ChildProcess> }} state run state
+ * @param {{ semaphore: WeightedSemaphore, processSlots: WeightedSemaphore, failFast: boolean, aborted: boolean, signalled: NodeJS.Signals | null, failed: boolean, results: any[], children: Set<import('node:child_process').ChildProcess> }} state run state
  * @returns {Promise<void>}
  */
 async function runLane(laneName, gates, state) {
@@ -308,9 +329,12 @@ async function runLane(laneName, gates, state) {
       index += 1
       if (!gate) return
       await state.semaphore.acquire(lane.weight)
+      let slotAcquired = false
       const started = performance.now()
       try {
         if (state.aborted) return
+        await state.processSlots.acquire(1)
+        slotAcquired = true
         process.stdout.write(`\n▶ ${gate.label} [${laneName}] ${gate.command}\n`)
         const result = await execute(gate, lane, state)
         const durationMs = Math.round(performance.now() - started)
@@ -324,6 +348,7 @@ async function runLane(laneName, gates, state) {
           if (state.failFast) state.aborted = true
         }
       } finally {
+        if (slotAcquired) state.processSlots.release(1)
         state.semaphore.release(lane.weight)
       }
     }
@@ -434,6 +459,7 @@ async function main() {
   }
   const state = {
     semaphore: new WeightedSemaphore(GLOBAL_WEIGHT),
+    processSlots: new WeightedSemaphore(maxConcurrentGates()),
     failFast: options.failFast,
     aborted: false,
     signalled: /** @type {NodeJS.Signals | null} */ (null),

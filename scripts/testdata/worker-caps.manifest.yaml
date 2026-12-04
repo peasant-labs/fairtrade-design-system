@@ -1,0 +1,10 @@
+requiredCaseNames:
+  - cpu-1-default
+  - cpu-4-default
+  - cpu-8-default
+  - cpu-16-default
+  - cpu-32-default
+  - env-below-ceiling
+  - env-clamped-to-ceiling
+  - env-invalid-zero
+  - env-invalid-non-integer
