@@ -543,6 +543,8 @@ describe('journey helper compatibility', () => {
     ]) {
       execFileSync('node', ['--check', file], { cwd: ROOT, stdio: 'pipe' })
     }
+    const journeyConfigSource = readFileSync(join(ROOT, 'playwright.journey.config.mjs'), 'utf8')
+    assert.ok(!journeyConfigSource.includes("workers: '100%'"), 'playwright.journey.config.mjs must bound local workers to CPU / 4, never 100%')
     const text = readFileSync(join(ROOT, 'scripts', 'journey', 'app-validate.journey.mjs'), 'utf8')
     assert.ok(text.includes('passes the twenty interaction checks'), 'legacy path must keep its twenty-check test')
     assert.ok(text.includes('JOURNEY_APP_PORT') && text.includes('/?fb=off'), 'legacy path must keep driving the built documentation page')
