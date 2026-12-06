@@ -33,6 +33,8 @@ assertions:
   - name: preview-minimap-grows-when-a-segment-appends
   - name: windowed-segment-read-keeps-segment-ticks
   - name: complete-segment-read-renders-minimap
+  - name: classic-complete-segment-keeps-scrubber
+  - name: multi-segment-partial-then-complete-renders-minimap
   - name: open-directory-scrubber-draws-no-caption
   - name: continuation-values-are-exported
   - name: unknown-continuation-state-throws

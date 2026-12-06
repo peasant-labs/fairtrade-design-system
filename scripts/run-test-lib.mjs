@@ -33,6 +33,7 @@ import { dirname, join, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
+import { resolveBoundedWorkers } from './worker-cap.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SOURCE_SCRIPT = 'test:lib:serial'
@@ -78,15 +79,12 @@ export function maxConcurrentGates(
   cpuCount = availableParallelism(),
   envMax = process.env.FAIRTRADE_MAX_WORKERS,
 ) {
-  const ceiling = Math.max(1, Math.floor(cpuCount / 4))
-  if (envMax === undefined || envMax === '') return ceiling
-  const parsed = Number(envMax)
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(
-      `test:lib runner: invalid FAIRTRADE_MAX_WORKERS ${JSON.stringify(envMax)} for field "FAIRTRADE_MAX_WORKERS" at path cli.env; repair: use a positive integer <= ${ceiling}, or unset it.`,
-    )
-  }
-  return Math.min(parsed, ceiling)
+  return resolveBoundedWorkers({
+    cpuCount,
+    envValue: envMax,
+    envName: 'FAIRTRADE_MAX_WORKERS',
+    caller: 'test:lib runner',
+  })
 }
 
 const MUTATION_RE = /parts-mutations\.mjs|\.mutations\.mjs/

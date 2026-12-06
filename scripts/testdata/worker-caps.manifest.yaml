@@ -8,3 +8,5 @@ requiredCaseNames:
   - env-clamped-to-ceiling
   - env-invalid-zero
   - env-invalid-non-integer
+  - env-invalid-negative
+  - env-invalid-decimal

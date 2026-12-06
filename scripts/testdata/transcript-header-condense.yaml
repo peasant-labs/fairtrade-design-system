@@ -41,9 +41,9 @@ cases:
     clientHeight: 600
     headerHeight: 130
     condensedHeaderHeight: 45
-    steps: [scroll:120]
-    expectedCondensedTrail: [false]
-    expectedStickyTrail: [true]
+    steps: [scroll:120, scroll:130, scroll:140, scroll:0]
+    expectedCondensedTrail: [false, false, false, false]
+    expectedStickyTrail: [true, true, true, false]
   - name: overflow just past the release slack hides the session header
     turns: 6
     scrollHeight: 811

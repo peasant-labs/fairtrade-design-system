@@ -25,6 +25,8 @@ requiredAssertions:
   - preview-minimap-grows-when-a-segment-appends
   - windowed-segment-read-keeps-segment-ticks
   - complete-segment-read-renders-minimap
+  - classic-complete-segment-keeps-scrubber
+  - multi-segment-partial-then-complete-renders-minimap
   - open-directory-scrubber-draws-no-caption
   - continuation-values-are-exported
   - unknown-continuation-state-throws

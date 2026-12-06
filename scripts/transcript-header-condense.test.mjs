@@ -158,7 +158,7 @@ try {
     Object.defineProperty(proto, 'clientHeight', { configurable: true, get() {
       if (!this.classList.contains('txn-stream')) return 0
       const condensed = !!this.closest('.txn-app-condensed')
-      const stickyOpen = !!this.parentElement?.querySelector('.txn-sticky-disclosure:not([hidden])')
+      const stickyOpen = !!this.closest?.('.txn-trace')?.querySelector('.txn-sticky-disclosure:not([hidden])')
       const headerRelease = condensed ? fixture.headerHeight - fixture.condensedHeaderHeight : 0
       const stickyCost = stickyOpen ? STICKY_HEIGHT : 0
       return fixture.clientHeight + headerRelease - stickyCost

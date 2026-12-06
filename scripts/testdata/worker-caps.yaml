@@ -35,3 +35,11 @@ cases:
     cpuCount: 32
     envValue: "100%"
     errorContains: "positive integer"
+  - name: env-invalid-negative
+    cpuCount: 32
+    envValue: "-1"
+    errorContains: "positive integer"
+  - name: env-invalid-decimal
+    cpuCount: 32
+    envValue: "1.5"
+    errorContains: "positive integer"

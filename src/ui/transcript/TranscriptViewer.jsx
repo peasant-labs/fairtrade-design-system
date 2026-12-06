@@ -439,7 +439,7 @@ export default function TranscriptViewer({
      provider/model + scrubber layout; ledger switches to the minimap for previews and complete
      closed directories, keeping segment ticks only for partial or open-directory reads. */
   const ledger = presentation === Presentation.Ledger
-  const completeLedgerSegments = Boolean(scope?.complete && directory?.complete !== false)
+  const completeLedgerSegments = Boolean(scope?.complete)
   const useSegmentTicks = segmentMode && (!ledger || (!previewSegments && !completeLedgerSegments))
 
   /* ── controllable view state (each works unmanaged via its default) ─────────── */
@@ -1574,7 +1574,7 @@ export default function TranscriptViewer({
     if (header && header.offsetHeight > 0 && !header.closest('.txn-app-condensed') && !headerMoving) {
       heroHeightRef.current = header.offsetHeight
     }
-    const stickyDisclosure = sc.parentElement?.querySelector?.('.txn-sticky-disclosure')
+    const stickyDisclosure = sc.closest?.('.txn-trace')?.querySelector?.('.txn-sticky-disclosure')
     const stickyConsumed = stickyDisclosure?.offsetHeight ?? 0
     const releasedByHeader = header && heroHeightRef.current > 0
       ? Math.max(0, heroHeightRef.current - header.offsetHeight)

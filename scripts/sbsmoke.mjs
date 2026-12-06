@@ -19,6 +19,7 @@ import { readFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { extname, join, normalize } from 'node:path'
+import { resolveBoundedWorkers } from './worker-cap.mjs'
 
 // Storybook's render-phase vocabulary: the phases after which a story stops rendering.
 const STORY_RENDER_TERMINAL_PHASES = new Set(['completed', 'errored', 'aborted'])
@@ -28,8 +29,14 @@ const PlaywrightConsoleType = Object.freeze({ Error: 'error' })
 const CHROME = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const ROOT = 'storybook-static'
 const PORT = Number(process.env.SB_PORT) || 6017 // env override so concurrent review runs don't collide on the port; default 6017 preserved
-const MAX_TABS = Math.min(4, Math.max(1, Math.floor(availableParallelism() / 4)))
-const TABS = Math.max(1, Math.min(MAX_TABS, Number(process.env.SMOKE_TABS) || MAX_TABS))
+const MAX_TABS = resolveBoundedWorkers({ cpuCount: availableParallelism(), hardMax: 4 })
+const TABS = resolveBoundedWorkers({
+  cpuCount: availableParallelism(),
+  envValue: process.env.SMOKE_TABS,
+  envName: 'SMOKE_TABS',
+  caller: 'sbsmoke',
+  hardMax: 4,
+})
 const SETTLE_CEILING_MS = 15000 // failure boundary for a story that never signals (not a pacing knob)
 const MIME = { '.html':'text/html', '.js':'text/javascript', '.json':'application/json', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.mp4':'video/mp4', '.woff2':'font/woff2', '.woff':'font/woff', '.ttf':'font/ttf' }
 const server = createServer(async (req, res) => {

@@ -14,20 +14,18 @@
 import { availableParallelism } from 'node:os'
 import { defineConfig } from '@playwright/test'
 import { PROJECT_THEMES } from './scripts/journey/theme-rows.mjs'
+import { resolveBoundedWorkers } from './scripts/worker-cap.mjs'
 
 export function resolveJourneyWorkers(
   cpuCount = availableParallelism(),
   envWorkers = process.env.JOURNEY_WORKERS,
 ) {
-  const ceiling = Math.max(1, Math.floor(cpuCount / 4))
-  if (envWorkers === undefined || envWorkers === '') return ceiling
-  const parsed = Number(envWorkers)
-  if (!Number.isInteger(parsed) || parsed < 1) {
-    throw new Error(
-      `journey config: invalid JOURNEY_WORKERS ${JSON.stringify(envWorkers)}; expected a positive integer <= ${ceiling}`,
-    )
-  }
-  return Math.min(parsed, ceiling)
+  return resolveBoundedWorkers({
+    cpuCount,
+    envValue: envWorkers,
+    envName: 'JOURNEY_WORKERS',
+    caller: 'journey config',
+  })
 }
 
 const SB_PORT = Number(process.env.JOURNEY_SB_PORT || 6017)
