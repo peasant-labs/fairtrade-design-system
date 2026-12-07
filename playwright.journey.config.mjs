@@ -11,8 +11,22 @@
  * (gitignored): report.json, per-test screenshots, and the ARIA/axe evidence
  * each journey records.
  */
+import { availableParallelism } from 'node:os'
 import { defineConfig } from '@playwright/test'
 import { PROJECT_THEMES } from './scripts/journey/theme-rows.mjs'
+import { resolveBoundedWorkers } from './scripts/worker-cap.mjs'
+
+export function resolveJourneyWorkers(
+  cpuCount = availableParallelism(),
+  envWorkers = process.env.JOURNEY_WORKERS,
+) {
+  return resolveBoundedWorkers({
+    cpuCount,
+    envValue: envWorkers,
+    envName: 'JOURNEY_WORKERS',
+    caller: 'journey config',
+  })
+}
 
 const SB_PORT = Number(process.env.JOURNEY_SB_PORT || 6017)
 const SB_URL = `http://localhost:${SB_PORT}`
@@ -41,7 +55,7 @@ export default defineConfig({
   testDir: './scripts/journey',
   testMatch: '**/*.journey.mjs',
   fullyParallel: true,
-  workers: '100%',
+  workers: resolveJourneyWorkers(),
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   timeout: 60_000,

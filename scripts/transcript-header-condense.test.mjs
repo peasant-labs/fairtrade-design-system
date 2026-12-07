@@ -152,10 +152,19 @@ try {
     // fixture geometry synchronously (prototype getters, so a freshly remounted stream
     // already has its box when effects run), and let scrollTo land on scrollTop and fire
     // a scroll event the way a browser does when the position changes.
+    const STICKY_HEIGHT = 40
     const proto = dom.window.HTMLElement.prototype
     Object.defineProperty(proto, 'scrollHeight', { configurable: true, get() { return this.classList.contains('txn-stream') ? fixture.scrollHeight : 0 } })
-    Object.defineProperty(proto, 'clientHeight', { configurable: true, get() { return this.classList.contains('txn-stream') ? fixture.clientHeight : 0 } })
+    Object.defineProperty(proto, 'clientHeight', { configurable: true, get() {
+      if (!this.classList.contains('txn-stream')) return 0
+      const condensed = !!this.closest('.txn-app-condensed')
+      const stickyOpen = !!this.closest?.('.txn-trace')?.querySelector('.txn-sticky-disclosure:not([hidden])')
+      const headerRelease = condensed ? fixture.headerHeight - fixture.condensedHeaderHeight : 0
+      const stickyCost = stickyOpen ? STICKY_HEIGHT : 0
+      return fixture.clientHeight + headerRelease - stickyCost
+    } })
     Object.defineProperty(proto, 'offsetHeight', { configurable: true, get() {
+      if (this.classList.contains('txn-sticky-disclosure')) return this.hasAttribute('hidden') ? 0 : STICKY_HEIGHT
       if (!this.classList.contains('txn-header')) return 0
       // The condensed header keeps its breadcrumb + actions row, so it still
       // reports a (smaller) height - the measurement guard must not adopt it.

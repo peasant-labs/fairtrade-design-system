@@ -436,10 +436,11 @@ export default function TranscriptViewer({
   /* the ledger presentation is a CHROME switch only: same view state, same capabilities,
      same callbacks; the root class scopes the ledger CSS block. */
   /* classic keeps segment ticks across every segment/preview read so its sticky bar retains the
-     provider/model + scrubber layout; ledger switches to the minimap for previews and keeps segment
-     ticks only for windowed segment reads that do not hold a continuous prefix. */
+     provider/model + scrubber layout; ledger switches to the minimap for previews and complete
+     closed directories, keeping segment ticks only for partial or open-directory reads. */
   const ledger = presentation === Presentation.Ledger
-  const useSegmentTicks = segmentMode && (!ledger || !previewSegments)
+  const completeLedgerSegments = Boolean(scope?.complete)
+  const useSegmentTicks = segmentMode && (!ledger || (!previewSegments && !completeLedgerSegments))
 
   /* ── controllable view state (each works unmanaged via its default) ─────────── */
   const [theme] = useControllable(themeProp, onThemeChange, 'dark')
@@ -1566,14 +1567,20 @@ export default function TranscriptViewer({
     const header = headerRef.current
     // Measure the EXPANDED hero only: while condensed the header still has the
     // breadcrumb row's height, and adopting that smaller figure would loosen the
-    // release guard mid-flight. Using the full expanded height is deliberately
-    // conservative (only the title + chips actually leave), which can never
-    // reintroduce the clamp-flicker.
+    // release guard mid-flight. Subtract the header's released height and add
+    // back the sticky disclosure's height so flex scroller growth never
+    // double-subtracts the released header against the expanded baseline.
     const headerMoving = header?.getAnimations?.({ subtree: true }).some(animation => animation.playState === runningAnimation)
     if (header && header.offsetHeight > 0 && !header.closest('.txn-app-condensed') && !headerMoving) {
       heroHeightRef.current = header.offsetHeight
     }
-    const overflowAfterRelease = sc.scrollHeight - sc.clientHeight - heroHeightRef.current
+    const stickyDisclosure = sc.closest?.('.txn-trace')?.querySelector?.('.txn-sticky-disclosure')
+    const stickyConsumed = stickyDisclosure?.offsetHeight ?? 0
+    const releasedByHeader = header && heroHeightRef.current > 0
+      ? Math.max(0, heroHeightRef.current - header.offsetHeight)
+      : 0
+    const expandedClientHeight = sc.clientHeight - releasedByHeader + stickyConsumed
+    const overflowAfterRelease = sc.scrollHeight - expandedClientHeight - heroHeightRef.current
     const focusInHeader = !!header && typeof document !== 'undefined' && header.contains(document.activeElement)
     setHeroHidden(pinned && !focusInHeader && overflowAfterRelease > STICKY_SCROLL_THRESHOLD + HERO_RELEASE_SLACK)
   }

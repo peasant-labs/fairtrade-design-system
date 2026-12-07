@@ -14,13 +14,18 @@ import {
   classify,
   countExecuted,
   expandScript,
+  maxConcurrentGates,
   splitCommands,
 } from './run-test-lib.mjs'
+import journeyConfig, { resolveJourneyWorkers } from '../playwright.journey.config.mjs'
+import { resolveBoundedWorkers } from './worker-cap.mjs'
 import { scanSource, scanTestFiles } from './test-lib-source-scan.mjs'
 import { assertFields, loadFixturePair } from './mounted-parts.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
+const WORKER_CAPS_FIXTURE = 'scripts/testdata/worker-caps.yaml'
+const WORKER_CAPS_MANIFEST = 'scripts/testdata/worker-caps.manifest.yaml'
 
 test('the serial chain matches the required-name gate inventory', () => {
   const fixture = YAML.parse(readFileSync(join(HERE, 'testdata', 'test-lib-gates.yaml'), 'utf8'))
@@ -171,4 +176,28 @@ test('the weighted semaphore refuses a reservation larger than the budget', asyn
   semaphore.release(1)
   semaphore.release(1)
   assert.equal(semaphore.used, 0)
+})
+
+test('test runner and journey workers never exceed CPU count / 4', () => {
+  const { fixture } = loadFixturePair(WORKER_CAPS_FIXTURE, WORKER_CAPS_MANIFEST)
+  for (const entry of fixture.cases) {
+    assertFields(entry, ['name', 'cpuCount', 'envValue'], entry.name, ['expected', 'errorContains'])
+    const envArg = entry.envValue === null ? undefined : entry.envValue
+    for (const [label, resolveFn] of [
+      ['maxConcurrentGates', maxConcurrentGates],
+      ['resolveJourneyWorkers', resolveJourneyWorkers],
+      ['resolveBoundedWorkers', (cpuCount, envArg) => resolveBoundedWorkers({ cpuCount, envValue: envArg })],
+    ]) {
+      if (entry.errorContains) {
+        assert.throws(() => resolveFn(entry.cpuCount, envArg), new RegExp(entry.errorContains), `${entry.name} (${label})`)
+      } else {
+        assert.equal(resolveFn(entry.cpuCount, envArg), entry.expected, `${entry.name} (${label})`)
+      }
+    }
+  }
+  assert.equal(resolveBoundedWorkers({ cpuCount: 32, hardMax: 4 }), 4, 'hardMax caps sbsmoke tabs at 4')
+  assert.equal(resolveBoundedWorkers({ cpuCount: 8, hardMax: 4 }), 2, 'cpu ceiling still tightens below hardMax on 8 CPUs')
+  assert.throws(() => resolveBoundedWorkers({ cpuCount: 32, envValue: 'bad', envName: 'SMOKE_TABS', caller: 'sbsmoke', hardMax: 4 }), /positive integer/, 'sbsmoke rejects non-integer SMOKE_TABS')
+  assert.equal(typeof journeyConfig.workers, 'number', 'journey config workers must resolve to a bounded number, never 100%')
+  assert.ok(journeyConfig.workers >= 1 && journeyConfig.workers <= resolveJourneyWorkers(), `journey config workers=${journeyConfig.workers} exceeded ceiling`)
 })

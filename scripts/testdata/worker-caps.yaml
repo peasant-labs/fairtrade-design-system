@@ -1,0 +1,45 @@
+cases:
+  - name: cpu-1-default
+    cpuCount: 1
+    envValue: null
+    expected: 1
+  - name: cpu-4-default
+    cpuCount: 4
+    envValue: null
+    expected: 1
+  - name: cpu-8-default
+    cpuCount: 8
+    envValue: null
+    expected: 2
+  - name: cpu-16-default
+    cpuCount: 16
+    envValue: null
+    expected: 4
+  - name: cpu-32-default
+    cpuCount: 32
+    envValue: null
+    expected: 8
+  - name: env-below-ceiling
+    cpuCount: 32
+    envValue: "3"
+    expected: 3
+  - name: env-clamped-to-ceiling
+    cpuCount: 32
+    envValue: "32"
+    expected: 8
+  - name: env-invalid-zero
+    cpuCount: 32
+    envValue: "0"
+    errorContains: "positive integer"
+  - name: env-invalid-non-integer
+    cpuCount: 32
+    envValue: "100%"
+    errorContains: "positive integer"
+  - name: env-invalid-negative
+    cpuCount: 32
+    envValue: "-1"
+    errorContains: "positive integer"
+  - name: env-invalid-decimal
+    cpuCount: 32
+    envValue: "1.5"
+    errorContains: "positive integer"

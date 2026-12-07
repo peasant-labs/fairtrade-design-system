@@ -1,4 +1,4 @@
-expectedCaseCount: 12
+expectedCaseCount: 13
 requiredNames:
   - scrolling the trace past the threshold hides the session header
   - scrolling under the threshold keeps the session header
@@ -12,6 +12,7 @@ requiredNames:
   - returning to the full trace re-derives the header from the fresh scroller
   - graph view restores the session header
   - returning to list view from graph restores the reading position and the condensed header
+  - short overflow past release slack stays condensed across subsequent scrolls
 expectedStylesheetRules:
   - ".txn-app-condensed > .txn-header { padding-block: var(--sp-2); }"
   - ".txn-disclosure[hidden] { display: none; }"
@@ -24,12 +25,12 @@ requiredLoaderMutationNames:
   - condense trail length mismatch is rejected
   - condense multiple YAML documents are rejected
 loaderMutations:
-  - {name: condense manifest count drift is rejected, target: manifest, find: "expectedCaseCount: 12\n", replace: "expectedCaseCount: 13\n", expectedError: do not match}
+  - {name: condense manifest count drift is rejected, target: manifest, find: "expectedCaseCount: 13\n", replace: "expectedCaseCount: 14\n", expectedError: do not match}
   - {name: condense manifest required name deletion is rejected, target: manifest, find: "  - graph view restores the session header\n", replace: "", expectedError: do not match}
   - {name: condense case unknown fields are rejected, target: cases, find: "    steps: [scroll:40]\n", replace: "    steps: [scroll:40]\n    extra: 1\n", expectedError: fields are invalid}
   - {name: condense trail length mismatch is rejected, target: cases, find: "    steps: [scroll:120, scroll:0]\n    expectedCondensedTrail: [true, false]\n", replace: "    steps: [scroll:120, scroll:0]\n    expectedCondensedTrail: [true]\n", expectedError: trail length}
   - {name: condense multiple YAML documents are rejected, target: cases, find: "cases:\n", replace: "---\ncases:\n", expectedError: exactly one YAML document}
-expectedMutationCount: 6
+expectedMutationCount: 8
 requiredMutationNames:
   - condensed class is never applied
   - release slack guard is dropped
@@ -37,6 +38,8 @@ requiredMutationNames:
   - header focus guard is dropped
   - condensed state ignores the active tab
   - condensed state ignores the view mode
+  - released header height is double subtracted
+  - sticky disclosure height is omitted
 mutations:
   - {name: condensed class is never applied, file: viewer, find: "(heroCondensed ? ' txn-app-condensed' : '')", replace: "''", expectedError: condensed invariant failed}
   - {name: release slack guard is dropped, file: viewer, find: "overflowAfterRelease > STICKY_SCROLL_THRESHOLD + HERO_RELEASE_SLACK", replace: "true", expectedError: condensed invariant failed}
@@ -44,3 +47,5 @@ mutations:
   - {name: header focus guard is dropped, file: viewer, find: "pinned && !focusInHeader && overflowAfterRelease", replace: "pinned && overflowAfterRelease", expectedError: condensed invariant failed}
   - {name: condensed state ignores the active tab, file: viewer, find: "const heroCondensed = heroHidden && tab === 'trace' && viewMode === 'list'", replace: "const heroCondensed = heroHidden && viewMode === 'list'", expectedError: condensed invariant failed}
   - {name: condensed state ignores the view mode, file: viewer, find: "const heroCondensed = heroHidden && tab === 'trace' && viewMode === 'list'", replace: "const heroCondensed = heroHidden && tab === 'trace'", expectedError: condensed invariant failed}
+  - {name: released header height is double subtracted, file: viewer, find: "const expandedClientHeight = sc.clientHeight - releasedByHeader + stickyConsumed", replace: "const expandedClientHeight = sc.clientHeight", expectedError: condensed invariant failed}
+  - {name: sticky disclosure height is omitted, file: viewer, find: "const expandedClientHeight = sc.clientHeight - releasedByHeader + stickyConsumed", replace: "const expandedClientHeight = sc.clientHeight - releasedByHeader", expectedError: condensed invariant failed}
