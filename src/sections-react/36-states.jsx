@@ -81,6 +81,10 @@ export function StatesSection() {
               <button className="btn btn-secondary bs-toggle" aria-pressed="false"><BellOff aria-hidden="true" /> notify on reply</button>
               <span className="bs-cap">off</span>
             </div>
+            <div className="bs-cell">
+              <button className="btn btn-secondary bs-toggle" aria-pressed="true" disabled><Bell aria-hidden="true" /> notify on reply</button>
+              <span className="bs-cap">on, disabled</span>
+            </div>
           </div>
 
           <span className="label" style={{ marginBottom: 'var(--sp-3)' }}>link-button + icon-button sizes</span>
@@ -124,7 +128,7 @@ export function StatesSection() {
         <table className="dtable">
           <thead><tr><th>state</th><th>signal</th><th>cue beyond color</th></tr></thead>
           <tbody>
-            <tr><td className="dt-name">disabled</td><td className="dt-val">:disabled (native attr)</td><td className="dt-role">no pointer events, not focusable, no accent or hover</td></tr>
+            <tr><td className="dt-name">disabled</td><td className="dt-val">:disabled, aria-disabled on an anchor</td><td className="dt-role">no pointer events, no hover or press, focus skips it</td></tr>
             <tr><td className="dt-name">loading</td><td className="dt-val">aria-busy="true"</td><td className="dt-role">spinner glyph plus label, animates only under no-preference</td></tr>
             <tr><td className="dt-name">toggle</td><td className="dt-val">aria-pressed</td><td className="dt-role">bell / bell-off icon swap plus fill</td></tr>
             <tr><td className="dt-name">link-button</td><td className="dt-val"><a href=""></a></td><td className="dt-role">real navigation, external-link icon</td></tr>
@@ -135,7 +139,7 @@ export function StatesSection() {
 
       <div className="callout" style={{ marginTop: 'var(--sp-5)' }}>
         <ShieldCheck aria-hidden="true" />
-        <div>every state is real, not faked: disabled is the native attribute (focus skips it, pointer events stop), loading sets aria-busy and the spinner stays still under prefers-reduced-motion, and both the toggle and segmented control announce aria-pressed so the choice is never color alone. icon-buttons carry an aria-label and keep a 24px hit box at every size.</div>
+        <div>every state is real, not faked: disabled is the native attribute, or aria-disabled on an anchor (focus skips it, pointer events stop), loading sets aria-busy and the spinner stays still under prefers-reduced-motion, and both the toggle and segmented control announce aria-pressed so the choice is never color alone. icon-buttons carry an aria-label and keep a 24px hit box at every size.</div>
       </div>
 
       <h3 className="label" style={{ marginTop: 'var(--sp-7)', marginBottom: 'var(--sp-2)' }}>input states</h3>
