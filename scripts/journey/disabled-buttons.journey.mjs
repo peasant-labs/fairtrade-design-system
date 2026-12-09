@@ -39,6 +39,7 @@ const AMBER = [...new Set([...readFileSync(join(ROOT, 'src/index.css'), 'utf8').
 if (!AMBER.length) throw new Error('src/index.css declares no --amber tokens')
 
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
+const storybook = `http://localhost:${process.env.JOURNEY_SB_PORT || 6017}`
 const CAPTURE = process.env.DISABLED_BUTTONS_CAPTURE_DIR
 const CAPTURE_VIEWPORTS = [{ name: '1440', width: 1440, height: 900 }, { name: '390', width: 390, height: 844 }]
 
@@ -183,12 +184,18 @@ const failuresFor = (measured, rows) => {
 
 const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
+/** Where a page is served: the built demo, or for a `story` the built Storybook. */
+const servedFrom = (target, run) => target.story
+  ? { host: storybook, root: 'storybook-static', url: `${storybook}/iframe.html?id=${target.story}&viewMode=story&globals=theme:${run.theme}` }
+  : { host: origin, root: 'dist', url: `${origin}/${target.path}&theme=${run.theme}#${target.hash}` }
+
 /** Open one page in the run's theme and prove the server serves this build's bytes. */
 const open = async (page, run, target, viewport) => {
+  const served = servedFrom(target, run)
   if (viewport) await page.setViewportSize({ width: viewport.width, height: viewport.height })
   // a fresh document each time: two pages can differ only by hash, and a dialog left open traps focus
   await page.goto('about:blank')
-  await page.goto(`${origin}/${target.path}&theme=${run.theme}#${target.hash}`, { waitUntil: 'networkidle' })
+  await page.goto(served.url, { waitUntil: 'networkidle' })
   if (target.open) await page.locator(target.open).click()
   await expect(page.locator(target.within).first()).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
@@ -198,8 +205,8 @@ const open = async (page, run, target, viewport) => {
   expect(assets.some((asset) => asset.endsWith('.css')), 'the page must load a built stylesheet').toBe(true)
   const provenance = []
   for (const asset of assets) {
-    const bytes = await (await page.request.get(new URL(asset, origin).href)).body()
-    expect(bytes.equals(readFileSync(join(ROOT, 'dist', asset.replace(/^\//, ''))))).toBe(true)
+    const bytes = await (await page.request.get(new URL(asset, served.host).href)).body()
+    expect(bytes.equals(readFileSync(join(ROOT, served.root, asset.replace(/^\//, '')))), `${asset} must be the bytes in ${served.root}/`).toBe(true)
     provenance.push({ asset, sha256: createHash('sha256').update(bytes).digest('hex') })
   }
   return provenance
@@ -219,7 +226,7 @@ for (const run of spec.themes) {
       expect(failures, failures.join('\n')).toEqual([])
       if (!CAPTURE) return
       mkdirSync(CAPTURE, { recursive: true })
-      writeFileSync(join(CAPTURE, `${slug(target.name)}-${run.theme}-measured.json`), JSON.stringify({ head: process.env.CAPTURE_HEAD, origin, theme: run.theme, provenance, rows: measured.rows }, null, 2))
+      writeFileSync(join(CAPTURE, `${slug(target.name)}-${run.theme}-measured.json`), JSON.stringify({ head: process.env.CAPTURE_HEAD, served: servedFrom(target, run).root, theme: run.theme, provenance, rows: measured.rows }, null, 2))
       for (const viewport of CAPTURE_VIEWPORTS) {
         await open(page, run, target, viewport)
         const region = page.locator(target.capture).first()

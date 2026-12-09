@@ -401,6 +401,22 @@
   },
   {
     "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog to leave before consent dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog to leave before consent light"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog while busy dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog while busy light"
+  },
+  {
+    "project": "dark",
     "title": "disabled-buttons.journey.mjs › disabled buttons controls dark"
   },
   {
@@ -1590,6 +1606,22 @@
   {
     "project": "light",
     "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog before consent light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog to leave before consent dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog to leave before consent light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog while busy dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog while busy light"
   },
   {
     "project": "light",

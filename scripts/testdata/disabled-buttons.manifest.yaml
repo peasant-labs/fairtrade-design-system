@@ -9,6 +9,8 @@ requiredPageNames:
   - publish after a failed scan
   - publish in progress
   - consent dialog before consent
+  - consent dialog while busy
+  - consent dialog to leave before consent
   - tour first step
 requiredRowNames:
   - disabled primary
@@ -24,6 +26,10 @@ requiredRowNames:
   - cancel while publishing
   - re-scan while publishing
   - consent primary before consent
+  - consent close while busy
+  - consent cancel while busy
+  - consent primary while busy
+  - consent danger before consent
   - tour back on the first step
 requiredMutationNames:
   - the opacity-only disabled state returns
@@ -38,4 +44,5 @@ requiredMutationNames:
   - an aria-disabled anchor looks enabled
   - a busy ring keeps its amber-fill ink
   - the faded consent primary returns
+  - the faded consent close returns
   - the faded tour back button returns

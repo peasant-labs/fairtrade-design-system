@@ -13,7 +13,8 @@
 #     or edge.
 # `selector` and `enabled` are matched inside the page's `within`; with `text`, only the buttons
 # whose trimmed text equals it count. Each must match exactly one visible button. The consent
-# dialog's and the tour's own buttons (.cns-btn, .tour-btn) take the same disabled state as .btn.
+# dialog's and the tour's own buttons (.cns-btn, .cns-close, .tour-btn) take the same disabled state
+# as .btn; the consent box is a checkbox and disables as .check-box does, so it has no row.
 labelFloor: 4.5
 edgeFloor: 3
 ringFloor: 3
@@ -31,12 +32,15 @@ themes:
   - {name: light, theme: light}
 pages:
   # `capture` is the region a capture run screenshots for the pull request; `open` is a trigger the
-  # run clicks first, for a dialog the demo keeps closed.
+  # run clicks first, for a dialog the demo keeps closed. A page with `story` opens that story in the
+  # built Storybook, for a state the demo does not mount.
   - {name: controls, path: '?fb=off', hash: controls, within: '#controls', capture: '#controls .specimen:has(.btn:disabled)'}
   - {name: states, path: '?fb=off', hash: states, within: '#states', capture: '#states .specimen:has(.btn:disabled)'}
   - {name: publish after a failed scan, path: '?fb=off&publish=scan-failed', hash: inuse, within: '.pub-dialog', capture: '.pub-dialog'}
   - {name: publish in progress, path: '?fb=off&publish=publishing', hash: inuse, within: '.pub-dialog', capture: '.pub-dialog'}
   - {name: consent dialog before consent, path: '?fb=off', hash: ds-governance, open: '#ds-governance button:has-text("join collective")', within: '.cns-dialog', capture: '.cns-dialog'}
+  - {name: consent dialog while busy, story: in-use-consentdialog--join-busy-static, within: '.cns-dialog', capture: '.cns-dialog'}
+  - {name: consent dialog to leave before consent, story: in-use-consentdialog--leave-static, within: '.cns-dialog', capture: '.cns-dialog'}
   - {name: tour first step, path: '?fb=off', hash: ds-onboarding, open: '#ds-onboarding button:has-text("take the tour")', within: '.tour-coach', capture: '.tour-coach'}
 rows:
   - {name: disabled primary, page: controls, selector: '.btn-primary:disabled', text: primary, variant: filled, enabled: '.btn-primary:not(:disabled)'}
@@ -52,6 +56,10 @@ rows:
   - {name: cancel while publishing, page: publish in progress, selector: '.btn-secondary:disabled', text: cancel, variant: edged}
   - {name: re-scan while publishing, page: publish in progress, selector: '.pub-rescan:disabled', variant: edgeless}
   - {name: consent primary before consent, page: consent dialog before consent, selector: '.cns-btn--primary:disabled', variant: filled}
+  - {name: consent close while busy, page: consent dialog while busy, selector: '.cns-close:disabled', variant: edgeless}
+  - {name: consent cancel while busy, page: consent dialog while busy, selector: '.cns-btn--ghost:disabled', variant: edged}
+  - {name: consent primary while busy, page: consent dialog while busy, selector: '.cns-btn--primary[aria-busy="true"]:disabled', variant: filled}
+  - {name: consent danger before consent, page: consent dialog to leave before consent, selector: '.cns-btn--danger:disabled', variant: filled}
   - {name: tour back on the first step, page: tour first step, selector: '.tour-btn--ghost:disabled', text: back, variant: edged}
 # Mutations: each injects CSS into a page that measures clean and must make the gate report
 # `expect` (a row name, then the breach), so the gate is proven to fail for the intended reason.
@@ -114,6 +122,10 @@ mutations:
       .cns-btn:disabled { opacity: .5 !important; }
       .cns-btn--primary:disabled { background: var(--amber-fill) !important; color: var(--amber-fill-ink) !important; border-color: var(--amber-fill) !important; }
     expect: 'consent primary before consent: is faded to opacity 0.5'
+  - name: the faded consent close returns
+    page: consent dialog while busy
+    css: '.cns-close:disabled { opacity: .5 !important; color: var(--ink-3) !important; }'
+    expect: 'consent close while busy: is faded to opacity 0.5'
   - name: the faded tour back button returns
     page: tour first step
     # the tour's former rule: the ghost's own ink faded to .5
