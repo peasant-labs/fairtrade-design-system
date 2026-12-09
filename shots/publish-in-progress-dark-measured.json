@@ -1,15 +1,15 @@
 {
-  "head": "62a13201e417cad4bcc6fbea794f00a121155a5e",
-  "origin": "http://localhost:5392",
+  "head": "132dd14f35379ebdbeb80bc75a8bd392828491a6",
+  "served": "dist",
   "theme": "dark",
   "provenance": [
     {
-      "asset": "/assets/index-Chv1FSXM.js",
-      "sha256": "8cbc586db568702ccfa76436982cb67d0a908a849c89b4c878122ab80e41a1d4"
+      "asset": "/assets/index-DlbIUDbC.js",
+      "sha256": "69f98a618631c7aa1b6d3b412d6c5c81964b59d90224b551dc3edf278ca5b5da"
     },
     {
-      "asset": "/assets/index-WKx_mxSh.css",
-      "sha256": "e37af93444004a440ebeb88a5af6e660075d7f1a69bd44fa21ae0655c8cd7e00"
+      "asset": "/assets/index-B_Lo-ify.css",
+      "sha256": "93c1e9606a7dd21f64368d7e0a611d6bca033e65db7c7ba57fa27b9302006d1a"
     }
   ],
   "rows": [
@@ -25,6 +25,7 @@
         "#a19b8e"
       ],
       "shape": "height 36px, padding 0px 12px, border 1px, weight 600",
+      "glyphOpacity": 1,
       "fillOk": true,
       "labelOk": true,
       "edgeOk": true,
@@ -44,6 +45,7 @@
       "edge": "#767165",
       "glyphs": [],
       "shape": "height 28px, padding 0px 12px, border 1px, weight 400",
+      "glyphOpacity": 1,
       "fillOk": true,
       "labelOk": true,
       "edgeOk": true,
@@ -65,6 +67,7 @@
         "#a19b8e"
       ],
       "shape": "height 28px, padding 0px 12px, border 1px, weight 400",
+      "glyphOpacity": 1,
       "fillOk": true,
       "labelOk": true,
       "edgeOk": true,

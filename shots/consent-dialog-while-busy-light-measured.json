@@ -1,0 +1,84 @@
+{
+  "head": "132dd14f35379ebdbeb80bc75a8bd392828491a6",
+  "served": "storybook-static",
+  "theme": "light",
+  "provenance": [
+    {
+      "asset": "/assets/iframe-BsR94jnD.js",
+      "sha256": "1ba317b48eaf3c16c49ae0457b20feb95e6280f559d3d7eb977311036d2a11d4"
+    },
+    {
+      "asset": "/assets/iframe-k_MmFvqW.css",
+      "sha256": "3b6744a0d3265ac6383a78eb38ca31d86d0802666821a329122a2cfc0c76c58d"
+    },
+    {
+      "asset": "/assets/ConsentDialog-ByjgVwZk.css",
+      "sha256": "164cc785fc7244a2f6dae31d63f74a773466c48e56bea586e8c914f5fc5a98ee"
+    }
+  ],
+  "rows": [
+    {
+      "name": "consent close while busy",
+      "opacity": 1,
+      "filters": [],
+      "pointerEvents": "none",
+      "fill": "transparent",
+      "label": "#625c51",
+      "edge": "transparent",
+      "glyphs": [
+        "#625c51"
+      ],
+      "shape": "height 28px, padding 0px, border 1px, weight 400",
+      "glyphOpacity": 1,
+      "fillOk": true,
+      "labelOk": true,
+      "edgeOk": true,
+      "glyphOk": true,
+      "amber": [],
+      "labelContrast": 6.35,
+      "edgeContrast": null,
+      "fillContrast": 1
+    },
+    {
+      "name": "consent cancel while busy",
+      "opacity": 1,
+      "filters": [],
+      "pointerEvents": "none",
+      "fill": "transparent",
+      "label": "#625c51",
+      "edge": "#7f7762",
+      "glyphs": [],
+      "shape": "height 36px, padding 0px 16px, border 1px, weight 400",
+      "glyphOpacity": 1,
+      "fillOk": true,
+      "labelOk": true,
+      "edgeOk": true,
+      "glyphOk": true,
+      "amber": [],
+      "labelContrast": 6.35,
+      "edgeContrast": 4.26,
+      "fillContrast": 1
+    },
+    {
+      "name": "consent primary while busy",
+      "opacity": 1,
+      "filters": [],
+      "pointerEvents": "none",
+      "fill": "#f1eee6",
+      "label": "#625c51",
+      "edge": "#7f7762",
+      "glyphs": [],
+      "shape": "height 36px, padding 0px 16px, border 1px, weight 600",
+      "glyphOpacity": 1,
+      "fillOk": true,
+      "labelOk": true,
+      "edgeOk": true,
+      "glyphOk": true,
+      "amber": [],
+      "labelContrast": 5.72,
+      "edgeContrast": 4.26,
+      "fillContrast": 1.11,
+      "ringContrast": 5.72
+    }
+  ]
+}
