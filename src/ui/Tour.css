@@ -230,7 +230,11 @@
   }
 }
 .tour-btn:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.tour-btn:disabled { opacity: .5; cursor: not-allowed; }
+/* disabled: the .btn disabled state (DESIGN.md, Buttons > Disabled), never a faded variant. the
+   amber primary takes a neutral --surface-2 fill and a --rule-strong edge; the ghost keeps its
+   edge; the label and glyphs take --ink-4. */
+.tour-btn:disabled { color: var(--ink-4); pointer-events: none; }
+.tour-btn--primary:disabled { background: var(--surface-2); border-color: var(--rule-strong); }
 .tour-btn .lucide { width: var(--ic-sm); height: var(--ic-sm); flex: none; }
 
 .tour-btn--ghost {

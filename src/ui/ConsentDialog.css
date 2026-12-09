@@ -400,7 +400,11 @@
   .cns-btn { transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1); }
 }
 .cns-btn:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.cns-btn:disabled { opacity: .5; cursor: not-allowed; }
+/* disabled: the .btn disabled state (DESIGN.md, Buttons > Disabled), never a faded variant. the
+   amber primary and the clay danger take a neutral --surface-2 fill and a --rule-strong edge; the
+   ghost keeps its edge; the label and glyphs take --ink-4. */
+.cns-btn:disabled { color: var(--ink-4); pointer-events: none; }
+.cns-btn:is(.cns-btn--primary, .cns-btn--danger):disabled { background: var(--surface-2); border-color: var(--rule-strong); }
 .cns-btn .lucide { width: var(--ic-md); height: var(--ic-md); flex: none; }
 
 .cns-btn--ghost {
