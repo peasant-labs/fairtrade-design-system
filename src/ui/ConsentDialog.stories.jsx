@@ -387,7 +387,9 @@ export const JoinStatic = {
 }
 
 /* busy: the confirm is under way, so the close, cancel and primary are disabled and the primary
-   shows its spinner. there is no gate here, as consent is already given by this point. */
+   shows its spinner. the consent tick is the dialog's own state, so a static story cannot render
+   it ticked; the gate is left out here. while busy it stays mounted, ticked, and faded as a
+   disabled checkbox (.check-box) is. */
 export const JoinBusyStatic = {
   name: 'join, busy (static)',
   render: () => (
