@@ -332,7 +332,7 @@
     button.chip::after, a.chip::after { content: ""; position: absolute; inset: calc((var(--target-comfortable) - var(--chip-h)) / -2 - var(--stroke-hairline)) 0; }
     .crumb a { display: inline-flex; align-items: center; min-height: var(--target-comfortable); }
   }
-  .btn:disabled { opacity: .42; cursor: not-allowed; pointer-events: none; }
+  /* the disabled state is declared once, after the toggle and group rules (button-states below) */
   /* the primary action is the golden amber fill with near-black ink in both themes */
   .btn-primary { background: var(--amber-fill); color: var(--amber-fill-ink); font-weight: 600; border-color: var(--amber-fill); }
   .btn-secondary { @apply bg-transparent text-ink; border: var(--bd-strong); }
@@ -666,12 +666,6 @@
      real :disabled, aria-busy spinner, aria-pressed toggle, link-button,
      button-group seam, and a segmented control. */
 
-  /* native disabled (no opacity hack on the markup - the rule lives here).
-     unscoped so a standalone .btn disables visually too, not just inside .bs-grid.
-     pointer-events:none only on the aria-disabled anchor so the native button keeps not-allowed. */
-  .btn:disabled, .btn[aria-disabled="true"] { opacity: .42; cursor: not-allowed; }
-  .btn[aria-disabled="true"] { pointer-events: none; }
-
   /* loading: a small ring that spins only when motion is allowed; static-first */
   .bs-spin { width: var(--ic-sm); height: var(--ic-sm); flex: none; border: 2px solid color-mix(in srgb, var(--on-amber) 38%, transparent); border-top-color: var(--on-amber); border-radius: 50%; }
   .btn:not(.btn-sm) .bs-spin { width: var(--ic-md); height: var(--ic-md); }
@@ -696,6 +690,23 @@
   .bs-group .btn { border: var(--bd-strong); }
   .bs-group .btn + .btn { border-left: 0; }
   .bs-group .btn:focus-visible { position: relative; z-index: 1; }
+
+  /* disabled: the native attribute on a button, aria-disabled on an anchor or a busy button. a
+     disabled button is unavailable, never a faded copy of its variant: it drops every accent (no
+     amber fill, no clay, no hover), keeps its shape and label width, and its label takes the
+     faintest text-safe ink, so it stays readable while it plainly stops looking actionable. the
+     primary keeps a neutral --surface-2 fill, so the view's main action is still where it was; the
+     edge falls from the functional --rule-strong to the structural --rule, and a ghost stays
+     edgeless. declared after the toggle and group rules so a pressed toggle disables too; pointer
+     events stop, so no hover or press state reaches it. */
+  .btn:is(:disabled, [aria-disabled="true"]) { background: transparent; color: var(--ink-4); border-color: var(--rule); cursor: not-allowed; pointer-events: none; }
+  .btn-primary:is(:disabled, [aria-disabled="true"]) { background: var(--surface-2); }
+  .btn-ghost:is(:disabled, [aria-disabled="true"]) { border-color: transparent; }
+  /* its glyphs drop to --ink-5, the disabled-glyph ink, which also tells an icon-only button apart;
+     a busy button keeps its spinner at the label ink, since the spinner says work is under way */
+  .btn:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) :is(.lucide, svg.brand) { color: var(--ink-5); }
+  /* a busy button that is also disabled keeps its ring readable on the neutral fill */
+  .btn:is(:disabled, [aria-disabled="true"]) .bs-spin { border-color: var(--rule); border-top-color: currentColor; }
 
   /* segmented control: a single track of options; the selected one is amber.
      each option is a real button carrying aria-pressed so it never relies on color */

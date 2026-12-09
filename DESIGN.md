@@ -166,6 +166,12 @@ components:
     rounded: '{rounded.none}'
     height: '36px'
     padding: '0 16px'
+  button-primary-disabled:
+    backgroundColor: '{colors.surface-2}'
+    textColor: '{colors.ink-4}'
+  button-disabled:
+    backgroundColor: 'transparent'
+    textColor: '{colors.ink-4}'
   input:
     backgroundColor: '{colors.canvas}'
     textColor: '{colors.ink}'
@@ -571,7 +577,15 @@ render the same system.
 - **Ghost:** transparent `--ink-3` text; hover raises to `--ink` on `--surface-hover`.
 - **Danger:** transparent `--clay` text with a `--rule-strong` border that turns clay on hover.
   Reserved for deleting things.
-- **Disabled:** reduced opacity, not-allowed cursor, no pointer events.
+- **Disabled:** built from tokens, never a faded copy of the variant. The `disabled` attribute on a
+  button and `aria-disabled="true"` on an anchor or a busy button take one state: no amber, clay
+  or hover, an `--ink-4` label (the faintest text-safe ink, so it stays readable), `--ink-5` glyphs
+  (a busy button keeps its spinner at the label ink) and an edge that falls from `--rule-strong`
+  to `--rule`. The primary keeps its place with a neutral `--surface-2` fill; secondary and danger
+  stay transparent; a ghost stays edgeless. Every variant keeps its shape and label width, pointer
+  events stop and the cursor is not-allowed. The label clears 4.5:1 on its fill in both themes,
+  which `scripts/contrast.mjs` holds; `scripts/journey/disabled-buttons.journey.mjs` checks the
+  rendered state on the demo and the publish dialog in both themes.
 
 ### Chips and tags
 - **Style:** mono label on a `--rule-strong` border at the small control height; tags add a
