@@ -386,6 +386,33 @@ export const JoinStatic = {
   ),
 }
 
+/* busy: the confirm is under way, so the close, cancel and primary are disabled and the primary
+   shows its spinner. there is no gate here, as consent is already given by this point. */
+export const JoinBusyStatic = {
+  name: 'join, busy (static)',
+  render: () => (
+    <ConsentDialog
+      open
+      busy
+      requireConsent={false}
+      onCancel={() => {}}
+      onConfirm={() => {}}
+      labelId="cns-join-busy-static"
+      title={<>join <span className="cns-name">soil-and-syntax</span>?</>}
+      intro={
+        <p>
+          joining reveals your profile to the collective&apos;s <span className="cns-em">owners</span> only.
+          other members still see you as anon.
+        </p>
+      }
+      axes={JOIN_AXES}
+      summaryCaption="what crosses the boundary"
+      confirmLabel="reveal profile & join"
+      confirmIcon={UserCheck}
+    />
+  ),
+}
+
 export const LeaveStatic = {
   name: 'leave (static)',
   render: () => <LeaveDemo />,
