@@ -393,23 +393,43 @@
   },
   {
     "project": "dark",
-    "title": "disabled-buttons.journey.mjs › disabled buttons controls"
+    "title": "disabled-buttons.journey.mjs › disabled buttons controls dark"
   },
   {
     "project": "dark",
-    "title": "disabled-buttons.journey.mjs › disabled buttons mutations"
+    "title": "disabled-buttons.journey.mjs › disabled buttons controls light"
   },
   {
     "project": "dark",
-    "title": "disabled-buttons.journey.mjs › disabled buttons publish after a failed scan"
+    "title": "disabled-buttons.journey.mjs › disabled buttons mutations dark"
   },
   {
     "project": "dark",
-    "title": "disabled-buttons.journey.mjs › disabled buttons publish in progress"
+    "title": "disabled-buttons.journey.mjs › disabled buttons mutations light"
   },
   {
     "project": "dark",
-    "title": "disabled-buttons.journey.mjs › disabled buttons states"
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish after a failed scan dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish after a failed scan light"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish in progress dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish in progress light"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons states dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons states light"
   },
   {
     "project": "dark",
@@ -1549,23 +1569,43 @@
   },
   {
     "project": "light",
-    "title": "disabled-buttons.journey.mjs › disabled buttons controls"
+    "title": "disabled-buttons.journey.mjs › disabled buttons controls dark"
   },
   {
     "project": "light",
-    "title": "disabled-buttons.journey.mjs › disabled buttons mutations"
+    "title": "disabled-buttons.journey.mjs › disabled buttons controls light"
   },
   {
     "project": "light",
-    "title": "disabled-buttons.journey.mjs › disabled buttons publish after a failed scan"
+    "title": "disabled-buttons.journey.mjs › disabled buttons mutations dark"
   },
   {
     "project": "light",
-    "title": "disabled-buttons.journey.mjs › disabled buttons publish in progress"
+    "title": "disabled-buttons.journey.mjs › disabled buttons mutations light"
   },
   {
     "project": "light",
-    "title": "disabled-buttons.journey.mjs › disabled buttons states"
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish after a failed scan dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish after a failed scan light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish in progress dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish in progress light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons states dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons states light"
   },
   {
     "project": "light",

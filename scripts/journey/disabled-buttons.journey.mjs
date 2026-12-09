@@ -1,44 +1,54 @@
-/* Journey: disabled buttons on the built demo and the publish dialog, both themes.
+/* Journey: disabled buttons on the built demo and the publish dialog, in each fixture theme.
  *
- * Reads scripts/testdata/disabled-buttons.yaml (+ .manifest.yaml). A disabled button is built from
- * tokens, never a faded copy of its variant, so for every row the button as rendered:
- *   - draws at opacity 1 (itself and every ancestor) and takes no pointer events;
- *   - paints the row's fill, label and edge tokens, and never an amber fill;
- *   - keeps its label readable against the fill it sits on;
- *   - paints its glyphs with the row's glyph token, when the row names one;
- *   - keeps a busy ring readable, when it carries one;
- *   - differs from the same variant enabled on the same page, when the row names that twin.
- * The served assets must be the bytes in dist/, so the measurement is of this build and not of a
- * stale server. Named CSS mutations (the opacity-only rule this gate replaced among them) prove it
- * fails for the intended reason.
+ * Reads scripts/testdata/disabled-buttons.yaml (+ .manifest.yaml), whose header lists what each
+ * row's button must hold as rendered. The served assets must be the bytes in dist/, so the
+ * measurement is of this build and not of a stale server. Named CSS mutations (the opacity-only
+ * rule this gate replaced among them) prove it fails for the intended reason.
  *
- * DISABLED_BUTTONS_CAPTURE_DIR=<dir> also writes each page's region at 1440 and 390 in the
- * project's theme, the measured numbers and the asset provenance, for a pull request's evidence.
+ * DISABLED_BUTTONS_CAPTURE_DIR=<dir> also writes each page's region at 1440 and 390, the measured
+ * numbers and the asset provenance, for a pull request's evidence.
  */
 import { test, expect } from '@playwright/test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { ROOT, loadStrictYaml, assertExactNames } from '../css-source.mjs'
-import { PROJECT_THEMES } from './theme-rows.mjs'
+import { assertThemeRows, rowRunsInProject } from './theme-rows.mjs'
 
 const FIXTURE = 'scripts/testdata/disabled-buttons.yaml'
 const MANIFEST = 'scripts/testdata/disabled-buttons.manifest.yaml'
 const spec = loadStrictYaml(FIXTURE)
 const manifest = loadStrictYaml(MANIFEST)
+assertExactNames(spec.themes.map((t) => t.name), manifest.requiredThemeNames, `${FIXTURE} themes`)
+assertThemeRows(spec.themes)
 assertExactNames(spec.pages.map((p) => p.name), manifest.requiredPageNames, `${FIXTURE} pages`)
 assertExactNames(spec.rows.map((r) => r.name), manifest.requiredRowNames, `${FIXTURE} rows`)
 assertExactNames(spec.mutations.map((m) => m.name), manifest.requiredMutationNames, `${FIXTURE} mutations`)
+// a misspelt key would switch its check off, so a row carries only these
+const ROW_KEYS = ['name', 'page', 'selector', 'text', 'variant', 'enabled', 'ring']
+for (const row of spec.rows) {
+  const unknown = Object.keys(row).filter((key) => !ROW_KEYS.includes(key))
+  if (unknown.length) throw new Error(`${FIXTURE}: ${row.name} carries unknown keys ${unknown.join(', ')}`)
+  if (!Object.hasOwn(spec.variants, row.variant)) throw new Error(`${FIXTURE}: ${row.name} names an unknown variant ${JSON.stringify(row.variant)}`)
+}
 for (const item of [...spec.rows, ...spec.mutations]) {
   if (!spec.pages.some((p) => p.name === item.page)) throw new Error(`${FIXTURE}: ${item.name} names an unknown page ${JSON.stringify(item.page)}`)
 }
+// the amber family is every --amber* token the stylesheet declares, so a new one is covered too
+const AMBER = [...new Set([...readFileSync(join(ROOT, 'src/index.css'), 'utf8').matchAll(/(--amber[\w-]*)\s*:/g)].map((m) => m[1]))]
+if (!AMBER.length) throw new Error('src/index.css declares no --amber tokens')
 
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
 const CAPTURE = process.env.DISABLED_BUTTONS_CAPTURE_DIR
 const CAPTURE_VIEWPORTS = [{ name: '1440', width: 1440, height: 900 }, { name: '390', width: 390, height: 844 }]
 
+/** A page's rows with their variant's fill and edge and the shared label ink. */
+const rowsOf = (target) => spec.rows.filter((row) => row.page === target.name)
+  .map((row) => ({ ...row, ...spec.variants[row.variant], ink: spec.ink }))
+const measureArgs = (target) => ({ rows: rowsOf(target), within: target.within, amber: AMBER, rest: { filter: spec.filter, mixBlendMode: spec.mixBlendMode } })
+
 /** In the page: every row's disabled button as rendered, with the colours a reader sees. */
-const measureRows = ({ rows, within, amberTokens }) => {
+const measureRows = ({ rows, within, amber, rest }) => {
   const parse = (value) => {
     const m = value.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/)
     if (!m) throw new Error(`unparsed colour ${value}`)
@@ -56,6 +66,7 @@ const measureRows = ({ rows, within, amberTokens }) => {
   // a token as this element's cascade resolves it, read through a probe beside it
   const token = (host, name) => {
     if (name === 'transparent') return [0, 0, 0, 0]
+    if (!getComputedStyle(host).getPropertyValue(name).trim()) throw new Error(`${name} is not a declared token`)
     const probe = document.createElement('span')
     probe.style.color = `var(${name})`
     host.parentElement.appendChild(probe)
@@ -78,7 +89,13 @@ const measureRows = ({ rows, within, amberTokens }) => {
   const read = (el) => {
     const style = getComputedStyle(el)
     let opacity = 1
-    for (let node = el; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity)
+    const filters = []
+    for (let node = el; node; node = node.parentElement) {
+      const s = getComputedStyle(node)
+      opacity *= Number(s.opacity)
+      if (s.filter !== rest.filter) filters.push(s.filter)
+      if (s.mixBlendMode !== rest.mixBlendMode) filters.push(`mix-blend-mode ${s.mixBlendMode}`)
+    }
     const behind = ground(el)
     const fill = parse(style.backgroundColor)
     const label = parse(style.color)
@@ -90,7 +107,9 @@ const measureRows = ({ rows, within, amberTokens }) => {
     // a colour painted inside the button (its label, a busy ring's arc) as the reader sees it
     const shown = (paint) => drawn(over(paint, base))
     const shownEdge = parseFloat(style.borderTopWidth) > 0 && edge[3] > 0 ? drawn(over(edge, behind)) : null
-    return { style, opacity: Math.round(opacity * 100) / 100, behind, fill, label, edge, shown, shownFill, shownLabel: shown(label), shownEdge }
+    // its own box, not its width: a grid cell can stretch or shrink a button around its label
+    const shape = `height ${style.height}, padding ${style.padding}, border ${style.borderWidth}, weight ${style.fontWeight}`
+    return { style, opacity: Math.round(opacity * 100) / 100, filters, behind, fill, label, edge, shape, shownFill, shownLabel: shown(label), shownEdge, shown }
   }
   const pick = (selector, text) => [...scope.querySelectorAll(selector)]
     .filter((el) => el.getClientRects().length && (text === undefined || el.textContent.trim() === text))
@@ -100,25 +119,23 @@ const measureRows = ({ rows, within, amberTokens }) => {
     if (found.length !== 1) return { name: row.name, error: `${row.selector}${row.text === undefined ? '' : ` "${row.text}"`} matched ${found.length} visible buttons, expected 1` }
     const el = found[0]
     const m = read(el)
+    const ink = token(el, row.ink)
+    const glyphs = [...el.querySelectorAll('.lucide, svg.brand')].map((g) => parse(getComputedStyle(g).color))
     const out = {
       name: row.name,
       opacity: m.opacity,
+      filters: m.filters,
       pointerEvents: m.style.pointerEvents,
-      fill: hex(m.fill), label: hex(m.label), edge: hex(m.edge),
+      fill: hex(m.fill), label: hex(m.label), edge: hex(m.edge), glyphs: glyphs.map(hex), shape: m.shape,
       fillOk: same(m.fill, token(el, row.fill)),
-      labelOk: same(m.label, token(el, row.ink)),
+      labelOk: same(m.label, ink),
       edgeOk: same(m.edge, token(el, row.edge)),
-      amber: amberTokens.filter((name) => m.fill[3] > 0 && same(m.fill, token(el, name))),
+      glyphOk: glyphs.every((g) => same(g, ink)),
+      amber: amber.filter((name) => m.fill[3] > 0 && same(m.fill, token(el, name))),
       labelContrast: ratio(m.shownLabel, m.shownFill),
       edgeContrast: m.shownEdge ? ratio(m.shownEdge, m.behind) : null,
+      // reported for the evidence, not held to a floor: a disabled fill is deliberately quiet
       fillContrast: ratio(m.shownFill, m.behind),
-    }
-    if (row.glyph) {
-      const expected = token(el, row.glyph)
-      const glyphs = [...el.querySelectorAll('.lucide, svg.brand')]
-      out.glyphs = glyphs.map((g) => hex(parse(getComputedStyle(g).color)))
-      out.glyphOk = glyphs.length > 0 && glyphs.every((g) => same(parse(getComputedStyle(g).color), expected))
-      out.glyphContrast = glyphs.length ? ratio(m.shown(parse(getComputedStyle(glyphs[0]).color)), m.shownFill) : null
     }
     if (row.ring) {
       const ring = el.querySelector(row.ring)
@@ -130,6 +147,7 @@ const measureRows = ({ rows, within, amberTokens }) => {
       else {
         const t = read(twins[0])
         const edgeOf = (r) => r.shownEdge ?? r.behind
+        out.twinShape = t.shape
         out.sameAsTwin = same(t.shownFill, m.shownFill) && same(t.shownLabel, m.shownLabel) && same(edgeOf(t), edgeOf(m))
       }
     }
@@ -143,34 +161,36 @@ const failuresFor = (measured, rows) => {
   const failures = []
   for (const m of measured.rows) {
     const row = rows.find((r) => r.name === m.name)
-    if (m.error) { failures.push(`${m.name}: ${m.error}`); continue }
-    if (m.opacity !== 1) failures.push(`${m.name}: is faded to opacity ${m.opacity}`)
-    if (m.pointerEvents !== spec.pointerEvents) failures.push(`${m.name}: pointer-events is ${m.pointerEvents}, expected ${spec.pointerEvents}`)
-    if (m.amber.length) failures.push(`${m.name}: keeps the amber fill (${m.amber.join(', ')})`)
-    if (!m.fillOk) failures.push(`${m.name}: fill is ${m.fill}, expected ${row.fill}`)
-    if (!m.labelOk) failures.push(`${m.name}: label is ${m.label}, expected ${row.ink}`)
-    if (!m.edgeOk) failures.push(`${m.name}: edge is ${m.edge}, expected ${row.edge}`)
-    if (m.labelContrast < spec.labelFloor) failures.push(`${m.name}: label contrast ${m.labelContrast}:1 is under the ${spec.labelFloor}:1 floor`)
-    if (row.glyph && !m.glyphOk) failures.push(`${m.name}: glyph is ${(m.glyphs || []).join(', ') || 'missing'}, expected ${row.glyph}`)
-    if (row.ring && !(m.ringContrast >= spec.ringFloor)) failures.push(`${m.name}: busy ring arc contrast ${m.ringContrast}:1 is under the ${spec.ringFloor}:1 floor`)
-    if (m.twinError) failures.push(`${m.name}: ${m.twinError}`)
-    if (m.sameAsTwin) failures.push(`${m.name}: looks the same as its enabled twin`)
+    const fail = (breach) => failures.push(`${m.name}: ${breach}`)
+    if (m.error) { fail(m.error); continue }
+    if (m.opacity !== 1) fail(`is faded to opacity ${m.opacity}`)
+    if (m.filters.length) fail(`is faded by filter ${m.filters.join(', ')}`)
+    if (m.pointerEvents !== spec.pointerEvents) fail(`pointer-events is ${m.pointerEvents}, expected ${spec.pointerEvents}`)
+    if (m.amber.length) fail(`keeps the amber fill (${m.amber.join(', ')})`)
+    if (!m.fillOk) fail(`fill is ${m.fill}, expected ${row.fill}`)
+    if (!m.labelOk) fail(`label is ${m.label}, expected ${row.ink}`)
+    if (!m.edgeOk) fail(`edge is ${m.edge}, expected ${row.edge}`)
+    if (!m.glyphOk) fail(`glyph is ${m.glyphs.join(', ')}, expected ${row.ink}`)
+    if (m.labelContrast < spec.labelFloor) fail(`label contrast ${m.labelContrast}:1 is under the ${spec.labelFloor}:1 floor`)
+    if (row.edge !== 'transparent' && !(m.edgeContrast >= spec.edgeFloor)) fail(`edge contrast ${m.edgeContrast ?? 'none'}:1 is under the ${spec.edgeFloor}:1 floor`)
+    if (row.ring && !(m.ringContrast >= spec.ringFloor)) fail(`busy ring arc contrast ${m.ringContrast}:1 is under the ${spec.ringFloor}:1 floor`)
+    if (m.twinError) fail(m.twinError)
+    if (m.twinShape && m.twinShape !== m.shape) fail(`changes shape against its enabled twin (${m.shape}, enabled ${m.twinShape})`)
+    if (m.sameAsTwin) fail('looks the same as its enabled twin')
   }
   return failures
 }
 
 const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
-/** Open one page in the project's theme and prove the server serves this build's bytes. */
-const open = async (page, info, target, viewport) => {
-  const theme = PROJECT_THEMES.find((name) => name === info.project.name)
-  expect(theme, `unknown journey project ${info.project.name}`).toBeTruthy()
+/** Open one page in the run's theme and prove the server serves this build's bytes. */
+const open = async (page, run, target, viewport) => {
   if (viewport) await page.setViewportSize({ width: viewport.width, height: viewport.height })
-  await page.goto(`${origin}/${target.path}&theme=${theme}#${target.hash}`, { waitUntil: 'networkidle' })
+  await page.goto(`${origin}/${target.path}&theme=${run.theme}#${target.hash}`, { waitUntil: 'networkidle' })
   await expect(page.locator(target.within).first()).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   await page.evaluate(settle)
-  expect(await page.locator('html').getAttribute('data-theme') || 'dark').toBe(theme)
+  expect(await page.locator('html').getAttribute('data-theme') || 'dark').toBe(run.theme)
   const assets = await page.locator('link[rel="stylesheet"][href^="/assets/"], script[type="module"][src^="/assets/"]').evaluateAll((nodes) => nodes.map((el) => el.getAttribute('href') || el.getAttribute('src')))
   expect(assets.some((asset) => asset.endsWith('.css')), 'the page must load a built stylesheet').toBe(true)
   const provenance = []
@@ -179,47 +199,53 @@ const open = async (page, info, target, viewport) => {
     expect(bytes.equals(readFileSync(join(ROOT, 'dist', asset.replace(/^\//, ''))))).toBe(true)
     provenance.push({ asset, sha256: createHash('sha256').update(bytes).digest('hex') })
   }
-  return { theme, provenance }
+  return provenance
 }
 
 const slug = (name) => name.replace(/[^a-z0-9]+/g, '-')
 
-for (const target of spec.pages) {
-  test(`disabled buttons ${target.name}`, async ({ page }, info) => {
-    const rows = spec.rows.filter((row) => row.page === target.name)
-    const { theme, provenance } = await open(page, info, target)
-    const measured = await page.evaluate(measureRows, { rows, within: target.within, amberTokens: spec.amberTokens })
-    await info.attach(`${slug(target.name)}-disabled-buttons`, { body: JSON.stringify(measured, null, 2), contentType: 'application/json' })
-    const failures = failuresFor(measured, rows)
-    expect(failures, failures.join('\n')).toEqual([])
-    if (!CAPTURE) return
-    mkdirSync(CAPTURE, { recursive: true })
-    writeFileSync(join(CAPTURE, `${slug(target.name)}-${theme}-measured.json`), JSON.stringify({ head: process.env.CAPTURE_HEAD, origin, theme, provenance, rows: measured.rows }, null, 2))
-    for (const viewport of CAPTURE_VIEWPORTS) {
-      await open(page, info, target, viewport)
-      const region = page.locator(target.capture).first()
-      await region.scrollIntoViewIfNeeded()
-      await region.screenshot({ path: join(CAPTURE, `${slug(target.name)}-${theme}-${viewport.name}.png`) })
+for (const run of spec.themes) {
+  for (const target of spec.pages) {
+    test(`disabled buttons ${target.name} ${run.name}`, async ({ page }, info) => {
+      test.skip(!rowRunsInProject(run, info.project.name), 'fixture theme runs in its matching project')
+      const rows = rowsOf(target)
+      const provenance = await open(page, run, target)
+      const measured = await page.evaluate(measureRows, measureArgs(target))
+      await info.attach(`${slug(target.name)}-disabled-buttons`, { body: JSON.stringify(measured, null, 2), contentType: 'application/json' })
+      const failures = failuresFor(measured, rows)
+      expect(failures, failures.join('\n')).toEqual([])
+      if (!CAPTURE) return
+      mkdirSync(CAPTURE, { recursive: true })
+      writeFileSync(join(CAPTURE, `${slug(target.name)}-${run.theme}-measured.json`), JSON.stringify({ head: process.env.CAPTURE_HEAD, origin, theme: run.theme, provenance, rows: measured.rows }, null, 2))
+      for (const viewport of CAPTURE_VIEWPORTS) {
+        await open(page, run, target, viewport)
+        const region = page.locator(target.capture).first()
+        await region.scrollIntoViewIfNeeded()
+        await region.screenshot({ path: join(CAPTURE, `${slug(target.name)}-${run.theme}-${viewport.name}.png`) })
+      }
+    })
+  }
+
+  /* Each named mutation breaks the disabled state on a page that measures clean and must make the
+     gate report the breach it names, so the gate is proven to fail for the intended reason. */
+  test(`disabled buttons mutations ${run.name}`, async ({ page }, info) => {
+    test.skip(!rowRunsInProject(run, info.project.name), 'fixture theme runs in its matching project')
+    let opened
+    for (const mutation of spec.mutations) {
+      const target = spec.pages.find((p) => p.name === mutation.page)
+      const rows = rowsOf(target)
+      if (opened !== target) {
+        await open(page, run, target)
+        opened = target
+      }
+      const clean = failuresFor(await page.evaluate(measureRows, measureArgs(target)), rows)
+      expect(clean, `${mutation.name}: the page must measure clean first:\n${clean.join('\n')}`).toEqual([])
+      const style = await page.addStyleTag({ content: mutation.css })
+      await page.evaluate(settle)
+      const failures = failuresFor(await page.evaluate(measureRows, measureArgs(target)), rows)
+      await style.evaluate((node) => node.remove())
+      await page.evaluate(settle)
+      expect(failures.some((line) => line.startsWith(mutation.expect)), `${mutation.name}: the gate must report "${mutation.expect}", received:\n${failures.slice(0, 8).join('\n')}`).toBe(true)
     }
   })
 }
-
-/* Each named mutation breaks the disabled state in the page and must make the gate report the
-   breach it names, so the gate is proven to fail for the intended reason. */
-test('disabled buttons mutations', async ({ page }, info) => {
-  let opened
-  for (const mutation of spec.mutations) {
-    const target = spec.pages.find((p) => p.name === mutation.page)
-    const rows = spec.rows.filter((row) => row.page === target.name)
-    if (opened !== target) {
-      await open(page, info, target)
-      opened = target
-    }
-    const style = await page.addStyleTag({ content: mutation.css })
-    await page.evaluate(settle)
-    const failures = failuresFor(await page.evaluate(measureRows, { rows, within: target.within, amberTokens: spec.amberTokens }), rows)
-    await style.evaluate((node) => node.remove())
-    await page.evaluate(settle)
-    expect(failures.some((line) => line.includes(mutation.expect)), `${mutation.name}: the gate must report "${mutation.expect}", received:\n${failures.slice(0, 6).join('\n')}`).toBe(true)
-  }
-})
