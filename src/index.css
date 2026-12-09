@@ -691,22 +691,15 @@
   .bs-group .btn + .btn { border-left: 0; }
   .bs-group .btn:focus-visible { position: relative; z-index: 1; }
 
-  /* disabled: the native attribute on a button, aria-disabled on an anchor or a busy button. a
-     disabled button is unavailable, never a faded copy of its variant: it drops every accent (no
-     amber fill, no clay, no hover), keeps its shape and label width, and its label takes the
-     faintest text-safe ink, so it stays readable while it plainly stops looking actionable. the
-     primary keeps a neutral --surface-2 fill, so the view's main action is still where it was; the
-     edge falls from the functional --rule-strong to the structural --rule, and a ghost stays
-     edgeless. declared after the toggle and group rules so a pressed toggle disables too; pointer
-     events stop, so no hover or press state reaches it. */
-  .btn:is(:disabled, [aria-disabled="true"]) { background: transparent; color: var(--ink-4); border-color: var(--rule); cursor: not-allowed; pointer-events: none; }
-  .btn-primary:is(:disabled, [aria-disabled="true"]) { background: var(--surface-2); }
-  .btn-ghost:is(:disabled, [aria-disabled="true"]) { border-color: transparent; }
-  /* its glyphs drop to --ink-5, the disabled-glyph ink, which also tells an icon-only button apart;
-     a busy button keeps its spinner at the label ink, since the spinner says work is under way */
-  .btn:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) :is(.lucide, svg.brand) { color: var(--ink-5); }
-  /* a busy button that is also disabled keeps its ring readable on the neutral fill */
+  /* disabled (DESIGN.md, Buttons > Disabled): declared after the toggle and group rules, so a
+     pressed toggle drops its amber too. pointer events stop, so no hover reaches it. the edge a
+     variant already draws stays, and the amber edge of a filled control falls to --rule-strong. */
+  .btn:is(:disabled, [aria-disabled="true"]) { background: transparent; color: var(--ink-4); pointer-events: none; }
+  .btn:is(.btn-primary, .bs-toggle[aria-pressed="true"]):is(:disabled, [aria-disabled="true"]) { background: var(--surface-2); border-color: var(--rule-strong); }
+  .btn:is(:disabled, [aria-disabled="true"]) :is(.lucide, svg.brand) { color: inherit; }
   .btn:is(:disabled, [aria-disabled="true"]) .bs-spin { border-color: var(--rule); border-top-color: currentColor; }
+  /* forced colours drop every token; a native disabled button gets GrayText from the browser */
+  @media (forced-colors: active) { .btn[aria-disabled="true"], .btn:is(.btn-primary, .bs-toggle[aria-pressed="true"])[aria-disabled="true"] { color: GrayText; border-color: GrayText; } }
 
   /* segmented control: a single track of options; the selected one is amber.
      each option is a real button carrying aria-pressed so it never relies on color */
@@ -1225,7 +1218,7 @@
   .card:hover { transform: translateY(-2px); }
   .card-img:hover { box-shadow: 0 10px 28px -14px rgba(0,0,0,.55); }
   /* press feedback: a button scales to 0.97 on active, smaller joined controls to 0.98 */
-  .btn:active { transform: scale(0.97); }
+  .btn:active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.97); }
   .chip:active, .bs-seg-opt:active, .tag-on:active { transform: scale(0.98); }
   /* press "glow then settle" on selected/toggle controls (button groups + chips/filters/toggles):
      an amber ring + brighten snap in near-instantly on :active, then ease back to rest. the base

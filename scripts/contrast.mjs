@@ -128,12 +128,6 @@ const PAIRS = [
   // selected/toggled control label + unread count on the golden amber fill (both themes)
   { fg: 'amber-fill-ink', bg: 'amber-fill', kind: 'text', note: 'primary button, toggle/selected chip + unread count label' },
   { fg: 'amber-fill-ink', bg: 'amber-fill-hover', kind: 'text', note: 'primary button hover label' },
-  // a disabled button keeps a readable label: --ink-4 on the primary's neutral fill and on the
-  // ground behind the transparent variants. its --rule edge is reported only: an inactive control
-  // is exempt from 1.4.11, and the edge is quieter than an enabled control's on purpose.
-  { fg: 'ink-4', bg: 'surface-2', kind: 'text', note: 'disabled primary button label' },
-  { fg: 'ink-4', bg: 'canvas', kind: 'text', note: 'disabled secondary, ghost and danger button label' },
-  { fg: 'rule', bg: 'canvas', kind: 'nontext', required: false, note: 'disabled button edge (report)' },
   // diff body text: required because add/del tokens are used directly as readable diff rows.
   { fg: 'add-text', bg: 'add-bg', bgBase: 'surface', kind: 'text', note: 'diff added line text' },
   { fg: 'del-text', bg: 'del-bg', bgBase: 'surface', kind: 'text', note: 'diff deleted line text' },

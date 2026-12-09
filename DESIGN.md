@@ -579,13 +579,14 @@ render the same system.
   Reserved for deleting things.
 - **Disabled:** built from tokens, never a faded copy of the variant. The `disabled` attribute on a
   button and `aria-disabled="true"` on an anchor or a busy button take one state: no amber, clay
-  or hover, an `--ink-4` label (the faintest text-safe ink, so it stays readable), `--ink-5` glyphs
-  (a busy button keeps its spinner at the label ink) and an edge that falls from `--rule-strong`
-  to `--rule`. The primary keeps its place with a neutral `--surface-2` fill; secondary and danger
-  stay transparent; a ghost stays edgeless. Every variant keeps its shape and label width, pointer
-  events stop and the cursor is not-allowed. The label clears 4.5:1 on its fill in both themes,
-  which `scripts/contrast.mjs` holds; `scripts/journey/disabled-buttons.journey.mjs` checks the
-  rendered state on the demo and the publish dialog in both themes.
+  or hover, and an `--ink-4` label and glyphs (the faintest text-safe ink, so it stays readable).
+  The edge a variant draws stays `--rule-strong` (the Functional Border Rule); the primary and a
+  pressed toggle swap their amber fill and edge for a neutral `--surface-2` fill and a
+  `--rule-strong` edge, so the view's main action is still where it was; a ghost stays edgeless.
+  Every variant keeps its shape and label width, and pointer events and the press scale stop.
+  Under forced colours an `aria-disabled` button takes `GrayText`, as a native disabled one does.
+  `scripts/journey/disabled-buttons.journey.mjs` checks the rendered state on the demo and the
+  publish dialog in both themes.
 
 ### Chips and tags
 - **Style:** mono label on a `--rule-strong` border at the small control height; tags add a
