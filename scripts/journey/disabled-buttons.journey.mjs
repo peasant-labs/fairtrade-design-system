@@ -145,7 +145,7 @@ const failuresFor = (measured, rows) => {
     const row = rows.find((r) => r.name === m.name)
     if (m.error) { failures.push(`${m.name}: ${m.error}`); continue }
     if (m.opacity !== 1) failures.push(`${m.name}: is faded to opacity ${m.opacity}`)
-    if (m.pointerEvents !== 'none') failures.push(`${m.name}: still takes pointer events (${m.pointerEvents})`)
+    if (m.pointerEvents !== spec.pointerEvents) failures.push(`${m.name}: pointer-events is ${m.pointerEvents}, expected ${spec.pointerEvents}`)
     if (m.amber.length) failures.push(`${m.name}: keeps the amber fill (${m.amber.join(', ')})`)
     if (!m.fillOk) failures.push(`${m.name}: fill is ${m.fill}, expected ${row.fill}`)
     if (!m.labelOk) failures.push(`${m.name}: label is ${m.label}, expected ${row.ink}`)

@@ -1,8 +1,8 @@
 # Cases for the disabled button gate (scripts/journey/disabled-buttons.journey.mjs). The journey
 # opens each page of the built demo in both themes and measures every row's disabled button as it
 # renders:
-#   - nothing fades it: the button and its ancestors draw at opacity 1, and it takes no pointer
-#     events;
+#   - nothing fades it: the button and its ancestors draw at opacity 1, and its computed
+#     pointer-events is `pointerEvents`, so it takes no pointer events;
 #   - its fill, label and edge are the named tokens (`fill`, `ink`, `edge`; `transparent` means no
 #     paint), and its fill is never one of `amberTokens`;
 #   - its label clears `labelFloor` against the fill it sits on (the ground, when the fill is
@@ -14,6 +14,7 @@
 # `selector` and `enabled` are matched inside the page's `within`; with `text`, only the buttons
 # whose trimmed text equals it count. Each must match exactly one visible button.
 labelFloor: 4.5
+pointerEvents: none
 ringFloor: 3
 amberTokens: [--amber-fill, --amber-fill-hover, --amber, --amber-bright]
 pages:
