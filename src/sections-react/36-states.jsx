@@ -90,6 +90,10 @@ export function StatesSection() {
               <span className="bs-cap">link-button (real anchor)</span>
             </div>
             <div className="bs-cell">
+              <a className="btn btn-secondary" aria-disabled="true" role="link" tabIndex={-1}><ExternalLink aria-hidden="true" /> open repository</a>
+              <span className="bs-cap">link-button, aria-disabled</span>
+            </div>
+            <div className="bs-cell">
               <button className="btn btn-secondary btn-icon" aria-label="edit transcript"><Pencil aria-hidden="true" /></button>
               <span className="bs-cap">icon, 36px</span>
             </div>
@@ -120,7 +124,7 @@ export function StatesSection() {
         <table className="dtable">
           <thead><tr><th>state</th><th>signal</th><th>cue beyond color</th></tr></thead>
           <tbody>
-            <tr><td className="dt-name">disabled</td><td className="dt-val">:disabled (native attr)</td><td className="dt-role">no pointer events, dimmed, not focusable</td></tr>
+            <tr><td className="dt-name">disabled</td><td className="dt-val">:disabled (native attr)</td><td className="dt-role">no pointer events, not focusable, no accent or hover</td></tr>
             <tr><td className="dt-name">loading</td><td className="dt-val">aria-busy="true"</td><td className="dt-role">spinner glyph plus label, animates only under no-preference</td></tr>
             <tr><td className="dt-name">toggle</td><td className="dt-val">aria-pressed</td><td className="dt-role">bell / bell-off icon swap plus fill</td></tr>
             <tr><td className="dt-name">link-button</td><td className="dt-val"><a href=""></a></td><td className="dt-role">real navigation, external-link icon</td></tr>

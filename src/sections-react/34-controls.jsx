@@ -78,14 +78,21 @@ export function ControlsSection() {
         <div className="specimen-body">
           <div className="cols cols-2">
             <div>
-              <div className="btn-row" style={{ marginBottom: 'var(--sp-3)' }}>
+              <span className="label" style={{ marginBottom: 'var(--sp-2)' }}>enabled</span>
+              <div className="btn-row" style={{ marginBottom: 'var(--sp-5)' }}>
                 <button className="btn btn-primary">primary</button>
                 <button className="btn btn-secondary">secondary</button>
                 <button className="btn btn-ghost">ghost</button>
                 <button className="btn btn-danger"><Trash2 aria-hidden="true" /> danger</button>
               </div>
+              <span className="label" style={{ marginBottom: 'var(--sp-2)' }}>disabled</span>
+              <div className="btn-row" style={{ marginBottom: 'var(--sp-5)' }}>
+                <button className="btn btn-primary" disabled>primary</button>
+                <button className="btn btn-secondary" disabled>secondary</button>
+                <button className="btn btn-ghost" disabled>ghost</button>
+                <button className="btn btn-danger" disabled><Trash2 aria-hidden="true" /> danger</button>
+              </div>
               <div className="btn-row">
-                <button className="btn btn-primary" style={{ opacity: .5, pointerEvents: 'none' }} aria-disabled="true">disabled</button>
                 <button className="btn btn-secondary" style={{ borderColor: 'var(--amber-dim)', color: 'var(--amber-bright)' }}>focus</button>
               </div>
             </div>
