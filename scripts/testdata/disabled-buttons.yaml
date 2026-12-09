@@ -1,0 +1,73 @@
+# Cases for the disabled button gate (scripts/journey/disabled-buttons.journey.mjs). The journey
+# opens each page of the built demo in both themes and measures every row's disabled button as it
+# renders:
+#   - nothing fades it: the button and its ancestors draw at opacity 1, and it takes no pointer
+#     events;
+#   - its fill, label and edge are the named tokens (`fill`, `ink`, `edge`; `transparent` means no
+#     paint), and its fill is never one of `amberTokens`;
+#   - its label clears `labelFloor` against the fill it sits on (the ground, when the fill is
+#     transparent);
+#   - a row with `glyph` paints every icon and brand mark in it with that token;
+#   - a row with `ring` holds the busy ring's arc to `ringFloor` against that fill;
+#   - a row with `enabled` names the same variant, enabled, on the same page: the disabled button
+#     must differ from it in fill, label or edge.
+# `selector` and `enabled` are matched inside the page's `within`; with `text`, only the buttons
+# whose trimmed text equals it count. Each must match exactly one visible button.
+labelFloor: 4.5
+ringFloor: 3
+amberTokens: [--amber-fill, --amber-fill-hover, --amber, --amber-bright]
+pages:
+  # `capture` is the region a capture run screenshots for the pull request.
+  - {name: controls, path: '?fb=off', hash: controls, within: '#controls', capture: '#controls .specimen:has(.btn:disabled)'}
+  - {name: states, path: '?fb=off', hash: states, within: '#states', capture: '#states .specimen:has(.btn:disabled)'}
+  - {name: publish after a failed scan, path: '?fb=off&publish=scan-failed', hash: inuse, within: '.pub-dialog', capture: '.pub-dialog'}
+  - {name: publish in progress, path: '?fb=off&publish=publishing', hash: inuse, within: '.pub-dialog', capture: '.pub-dialog'}
+rows:
+  - {name: disabled primary, page: controls, selector: '.btn-primary:disabled', text: primary, enabled: '.btn-primary:not(:disabled)', fill: --surface-2, ink: --ink-4, edge: --rule}
+  - {name: disabled secondary, page: controls, selector: '.btn-secondary:disabled', text: secondary, enabled: '.btn-secondary:not(:disabled)', fill: transparent, ink: --ink-4, edge: --rule}
+  - {name: disabled ghost, page: controls, selector: '.btn-ghost:disabled', text: ghost, enabled: '.btn-ghost:not(:disabled)', fill: transparent, ink: --ink-4, edge: transparent}
+  - {name: disabled danger, page: controls, selector: '.btn-danger:disabled', text: danger, enabled: '.btn-danger:not(:disabled)', fill: transparent, ink: --ink-4, edge: --rule, glyph: --ink-5}
+  - {name: disabled native primary, page: states, selector: '.btn-primary:disabled:not([aria-busy])', text: publish transcript, enabled: '.btn-primary:not(:disabled)', fill: --surface-2, ink: --ink-4, edge: --rule}
+  - {name: disabled busy primary, page: states, selector: '.btn-primary[aria-busy="true"]:disabled', text: publishing, ring: .bs-spin, fill: --surface-2, ink: --ink-4, edge: --rule}
+  - {name: aria-disabled link-button, page: states, selector: 'a.btn-secondary[aria-disabled="true"]', text: open repository, enabled: 'a.btn-secondary[href]', fill: transparent, ink: --ink-4, edge: --rule, glyph: --ink-5}
+  - {name: publish blocked by a failed scan, page: publish after a failed scan, selector: '.pub-primary:disabled', fill: --surface-2, ink: --ink-4, edge: --rule}
+  - {name: publish primary while publishing, page: publish in progress, selector: '.pub-primary[aria-disabled="true"]:not(:disabled)', fill: --surface-2, ink: --ink-4, edge: --rule, glyph: --ink-4}
+  - {name: cancel while publishing, page: publish in progress, selector: '.btn-secondary:disabled', text: cancel, fill: transparent, ink: --ink-4, edge: --rule}
+  - {name: re-scan while publishing, page: publish in progress, selector: '.pub-rescan:disabled', fill: transparent, ink: --ink-4, edge: transparent, glyph: --ink-5}
+# Mutations: each injects CSS into its page and must make the gate report `expect`, so the gate is
+# proven to fail for the intended reason.
+mutations:
+  - name: the opacity-only disabled state returns
+    page: controls
+    # the rule this gate replaced: the variant's own colours, faded to .42
+    css: >-
+      .btn:is(:disabled, [aria-disabled="true"]) { opacity: .42 !important; }
+      .btn-primary:is(:disabled, [aria-disabled="true"]) { background: var(--amber-fill) !important; color: var(--amber-fill-ink) !important; border-color: var(--amber-fill) !important; }
+      .btn-secondary:is(:disabled, [aria-disabled="true"]) { color: var(--ink) !important; border-color: var(--rule-strong) !important; }
+      .btn-ghost:is(:disabled, [aria-disabled="true"]) { color: var(--ink-3) !important; }
+      .btn-danger:is(:disabled, [aria-disabled="true"]) { color: var(--clay) !important; border-color: var(--rule-strong) !important; }
+    expect: is faded to opacity 0.42
+  - name: a disabled primary keeps the amber fill
+    page: publish after a failed scan
+    css: '.btn-primary:is(:disabled, [aria-disabled="true"]) { background: var(--amber-fill) !important; }'
+    expect: keeps the amber fill
+  - name: a disabled label drops to decoration ink
+    page: controls
+    css: '.btn:is(:disabled, [aria-disabled="true"]) { color: var(--ink-5) !important; }'
+    expect: is under the 4.5:1 floor
+  - name: an aria-disabled anchor looks enabled
+    page: states
+    css: 'a.btn[aria-disabled="true"] { color: var(--ink) !important; border-color: var(--rule-strong) !important; }'
+    expect: looks the same as its enabled twin
+  - name: a disabled glyph keeps the label ink
+    page: controls
+    css: '.btn :is(.lucide, svg.brand) { color: inherit !important; }'
+    expect: glyph is
+  - name: a busy spinner drops to the disabled-glyph ink
+    page: publish in progress
+    css: '.btn :is(.lucide, svg.brand) { color: var(--ink-5) !important; }'
+    expect: glyph is
+  - name: a busy ring keeps its amber-fill ink
+    page: states
+    css: '.btn .bs-spin { border-top-color: var(--on-amber) !important; }'
+    expect: busy ring arc

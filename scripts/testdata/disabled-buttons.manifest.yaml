@@ -1,0 +1,27 @@
+# Required-NAME manifest for disabled-buttons.yaml: deletion protection for the pages, rows and
+# mutations the disabled button gate measures.
+requiredPageNames:
+  - controls
+  - states
+  - publish after a failed scan
+  - publish in progress
+requiredRowNames:
+  - disabled primary
+  - disabled secondary
+  - disabled ghost
+  - disabled danger
+  - disabled native primary
+  - disabled busy primary
+  - aria-disabled link-button
+  - publish blocked by a failed scan
+  - publish primary while publishing
+  - cancel while publishing
+  - re-scan while publishing
+requiredMutationNames:
+  - the opacity-only disabled state returns
+  - a disabled primary keeps the amber fill
+  - a disabled label drops to decoration ink
+  - an aria-disabled anchor looks enabled
+  - a disabled glyph keeps the label ink
+  - a busy spinner drops to the disabled-glyph ink
+  - a busy ring keeps its amber-fill ink

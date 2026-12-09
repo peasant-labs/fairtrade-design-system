@@ -393,6 +393,26 @@
   },
   {
     "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons controls"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons mutations"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish after a failed scan"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish in progress"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons states"
+  },
+  {
+    "project": "dark",
     "title": "page-frame.journey.mjs › page frame analytics overview desktop"
   },
   {
@@ -1526,6 +1546,26 @@
   {
     "project": "light",
     "title": "dense-type.journey.mjs › search reveals only its matching collapsed turn"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons controls"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons mutations"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish after a failed scan"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish in progress"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons states"
   },
   {
     "project": "light",
