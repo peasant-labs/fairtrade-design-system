@@ -105,8 +105,7 @@
 }
 .cns-close:hover { color: var(--ink); border-color: var(--amber-dim); }
 .cns-close:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-/* disabled while the dialog is busy: the .btn disabled state for an edgeless icon button, an --ink-4
-   glyph and no pointer events, never a faded one */
+/* disabled while the dialog is busy: the .btn disabled state of an edgeless button */
 .cns-close:disabled { color: var(--ink-4); pointer-events: none; }
 .cns-close .lucide { width: var(--ic-md); height: var(--ic-md); }
 
@@ -403,9 +402,7 @@
   .cns-btn { transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1); }
 }
 .cns-btn:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-/* disabled: the .btn disabled state (DESIGN.md, Buttons > Disabled), never a faded variant. the
-   amber primary and the clay danger take a neutral --surface-2 fill and a --rule-strong edge; the
-   ghost keeps its edge; the label and glyphs take --ink-4. */
+/* disabled: the .btn disabled state (DESIGN.md, Buttons > Disabled), never a faded variant */
 .cns-btn:disabled { color: var(--ink-4); pointer-events: none; }
 .cns-btn:is(.cns-btn--primary, .cns-btn--danger):disabled { background: var(--surface-2); border-color: var(--rule-strong); }
 .cns-btn .lucide { width: var(--ic-md); height: var(--ic-md); flex: none; }
