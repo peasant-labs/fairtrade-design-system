@@ -1,85 +1,102 @@
 {
-  "head": "157c70cb6a43b02c6cfb1582db9f80a536ca136e",
+  "head": "62a13201e417cad4bcc6fbea794f00a121155a5e",
   "origin": "http://localhost:5392",
   "theme": "dark",
   "provenance": [
     {
-      "asset": "/assets/index-Bm6cAxDA.js",
-      "sha256": "571fa57a41820bc89c8a8325ac2d87c884d3bf73f21313f8830893d6bba43d8a"
+      "asset": "/assets/index-Chv1FSXM.js",
+      "sha256": "8cbc586db568702ccfa76436982cb67d0a908a849c89b4c878122ab80e41a1d4"
     },
     {
-      "asset": "/assets/index-fwW612Bu.css",
-      "sha256": "cfad2a948dabcaedec078f4f0a8c010d99bd97a2db02c54c74fbcbeb0bac233e"
+      "asset": "/assets/index-WKx_mxSh.css",
+      "sha256": "e37af93444004a440ebeb88a5af6e660075d7f1a69bd44fa21ae0655c8cd7e00"
     }
   ],
   "rows": [
     {
       "name": "disabled primary",
       "opacity": 1,
+      "filters": [],
       "pointerEvents": "none",
       "fill": "#1c1b18",
       "label": "#a19b8e",
-      "edge": "#403d35",
+      "edge": "#767165",
+      "glyphs": [],
+      "shape": "height 36px, padding 0px 16px, border 1px, weight 600",
       "fillOk": true,
       "labelOk": true,
       "edgeOk": true,
+      "glyphOk": true,
       "amber": [],
       "labelContrast": 6.23,
-      "edgeContrast": 1.82,
+      "edgeContrast": 4.05,
       "fillContrast": 1.14,
+      "twinShape": "height 36px, padding 0px 16px, border 1px, weight 600",
       "sameAsTwin": false
     },
     {
       "name": "disabled secondary",
       "opacity": 1,
+      "filters": [],
       "pointerEvents": "none",
       "fill": "transparent",
       "label": "#a19b8e",
-      "edge": "#403d35",
+      "edge": "#767165",
+      "glyphs": [],
+      "shape": "height 36px, padding 0px 16px, border 1px, weight 400",
       "fillOk": true,
       "labelOk": true,
       "edgeOk": true,
+      "glyphOk": true,
       "amber": [],
       "labelContrast": 7.12,
-      "edgeContrast": 1.82,
+      "edgeContrast": 4.05,
       "fillContrast": 1,
+      "twinShape": "height 36px, padding 0px 16px, border 1px, weight 400",
       "sameAsTwin": false
     },
     {
       "name": "disabled ghost",
       "opacity": 1,
+      "filters": [],
       "pointerEvents": "none",
       "fill": "transparent",
       "label": "#a19b8e",
       "edge": "transparent",
+      "glyphs": [],
+      "shape": "height 36px, padding 0px 16px, border 1px, weight 400",
       "fillOk": true,
       "labelOk": true,
       "edgeOk": true,
+      "glyphOk": true,
       "amber": [],
       "labelContrast": 7.12,
       "edgeContrast": null,
       "fillContrast": 1,
+      "twinShape": "height 36px, padding 0px 16px, border 1px, weight 400",
       "sameAsTwin": false
     },
     {
       "name": "disabled danger",
       "opacity": 1,
+      "filters": [],
       "pointerEvents": "none",
       "fill": "transparent",
       "label": "#a19b8e",
-      "edge": "#403d35",
+      "edge": "#767165",
+      "glyphs": [
+        "#a19b8e"
+      ],
+      "shape": "height 36px, padding 0px 16px, border 1px, weight 400",
       "fillOk": true,
       "labelOk": true,
       "edgeOk": true,
+      "glyphOk": true,
       "amber": [],
       "labelContrast": 7.12,
-      "edgeContrast": 1.82,
+      "edgeContrast": 4.05,
       "fillContrast": 1,
-      "glyphs": [
-        "#615b50"
-      ],
-      "glyphOk": true,
-      "glyphContrast": 2.93,
+      "twinShape": "height 36px, padding 0px 16px, border 1px, weight 400",
       "sameAsTwin": false
     }
   ]
