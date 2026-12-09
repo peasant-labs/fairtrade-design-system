@@ -508,6 +508,7 @@
         "Leave",
         "Summary",
         "JoinStatic",
+        "JoinBusyStatic",
         "LeaveStatic"
       ]
     },
