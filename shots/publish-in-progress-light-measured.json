@@ -1,0 +1,72 @@
+{
+  "head": "157c70cb6a43b02c6cfb1582db9f80a536ca136e",
+  "origin": "http://localhost:5392",
+  "theme": "light",
+  "provenance": [
+    {
+      "asset": "/assets/index-Bm6cAxDA.js",
+      "sha256": "571fa57a41820bc89c8a8325ac2d87c884d3bf73f21313f8830893d6bba43d8a"
+    },
+    {
+      "asset": "/assets/index-fwW612Bu.css",
+      "sha256": "cfad2a948dabcaedec078f4f0a8c010d99bd97a2db02c54c74fbcbeb0bac233e"
+    }
+  ],
+  "rows": [
+    {
+      "name": "publish primary while publishing",
+      "opacity": 1,
+      "pointerEvents": "none",
+      "fill": "#f1eee6",
+      "label": "#625c51",
+      "edge": "#b3ab96",
+      "fillOk": true,
+      "labelOk": true,
+      "edgeOk": true,
+      "amber": [],
+      "labelContrast": 5.72,
+      "edgeContrast": 2.19,
+      "fillContrast": 1.11,
+      "glyphs": [
+        "#625c51"
+      ],
+      "glyphOk": true,
+      "glyphContrast": 5.72
+    },
+    {
+      "name": "cancel while publishing",
+      "opacity": 1,
+      "pointerEvents": "none",
+      "fill": "transparent",
+      "label": "#625c51",
+      "edge": "#b3ab96",
+      "fillOk": true,
+      "labelOk": true,
+      "edgeOk": true,
+      "amber": [],
+      "labelContrast": 6.35,
+      "edgeContrast": 2.19,
+      "fillContrast": 1
+    },
+    {
+      "name": "re-scan while publishing",
+      "opacity": 1,
+      "pointerEvents": "none",
+      "fill": "transparent",
+      "label": "#625c51",
+      "edge": "transparent",
+      "fillOk": true,
+      "labelOk": true,
+      "edgeOk": true,
+      "amber": [],
+      "labelContrast": 6.35,
+      "edgeContrast": null,
+      "fillContrast": 1,
+      "glyphs": [
+        "#837d72"
+      ],
+      "glyphOk": true,
+      "glyphContrast": 3.91
+    }
+  ]
+}
