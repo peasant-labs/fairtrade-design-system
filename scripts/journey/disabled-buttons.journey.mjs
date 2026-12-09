@@ -1,9 +1,11 @@
-/* Journey: disabled buttons on the built demo and the publish dialog, in each fixture theme.
+/* Journey: disabled buttons on the built demo (controls, states, the publish, consent and tour
+ * dialogs) and, for states the demo does not mount, the built Storybook, in each fixture theme.
  *
  * Reads scripts/testdata/disabled-buttons.yaml (+ .manifest.yaml), whose header lists what each
- * row's button must hold as rendered. The served assets must be the bytes in dist/, so the
- * measurement is of this build and not of a stale server. Named CSS mutations (the opacity-only
- * rule this gate replaced among them) prove it fails for the intended reason.
+ * row's button must hold as rendered. The served assets must be the bytes in dist/ (or
+ * storybook-static/), so the measurement is of this build and not of a stale server. Named CSS
+ * mutations (the opacity-only rules this gate replaced among them) prove it fails for the intended
+ * reason.
  *
  * DISABLED_BUTTONS_CAPTURE_DIR=<dir> also writes each page's region at 1440 and 390, the measured
  * numbers and the asset provenance, for a pull request's evidence.
@@ -13,7 +15,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { ROOT, loadStrictYaml, assertExactNames } from '../css-source.mjs'
-import { assertThemeRows, rowRunsInProject } from './theme-rows.mjs'
+import { PROJECT_THEMES, assertThemeRows, rowRunsInProject } from './theme-rows.mjs'
 
 const FIXTURE = 'scripts/testdata/disabled-buttons.yaml'
 const MANIFEST = 'scripts/testdata/disabled-buttons.manifest.yaml'
@@ -21,6 +23,7 @@ const spec = loadStrictYaml(FIXTURE)
 const manifest = loadStrictYaml(MANIFEST)
 assertExactNames(spec.themes.map((t) => t.name), manifest.requiredThemeNames, `${FIXTURE} themes`)
 assertThemeRows(spec.themes)
+assertExactNames(spec.themes.map((t) => t.theme), [...PROJECT_THEMES], `${FIXTURE} theme values`)
 assertExactNames(spec.pages.map((p) => p.name), manifest.requiredPageNames, `${FIXTURE} pages`)
 assertExactNames(spec.rows.map((r) => r.name), manifest.requiredRowNames, `${FIXTURE} rows`)
 assertExactNames(spec.mutations.map((m) => m.name), manifest.requiredMutationNames, `${FIXTURE} mutations`)
@@ -31,8 +34,17 @@ for (const row of spec.rows) {
   if (unknown.length) throw new Error(`${FIXTURE}: ${row.name} carries unknown keys ${unknown.join(', ')}`)
   if (!Object.hasOwn(spec.variants, row.variant)) throw new Error(`${FIXTURE}: ${row.name} names an unknown variant ${JSON.stringify(row.variant)}`)
 }
+const VARIANT_KEYS = ['fill', 'edge']
+for (const [name, variant] of Object.entries(spec.variants)) {
+  assertExactNames(Object.keys(variant), VARIANT_KEYS, `${FIXTURE} variant ${name} keys`)
+}
 for (const item of [...spec.rows, ...spec.mutations]) {
   if (!spec.pages.some((p) => p.name === item.page)) throw new Error(`${FIXTURE}: ${item.name} names an unknown page ${JSON.stringify(item.page)}`)
+}
+// a mutation's expect names a row on its page, then the breach, so it cannot match any failure
+for (const mutation of spec.mutations) {
+  const row = spec.rows.find((r) => r.page === mutation.page && mutation.expect.startsWith(`${r.name}: `))
+  if (!row || mutation.expect.length <= row.name.length + 2) throw new Error(`${FIXTURE}: ${mutation.name} must expect "<a row on ${mutation.page}>: <breach>"`)
 }
 // the amber family is every --amber* token the stylesheet declares, so a new one is covered too
 const AMBER = [...new Set([...readFileSync(join(ROOT, 'src/index.css'), 'utf8').matchAll(/(--amber[\w-]*)\s*:/g)].map((m) => m[1]))]
@@ -94,7 +106,7 @@ const measureRows = ({ rows, within, amber, rest }) => {
     for (let node = el; node; node = node.parentElement) {
       const s = getComputedStyle(node)
       opacity *= Number(s.opacity)
-      if (s.filter !== rest.filter) filters.push(s.filter)
+      if (s.filter !== rest.filter) filters.push(`filter ${s.filter}`)
       if (s.mixBlendMode !== rest.mixBlendMode) filters.push(`mix-blend-mode ${s.mixBlendMode}`)
     }
     const behind = ground(el)
@@ -121,17 +133,23 @@ const measureRows = ({ rows, within, amber, rest }) => {
     const el = found[0]
     const m = read(el)
     const ink = token(el, row.ink)
-    const glyphs = [...el.querySelectorAll('.lucide, svg.brand')].map((g) => parse(getComputedStyle(g).color))
+    // a glyph as drawn: a lucide icon strokes and a brand mark fills, at the opacity down to it
+    const glyphs = [...el.querySelectorAll('.lucide, svg.brand')].map((g) => {
+      let fade = 1
+      for (let node = g; node && node !== el; node = node.parentElement) fade *= Number(getComputedStyle(node).opacity)
+      return { paint: parse(g.matches('svg.brand') ? getComputedStyle(g).fill : getComputedStyle(g).stroke), fade: Math.round(fade * 100) / 100 }
+    })
     const out = {
       name: row.name,
       opacity: m.opacity,
       filters: m.filters,
       pointerEvents: m.style.pointerEvents,
-      fill: hex(m.fill), label: hex(m.label), edge: hex(m.edge), glyphs: glyphs.map(hex), shape: m.shape,
+      fill: hex(m.fill), label: hex(m.label), edge: hex(m.edge), glyphs: glyphs.map((g) => hex(g.paint)), shape: m.shape,
+      glyphOpacity: Math.min(1, ...glyphs.map((g) => g.fade)),
       fillOk: same(m.fill, token(el, row.fill)),
       labelOk: same(m.label, ink),
       edgeOk: same(m.edge, token(el, row.edge)),
-      glyphOk: glyphs.every((g) => same(g, ink)),
+      glyphOk: glyphs.every((g) => same(g.paint, ink)),
       amber: amber.filter((name) => m.fill[3] > 0 && same(m.fill, token(el, name))),
       labelContrast: ratio(m.shownLabel, m.shownFill),
       edgeContrast: m.shownEdge ? ratio(m.shownEdge, m.behind) : null,
@@ -139,8 +157,10 @@ const measureRows = ({ rows, within, amber, rest }) => {
       fillContrast: ratio(m.shownFill, m.behind),
     }
     if (row.ring) {
+      // the arc is the ring's most visible side: a spinner leaves a gap or a track on the others
       const ring = el.querySelector(row.ring)
-      out.ringContrast = ring ? ratio(m.shown(parse(getComputedStyle(ring).borderTopColor)), m.shownFill) : null
+      const sides = ring ? ['Top', 'Right', 'Bottom', 'Left'].map((side) => ratio(m.shown(parse(getComputedStyle(ring)[`border${side}Color`])), m.shownFill)) : []
+      out.ringContrast = sides.length ? Math.max(...sides) : null
     }
     if (row.enabled) {
       const twins = pick(row.enabled, row.text)
@@ -165,12 +185,13 @@ const failuresFor = (measured, rows) => {
     const fail = (breach) => failures.push(`${m.name}: ${breach}`)
     if (m.error) { fail(m.error); continue }
     if (m.opacity !== 1) fail(`is faded to opacity ${m.opacity}`)
-    if (m.filters.length) fail(`is faded by filter ${m.filters.join(', ')}`)
+    if (m.filters.length) fail(`is faded by ${m.filters.join(', ')}`)
     if (m.pointerEvents !== spec.pointerEvents) fail(`pointer-events is ${m.pointerEvents}, expected ${spec.pointerEvents}`)
     if (m.amber.length) fail(`keeps the amber fill (${m.amber.join(', ')})`)
     if (!m.fillOk) fail(`fill is ${m.fill}, expected ${row.fill}`)
     if (!m.labelOk) fail(`label is ${m.label}, expected ${row.ink}`)
     if (!m.edgeOk) fail(`edge is ${m.edge}, expected ${row.edge}`)
+    if (m.glyphOpacity !== 1) fail(`glyph is faded to opacity ${m.glyphOpacity}`)
     if (!m.glyphOk) fail(`glyph is ${m.glyphs.join(', ')}, expected ${row.ink}`)
     if (m.labelContrast < spec.labelFloor) fail(`label contrast ${m.labelContrast}:1 is under the ${spec.labelFloor}:1 floor`)
     if (row.edge !== 'transparent' && !(m.edgeContrast >= spec.edgeFloor)) fail(`edge contrast ${m.edgeContrast ?? 'none'}:1 is under the ${spec.edgeFloor}:1 floor`)
@@ -201,7 +222,11 @@ const open = async (page, run, target, viewport) => {
   await page.evaluate(() => document.fonts.ready)
   await page.evaluate(settle)
   expect(await page.locator('html').getAttribute('data-theme') || 'dark').toBe(run.theme)
-  const assets = await page.locator('link[rel="stylesheet"][href^="/assets/"], script[type="module"][src^="/assets/"]').evaluateAll((nodes) => nodes.map((el) => el.getAttribute('href') || el.getAttribute('src')))
+  // every stylesheet and module the page loaded from its own /assets/, the lazily inserted ones too
+  const assets = [...new Set(await page.locator('link[rel="stylesheet"], script[type="module"][src]').evaluateAll((nodes) => nodes
+    .map((el) => new URL(el.href || el.src, location.href))
+    .filter((url) => url.origin === location.origin && url.pathname.startsWith('/assets/'))
+    .map((url) => url.pathname)))]
   expect(assets.some((asset) => asset.endsWith('.css')), 'the page must load a built stylesheet').toBe(true)
   const provenance = []
   for (const asset of assets) {

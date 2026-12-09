@@ -37,8 +37,10 @@ requiredMutationNames:
   - a disabled primary keeps the amber fill
   - a pressed toggle re-applies its amber
   - pointer events return
+  - a blend mode fades it instead
   - a disabled label drops to decoration ink
   - a disabled glyph drops to decoration ink
+  - a disabled glyph fades
   - a disabled edge drops to the divider rule
   - a disabled secondary loses its edge
   - an aria-disabled anchor looks enabled
