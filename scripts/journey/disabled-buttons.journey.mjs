@@ -186,7 +186,10 @@ const settle = () => new Promise((resolve) => requestAnimationFrame(() => reques
 /** Open one page in the run's theme and prove the server serves this build's bytes. */
 const open = async (page, run, target, viewport) => {
   if (viewport) await page.setViewportSize({ width: viewport.width, height: viewport.height })
+  // a fresh document each time: two pages can differ only by hash, and a dialog left open traps focus
+  await page.goto('about:blank')
   await page.goto(`${origin}/${target.path}&theme=${run.theme}#${target.hash}`, { waitUntil: 'networkidle' })
+  if (target.open) await page.locator(target.open).click()
   await expect(page.locator(target.within).first()).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   await page.evaluate(settle)

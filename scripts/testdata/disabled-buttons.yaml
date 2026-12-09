@@ -12,7 +12,8 @@
 #     keep its height, padding, border widths and label weight and differ from it in fill, label
 #     or edge.
 # `selector` and `enabled` are matched inside the page's `within`; with `text`, only the buttons
-# whose trimmed text equals it count. Each must match exactly one visible button.
+# whose trimmed text equals it count. Each must match exactly one visible button. The consent
+# dialog's and the tour's own buttons (.cns-btn, .tour-btn) take the same disabled state as .btn.
 labelFloor: 4.5
 edgeFloor: 3
 ringFloor: 3
@@ -29,11 +30,14 @@ themes:
   - {name: dark, theme: dark}
   - {name: light, theme: light}
 pages:
-  # `capture` is the region a capture run screenshots for the pull request.
+  # `capture` is the region a capture run screenshots for the pull request; `open` is a trigger the
+  # run clicks first, for a dialog the demo keeps closed.
   - {name: controls, path: '?fb=off', hash: controls, within: '#controls', capture: '#controls .specimen:has(.btn:disabled)'}
   - {name: states, path: '?fb=off', hash: states, within: '#states', capture: '#states .specimen:has(.btn:disabled)'}
   - {name: publish after a failed scan, path: '?fb=off&publish=scan-failed', hash: inuse, within: '.pub-dialog', capture: '.pub-dialog'}
   - {name: publish in progress, path: '?fb=off&publish=publishing', hash: inuse, within: '.pub-dialog', capture: '.pub-dialog'}
+  - {name: consent dialog before consent, path: '?fb=off', hash: ds-governance, open: '#ds-governance button:has-text("join collective")', within: '.cns-dialog', capture: '.cns-dialog'}
+  - {name: tour first step, path: '?fb=off', hash: ds-onboarding, open: '#ds-onboarding button:has-text("take the tour")', within: '.tour-coach', capture: '.tour-coach'}
 rows:
   - {name: disabled primary, page: controls, selector: '.btn-primary:disabled', text: primary, variant: filled, enabled: '.btn-primary:not(:disabled)'}
   - {name: disabled secondary, page: controls, selector: '.btn-secondary:disabled', text: secondary, variant: edged, enabled: '.btn-secondary:not(:disabled)'}
@@ -47,6 +51,8 @@ rows:
   - {name: publish primary while publishing, page: publish in progress, selector: '.pub-primary[aria-disabled="true"]:not(:disabled)', variant: filled}
   - {name: cancel while publishing, page: publish in progress, selector: '.btn-secondary:disabled', text: cancel, variant: edged}
   - {name: re-scan while publishing, page: publish in progress, selector: '.pub-rescan:disabled', variant: edgeless}
+  - {name: consent primary before consent, page: consent dialog before consent, selector: '.cns-btn--primary:disabled', variant: filled}
+  - {name: tour back on the first step, page: tour first step, selector: '.tour-btn--ghost:disabled', text: back, variant: edged}
 # Mutations: each injects CSS into a page that measures clean and must make the gate report
 # `expect` (a row name, then the breach), so the gate is proven to fail for the intended reason.
 mutations:
@@ -101,3 +107,15 @@ mutations:
     page: states
     css: '.btn .bs-spin { border-top-color: var(--on-amber) !important; }'
     expect: 'disabled busy primary: busy ring arc'
+  - name: the faded consent primary returns
+    page: consent dialog before consent
+    # the consent dialog's former rule: the amber primary faded to .5
+    css: >-
+      .cns-btn:disabled { opacity: .5 !important; }
+      .cns-btn--primary:disabled { background: var(--amber-fill) !important; color: var(--amber-fill-ink) !important; border-color: var(--amber-fill) !important; }
+    expect: 'consent primary before consent: is faded to opacity 0.5'
+  - name: the faded tour back button returns
+    page: tour first step
+    # the tour's former rule: the ghost's own ink faded to .5
+    css: '.tour-btn:disabled { opacity: .5 !important; color: var(--ink-2) !important; }'
+    expect: 'tour back on the first step: is faded to opacity 0.5'

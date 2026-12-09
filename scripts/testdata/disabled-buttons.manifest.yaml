@@ -8,6 +8,8 @@ requiredPageNames:
   - states
   - publish after a failed scan
   - publish in progress
+  - consent dialog before consent
+  - tour first step
 requiredRowNames:
   - disabled primary
   - disabled secondary
@@ -21,6 +23,8 @@ requiredRowNames:
   - publish primary while publishing
   - cancel while publishing
   - re-scan while publishing
+  - consent primary before consent
+  - tour back on the first step
 requiredMutationNames:
   - the opacity-only disabled state returns
   - a filter fades it instead
@@ -33,3 +37,5 @@ requiredMutationNames:
   - a disabled secondary loses its edge
   - an aria-disabled anchor looks enabled
   - a busy ring keeps its amber-fill ink
+  - the faded consent primary returns
+  - the faded tour back button returns

@@ -393,6 +393,14 @@
   },
   {
     "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog before consent dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog before consent light"
+  },
+  {
+    "project": "dark",
     "title": "disabled-buttons.journey.mjs › disabled buttons controls dark"
   },
   {
@@ -430,6 +438,14 @@
   {
     "project": "dark",
     "title": "disabled-buttons.journey.mjs › disabled buttons states light"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons tour first step dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons tour first step light"
   },
   {
     "project": "dark",
@@ -1569,6 +1585,14 @@
   },
   {
     "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog before consent dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog before consent light"
+  },
+  {
+    "project": "light",
     "title": "disabled-buttons.journey.mjs › disabled buttons controls dark"
   },
   {
@@ -1606,6 +1630,14 @@
   {
     "project": "light",
     "title": "disabled-buttons.journey.mjs › disabled buttons states light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons tour first step dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons tour first step light"
   },
   {
     "project": "light",
