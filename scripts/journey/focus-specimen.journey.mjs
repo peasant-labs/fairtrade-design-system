@@ -3,8 +3,9 @@
  * Reads scripts/testdata/focus-specimen.yaml (+ .manifest.yaml), whose header lists what each row
  * must hold. Each forced example ([data-focus-visible]) must paint exactly what the same control
  * paints when it really has keyboard focus, so a change to the real focus style changes the
- * specimen too. Named CSS mutations, the colours the specimen used to fake among them, prove it
- * fails for the intended reason.
+ * specimen too. A forced example is a picture of focus, so it must not be a Tab stop either.
+ * Named mutations, the colours the specimen used to fake among them, prove it fails for the
+ * intended reason.
  *
  * FOCUS_SPECIMEN_CAPTURE_DIR=<dir> also writes the states specimen at 1440 and 390 and the
  * measured values, for a pull request's evidence.
@@ -32,10 +33,15 @@ for (const row of spec.rows) {
   const unknown = Object.keys(row).filter((key) => !ROW_KEYS.includes(key))
   if (unknown.length) throw new Error(`${FIXTURE}: ${row.name} carries unknown keys ${unknown.join(', ')}`)
 }
-// a mutation's expect names a row, then the breach, so it cannot match any failure
+// a mutation's expect names a row, then the breach, so it cannot match any failure; it makes
+// exactly one change
+const MUTATION_CHANGES = ['css', 'removeAttribute']
 for (const mutation of spec.mutations) {
   const row = spec.rows.find((r) => mutation.expect.startsWith(`${r.name}: `))
   if (!row || mutation.expect.length <= row.name.length + 2) throw new Error(`${FIXTURE}: ${mutation.name} must expect "<a row>: <breach>"`)
+  const unknown = Object.keys(mutation).filter((key) => !['name', 'expect', ...MUTATION_CHANGES].includes(key))
+  const changes = MUTATION_CHANGES.filter((key) => key in mutation)
+  if (unknown.length || changes.length !== 1) throw new Error(`${FIXTURE}: ${mutation.name} must carry one of ${MUTATION_CHANGES.join(', ')} and no other keys`)
 }
 
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
@@ -59,7 +65,7 @@ async function measure(page, row) {
   await page.evaluate(settle)
   const read = (el, properties) => {
     const style = getComputedStyle(el)
-    return { focusVisible: el.matches(':focus-visible'), focused: el.matches(':focus'), values: Object.fromEntries(properties.map((p) => [p, style.getPropertyValue(p)])) }
+    return { focusVisible: el.matches(':focus-visible'), focused: el.matches(':focus'), tabStop: el.tabIndex >= 0, values: Object.fromEntries(properties.map((p) => [p, style.getPropertyValue(p)])) }
   }
   const measured = { name: row.name, twin: await twin.evaluate(read, spec.properties), forced: await forced.evaluate(read, spec.properties) }
   await twin.blur()
@@ -73,6 +79,7 @@ function failuresFor(m) {
   if (!m.twin.focusVisible) fail('the focused control does not match :focus-visible')
   if (m.twin.values['outline-style'] === spec.noRing) fail('the focused control draws no ring')
   if (m.forced.focused) fail('the forced example holds focus, so it does not show the forced state')
+  if (m.forced.tabStop) fail('the forced example is a Tab stop, so Tab lands on a ring that is always drawn')
   for (const property of spec.properties) {
     if (m.forced.values[property] !== m.twin.values[property]) fail(`${property} ${m.forced.values[property]}, the focused control ${m.twin.values[property]}`)
   }
@@ -83,6 +90,25 @@ const measureAll = async (page) => {
   const measured = []
   for (const row of spec.rows) measured.push(await measure(page, row))
   return measured
+}
+
+/** Apply a mutation to the page; returns what undoes it. */
+async function mutate(page, mutation) {
+  if (mutation.css) {
+    const style = await page.addStyleTag({ content: mutation.css })
+    return () => style.evaluate((node) => node.remove())
+  }
+  const { selector, name } = mutation.removeAttribute
+  const targets = page.locator(spec.page.within).locator(selector)
+  const removed = await targets.evaluateAll((els, attribute) => els.map((el) => {
+    const value = el.getAttribute(attribute)
+    el.removeAttribute(attribute)
+    return value
+  }), name)
+  expect(removed.filter((value) => value !== null), `${mutation.name}: no element carried ${name}`).not.toHaveLength(0)
+  return () => targets.evaluateAll((els, [attribute, values]) => els.forEach((el, i) => {
+    if (values[i] !== null) el.setAttribute(attribute, values[i])
+  }), [name, removed])
 }
 
 async function open(page, run, viewport) {
@@ -122,10 +148,10 @@ for (const run of spec.themes) {
     for (const mutation of spec.mutations) {
       const clean = (await measureAll(page)).flatMap(failuresFor)
       expect(clean, `${mutation.name}: the page must measure clean first:\n${clean.join('\n')}`).toEqual([])
-      const style = await page.addStyleTag({ content: mutation.css })
+      const undo = await mutate(page, mutation)
       await page.evaluate(settle)
       const failures = (await measureAll(page)).flatMap(failuresFor)
-      await style.evaluate((node) => node.remove())
+      await undo()
       await page.evaluate(settle)
       expect(failures.some((line) => line.startsWith(mutation.expect)), `${mutation.name}: the gate must report "${mutation.expect}", received:\n${failures.slice(0, 8).join('\n')}`).toBe(true)
     }

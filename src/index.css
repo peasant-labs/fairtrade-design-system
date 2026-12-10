@@ -359,8 +359,8 @@
   }
   @media (prefers-reduced-motion: no-preference) { .input, .select { transition: border-color var(--dur-1); } }
   textarea.input { height: auto; min-height: var(--control-h); padding: var(--sp-3); line-height: 1.5; resize: vertical; }
-  .input:focus, .select:focus, .input[data-focus-visible], .select[data-focus-visible] { border-color: var(--amber-dim); }
-  .input:focus-visible, .select:focus-visible, .input[data-focus-visible], .select[data-focus-visible] { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+  .input:focus, .select:focus, .input[data-focus-visible] { border-color: var(--amber-dim); }
+  .input:focus-visible, .select:focus-visible, .input[data-focus-visible] { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
   .input::placeholder { @apply text-ink-4; }
   .select-wrap { position: relative; }
   .select { appearance: none; -webkit-appearance: none; padding-right: var(--sp-7); }

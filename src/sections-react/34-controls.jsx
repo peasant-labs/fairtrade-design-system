@@ -93,12 +93,12 @@ export function ControlsSection() {
                 <button className="btn btn-danger" disabled><Trash2 aria-hidden="true" /> danger</button>
               </div>
               <div className="btn-row">
-                <button className="btn btn-secondary" data-focus-visible="">focus</button>
+                <button className="btn btn-secondary" data-focus-visible="" tabIndex={-1}>focus</button>
               </div>
             </div>
             <div>
               <div className="field input-ico" style={{ marginBottom: 'var(--sp-3)' }}><Search aria-hidden="true" /><input className="input" placeholder="default input" /></div>
-              <div className="field input-ico" style={{ marginBottom: 0 }}><Search aria-hidden="true" /><input className="input" data-focus-visible="" defaultValue="desert-archivists" /></div>
+              <div className="field input-ico" style={{ marginBottom: 0 }}><Search aria-hidden="true" /><input className="input" data-focus-visible="" tabIndex={-1} readOnly defaultValue="desert-archivists" /></div>
             </div>
           </div>
         </div>
@@ -158,7 +158,7 @@ export function ControlsSection() {
             <tr><td><Swatch c="#e6b450" /><span className="dt-name">--amber-fill</span></td><td className="dt-val tnum">#e6b450</td><td className="dt-role">primary fill</td><td><CopyBtn token="--amber-fill" /></td></tr>
             <tr><td><Swatch c="#f0c266" /><span className="dt-name">--amber-fill-hover</span></td><td className="dt-val tnum">#f0c266</td><td className="dt-role">primary fill on hover</td><td><CopyBtn token="--amber-fill-hover" /></td></tr>
             <tr><td><Swatch c="#141003" /><span className="dt-name">--amber-fill-ink</span></td><td className="dt-val tnum">#141003</td><td className="dt-role">label on primary fill</td><td><CopyBtn token="--amber-fill-ink" /></td></tr>
-            <tr><td><Swatch c="#d6ae66" /><span className="dt-name">--amber</span></td><td className="dt-val tnum">#d6ae66</td><td className="dt-role">focus ring</td><td><CopyBtn token="--amber" /></td></tr>
+            <tr><td><Swatch c="#d6ae66" /><span className="dt-name">--focus-ring</span></td><td className="dt-val tnum">#d6ae66</td><td className="dt-role">focus ring</td><td><CopyBtn token="--focus-ring" /></td></tr>
             <tr><td><Swatch c="#857f72" /><span className="dt-name">--rule-strong</span></td><td className="dt-val">var(--bd-strong)</td><td className="dt-role">control border, clears 4:1</td><td><CopyBtn token="--rule-strong" /></td></tr>
           </tbody>
         </table>
