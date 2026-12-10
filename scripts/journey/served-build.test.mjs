@@ -6,7 +6,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import ts from 'typescript'
 import { ROOT, loadStrictYaml, assertExactNames } from '../css-source.mjs'
-import { CATALOG, catalogFiles } from './catalog-gate.mjs'
+import { CATALOG, REGENERATE, catalogFiles } from './catalog-gate.mjs'
 import { servedBuildFailures } from './served-build.mjs'
 
 const FIXTURE = 'scripts/testdata/served-build.yaml'
@@ -66,7 +66,6 @@ function journeyVerdict(file, source) {
 /** Every journey file Playwright collects, read from the catalog that catalog-gate.mjs holds equal
     to `playwright test --list` in the same CI step. */
 const journeyFiles = () => catalogFiles(JSON.parse(readFileSync(join(ROOT, CATALOG), 'utf8')))
-const REGENERATE = `regenerate it with node scripts/journey/catalog-gate.mjs --write`
 
 const toFiles = (files) => files.map(({ asset, kind, served, built }) => ({
   asset,
@@ -105,10 +104,10 @@ test('a journey fails on each copy step, and on an import without a call or a ca
   for (const j of spec.journeys) assert.deepEqual(journeyVerdict('journey.mjs', j.source), { caller: j.caller, failures: j.failures }, j.name)
 })
 
-test('the catalog lists every journey in scripts/journey/, and only journeys that exist', () => {
+test('the catalog lists every top-level journey in scripts/journey/, and only journeys that exist', () => {
   const listed = journeyFiles()
-  assert.deepEqual(readdirSync(JOURNEYS).filter((name) => name.endsWith('.journey.mjs') && !listed.includes(name)), [], `journeys missing from ${CATALOG}; ${REGENERATE}`)
-  assert.deepEqual(listed.filter((file) => !existsSync(join(JOURNEYS, file))), [], `${CATALOG} lists journeys that do not exist; ${REGENERATE}`)
+  assert.deepEqual(readdirSync(JOURNEYS).filter((name) => name.endsWith('.journey.mjs') && !listed.includes(name)), [], `journeys missing from ${CATALOG}: regenerate it with ${REGENERATE}. Playwright lists only journeys that declare a test, so one still missing after that needs a test.`)
+  assert.deepEqual(listed.filter((file) => !existsSync(join(JOURNEYS, file))), [], `${CATALOG} lists journeys that do not exist: regenerate it with ${REGENERATE}.`)
 })
 
 test('every journey that checks the served build uses the one definition', () => {
