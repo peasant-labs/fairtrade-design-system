@@ -73,7 +73,9 @@ test('local village mounted catalog, history and independent pages', async ({ pa
   const url = `${origin}/?fb=off&app=graph&section=village&theme=${theme}#inuse`
   await page.goto(url)
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
-  // Exact served artifact, not merely a DOM marker or an existing server that happens to mount.
+  // This build's stylesheet and entry module, not merely a DOM marker or an existing server that
+  // happens to mount. The document is not compared; the data-theme check above covers its
+  // inline theme boot.
   const assets = await assertServedBuild(page)
   await info.attach('served-build-provenance', { body: JSON.stringify({ theme, assets }), contentType: 'application/json' })
   const shell = page.locator('#inuse')

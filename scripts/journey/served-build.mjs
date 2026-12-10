@@ -5,7 +5,8 @@
  * import() adds no element and is not compared itself; the entry module names it by content
  * hash, so a matching entry pins it. `markers` names text the build under test must carry (a
  * class or a string only the change introduces), so a build from before the change fails too; a
- * marker must therefore live in a linked asset, not in a lazily imported chunk.
+ * marker must therefore live in a linked asset, not in a lazily imported chunk. The HTML document
+ * itself is not compared.
  *
  * servedBuildFailures is the comparison, kept pure so scripts/journey/served-build.test.mjs can
  * drive it with the cases in scripts/testdata/served-build.yaml. That test also holds every
