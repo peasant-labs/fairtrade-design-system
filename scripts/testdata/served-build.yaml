@@ -15,8 +15,11 @@
 # step is tripped by some line.
 #
 # A caller case is a journey source, parsed as JavaScript. `imports` and `calls` say whether the
-# guard must find the import of assertServedBuild from ./served-build.mjs and a call to it; a
-# comment or a string counts as neither.
+# guard must find the import of assertServedBuild from ./served-build.mjs and a call to it, by its
+# own name or the name it is imported as; a comment or a string counts as neither.
+#
+# A journey case is a whole journey source and the guard's verdict on it, named journey.mjs:
+# `failures`, the exact list it must report, and `caller`, whether it imports and calls the check.
 cases:
   - name: every asset is the build's bytes
     root: dist
@@ -111,6 +114,9 @@ copies:
   - name: capturing the page's responses
     steps: [responseListener]
     line: "page.on('response', (response) => { if (/\\.js(\\?|$)/.test(response.url()) && response.url().startsWith(origin)) servedScripts.push(response) })"
+  - name: capturing responses with a double-quoted event
+    steps: [responseListener]
+    line: 'page.on("response", (response) => captured.push(response))'
   - name: capturing one response
     steps: [responseListener]
     line: "page.once('response', (response) => captured.push(response))"
@@ -166,6 +172,12 @@ callers:
     source: |
       import { assertServedBuild } from "./served-build.mjs"
       await assertServedBuild(page)
+  - name: an aliased import and call counts
+    imports: true
+    calls: true
+    source: |
+      import { assertServedBuild as checkBuild } from './served-build.mjs'
+      await checkBuild(page)
   - name: a route glob before the call is not a comment
     imports: true
     calls: true
@@ -217,6 +229,12 @@ callers:
     source: |
       import { assertServedBuild } from './other.mjs'
       await assertServedBuild(page)
+  - name: calling another function does not count
+    imports: true
+    calls: false
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await openDemo(page)
   - name: importing only another name does not count
     imports: false
     calls: true
@@ -234,4 +252,50 @@ callers:
     calls: true
     source: |
       // import { assertServedBuild } from './served-build.mjs'
+      await assertServedBuild(page)
+journeys:
+  - name: a caller passes
+    caller: true
+    failures: []
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      test('renders', async ({ page }) => {
+        await page.goto(url)
+        await assertServedBuild(page)
+      })
+  - name: a journey that does not check the build passes
+    caller: false
+    failures: []
+    source: |
+      test('saves', async ({ page }) => {
+        await page.goto(url)
+        await page.waitForResponse((r) => r.url().endsWith('/api/publish'))
+      })
+  - name: a hand copy fails on each line that takes a step
+    caller: false
+    failures:
+      - "journey.mjs:2 carries its own served-build step (responseListener); call assertServedBuild from ./served-build.mjs instead"
+      - "journey.mjs:6 carries its own served-build step (body); call assertServedBuild from ./served-build.mjs instead"
+    source: |
+      const servedScripts = []
+      page.on('response', (response) => { if (/\.js(\?|$)/.test(response.url())) servedScripts.push(response) })
+      await page.goto(url)
+      for (const response of servedScripts) {
+        const file = `${ROOT}/dist${new URL(response.url()).pathname}`
+        const body = await response.body()
+        expect(body.equals(readFileSync(file))).toBe(true)
+      }
+  - name: an import without a call fails
+    caller: false
+    failures:
+      - journey.mjs imports assertServedBuild and never calls it
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await page.goto(url)
+  - name: a local assertServedBuild fails
+    caller: false
+    failures:
+      - journey.mjs calls assertServedBuild without importing it from ./served-build.mjs
+    source: |
+      async function assertServedBuild(page) { return [] }
       await assertServedBuild(page)

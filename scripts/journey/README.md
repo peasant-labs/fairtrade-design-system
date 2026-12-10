@@ -89,9 +89,11 @@ its inline script asserts that script's effect (village-observations asserts
 yet; the callers are listed in `served-build.manifest.yaml`.
 
 This is the one definition under `scripts/journey/`. `served-build.test.mjs`
-drives its comparison with the cases in `scripts/testdata/served-build.yaml`,
-holds the callers to the manifest, and fails a journey line that takes a step
-the hand copies took: `createHash`, `request.get(`, `fetch(`, a `response`
+drives its comparison with the cases in `scripts/testdata/served-build.yaml`.
+It reads the journeys from `scripts/testdata/journey-catalog.json`, which
+`catalog-gate.mjs` holds equal to Playwright's list, and fails when a journey in
+this folder is missing from it. It holds the callers to the manifest, and fails
+a journey line that takes a step the hand copies took: `createHash`, `request.get(`, `fetch(`, a `response`
 event listener (`on`, `once`, `waitForEvent`), or `.body()`.
 `waitForResponse` stays allowed, so a journey can still wait on an API call.
 The guard is a line scan; the copy lines in the fixture are what it is proven

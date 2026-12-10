@@ -4,18 +4,25 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { PROJECT_THEMES } from './theme-rows.mjs'
 
+/** The committed catalog, and the separator that joins a title's file, describe blocks and test. */
+export const CATALOG = 'scripts/testdata/journey-catalog.json'
+export const TITLE_SEPARATOR = ' › '
+
 export function catalogPairs(report) {
   const pairs = []
   function visit(suite, ancestors) {
     const path = [...ancestors, suite.title]
     for (const spec of suite.specs || []) {
-      for (const test of spec.tests || []) pairs.push({ project: test.projectName, title: [...path, spec.title].join(' › ') })
+      for (const test of spec.tests || []) pairs.push({ project: test.projectName, title: [...path, spec.title].join(TITLE_SEPARATOR) })
     }
     for (const child of suite.suites || []) visit(child, path)
   }
   for (const suite of report.suites || []) visit(suite, [])
   return pairs
 }
+
+/** The journey files a catalog lists: the file part of each title, once each, sorted. */
+export const catalogFiles = (pairs) => [...new Set(pairs.map((pair) => pair.title.split(TITLE_SEPARATOR)[0]))].sort()
 
 export function checkCatalog(actual, expected) {
   const key = (pair) => JSON.stringify([pair.project, pair.title])
@@ -51,7 +58,7 @@ export function assertWritableCatalog(actual) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const actual = listCatalog()
-    const path = 'scripts/testdata/journey-catalog.json'
+    const path = CATALOG
     if (process.argv[2] === '--write') {
       if (process.argv.length !== 3) throw new Error('usage: node scripts/journey/catalog-gate.mjs [--write]')
       assertWritableCatalog(actual)

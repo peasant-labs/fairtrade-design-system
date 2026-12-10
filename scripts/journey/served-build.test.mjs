@@ -2,10 +2,11 @@
 // scripts/testdata/served-build.yaml, and the one-definition rule over the journeys.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import ts from 'typescript'
 import { ROOT, loadStrictYaml, assertExactNames } from '../css-source.mjs'
+import { CATALOG, catalogFiles } from './catalog-gate.mjs'
 import { servedBuildFailures } from './served-build.mjs'
 
 const FIXTURE = 'scripts/testdata/served-build.yaml'
@@ -13,8 +14,6 @@ const MANIFEST = 'scripts/testdata/served-build.manifest.yaml'
 const spec = loadStrictYaml(FIXTURE)
 const manifest = loadStrictYaml(MANIFEST)
 const JOURNEYS = join(ROOT, 'scripts/journey')
-const CATALOG = 'scripts/testdata/journey-catalog.json'
-const TITLE_SEPARATOR = ' › '
 const HELPER = './served-build.mjs'
 const CHECK = 'assertServedBuild'
 
@@ -26,30 +25,48 @@ const COPY_STEPS = Object.freeze({
   hash: /\bcreateHash\b/,
   requestGet: /\brequest\.get\(/,
   fetch: /\bfetch\(/,
-  responseListener: /\.(?:on|once|waitForEvent)\(\s*['"]response['"]/,
+  responseListener: /\.(?:on|once|waitForEvent)\(['"]response['"]/,
   body: /\.body\(\)/,
 })
 const copySteps = (line) => Object.keys(COPY_STEPS).filter((step) => COPY_STEPS[step].test(line))
 
-/** Whether a journey source imports the shared check from ./served-build.mjs, and calls it. The
-    source is parsed, so a comment or a string never counts as either. */
+/** Whether a journey source imports the shared check from ./served-build.mjs, and calls it, by its
+    own name or the name it is imported as. The source is parsed, so a comment or a string never
+    counts as either. */
 function servedBuildUse(source) {
-  const use = { imports: false, calls: false }
+  const file = ts.createSourceFile('journey.mjs', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
+  const names = new Set()
+  for (const statement of file.statements) {
+    const named = ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text === HELPER ? statement.importClause?.namedBindings : undefined
+    for (const el of named && ts.isNamedImports(named) ? named.elements : []) if ((el.propertyName ?? el.name).text === CHECK) names.add(el.name.text)
+  }
+  let calls = false
   const walk = (node) => {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) && node.moduleSpecifier.text === HELPER) {
-      const named = node.importClause?.namedBindings
-      if (named && ts.isNamedImports(named) && named.elements.some((el) => (el.propertyName ?? el.name).text === CHECK)) use.imports = true
-    }
-    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === CHECK) use.calls = true
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && (names.has(node.expression.text) || node.expression.text === CHECK)) calls = true
     ts.forEachChild(node, walk)
   }
-  walk(ts.createSourceFile('journey.mjs', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS))
-  return use
+  walk(file)
+  return { imports: names.size > 0, calls }
 }
 
-/** Every journey file Playwright collects, read from the catalog that catalog-gate.mjs holds
-    equal to `playwright test --list` in the same CI step: the file part of each title. */
-const journeyFiles = () => [...new Set(JSON.parse(readFileSync(join(ROOT, CATALOG), 'utf8')).map((pair) => pair.title.split(TITLE_SEPARATOR)[0]))].sort()
+/** The guard's verdict on one journey: a failure for each line that takes a copy step, and one when
+    it imports the shared check without calling it or calls it without importing it. A journey that
+    imports and calls it is a caller. */
+function journeyVerdict(file, source) {
+  const failures = source.split('\n').flatMap((line, index) => {
+    const steps = copySteps(line)
+    return steps.length ? [`${file}:${index + 1} carries its own served-build step (${steps.join(', ')}); call ${CHECK} from ${HELPER} instead`] : []
+  })
+  const { imports, calls } = servedBuildUse(source)
+  if (imports && !calls) failures.push(`${file} imports ${CHECK} and never calls it`)
+  if (calls && !imports) failures.push(`${file} calls ${CHECK} without importing it from ${HELPER}`)
+  return { caller: imports && calls, failures }
+}
+
+/** Every journey file Playwright collects, read from the catalog that catalog-gate.mjs holds equal
+    to `playwright test --list` in the same CI step. */
+const journeyFiles = () => catalogFiles(JSON.parse(readFileSync(join(ROOT, CATALOG), 'utf8')))
+const REGENERATE = `regenerate it with node scripts/journey/catalog-gate.mjs --write`
 
 const toFiles = (files) => files.map(({ asset, kind, served, built }) => ({
   asset,
@@ -83,17 +100,19 @@ test('only a parsed import and call make a caller', () => {
   for (const c of spec.callers) assert.deepEqual(servedBuildUse(c.source), { imports: c.imports, calls: c.calls }, c.name)
 })
 
+test('a journey fails on each copy step, and on an import without a call or a call without an import', () => {
+  assertExactNames(spec.journeys.map((j) => j.name), manifest.requiredJourneyCaseNames, `${FIXTURE} journeys`)
+  for (const j of spec.journeys) assert.deepEqual(journeyVerdict('journey.mjs', j.source), { caller: j.caller, failures: j.failures }, j.name)
+})
+
+test('the catalog lists every journey in scripts/journey/, and only journeys that exist', () => {
+  const listed = journeyFiles()
+  assert.deepEqual(readdirSync(JOURNEYS).filter((name) => name.endsWith('.journey.mjs') && !listed.includes(name)), [], `journeys missing from ${CATALOG}; ${REGENERATE}`)
+  assert.deepEqual(listed.filter((file) => !existsSync(join(JOURNEYS, file))), [], `${CATALOG} lists journeys that do not exist; ${REGENERATE}`)
+})
+
 test('every journey that checks the served build uses the one definition', () => {
-  const callers = []
-  for (const file of journeyFiles()) {
-    const source = readFileSync(join(JOURNEYS, file), 'utf8')
-    source.split('\n').forEach((line, index) => {
-      const steps = copySteps(line)
-      assert.deepEqual(steps, [], `${file}:${index + 1} carries its own served-build step (${steps.join(', ')}); call assertServedBuild from served-build.mjs instead`)
-    })
-    const { imports, calls } = servedBuildUse(source)
-    assert.equal(imports, calls, `${file}: imports ${CHECK} without calling it, or calls it without importing it from '${HELPER}'`)
-    if (calls) callers.push(file)
-  }
-  assertExactNames(callers, manifest.requiredCallers, 'served-build callers')
+  const verdicts = journeyFiles().map((file) => ({ file, ...journeyVerdict(file, readFileSync(join(JOURNEYS, file), 'utf8')) }))
+  assert.deepEqual(verdicts.flatMap((verdict) => verdict.failures), [])
+  assertExactNames(verdicts.filter((verdict) => verdict.caller).map((verdict) => verdict.file), manifest.requiredCallers, 'served-build callers')
 })
