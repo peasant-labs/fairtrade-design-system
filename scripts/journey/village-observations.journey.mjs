@@ -1,14 +1,12 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { withAxeRetry } from './lib/assertions.mjs'
-import { readFile } from 'node:fs/promises'
-import { createHash } from 'node:crypto'
 import { loadFixturePair, assertExactNames } from '../mounted-parts.mjs'
+import { assertServedBuild } from './served-build.mjs'
 
 const { fixture, manifest } = loadFixturePair('scripts/testdata/village-observations.yaml', 'scripts/testdata/village-observations.manifest.yaml', {cases:'requiredCaseNames',containmentCases:'requiredContainmentNames',containmentMotions:'requiredContainmentMotionNames'})
 assertExactNames(fixture.containmentCollectiveIds,manifest.requiredContainmentCollectiveIds,'bounded host collective inventory')
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
-const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 for(const motion of fixture.containmentMotions)for(const row of fixture.containmentCases)for(const viewport of [fixture.scroll.desktop,fixture.scroll.mobile]){
   test(`bounded public host ${row.name} ${motion.name} ${viewport.width}`,async({page},info)=>{
@@ -69,19 +67,15 @@ async function assertUpdatedDiagnostics(panel) {
   return {outcome:await row.locator('p').first().textContent(), occurredAt:await row.locator('time').textContent(), summary:await panel.locator('.vobs-summary').textContent(), pageLabels:await panel.locator('.pgn-num').allTextContents()}
 }
 
-test('local village mounted catalog, history and independent pages', async ({ page, request }, info) => {
+test('local village mounted catalog, history and independent pages', async ({ page }, info) => {
   const theme = info.project.name
   await page.setViewportSize({ width: 1280, height: 1100 })
   const url = `${origin}/?fb=off&app=graph&section=village&theme=${theme}#inuse`
-  // Exact served artifact, not merely a DOM marker or an existing server that happens to mount.
-  const html = await readFile('dist/index.html', 'utf8')
-  expect(await (await request.get(url)).text()).toBe(html)
-  const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^" ]+\.(?:js|css))"/g)].map((match) => match[1])
-  expect(assets.length).toBeGreaterThan(0)
-  for (const asset of assets) expect(digest(await (await request.get(origin + asset)).body())).toBe(digest(await readFile(`dist${asset}`)))
-  await info.attach('served-build-provenance', { body: JSON.stringify({ theme, htmlSha256: digest(html), assets }), contentType: 'application/json' })
   await page.goto(url)
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+  // Exact served artifact, not merely a DOM marker or an existing server that happens to mount.
+  const assets = await assertServedBuild(page)
+  await info.attach('served-build-provenance', { body: JSON.stringify({ theme, assets }), contentType: 'application/json' })
   const shell = page.locator('#inuse')
   const body = shell.locator('.vobs')
   // online is reached by route only: the section nav offers back and does not list it
@@ -241,11 +235,8 @@ test('native controlled host and unavailable action contracts',async({page},info
   await assertUpdatedDiagnostics(page.locator('.vobs-history > .tabpanel:visible'))
 })
 
-test('production fetch renders exact changed diagnostic values',async({page,request},info)=>{
+test('production fetch renders exact changed diagnostic values',async({page},info)=>{
   const theme=info.project.name
-  const html=await readFile('dist/index.html','utf8')
-  expect(await(await request.get(origin)).text()).toBe(html)
-  for(const asset of [...html.matchAll(/(?:src|href)="(\/assets\/[^" ]+\.(?:js|css))"/g)].map((match)=>match[1])) expect(digest(await(await request.get(origin+asset)).body())).toBe(digest(await readFile(`dist${asset}`)))
   for(const viewport of [fixture.scroll.desktop,fixture.scroll.mobile]){
     await page.setViewportSize(viewport)
     // Each size starts with the initial saved projection, not the prior size's post-fetch UI.
@@ -253,6 +244,7 @@ test('production fetch renders exact changed diagnostic values',async({page,requ
     await page.goto(`${origin}/?fb=off&app=graph&section=village&theme=${theme}#inuse`)
     const body=page.locator('.vobs')
     await expect(page.locator('html')).toHaveAttribute('data-theme',theme)
+    await assertServedBuild(page)
     await body.getByRole('tab',{name:'history',exact:true}).click()
     await body.getByRole('navigation',{name:'remote attempts pages'}).getByRole('button',{name:'next page'}).click()
     await body.getByRole('tab',{name:'confirmed receipts'}).click()

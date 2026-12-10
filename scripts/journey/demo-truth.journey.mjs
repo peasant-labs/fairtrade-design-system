@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test'
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ROOT } from '../css-source.mjs'
 import { loadDemoTruthMountedFixtures } from '../demo-truth-mounted-fixtures.mjs'
+import { AssetKind, assertServedBuild } from './served-build.mjs'
 
 const spec = loadDemoTruthMountedFixtures()
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || '5180'}`
@@ -80,15 +79,7 @@ for (const row of spec.cases) for (const theme of spec.themes) {
     await page.locator('#inuse').evaluate(node => node.scrollIntoView({ block: 'start', behavior: 'instant' }))
     await expect(page.locator('.iu-bar')).toBeInViewport()
     await expect(root).toBeInViewport()
-    const assets = await page.locator('link[rel="stylesheet"][href^="/assets/"], script[type="module"][src^="/assets/"]').evaluateAll(nodes => nodes.map(node => node.getAttribute('href') || node.getAttribute('src')))
-    expect(assets.length).toBeGreaterThan(0)
-    const provenance = []
-    for (const asset of assets) {
-      const bytes = await (await page.request.get(new URL(asset, origin).href)).body()
-      expect(bytes, `${asset}: served build must match this checkout`).toEqual(readFileSync(join(ROOT, 'dist', asset.slice(1))))
-      if (asset.endsWith('.js')) expect(bytes.toString()).toContain('last loaded')
-      provenance.push({ asset, sha256: createHash('sha256').update(bytes).digest('hex') })
-    }
+    const provenance = await assertServedBuild(page, { markers: { [AssetKind.Module]: ['last loaded'] } })
     const observations = { root: row.root, text: await root.innerText(), marks, bounds: await root.boundingBox(), shellBounds: await page.locator('.iu-bar').boundingBox(), scrollY: await page.evaluate(() => window.scrollY) }
     const evidence = { surface: row.name, width: row.width, theme, url: page.url(), head: process.env.CAPTURE_HEAD, harnessHead: process.env.CAPTURE_HARNESS_HEAD, observations, provenance }
     await info.attach('demo-truth-provenance', { body: JSON.stringify(evidence, null, 2), contentType: 'application/json' })

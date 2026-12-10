@@ -12,10 +12,10 @@
  */
 import { test, expect } from '@playwright/test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { ROOT, loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { PROJECT_THEMES, assertThemeRows, rowRunsInProject } from './theme-rows.mjs'
+import { BuildRoot, assertServedBuild } from './served-build.mjs'
 
 const FIXTURE = 'scripts/testdata/disabled-buttons.yaml'
 const MANIFEST = 'scripts/testdata/disabled-buttons.manifest.yaml'
@@ -207,8 +207,8 @@ const settle = () => new Promise((resolve) => requestAnimationFrame(() => reques
 
 /** Where a page is served: the built demo, or for a `story` the built Storybook. */
 const servedFrom = (target, run) => target.story
-  ? { host: storybook, root: 'storybook-static', url: `${storybook}/iframe.html?id=${target.story}&viewMode=story&globals=theme:${run.theme}` }
-  : { host: origin, root: 'dist', url: `${origin}/${target.path}&theme=${run.theme}#${target.hash}` }
+  ? { root: BuildRoot.Storybook, url: `${storybook}/iframe.html?id=${target.story}&viewMode=story&globals=theme:${run.theme}` }
+  : { root: BuildRoot.App, url: `${origin}/${target.path}&theme=${run.theme}#${target.hash}` }
 
 /** Open one page in the run's theme and prove the server serves this build's bytes. */
 const open = async (page, run, target, viewport) => {
@@ -222,19 +222,7 @@ const open = async (page, run, target, viewport) => {
   await page.evaluate(() => document.fonts.ready)
   await page.evaluate(settle)
   expect(await page.locator('html').getAttribute('data-theme') || 'dark').toBe(run.theme)
-  // every stylesheet and module the page loaded from its own /assets/, the lazily inserted ones too
-  const assets = [...new Set(await page.locator('link[rel="stylesheet"], script[type="module"][src]').evaluateAll((nodes) => nodes
-    .map((el) => new URL(el.href || el.src, location.href))
-    .filter((url) => url.origin === location.origin && url.pathname.startsWith('/assets/'))
-    .map((url) => url.pathname)))]
-  expect(assets.some((asset) => asset.endsWith('.css')), 'the page must load a built stylesheet').toBe(true)
-  const provenance = []
-  for (const asset of assets) {
-    const bytes = await (await page.request.get(new URL(asset, served.host).href)).body()
-    expect(bytes.equals(readFileSync(join(ROOT, served.root, asset.replace(/^\//, '')))), `${asset} must be the bytes in ${served.root}/`).toBe(true)
-    provenance.push({ asset, sha256: createHash('sha256').update(bytes).digest('hex') })
-  }
-  return provenance
+  return assertServedBuild(page, { root: served.root })
 }
 
 const slug = (name) => name.replace(/[^a-z0-9]+/g, '-')

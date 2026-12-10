@@ -73,6 +73,19 @@ still drive puppeteer-core; in the container they read Playwright's bundled
 Chromium from `CHROME_PATH` and launch unsandboxed when root, matching
 Playwright's own default. Do not run an unfiltered Puppeteer full catalog.
 
+## Served-build check
+
+A journey that measures the built demo or the built Storybook first proves the
+server sends this checkout's build: `assertServedBuild(page)` from
+`served-build.mjs` fetches every stylesheet and module the page loaded from its
+own `/assets/` and requires the bytes in `dist/` (or `storybook-static/`). Its
+`markers` option names text the build under test must carry, so a build from
+before the change fails too. It returns each asset's sha256 for evidence. This
+is the one definition: `served-build.test.mjs` drives its comparison with the
+cases in `scripts/testdata/served-build.yaml`, holds the callers to the list in
+`served-build.manifest.yaml`, and fails a journey that fetches or hashes an
+asset itself.
+
 ## Run
 
 ```sh

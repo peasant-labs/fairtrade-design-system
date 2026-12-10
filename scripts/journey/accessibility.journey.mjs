@@ -1,11 +1,10 @@
 import { test, expect } from '@playwright/test'
-import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadAccessibilityMountedFixtures } from '../accessibility-mounted-fixtures.mjs'
-import { ROOT } from '../css-source.mjs'
 import { scanAxe, seriousViolations } from './lib/assertions.mjs'
 import { PRODUCT_A11Y_BASELINE } from '../fairtest/fairtrade-targets.mjs'
+import { AssetKind, assertServedBuild } from './served-build.mjs'
 
 const spec = loadAccessibilityMountedFixtures()
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || '5180'}`
@@ -39,15 +38,7 @@ for (const surface of spec.surfaces) for (const width of spec.widths) for (const
     }
     await page.evaluate(() => document.fonts.ready)
     // A different worktree's server must not supply this row's evidence.
-    const assets = await page.locator('link[rel="stylesheet"][href^="/assets/"], script[type="module"][src^="/assets/"]').evaluateAll(nodes => nodes.map(node => node.getAttribute('href') || node.getAttribute('src')))
-    expect(assets.length).toBeGreaterThan(0)
-    const provenance = []
-    for (const asset of assets) {
-      const bytes = await (await page.request.get(new URL(asset, origin).href)).body()
-      expect(bytes, `served asset ${asset} must match this checkout`).toEqual(readFileSync(join(ROOT, 'dist', asset.slice(1))))
-      if (asset.endsWith('.js')) expect(bytes.toString()).toContain('txn-turn-heading')
-      provenance.push({asset, sha256:createHash('sha256').update(bytes).digest('hex')})
-    }
+    const provenance = await assertServedBuild(page, {markers:{[AssetKind.Module]:['txn-turn-heading']}})
     const scan = await scanAxe(page, {root:surface.root})
     expect(scan.passes, 'the mounted scan must not be empty').toBeGreaterThan(0)
     expect(PRODUCT_A11Y_BASELINE.points.initial).toEqual(spec.baseline)

@@ -1,0 +1,30 @@
+# Required-NAME manifest for served-build.yaml: deletion protection for the cases and refusals
+# scripts/journey/served-build.test.mjs runs.
+#
+# requiredCallers is every journey that measures a built page: each must import assertServedBuild
+# from scripts/journey/served-build.mjs and call it, so breaking that one check fails all of them.
+requiredCaseNames:
+  - every asset is the build's bytes
+  - storybook assets are the storybook build's bytes
+  - a stale stylesheet
+  - a stale module
+  - an asset the build root does not have
+  - no stylesheet loaded
+  - no module loaded
+  - a stylesheet marker the build lacks
+  - a module marker the build lacks
+  - a marker carried only by the other kind
+requiredRefusalNames:
+  - an unknown build root
+  - a misspelt marker kind
+requiredCallers:
+  - accessibility.journey.mjs
+  - context-share.journey.mjs
+  - demo-truth.journey.mjs
+  - dense-type.journey.mjs
+  - disabled-buttons.journey.mjs
+  - publish.journey.mjs
+  - token-measure.journey.mjs
+  - transcript-integrity.journey.mjs
+  - transcript-segments.journey.mjs
+  - village-observations.journey.mjs
