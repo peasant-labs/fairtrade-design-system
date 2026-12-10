@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.7.7
+
+- re-pin schema 0.70.0, share the journey provenance check, show the real focus style (#379)
+
 ## 0.7.6
 
 - build the disabled button state from tokens (#374)
