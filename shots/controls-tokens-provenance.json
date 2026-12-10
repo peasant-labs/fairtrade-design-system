@@ -1,0 +1,28 @@
+{
+  "provenance": [
+    {
+      "theme": "dark",
+      "asset": "/assets/index-ChjOeDXL.js",
+      "sha256": "c3f3557a25796bf6369842d2dd5d935b6b6957d0df747522da2ada3ce852ad81"
+    },
+    {
+      "theme": "dark",
+      "asset": "/assets/index-yQln4OwD.css",
+      "sha256": "cc70ccc2b50acea10e8c42f7654c1332f5ef513df0b2b187728c71f9be0cef58"
+    },
+    {
+      "theme": "light",
+      "asset": "/assets/index-ChjOeDXL.js",
+      "sha256": "c3f3557a25796bf6369842d2dd5d935b6b6957d0df747522da2ada3ce852ad81"
+    },
+    {
+      "theme": "light",
+      "asset": "/assets/index-yQln4OwD.css",
+      "sha256": "cc70ccc2b50acea10e8c42f7654c1332f5ef513df0b2b187728c71f9be0cef58"
+    }
+  ],
+  "shots": [
+    "/private/tmp/claude-501/s/927987771788/scratchpad/ft376-capture/shots/controls-tokens-dark-1440.png",
+    "/private/tmp/claude-501/s/927987771788/scratchpad/ft376-capture/shots/controls-tokens-light-1440.png"
+  ]
+}
