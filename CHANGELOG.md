@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.7.6
+
+- build the disabled button state from tokens (#374)
+
 ## 0.7.5
 
 - stabilize short-session sticky header scroll and align timeline minimap (#370)
