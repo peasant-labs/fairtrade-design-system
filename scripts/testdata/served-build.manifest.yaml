@@ -1,5 +1,5 @@
 # Required-NAME manifest for served-build.yaml: deletion protection for the cases, refusals, copy
-# lines, scans and caller cases scripts/journey/served-build.test.mjs runs.
+# lines and caller cases scripts/journey/served-build.test.mjs runs.
 #
 # requiredCallers is every journey that checks the served build: each must import
 # assertServedBuild from scripts/journey/served-build.mjs and call it, so breaking that one check
@@ -34,10 +34,6 @@ requiredCopyNames:
   - a locator on the page body
   - waiting on an api response
   - a console message's text
-requiredScanNames:
-  - a journey in a subfolder is scanned
-  - run output in a dot folder is not scanned
-  - a module that is not a journey is not scanned
 requiredCallerCaseNames:
   - an awaited call counts
   - a returned call with options counts
@@ -47,8 +43,11 @@ requiredCallerCaseNames:
   - a url before the call is not a comment
   - a call commented out on its own line does not count
   - a call commented out after code does not count
+  - a call in a block comment after code does not count
+  - a call named in a string does not count
   - a call inside a block comment does not count
   - an import from another module does not count
+  - importing only another name does not count
   - an import from the parent folder does not count
   - a commented-out import does not count
 requiredCallers:

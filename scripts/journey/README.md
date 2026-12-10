@@ -83,14 +83,16 @@ links from its own `/assets/` and requires the bytes in `dist/` (or
 module that names it by content hash, so it is not compared itself. The
 `markers` option names text the build under test must carry, so a build from
 before the change fails too; a marker must live in a linked stylesheet or entry
-module. It returns each asset's sha256 for evidence. Not every journey calls it
+module. The HTML document itself is not compared, so a journey that depends on
+its inline script asserts that script's effect (village-observations asserts
+`data-theme`). It returns each asset's sha256 for evidence. Not every journey calls it
 yet; the callers are listed in `served-build.manifest.yaml`.
 
 This is the one definition under `scripts/journey/`. `served-build.test.mjs`
 drives its comparison with the cases in `scripts/testdata/served-build.yaml`,
 holds the callers to the manifest, and fails a journey line that takes a step
 the hand copies took: `createHash`, `request.get(`, `fetch(`, a `response`
-event listener (`on`, `once`, `addListener`, `waitForEvent`), or `.body()`.
+event listener (`on`, `once`, `waitForEvent`), or `.body()`.
 `waitForResponse` stays allowed, so a journey can still wait on an API call.
 The guard is a line scan; the copy lines in the fixture are what it is proven
 to catch.

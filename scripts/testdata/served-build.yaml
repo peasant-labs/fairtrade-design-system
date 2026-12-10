@@ -14,10 +14,9 @@
 # copies the shared check replaced trip at least one; lines a journey may carry trip none. Every
 # step is tripped by some line.
 #
-# A scan lists the files in a folder and the journeys the guard's scan must find there.
-#
-# A caller case is a journey source. `imports` and `calls` say whether the guard must find the
-# import of assertServedBuild from ./served-build.mjs and a call; a comment counts as neither.
+# A caller case is a journey source, parsed as JavaScript. `imports` and `calls` say whether the
+# guard must find the import of assertServedBuild from ./served-build.mjs and a call to it; a
+# comment or a string counts as neither.
 cases:
   - name: every asset is the build's bytes
     root: dist
@@ -142,16 +141,6 @@ copies:
   - name: a console message's text
     steps: []
     line: "page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })"
-scans:
-  - name: a journey in a subfolder is scanned
-    files: [a.journey.mjs, nested/b.journey.mjs]
-    journeys: [a.journey.mjs, nested/b.journey.mjs]
-  - name: run output in a dot folder is not scanned
-    files: [a.journey.mjs, .artifacts/results/c.journey.mjs]
-    journeys: [a.journey.mjs]
-  - name: a module that is not a journey is not scanned
-    files: [a.journey.mjs, served-build.mjs, lib/helper.mjs]
-    journeys: [a.journey.mjs]
 callers:
   - name: an awaited call counts
     imports: true
@@ -203,6 +192,18 @@ callers:
     source: |
       import { assertServedBuild } from './served-build.mjs'
       await page.waitForTimeout(0) // await assertServedBuild(page)
+  - name: a call in a block comment after code does not count
+    imports: true
+    calls: false
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await page.goto(url) /* await assertServedBuild(page) */
+  - name: a call named in a string does not count
+    imports: true
+    calls: false
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      throw new Error('call assertServedBuild(page) first')
   - name: a call inside a block comment does not count
     imports: true
     calls: false
@@ -216,6 +217,12 @@ callers:
     source: |
       import { assertServedBuild } from './other.mjs'
       await assertServedBuild(page)
+  - name: importing only another name does not count
+    imports: false
+    calls: true
+    source: |
+      import { BuildRoot } from './served-build.mjs'
+      await assertServedBuild(page, { root: BuildRoot.App })
   - name: an import from the parent folder does not count
     imports: false
     calls: true
