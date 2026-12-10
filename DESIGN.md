@@ -558,10 +558,12 @@ The one inset variant uses `--focus-ring-offset-inset` (-3px), only where an out
 would be clipped or collide with a neighbour; it keeps the same width and color.
 `[data-focus-visible]` forces the focus style on an element that is not focused, so a specimen
 shows the real style instead of a copy of it. It joins two rules: the global ring, and the
-`.input` focused border and ring. A control with its own `:focus-visible` rule, such as the inset
-variant, shows its real forced state only after that rule lists `[data-focus-visible]` too and a
-row in `scripts/testdata/focus-specimen.yaml` proves the two match. A forced example is a
-picture of focus, not a control: it carries `tabindex="-1"`, so Tab never lands on a second ring.
+`.input` focused border and ring. A control that draws its ring with its own `:focus-visible`
+rule, for example at the inset offset, shows its real forced state only after that rule lists
+`[data-focus-visible]` too. Every forced example needs a row in
+`scripts/testdata/focus-specimen.yaml`, which proves it paints what the focused control paints. A
+forced example is a picture of focus, not a control: it carries `tabindex="-1"`, so Tab never
+lands on a second ring.
 
 ## Components
 

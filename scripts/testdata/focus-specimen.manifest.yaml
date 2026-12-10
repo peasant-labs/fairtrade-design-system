@@ -25,3 +25,4 @@ requiredMutationNames:
   - the focused control draws no ring
   - the focused control gains a shadow the specimen lacks
   - the forced example is a Tab stop again
+  - a forced example has no row

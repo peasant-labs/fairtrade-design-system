@@ -92,13 +92,16 @@ export function ControlsSection() {
                 <button className="btn btn-ghost" disabled>ghost</button>
                 <button className="btn btn-danger" disabled><Trash2 aria-hidden="true" /> danger</button>
               </div>
+              <span className="label" style={{ marginBottom: 'var(--sp-2)' }}>focus</span>
               <div className="btn-row">
                 <button className="btn btn-secondary" data-focus-visible="" tabIndex={-1}>focus</button>
               </div>
             </div>
             <div>
-              <div className="field input-ico" style={{ marginBottom: 'var(--sp-3)' }}><Search aria-hidden="true" /><input className="input" placeholder="default input" /></div>
-              <div className="field input-ico" style={{ marginBottom: 0 }}><Search aria-hidden="true" /><input className="input" data-focus-visible="" tabIndex={-1} readOnly defaultValue="desert-archivists" /></div>
+              <span className="label" style={{ marginBottom: 'var(--sp-2)' }}>enabled</span>
+              <div className="field input-ico" style={{ marginBottom: 'var(--sp-5)' }}><Search aria-hidden="true" /><input className="input" placeholder="default input" /></div>
+              <span className="label" style={{ marginBottom: 'var(--sp-2)' }}>focus</span>
+              <div className="field input-ico" style={{ marginBottom: 0 }}><Search aria-hidden="true" /><input className="input" data-focus-visible="" tabIndex={-1} readOnly aria-label="focused input example" defaultValue="desert-archivists" /></div>
             </div>
           </div>
         </div>
