@@ -1,0 +1,143 @@
+# Cases for the disabled button gate (scripts/journey/disabled-buttons.journey.mjs). Each page, on
+# the built demo or (with `story`) the built Storybook, opens in each theme row's theme, and every
+# row's disabled button is measured as it renders:
+#   - nothing fades it: the button and its ancestors draw at opacity 1 with `filter` and
+#     `mixBlendMode`, and its computed pointer-events is `pointerEvents`;
+#   - its fill and edge are its `variant`'s tokens (`transparent` means no paint), its label and
+#     every glyph in it paint `ink` (a glyph at full opacity), and its fill is no token of the
+#     amber family;
+#   - its label clears `labelFloor` against the fill it sits on, and a drawn edge clears `edgeFloor`
+#     against the ground (the Functional Border Rule);
+#   - a row with `ring` holds the busy ring's arc to `ringFloor` against that fill;
+#   - a row with `enabled` names the same button enabled on the same page: the disabled one must
+#     keep its height, padding, border widths and label weight and differ from it in fill, label
+#     or edge.
+# `selector` and `enabled` are matched inside the page's `within`; with `text`, only the buttons
+# whose trimmed text equals it count. Each must match exactly one visible button. The consent
+# dialog's and the tour's own buttons (.cns-btn, .cns-close, .tour-btn) take the same disabled state
+# as .btn; the consent box is a checkbox and disables as .check-box does, so it has no row.
+labelFloor: 4.5
+edgeFloor: 3
+ringFloor: 3
+pointerEvents: none
+filter: none
+mixBlendMode: normal
+ink: --ink-4
+variants:
+  filled: {fill: --surface-2, edge: --rule-strong}
+  edged: {fill: transparent, edge: --rule-strong}
+  edgeless: {fill: transparent, edge: transparent}
+# the theme each run pins and checks; each runs in its matching project
+themes:
+  - {name: dark, theme: dark}
+  - {name: light, theme: light}
+pages:
+  # `capture` is the region a capture run screenshots for the pull request; `open` is a trigger the
+  # run clicks first, for a dialog the demo keeps closed. A page with `story` opens that story in the
+  # built Storybook, for a state the demo does not mount.
+  - {name: controls, path: '?fb=off', hash: controls, within: '#controls', capture: '#controls .specimen:has(.btn:disabled)'}
+  - {name: states, path: '?fb=off', hash: states, within: '#states', capture: '#states .specimen:has(.btn:disabled)'}
+  - {name: publish after a failed scan, path: '?fb=off&publish=scan-failed', hash: inuse, within: '.pub-dialog', capture: '.pub-dialog'}
+  - {name: publish in progress, path: '?fb=off&publish=publishing', hash: inuse, within: '.pub-dialog', capture: '.pub-dialog'}
+  - {name: consent dialog before consent, path: '?fb=off', hash: ds-governance, open: '#ds-governance button:has-text("join collective")', within: '.cns-dialog', capture: '.cns-dialog'}
+  - {name: consent dialog while busy, story: in-use-consentdialog--join-busy-static, within: '.cns-dialog', capture: '.cns-dialog'}
+  - {name: consent dialog to leave before consent, story: in-use-consentdialog--leave-static, within: '.cns-dialog', capture: '.cns-dialog'}
+  - {name: tour first step, path: '?fb=off', hash: ds-onboarding, open: '#ds-onboarding button:has-text("take the tour")', within: '.tour-coach', capture: '.tour-coach'}
+rows:
+  - {name: disabled primary, page: controls, selector: '.btn-primary:disabled', text: primary, variant: filled, enabled: '.btn-primary:not(:disabled)'}
+  - {name: disabled secondary, page: controls, selector: '.btn-secondary:disabled', text: secondary, variant: edged, enabled: '.btn-secondary:not(:disabled)'}
+  - {name: disabled ghost, page: controls, selector: '.btn-ghost:disabled', text: ghost, variant: edgeless, enabled: '.btn-ghost:not(:disabled)'}
+  - {name: disabled danger, page: controls, selector: '.btn-danger:disabled', text: danger, variant: edged, enabled: '.btn-danger:not(:disabled)'}
+  - {name: disabled native primary, page: states, selector: '.btn-primary:disabled:not([aria-busy])', text: publish transcript, variant: filled, enabled: '.btn-primary:not(:disabled)'}
+  - {name: disabled busy primary, page: states, selector: '.btn-primary[aria-busy="true"]:disabled', text: publishing, variant: filled, ring: .bs-spin}
+  - {name: disabled pressed toggle, page: states, selector: '.bs-toggle[aria-pressed="true"]:disabled', text: notify on reply, variant: filled, enabled: '.bs-toggle[aria-pressed="true"]:not(:disabled)'}
+  - {name: aria-disabled link-button, page: states, selector: 'a.btn-secondary[aria-disabled="true"]', text: open repository, variant: edged, enabled: 'a.btn-secondary[href]'}
+  - {name: publish blocked by a failed scan, page: publish after a failed scan, selector: '.pub-primary:disabled', variant: filled}
+  - {name: publish primary while publishing, page: publish in progress, selector: '.pub-primary[aria-disabled="true"]:not(:disabled)', variant: filled}
+  - {name: cancel while publishing, page: publish in progress, selector: '.btn-secondary:disabled', text: cancel, variant: edged}
+  - {name: re-scan while publishing, page: publish in progress, selector: '.pub-rescan:disabled', variant: edgeless}
+  - {name: consent primary before consent, page: consent dialog before consent, selector: '.cns-btn--primary:disabled', variant: filled}
+  - {name: consent close while busy, page: consent dialog while busy, selector: '.cns-close:disabled', variant: edgeless}
+  - {name: consent cancel while busy, page: consent dialog while busy, selector: '.cns-btn--ghost:disabled', variant: edged}
+  - {name: consent primary while busy, page: consent dialog while busy, selector: '.cns-btn--primary[aria-busy="true"]:disabled', variant: filled, ring: .cns-spin}
+  - {name: consent danger before consent, page: consent dialog to leave before consent, selector: '.cns-btn--danger:disabled', variant: filled}
+  - {name: tour back on the first step, page: tour first step, selector: '.tour-btn--ghost:disabled', text: back, variant: edged}
+# Mutations: each injects CSS into a page that measures clean and must make the gate report
+# `expect` (a row name on that page, then the breach), so the gate is proven to fail for the
+# intended reason. Grouped by page, so each page opens once.
+mutations:
+  - name: the opacity-only disabled state returns
+    page: controls
+    # the rule this gate replaced: the variant's own colours, faded to .42
+    css: >-
+      .btn:is(:disabled, [aria-disabled="true"]) { opacity: .42 !important; }
+      .btn-primary:is(:disabled, [aria-disabled="true"]) { background: var(--amber-fill) !important; color: var(--amber-fill-ink) !important; border-color: var(--amber-fill) !important; }
+      .btn-secondary:is(:disabled, [aria-disabled="true"]) { color: var(--ink) !important; }
+      .btn-ghost:is(:disabled, [aria-disabled="true"]) { color: var(--ink-3) !important; }
+      .btn-danger:is(:disabled, [aria-disabled="true"]) { color: var(--clay) !important; }
+    expect: 'disabled primary: is faded to opacity 0.42'
+  - name: pointer events return
+    page: controls
+    css: '.btn:is(:disabled, [aria-disabled="true"]) { pointer-events: auto !important; }'
+    expect: 'disabled primary: pointer-events is auto'
+  - name: a blend mode fades it instead
+    page: controls
+    css: '.btn:is(:disabled, [aria-disabled="true"]) { mix-blend-mode: luminosity !important; }'
+    expect: 'disabled secondary: is faded by mix-blend-mode luminosity'
+  - name: a disabled label drops to decoration ink
+    page: controls
+    css: '.btn:is(:disabled, [aria-disabled="true"]) { color: var(--ink-5) !important; }'
+    expect: 'disabled ghost: label contrast'
+  - name: a disabled edge drops to the divider rule
+    page: controls
+    css: '.btn:is(:disabled, [aria-disabled="true"]) { border-color: var(--rule) !important; }'
+    expect: 'disabled secondary: edge contrast'
+  - name: a disabled secondary loses its edge
+    page: controls
+    css: '.btn-secondary:disabled { border-width: 0 !important; }'
+    expect: 'disabled secondary: changes shape against its enabled twin'
+  - name: a pressed toggle re-applies its amber
+    page: states
+    # an unlayered toggle rule, so it wins over the layered disabled rule; the label shows it first
+    css: '.bs-toggle[aria-pressed="true"] { background: var(--amber-fill); color: var(--amber-fill-ink); border-color: var(--amber-fill); }'
+    expect: 'disabled pressed toggle: keeps the amber fill'
+  - name: a disabled glyph drops to decoration ink
+    page: states
+    css: '.btn:is(:disabled, [aria-disabled="true"]) :is(.lucide, svg.brand) { color: var(--ink-5) !important; }'
+    expect: 'aria-disabled link-button: glyph is #'
+  - name: a disabled glyph fades
+    page: states
+    css: '.btn:is(:disabled, [aria-disabled="true"]) :is(.lucide, svg.brand) { opacity: .25 !important; }'
+    expect: 'aria-disabled link-button: glyph is faded to opacity 0.25'
+  - name: an aria-disabled anchor looks enabled
+    page: states
+    css: 'a.btn[aria-disabled="true"] { color: var(--ink) !important; }'
+    expect: 'aria-disabled link-button: looks the same as its enabled twin'
+  - name: a busy ring keeps its amber-fill ink
+    page: states
+    css: '.btn .bs-spin { border-top-color: var(--on-amber) !important; }'
+    expect: 'disabled busy primary: busy ring arc'
+  - name: a filter fades it instead
+    page: publish after a failed scan
+    css: '.btn:is(:disabled, [aria-disabled="true"]) { filter: opacity(.42) !important; }'
+    expect: 'publish blocked by a failed scan: is faded by filter'
+  - name: a disabled primary keeps the amber fill
+    page: publish after a failed scan
+    css: '.btn-primary:is(:disabled, [aria-disabled="true"]) { background: var(--amber-fill) !important; }'
+    expect: 'publish blocked by a failed scan: keeps the amber fill'
+  - name: the faded consent primary returns
+    page: consent dialog before consent
+    # the consent dialog's former rule: the amber primary faded to .5
+    css: >-
+      .cns-btn:disabled { opacity: .5 !important; }
+      .cns-btn--primary:disabled { background: var(--amber-fill) !important; color: var(--amber-fill-ink) !important; border-color: var(--amber-fill) !important; }
+    expect: 'consent primary before consent: is faded to opacity 0.5'
+  - name: the faded consent close returns
+    page: consent dialog while busy
+    css: '.cns-close:disabled { opacity: .5 !important; color: var(--ink-3) !important; }'
+    expect: 'consent close while busy: is faded to opacity 0.5'
+  - name: the faded tour back button returns
+    page: tour first step
+    # the tour's former rule: the ghost's own ink faded to .5
+    css: '.tour-btn:disabled { opacity: .5 !important; color: var(--ink-2) !important; }'
+    expect: 'tour back on the first step: is faded to opacity 0.5'

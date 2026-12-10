@@ -105,7 +105,8 @@
 }
 .cns-close:hover { color: var(--ink); border-color: var(--amber-dim); }
 .cns-close:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.cns-close:disabled { opacity: .5; cursor: not-allowed; }
+/* disabled while the dialog is busy: the .btn disabled state of an edgeless button */
+.cns-close:disabled { color: var(--ink-4); pointer-events: none; }
 .cns-close .lucide { width: var(--ic-md); height: var(--ic-md); }
 
 /* ── body ────────────────────────────────────────────────────────────────────
@@ -351,6 +352,7 @@
 .cns-consent-box:checked { background: var(--amber); border-color: var(--amber-dim); }
 .cns-consent-box:checked::after { opacity: 1; }
 .cns-consent-box:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+/* the consent box is a checkbox, so it disables as .check-box does, not as a button */
 .cns-consent-box:disabled { opacity: .5; cursor: not-allowed; }
 .cns-consent-label {
   font-family: var(--font-mono);
@@ -400,7 +402,9 @@
   .cns-btn { transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1); }
 }
 .cns-btn:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.cns-btn:disabled { opacity: .5; cursor: not-allowed; }
+/* disabled: the .btn disabled state (DESIGN.md, Buttons > Disabled), never a faded variant */
+.cns-btn:disabled { color: var(--ink-4); pointer-events: none; }
+.cns-btn:is(.cns-btn--primary, .cns-btn--danger):disabled { background: var(--surface-2); border-color: var(--rule-strong); }
 .cns-btn .lucide { width: var(--ic-md); height: var(--ic-md); flex: none; }
 
 .cns-btn--ghost {

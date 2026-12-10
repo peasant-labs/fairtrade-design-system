@@ -166,6 +166,12 @@ components:
     rounded: '{rounded.none}'
     height: '36px'
     padding: '0 16px'
+  button-primary-disabled:
+    backgroundColor: '{colors.surface-2}'
+    textColor: '{colors.ink-4}'
+  button-disabled:
+    backgroundColor: 'transparent'
+    textColor: '{colors.ink-4}'
   input:
     backgroundColor: '{colors.canvas}'
     textColor: '{colors.ink}'
@@ -571,7 +577,16 @@ render the same system.
 - **Ghost:** transparent `--ink-3` text; hover raises to `--ink` on `--surface-hover`.
 - **Danger:** transparent `--clay` text with a `--rule-strong` border that turns clay on hover.
   Reserved for deleting things.
-- **Disabled:** reduced opacity, not-allowed cursor, no pointer events.
+- **Disabled:** built from tokens, never a faded copy of the variant. The `disabled` attribute on a
+  button and `aria-disabled="true"` on an anchor or a busy button take one state: no amber, clay
+  or hover, and an `--ink-4` label and glyphs (the faintest text-safe ink, so it stays readable).
+  The edge a variant draws stays `--rule-strong` (the Functional Border Rule); a filled variant
+  (the primary, a pressed toggle) swaps its fill and edge for a neutral `--surface-2` fill and a
+  `--rule-strong` edge, so a primary action is still where it was; a ghost stays edgeless.
+  Every variant keeps its shape and label width, and pointer events and the press scale stop.
+  Under forced colours an `aria-disabled` button takes `GrayText`, as a native disabled one does.
+  `scripts/journey/disabled-buttons.journey.mjs` checks the rendered state on the demo, the
+  publish, consent and tour dialogs in both themes.
 
 ### Chips and tags
 - **Style:** mono label on a `--rule-strong` border at the small control height; tags add a

@@ -332,7 +332,7 @@
     button.chip::after, a.chip::after { content: ""; position: absolute; inset: calc((var(--target-comfortable) - var(--chip-h)) / -2 - var(--stroke-hairline)) 0; }
     .crumb a { display: inline-flex; align-items: center; min-height: var(--target-comfortable); }
   }
-  .btn:disabled { opacity: .42; cursor: not-allowed; pointer-events: none; }
+  /* the disabled state is declared once, after the toggle and group rules (button-states below) */
   /* the primary action is the golden amber fill with near-black ink in both themes */
   .btn-primary { background: var(--amber-fill); color: var(--amber-fill-ink); font-weight: 600; border-color: var(--amber-fill); }
   .btn-secondary { @apply bg-transparent text-ink; border: var(--bd-strong); }
@@ -666,12 +666,6 @@
      real :disabled, aria-busy spinner, aria-pressed toggle, link-button,
      button-group seam, and a segmented control. */
 
-  /* native disabled (no opacity hack on the markup - the rule lives here).
-     unscoped so a standalone .btn disables visually too, not just inside .bs-grid.
-     pointer-events:none only on the aria-disabled anchor so the native button keeps not-allowed. */
-  .btn:disabled, .btn[aria-disabled="true"] { opacity: .42; cursor: not-allowed; }
-  .btn[aria-disabled="true"] { pointer-events: none; }
-
   /* loading: a small ring that spins only when motion is allowed; static-first */
   .bs-spin { width: var(--ic-sm); height: var(--ic-sm); flex: none; border: 2px solid color-mix(in srgb, var(--on-amber) 38%, transparent); border-top-color: var(--on-amber); border-radius: 50%; }
   .btn:not(.btn-sm) .bs-spin { width: var(--ic-md); height: var(--ic-md); }
@@ -696,6 +690,17 @@
   .bs-group .btn { border: var(--bd-strong); }
   .bs-group .btn + .btn { border-left: 0; }
   .bs-group .btn:focus-visible { position: relative; z-index: 1; }
+
+  /* disabled (DESIGN.md, Buttons > Disabled). declared after the toggle rule, which has the same
+     specificity, so a pressed toggle's label drops its amber ink too. pointer events stop, so no
+     hover reaches it. a variant keeps its edge; a filled one's amber edge falls to --rule-strong. */
+  .btn:is(:disabled, [aria-disabled="true"]) { background: transparent; color: var(--ink-4); pointer-events: none; }
+  .btn:is(.btn-primary, .bs-toggle[aria-pressed="true"]):is(:disabled, [aria-disabled="true"]) { background: var(--surface-2); border-color: var(--rule-strong); }
+  .btn:is(:disabled, [aria-disabled="true"]) :is(.lucide, svg.brand) { color: inherit; }
+  .btn:is(:disabled, [aria-disabled="true"]) .bs-spin { border-color: var(--rule); border-top-color: currentColor; }
+  /* forced colours drop every token; a native disabled button gets GrayText from the browser. the
+     second selector matches the filled rule's specificity, so the primary's edge takes GrayText too */
+  @media (forced-colors: active) { .btn[aria-disabled="true"], .btn:is(.btn-primary, .bs-toggle[aria-pressed="true"])[aria-disabled="true"] { color: GrayText; border-color: GrayText; } }
 
   /* segmented control: a single track of options; the selected one is amber.
      each option is a real button carrying aria-pressed so it never relies on color */
@@ -1214,7 +1219,7 @@
   .card:hover { transform: translateY(-2px); }
   .card-img:hover { box-shadow: 0 10px 28px -14px rgba(0,0,0,.55); }
   /* press feedback: a button scales to 0.97 on active, smaller joined controls to 0.98 */
-  .btn:active { transform: scale(0.97); }
+  .btn:active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.97); }
   .chip:active, .bs-seg-opt:active, .tag-on:active { transform: scale(0.98); }
   /* press "glow then settle" on selected/toggle controls (button groups + chips/filters/toggles):
      an amber ring + brighten snap in near-instantly on :active, then ease back to rest. the base
@@ -1225,7 +1230,7 @@
     transition: background var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out),
                 color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
   }
-  button.chip-toggle:active, .bs-toggle:active, .bs-seg-opt:active {
+  button.chip-toggle:active, .bs-toggle:active:not(:disabled, [aria-disabled="true"]), .bs-seg-opt:active {
     background: var(--amber-bright); border-color: var(--amber-bright);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--amber) 34%, transparent);
     transition-duration: 20ms;

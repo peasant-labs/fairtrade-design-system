@@ -393,6 +393,78 @@
   },
   {
     "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog before consent dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog before consent light"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog to leave before consent dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog to leave before consent light"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog while busy dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog while busy light"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons controls dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons controls light"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons mutations dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons mutations light"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish after a failed scan dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish after a failed scan light"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish in progress dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish in progress light"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons states dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons states light"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons tour first step dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons tour first step light"
+  },
+  {
+    "project": "dark",
     "title": "page-frame.journey.mjs › page frame analytics overview desktop"
   },
   {
@@ -1526,6 +1598,78 @@
   {
     "project": "light",
     "title": "dense-type.journey.mjs › search reveals only its matching collapsed turn"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog before consent dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog before consent light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog to leave before consent dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog to leave before consent light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog while busy dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons consent dialog while busy light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons controls dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons controls light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons mutations dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons mutations light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish after a failed scan dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish after a failed scan light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish in progress dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons publish in progress light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons states dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons states light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons tour first step dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons tour first step light"
   },
   {
     "project": "light",

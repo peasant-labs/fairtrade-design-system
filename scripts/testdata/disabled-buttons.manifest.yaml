@@ -1,0 +1,50 @@
+# Required-NAME manifest for disabled-buttons.yaml: deletion protection for the theme runs, pages,
+# rows and mutations the disabled button gate measures.
+requiredThemeNames:
+  - dark
+  - light
+requiredPageNames:
+  - controls
+  - states
+  - publish after a failed scan
+  - publish in progress
+  - consent dialog before consent
+  - consent dialog while busy
+  - consent dialog to leave before consent
+  - tour first step
+requiredRowNames:
+  - disabled primary
+  - disabled secondary
+  - disabled ghost
+  - disabled danger
+  - disabled native primary
+  - disabled busy primary
+  - disabled pressed toggle
+  - aria-disabled link-button
+  - publish blocked by a failed scan
+  - publish primary while publishing
+  - cancel while publishing
+  - re-scan while publishing
+  - consent primary before consent
+  - consent close while busy
+  - consent cancel while busy
+  - consent primary while busy
+  - consent danger before consent
+  - tour back on the first step
+requiredMutationNames:
+  - the opacity-only disabled state returns
+  - a filter fades it instead
+  - a disabled primary keeps the amber fill
+  - a pressed toggle re-applies its amber
+  - pointer events return
+  - a blend mode fades it instead
+  - a disabled label drops to decoration ink
+  - a disabled glyph drops to decoration ink
+  - a disabled glyph fades
+  - a disabled edge drops to the divider rule
+  - a disabled secondary loses its edge
+  - an aria-disabled anchor looks enabled
+  - a busy ring keeps its amber-fill ink
+  - the faded consent primary returns
+  - the faded consent close returns
+  - the faded tour back button returns
