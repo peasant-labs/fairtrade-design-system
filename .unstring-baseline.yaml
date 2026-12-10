@@ -327,8 +327,7 @@ rules:
     scripts/helper-groups.test.mjs: 1
     scripts/insight-panel.test.mjs: 2
     scripts/journey/app-sidebar.journey.mjs: 1
-    scripts/journey/catalog-gate.mjs: 1
-    scripts/journey/catalog-gate.test.mjs: 2
+    scripts/journey/catalog-gate.test.mjs: 1
     scripts/journey/check-light-transparency.mjs: 1
     scripts/journey/check-light-transparency.test.mjs: 1
     scripts/journey/command-block.journey.mjs: 1

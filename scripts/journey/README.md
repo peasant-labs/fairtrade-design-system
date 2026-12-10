@@ -61,6 +61,7 @@ and no required workflow carries the dev command or its attach hint.
 | `transcript-trail.journey.mjs` | — | At 1440, 1280 and a 390 touch screen in both themes a host's transcript trail keeps the trail's rule (`scripts/transcript-trail-rule.mjs`): one line, every crumb whole while it fits, the current crumb gives way first down to its floor, every cut ends in an ellipsis, nothing below its floor or cut with room to spare; each case names exactly the crumbs that shorten (a collective trail, a full row, a long repository name, a pull request trail, a long collective name). Named CSS mutations (a crumb at 0 width, a clip without an ellipsis, a crumb cut with room to spare, a crumb shortening before the current crumb) prove it fails for each reason |
 | `card-insets.journey.mjs` | — | Card insets on the demo's settings screens, desktop and phone: every setting row's and group summary's content starts and ends the same distance from its edges, at least the `--card-pad` floor, nothing crosses its content box, the label, help and a stacked value share one left edge, and dividers span the card; seven named CSS mutations prove it fails for the intended reason |
 | `disabled-buttons.journey.mjs` | — | Disabled buttons on the demo's controls and states sections, the publish dialog (after a failed scan, while publishing), the consent dialog (before consent; busy and before leaving, from Storybook) and the tour's first step, with the theme bound by fixture row: each draws unfaded (opacity 1, no filter or blend mode), takes no pointer events, paints its variant's fill and `--rule-strong` edge (a ghost stays edgeless) and never an amber fill, paints its label and unfaded glyphs in `--ink-4` at 4.5:1 and its edge at 3:1, keeps a busy ring at 3:1, and, when the row names its enabled twin, keeps that twin's box and differs from it; the served assets must be the bytes in `dist/` (or `storybook-static/`). Sixteen named CSS mutations, the opacity-only rules it replaced among them, prove it fails for each reason |
+| `focus-specimen.journey.mjs` | — | The controls specimen's focus examples on the built demo, with the theme bound by fixture row: the forced button and input (`[data-focus-visible]`) paint the outline, edge, label, fill and shadow their twin paints with real keyboard focus, and the twin draws a ring; every forced example on the page has a row and is not a Tab stop; named mutations (CSS, and attribute changes that restore a Tab stop or add a forced example without a row), the colours the specimen used to fake among them, prove it fails for each reason |
 | `app-sidebar.journey.mjs` | — | AppSidebar motion: the current-item indicator rests on the current item (desktop, phone drawer), the drawer opens and closes, reduced motion moves nothing, axe finds every part of it in a landmark |
 
 The smoke journey is the sole required full-catalog path: every story renders,
@@ -72,6 +73,31 @@ timeline probes (`test:timeline-rendered`,
 still drive puppeteer-core; in the container they read Playwright's bundled
 Chromium from `CHROME_PATH` and launch unsandboxed when root, matching
 Playwright's own default. Do not run an unfiltered Puppeteer full catalog.
+
+## Served-build check
+
+A journey that checks which build it measures calls `assertServedBuild(page)`
+from `served-build.mjs`. It fetches every stylesheet and entry module the page
+links from its own `/assets/` and requires the bytes in `dist/` (or
+`storybook-static/`). A chunk loaded with `import()` is pinned by the entry
+module that names it by content hash, so it is not compared itself. The
+`markers` option names text the build under test must carry, so a build from
+before the change fails too; a marker must live in a linked stylesheet or entry
+module. The HTML document itself is not compared, so a journey that depends on
+its inline script asserts that script's effect (village-observations asserts
+`data-theme`). It returns each asset's sha256 for evidence. Not every journey calls it
+yet; the callers are listed in `served-build.manifest.yaml`.
+
+This is the one definition under `scripts/journey/`. `served-build.test.mjs`
+drives its comparison with the cases in `scripts/testdata/served-build.yaml`.
+It reads the journeys from `scripts/testdata/journey-catalog.json`, which
+`catalog-gate.mjs` holds equal to Playwright's list, and fails when a journey in
+this folder is missing from it. It holds the callers to the manifest, and fails
+a journey line that takes a step the hand copies took: `createHash`, `request.get(`, `fetch(`, a `response`
+event listener (`on`, `once`, `waitForEvent`), or `.body()`.
+`waitForResponse` stays allowed, so a journey can still wait on an API call.
+The guard is a line scan; the copy lines in the fixture are what it is proven
+to catch.
 
 ## Run
 

@@ -175,7 +175,7 @@ function buildBaseCss() {
     '  word-spacing: normal;\n' +
     '}\n' +
     'em, i { font-style: normal; font-weight: 600; }\n' +
-    ':focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }\n' +
+    ':focus-visible, [data-focus-visible] { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }\n' +
     'a { color: var(--amber); text-decoration: none; }\n' +
     'a.link, .prose a { text-decoration: underline dotted; text-underline-offset: 3px; }\n' +
     'a.link:hover, a.link:focus-visible, .prose a:hover { text-decoration-style: solid; }\n' +

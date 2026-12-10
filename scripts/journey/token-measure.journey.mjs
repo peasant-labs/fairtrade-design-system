@@ -13,8 +13,7 @@
  */
 import { test as base, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
-import { readFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
+import { assertServedBuild } from './served-build.mjs'
 
 const FIXTURE = 'scripts/testdata/token-measure.yaml'
 const MANIFEST = 'scripts/testdata/token-measure.manifest.yaml'
@@ -115,17 +114,7 @@ test.describe('global tokens', () => {
       await page.goto(`${URL}&theme=${theme}#ds-governance`, { waitUntil: 'networkidle' })
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
       // Bind proof to this checkout's actual served bytes, never a stale preview.
-      const assets = await page.locator('script[src], link[rel="stylesheet"]').evaluateAll(elements =>
-        elements.map(el => el.getAttribute('src') || el.getAttribute('href')).filter(path => path?.startsWith('/assets/')))
-      expect(assets.length).toBeGreaterThan(0)
-      const provenance = []
-      const appOrigin = `http://localhost:${process.env.JOURNEY_APP_PORT || '5180'}`
-      for (const path of assets) {
-        const expected = readFileSync(`dist${path}`)
-        const response = await page.request.get(`${appOrigin}${path}`)
-        expect(await response.body(), `served ${path}`).toEqual(expected)
-        provenance.push({ path, sha256: createHash('sha256').update(expected).digest('hex') })
-      }
+      const provenance = await assertServedBuild(page)
       const observations = []
       for (const row of motionRows) {
         await page.locator(`#${row.anchor}`).scrollIntoViewIfNeeded()

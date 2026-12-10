@@ -1,0 +1,62 @@
+# Cases for the focus specimen gate (scripts/journey/focus-specimen.journey.mjs). The controls
+# section shows its focus examples through the forced focus state ([data-focus-visible]) that
+# shares the real focus rules, not through a copy of them. In each theme row's theme, on the
+# built demo:
+#   - each row's `twin`, the same control enabled and not forced, is focused and must then match
+#     :focus-visible and draw a ring;
+#   - each row's `forced` example must not hold focus, and must paint every property in
+#     `properties` exactly as its focused twin does;
+#   - every element the page's `forced` selector matches, anywhere on the page, must be a row's
+#     forced example (so none goes unmeasured) and must not be a Tab stop (a negative tabIndex).
+# Each row selector must match exactly one visible control inside the page's `within`; with
+# `twinText`, only the twins whose trimmed text equals it count.
+page: {path: '?fb=off', hash: controls, within: '#controls', forced: '[data-focus-visible]', capture: '#controls .specimen:has([data-focus-visible])'}
+# the outline-style a control computes when it draws no ring
+noRing: none
+properties:
+  - outline-style
+  - outline-width
+  - outline-color
+  - outline-offset
+  - border-top-color
+  - border-right-color
+  - border-bottom-color
+  - border-left-color
+  - color
+  - background-color
+  - box-shadow
+# the theme each run pins and checks; each runs in its matching project
+themes:
+  - {name: dark, theme: dark}
+  - {name: light, theme: light}
+rows:
+  - {name: button focus, forced: '.btn-secondary[data-focus-visible]', twin: '.btn-secondary:not([data-focus-visible], :disabled)', twinText: secondary}
+  - {name: input focus, forced: '.input[data-focus-visible]', twin: '.input[placeholder="default input"]'}
+# Mutations: each changes a page that measures clean and must make the gate report `expect` (a
+# row name or `page`, then the breach), so the gate is proven to fail for the intended reason. A
+# mutation either injects `css`, or sets `attribute.name` to `attribute.value` on every element
+# `attribute.selector` matches (removing the attribute when there is no value).
+mutations:
+  - name: the specimen fakes focus with its own colours again
+    # the inline styles the forced state replaced
+    css: '#controls .btn[data-focus-visible] { outline: none !important; border-color: var(--amber-dim) !important; color: var(--amber-bright) !important; }'
+    expect: 'button focus: outline-style'
+  - name: the real focus ring changes and the specimen does not
+    css: ':focus-visible:not([data-focus-visible]) { outline-offset: 0px !important; }'
+    expect: 'button focus: outline-offset'
+  - name: the forced input loses the focused border
+    css: '#controls .input[data-focus-visible] { border-color: var(--rule-strong) !important; }'
+    expect: 'input focus: border-top-color'
+  - name: the focused control draws no ring
+    css: '#controls .input:focus-visible { outline: none !important; }'
+    expect: 'input focus: the focused control draws no ring'
+  - name: the focused control gains a shadow the specimen lacks
+    css: '#controls .btn-secondary:focus-visible:not([data-focus-visible]) { box-shadow: 0 0 0 var(--focus-ring-width) var(--focus-ring) !important; }'
+    expect: 'button focus: box-shadow'
+  - name: the forced example is a Tab stop again
+    # Tab would land on a ring that is always drawn, so a keyboard user sees two
+    attribute: {selector: '[data-focus-visible]', name: tabindex}
+    expect: 'page: a forced example is a Tab stop'
+  - name: a forced example has no row
+    attribute: {selector: '#controls .btn-primary:not(:disabled)', name: data-focus-visible, value: ''}
+    expect: 'page: a forced example has no row'

@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
-import { readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
 import { scanAxe, seriousViolations } from './lib/assertions.mjs'
 import { assertThemeRows, rowRunsInProject } from './theme-rows.mjs'
+import { AssetKind, assertServedBuild } from './served-build.mjs'
 
 const spec = loadStrictYaml('scripts/testdata/publish-mounted.yaml')
 const manifest = loadStrictYaml('scripts/testdata/publish-mounted.manifest.yaml')
@@ -64,12 +63,9 @@ for (const row of spec.cases) {
   test(`mounted publish ${row.name}`, async ({ page }, testInfo) => {
     // Each fixture already pins its theme; the other project repeats this exact row.
     test.skip(!rowRunsInProject(row, testInfo.project.name), 'fixture theme runs in its matching project')
-    const asset = readdirSync('dist/assets').find((file) => file.endsWith('.js') && readFileSync(join('dist/assets', file), 'utf8').includes(marker))
-    if (!asset) throw new Error('publish journey: dist/assets lacks mandatory consent; rebuild this checkout before capturing the mounted path')
     await page.setViewportSize({ width: row.width, height: 900 })
-    const response = await page.request.get(`${appURL}/assets/${asset}`)
-    expect(await response.text()).toBe(readFileSync(join('dist/assets', asset), 'utf8'))
     await page.goto(`${appURL}/?fb=off&theme=${row.theme}#inuse`)
+    await assertServedBuild(page, { markers: { [AssetKind.Module]: [marker] } })
     expect(new URL(page.url()).searchParams.get('theme')).toBe(row.theme)
     await expect(page.locator('html')).toHaveAttribute('data-theme', row.theme)
     const split = page.locator(spec.mobile.splitSelector)

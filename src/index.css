@@ -240,7 +240,8 @@
   p, .turn .body, .empty p, .prose { letter-spacing: var(--tracking-prose); word-spacing: var(--word-spacing-prose); max-inline-size: var(--measure-prose); }
   .mono, code, pre, .tnum, .kbd, .bullets li, [data-tabular] { letter-spacing: 0; word-spacing: normal; }
   em, i { font-style: normal; font-weight: 600; }
-  :focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+  /* [data-focus-visible] forces this ring on an element that is not focused, so a specimen shows the real style */
+  :focus-visible, [data-focus-visible] { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
   a { @apply text-amber; text-decoration: none; }
   /* in-prose links carry a non-colour cue (WCAG 1.4.1); chrome links stay clean */
   a.link, .prose a { text-decoration: underline dotted; text-underline-offset: 3px; }
@@ -358,8 +359,8 @@
   }
   @media (prefers-reduced-motion: no-preference) { .input, .select { transition: border-color var(--dur-1); } }
   textarea.input { height: auto; min-height: var(--control-h); padding: var(--sp-3); line-height: 1.5; resize: vertical; }
-  .input:focus, .select:focus { border-color: var(--amber-dim); }
-  .input:focus-visible, .select:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+  .input:focus, .select:focus, .input[data-focus-visible] { border-color: var(--amber-dim); }
+  .input:focus-visible, .select:focus-visible, .input[data-focus-visible] { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
   .input::placeholder { @apply text-ink-4; }
   .select-wrap { position: relative; }
   .select { appearance: none; -webkit-appearance: none; padding-right: var(--sp-7); }

@@ -1,10 +1,11 @@
-import { mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { mkdirSync, readdirSync, statSync } from 'node:fs'
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { withAxeRetry } from './lib/assertions.mjs'
 import { loadFixturePair, loadStrictYaml, ROOT } from '../mounted-parts.mjs'
 import { integrityFlagged } from '../../src/mockups/inuse/integrity-fixture.js'
 import { INTEGRITY_COPY } from '../../src/ui/transcript/integrity.js'
+import { AssetKind, assertServedBuild } from './served-build.mjs'
 
 /* The integrity badge and the flagged-turn marks on the built in-use demo, on a desktop and a
    390px touch screen, in both themes (the Playwright project name is the theme).
@@ -58,13 +59,11 @@ const newPage = async (browser, row, theme, query) => {
     ...(row.touch ? { hasTouch: true, isMobile: true } : {}),
   })
   const page = await ctx.newPage()
-  const servedScripts = []
-  page.on('response', (response) => { if (/\.js(\?|$)/.test(response.url()) && response.url().startsWith(origin)) servedScripts.push(response) })
   await page.goto(`${origin}/?fb=off&transcript=${query}&theme=${theme}#inuse`)
   await page.locator('#inuse').scrollIntoViewIfNeeded()
   await page.evaluate(() => document.fonts.ready)
   await expect(page.locator('#inuse .txn-title')).toBeVisible()
-  return { ctx, page, servedScripts }
+  return { ctx, page }
 }
 
 /* Where the title, the badge and the host's actions sit. The host's "not published" status and its
@@ -157,24 +156,11 @@ for (const row of fixture.cases) {
     const theme = info.project.name
     const context = `${row.name} (${theme})`
     const baseline = HEADER_KINDS.includes(row.kind) ? await baselineFor(browser, row, theme) : null
-    const { ctx, page, servedScripts } = await newPage(browser, row, theme, row.query)
+    const { ctx, page } = await newPage(browser, row, theme, row.query)
 
-    /* provenance: the served stylesheet is the build that carries the badge, not a stale dist */
-    const served = await page.evaluate(async () => {
-      const hrefs = [...document.querySelectorAll('link[rel="stylesheet"]')].map((link) => link.href)
-      const texts = await Promise.all(hrefs.map((href) => fetch(href).then((response) => response.text())))
-      return texts.some((text) => text.includes('txn-integrity-badge') && text.includes('txn-title-row'))
-    })
-    expect(served, `${context}: the served stylesheet must carry the integrity badge and title row rules`).toBe(true)
-
-    /* provenance of the scripts: every served bundle is byte-identical to this worktree's dist, and
-       that dist is not older than the sources it was built from */
-    expect(servedScripts.length, `${context}: the page loaded no script`).toBeGreaterThan(0)
-    for (const response of servedScripts) {
-      const file = `${ROOT}/dist${new URL(response.url()).pathname}`
-      const body = await response.body()
-      expect(body.equals(readFileSync(file)), `${context}: ${response.url()} is not this worktree's dist build`).toBe(true)
-    }
+    /* provenance: the served build is this worktree's dist, and its stylesheet carries the badge
+       and the title row, so dist is not from before them */
+    await assertServedBuild(page, { markers: { [AssetKind.Stylesheet]: ['txn-integrity-badge', 'txn-title-row'] } })
     const distNewest = Math.max(...readdirSync(`${ROOT}/dist/assets`).map((name) => statSync(`${ROOT}/dist/assets/${name}`).mtimeMs))
     expect(distNewest, `${context}: dist is older than the sources, so rebuild before the journey`).toBeGreaterThanOrEqual(newestSource)
 

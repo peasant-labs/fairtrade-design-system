@@ -582,7 +582,7 @@ jobs:
       - name: Journey catalog name manifest
         run: |
           node scripts/journey/catalog-gate.mjs
-          node --test scripts/journey/catalog-gate.test.mjs scripts/journey/runner-facts.test.mjs scripts/journey/recording-policy.test.mjs scripts/journey/theme-rows.test.mjs scripts/journey/check-light-transparency.test.mjs
+          node --test scripts/journey/catalog-gate.test.mjs scripts/journey/runner-facts.test.mjs scripts/journey/recording-policy.test.mjs scripts/journey/theme-rows.test.mjs scripts/journey/check-light-transparency.test.mjs scripts/journey/served-build.test.mjs
 
       # Each theme runs its complete catalog at the measured 3-worker optimum.
       - name: Journey gates

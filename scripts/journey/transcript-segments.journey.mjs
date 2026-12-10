@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { mkdirSync, readFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { AssetKind, assertServedBuild } from './served-build.mjs'
 
 /* The segmented transcript journey. It drives the built app (vite preview on dist)
    in both themes and proves the reader-visible contract:
@@ -20,27 +20,9 @@ const ROOT = new URL('../..', import.meta.url).pathname
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || '5180'}`
 const captureDir = process.env.SEGMENT_CAPTURE_DIR || join(ROOT, 'scripts/journey/.artifacts/transcript-segments')
 
-async function provenance(page, theme, label) {
-  const assets = await page
-    .locator('link[rel="stylesheet"][href^="/assets/"], script[type="module"][src^="/assets/"]')
-    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href') || node.getAttribute('src')))
-  expect(assets.length).toBeGreaterThan(0)
-  const recorded = []
-  for (const asset of assets) {
-    const response = await page.request.get(new URL(asset, origin).href)
-    const bytes = await response.body()
-    expect(bytes, `${label} ${theme}: ${asset} is not this worktree's dist build`).toEqual(readFileSync(join(ROOT, 'dist', asset.replace(/^\//, ''))))
-    recorded.push({ asset, sha256: createHash('sha256').update(bytes).digest('hex') })
-  }
-  const distNewest = Math.max(...['assets'].flatMap(() => []))
-  void distNewest
-  const styleSources = await page.evaluate(async () => {
-    const hrefs = [...document.querySelectorAll('link[rel="stylesheet"]')].map((link) => link.href)
-    const texts = await Promise.all(hrefs.map((href) => fetch(href).then((response) => response.text())))
-    return texts.join('\n')
-  })
-  expect(styleSources, `${label} ${theme}: the served stylesheet must carry the segment boundary rules`).toContain('txn-segboundary')
-  return { theme, assets: recorded, head: process.env.CAPTURE_HEAD ?? null }
+async function provenance(page, theme) {
+  const assets = await assertServedBuild(page, { markers: { [AssetKind.Stylesheet]: ['txn-segboundary'] } })
+  return { theme, assets, head: process.env.CAPTURE_HEAD ?? null }
 }
 
 /* The position copy a reader is shown, checked before every capture. Each caption is a
@@ -105,7 +87,7 @@ for (const anchor of [60]) {
     await page.evaluate(() => document.fonts.ready)
     expect(await page.locator('html').getAttribute('data-theme') || 'dark').toBe(theme)
 
-    const evidence = await provenance(page, theme, `segments jump ${anchor}`)
+    const evidence = await provenance(page, theme)
     const stream = page.locator('#inuse .txn-stream')
     await expect(stream).toHaveAttribute('data-segment-mode', 'true')
 
@@ -168,7 +150,7 @@ test('large run shows both load-more boundaries', async ({ page }, info) => {
     await page.goto(`${origin}/?app=transcript&transcript=segments&large=1&fb=off&theme=${theme}#inuse`, { waitUntil: 'networkidle' })
     await page.evaluate(() => document.fonts.ready)
     await page.locator('#inuse').scrollIntoViewIfNeeded()
-    const evidence = await provenance(page, theme, 'large run paging')
+    const evidence = await provenance(page, theme)
     const stream = page.locator('#inuse .txn-stream')
     await expect(stream).toHaveAttribute('data-segment-mode', 'true')
     const older = page.locator('#inuse [data-segment-boundary="older"]')
@@ -199,7 +181,7 @@ test('large run jumps to the post-run user turn', async ({ page }, info) => {
   await page.goto(`${origin}/?app=transcript&transcript=segments&large=1&turn=16&fb=off&theme=${theme}#inuse`, { waitUntil: 'networkidle' })
   await page.evaluate(() => document.fonts.ready)
   await page.locator('#inuse').scrollIntoViewIfNeeded()
-  const evidence = await provenance(page, theme, 'large run jump')
+  const evidence = await provenance(page, theme)
   await expect(page.locator('#inuse #turn-16')).toBeVisible()
   await expect(page.locator('#inuse [data-segment-boundary="older"]')).toHaveCount(1)
   await expect(page.locator('#inuse [data-segment-boundary="newer"]')).toHaveCount(1)
@@ -221,7 +203,7 @@ test('incomplete window names its held range and continuation', async ({ page },
   await page.evaluate(() => document.fonts.ready)
   await page.locator('#inuse').scrollIntoViewIfNeeded()
   expect(await page.locator('html').getAttribute('data-theme') || 'dark').toBe(theme)
-  await provenance(page, theme, 'held window')
+  await provenance(page, theme)
   await expect(page.locator('#inuse .txn-held-window')).toHaveText('these turns are hidden because surrounding turns are not loaded')
   await captureCopy(page, theme, 'held')
   await expect(page.locator('#inuse [data-segment-boundary]')).toHaveCount(2)
@@ -234,7 +216,7 @@ test('phase captions name counts, not indexes', async ({ page }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${origin}/?app=transcript&transcript=segments&turn=60&fb=off&theme=${theme}#inuse`, { waitUntil: 'networkidle' })
   await page.evaluate(() => document.fonts.ready)
-  await provenance(page, theme, 'phase count')
+  await provenance(page, theme)
   const phase = page.locator('#inuse .txn-phase .rng').first()
   await expect(phase).toHaveText(/^\d[\d,]* turns?(?:, \d[\d,]* error)?$/)
   await phase.scrollIntoViewIfNeeded()

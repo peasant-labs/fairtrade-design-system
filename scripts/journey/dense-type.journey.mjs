@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { createHash } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadDenseTypeFixtures } from '../dense-type-fixtures.mjs'
-import { ROOT } from '../css-source.mjs'
+import { AssetKind, assertServedBuild } from './served-build.mjs'
 
 const spec = loadDenseTypeFixtures()
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || '5180'}`
@@ -15,15 +14,7 @@ async function openTranscript(page, info, row) {
   await page.goto(`${origin}/?fb=off&${row.query}&theme=${theme}#inuse`, { waitUntil: 'networkidle' })
   await page.evaluate(() => document.fonts.ready)
   expect(await page.locator('html').getAttribute('data-theme') || 'dark').toBe(theme)
-  const assets = await page.locator('link[rel="stylesheet"][href^="/assets/"], script[type="module"][src^="/assets/"]').evaluateAll(nodes => nodes.map(el => el.getAttribute('href') || el.getAttribute('src')))
-  const provenance = []
-  for (const asset of assets) {
-    const response = await page.request.get(new URL(asset, origin).href)
-    const bytes = await response.body()
-    expect(bytes).toEqual(readFileSync(join(ROOT, 'dist', asset.replace(/^\//, ''))))
-    if (asset.endsWith('.js')) expect(bytes.toString()).toContain('revealRequest')
-    provenance.push({ asset, sha256: createHash('sha256').update(bytes).digest('hex') })
-  }
+  const provenance = await assertServedBuild(page, { markers: { [AssetKind.Module]: ['revealRequest'] } })
   expect(provenance).toHaveLength(2)
   if (process.env.DENSE_FOCUSED_CAPTURE_DIR) {
     mkdirSync(process.env.DENSE_FOCUSED_CAPTURE_DIR, { recursive: true })
@@ -140,10 +131,7 @@ test('dense text, reflow and disclosure on the built product', async ({ page }, 
       await page.evaluate(theme => document.documentElement.setAttribute('data-theme', theme), theme)
       await page.evaluate(() => document.fonts.ready)
       expect(await page.locator('html').getAttribute('data-theme')).toBe(theme)
-      const asset = await page.locator('link[rel="stylesheet"][href^="/assets/"]').first().getAttribute('href')
-      const response = await page.request.get(new URL(asset, origin).href)
-      expect(await response.text(), 'served build must equal the exact local production asset').toBe(readFileSync(join(ROOT, 'dist', asset.replace(/^\//, '')), 'utf8'))
-      expect(readFileSync(join(ROOT, 'dist', asset.replace(/^\//, '')), 'utf8')).toContain('txn-turn-disclosure')
+      await assertServedBuild(page, { markers: { [AssetKind.Stylesheet]: ['txn-turn-disclosure'] } })
       for (const row of rows) {
         expect(await page.evaluate(inspect, { row }), `${row.name} at ${width}/${theme}`).toEqual([])
         expect((await page.evaluate(inspect, { row, mutation: true })).length, row.mutation).toBeGreaterThan(0)

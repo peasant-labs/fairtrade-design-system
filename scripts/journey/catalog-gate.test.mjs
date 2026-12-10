@@ -2,9 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parse } from 'yaml'
-import { assertWritableCatalog, checkCatalog, listCatalog } from './catalog-gate.mjs'
+import { CATALOG, assertWritableCatalog, checkCatalog, listCatalog } from './catalog-gate.mjs'
 
-const required = JSON.parse(readFileSync('scripts/testdata/journey-catalog.json', 'utf8'))
+const required = JSON.parse(readFileSync(CATALOG, 'utf8'))
 const cases = parse(readFileSync('scripts/testdata/journey-catalog-mutations.yaml', 'utf8')).cases
 
 test('real browser-free catalog matches every required project and title', () => {
