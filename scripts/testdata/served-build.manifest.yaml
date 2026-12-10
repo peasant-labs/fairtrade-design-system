@@ -1,5 +1,5 @@
 # Required-NAME manifest for served-build.yaml: deletion protection for the cases, refusals, copy
-# lines and caller cases scripts/journey/served-build.test.mjs runs.
+# lines, scans and caller cases scripts/journey/served-build.test.mjs runs.
 #
 # requiredCallers is every journey that checks the served build: each must import
 # assertServedBuild from scripts/journey/served-build.mjs and call it, so breaking that one check
@@ -24,18 +24,32 @@ requiredCopyNames:
   - fetching an asset by its /assets/ path
   - fetching an asset through the request fixture
   - capturing the page's responses
+  - capturing one response
+  - waiting for a response event
   - fetching assets from the browser
   - reading a captured response body
   - a call to the shared check
   - reading the storybook index
   - reading the build's file times
   - a locator on the page body
+  - waiting on an api response
+  - a console message's text
+requiredScanNames:
+  - a journey in a subfolder is scanned
+  - run output in a dot folder is not scanned
+  - a module that is not a journey is not scanned
 requiredCallerCaseNames:
   - an awaited call counts
   - a returned call with options counts
+  - a call on a page with another name counts
+  - a double-quoted import counts
+  - a route glob before the call is not a comment
+  - a url before the call is not a comment
   - a call commented out on its own line does not count
+  - a call commented out after code does not count
   - a call inside a block comment does not count
   - an import from another module does not count
+  - an import from the parent folder does not count
   - a commented-out import does not count
 requiredCallers:
   - accessibility.journey.mjs

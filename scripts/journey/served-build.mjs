@@ -26,7 +26,8 @@ export const AssetKind = Object.freeze({ Stylesheet: 'stylesheet', Module: 'modu
 const BUILD_ROOTS = Object.values(BuildRoot)
 const ASSET_KINDS = Object.values(AssetKind)
 
-/** Every stylesheet and module the page loaded from its own origin's /assets/, lazily inserted ones too. */
+/** The stylesheets and module scripts the page's elements link from its own origin's /assets/:
+    entry modules, and stylesheets inserted for lazy chunks too. An import() chunk adds no element. */
 async function loadedAssets(page) {
   const loaded = await page.locator('link[rel="stylesheet"], script[type="module"][src]').evaluateAll((nodes, kinds) => nodes
     .map((el) => ({ url: new URL(el.href || el.src, location.href), kind: el.localName === 'link' ? kinds.Stylesheet : kinds.Module }))

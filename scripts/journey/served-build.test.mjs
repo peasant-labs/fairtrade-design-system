@@ -2,8 +2,9 @@
 // scripts/testdata/served-build.yaml, and the one-definition rule over the journeys.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, sep } from 'node:path'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, sep } from 'node:path'
 import { ROOT, loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { servedBuildFailures } from './served-build.mjs'
 
@@ -13,30 +14,40 @@ const spec = loadStrictYaml(FIXTURE)
 const manifest = loadStrictYaml(MANIFEST)
 const JOURNEYS = join(ROOT, 'scripts/journey')
 
-/* The steps a hand copy takes: hash an asset's bytes; fetch it through the page, the request
-   fixture or the browser; capture the page's responses; read a response body. Only
-   served-build.mjs takes them, so a journey line that does carries its own copy of the check. */
-const COPY_STEPS = [/\bcreateHash\b/, /\brequest\.get\(/, /\bfetch\(/, /\.on\(\s*['"]response['"]/, /\.body\(\)/]
-const copyStep = (line) => COPY_STEPS.find((step) => step.test(line))
+/* The steps the hand copies took: hash an asset's bytes, fetch it (through the page or the
+   request fixture, or from the browser), listen for the page's responses, read a response body.
+   Only served-build.mjs takes them, so a journey line that does carries its own copy of the check.
+   waitForResponse stays allowed: journeys wait on API calls with it. */
+const COPY_STEPS = Object.freeze({
+  hash: /\bcreateHash\b/,
+  requestGet: /\brequest\.get\(/,
+  fetch: /\bfetch\(/,
+  responseListener: /\.(?:on|once|addListener|waitForEvent)\(\s*['"](?:response|requestfinished)['"]/,
+  body: /\.body\(\)/,
+})
+const copySteps = (line) => Object.keys(COPY_STEPS).filter((step) => COPY_STEPS[step].test(line))
 
-/* A journey's source with its comments removed, so a commented-out import or call is not a
-   caller: block comments, and lines that are only a // comment. */
-const withoutComments = (source) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+/* A journey's source without its comments, so a commented-out import or call is not a caller:
+   block comments that open a line, and // comments that open a line or follow whitespace (a
+   URL's :// is not one). A /* inside a string, such as a route glob, is left alone. */
+const withoutComments = (source) => source.replace(/^\s*\/\*[\s\S]*?\*\//gm, '').replace(/(^|\s)\/\/.*$/gm, '$1')
 
-/** Whether a journey source imports the shared check and calls it on a page. */
+/** Whether a journey source imports the shared check from its own folder, and calls it. */
 function servedBuildUse(source) {
   const code = withoutComments(source)
   return {
-    imports: /import\s*\{[^}]*\bassertServedBuild\b[^}]*\}\s*from\s*'(?:\.\/|(?:\.\.\/)+)served-build\.mjs'/.test(code),
-    calls: /\bassertServedBuild\(page\b/.test(code),
+    imports: /import\s*\{[^}]*\bassertServedBuild\b[^}]*\}\s*from\s*(['"])\.\/served-build\.mjs\1/.test(code),
+    calls: /\bassertServedBuild\(/.test(code),
   }
 }
 
-/** Every *.journey.mjs Playwright's testMatch finds under scripts/journey, subfolders included;
-    dot folders hold run output. */
-const journeyFiles = () => readdirSync(JOURNEYS, { recursive: true })
-  .filter((path) => path.endsWith('.journey.mjs') && !path.split(sep).some((part) => part.startsWith('.')))
+/** Every *.journey.mjs under a folder, as Playwright's testMatch finds them: subfolders included,
+    dot folders (run output) left out. Paths use / on every platform. */
+const journeyFiles = (dir = JOURNEYS) => readdirSync(dir, { recursive: true })
+  .map((path) => path.split(sep).join('/'))
+  .filter((path) => path.endsWith('.journey.mjs') && !path.split('/').some((part) => part.startsWith('.')))
   .sort()
+const SCAN_PREFIX = 'served-build-scan-'
 
 const toFiles = (files) => files.map(({ asset, kind, served, built }) => ({
   asset,
@@ -59,10 +70,25 @@ test('a bad option is refused before anything is compared', () => {
   }
 })
 
-test('the copy guard trips on each hand-copy shape and passes a journey line', () => {
+test('the copy guard finds exactly the hand-copy steps each line takes', () => {
   assertExactNames(spec.copies.map((c) => c.name), manifest.requiredCopyNames, `${FIXTURE} copies`)
-  for (const c of spec.copies) {
-    assert.equal(copyStep(c.line) !== undefined, c.flagged, `${c.name}: must ${c.flagged ? 'trip' : 'pass'} the copy guard: ${c.line}`)
+  assertExactNames([...new Set(spec.copies.flatMap((c) => c.steps))], Object.keys(COPY_STEPS), `${FIXTURE} copy steps`)
+  for (const c of spec.copies) assert.deepEqual(copySteps(c.line), c.steps, `${c.name}: ${c.line}`)
+})
+
+test('the scan finds every journey under a folder and nothing else', () => {
+  assertExactNames(spec.scans.map((s) => s.name), manifest.requiredScanNames, `${FIXTURE} scans`)
+  for (const scan of spec.scans) {
+    const dir = mkdtempSync(join(tmpdir(), SCAN_PREFIX))
+    try {
+      for (const file of scan.files) {
+        mkdirSync(dirname(join(dir, file)), { recursive: true })
+        writeFileSync(join(dir, file), '')
+      }
+      assert.deepEqual(journeyFiles(dir), [...scan.journeys].sort(), scan.name)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   }
 })
 
@@ -76,11 +102,11 @@ test('every journey that checks the served build uses the one definition', () =>
   for (const file of journeyFiles()) {
     const source = readFileSync(join(JOURNEYS, file), 'utf8')
     source.split('\n').forEach((line, index) => {
-      const step = copyStep(line)
-      assert.equal(step, undefined, `${file}:${index + 1} carries its own served-build step (${step}); call assertServedBuild from served-build.mjs instead`)
+      const steps = copySteps(line)
+      assert.deepEqual(steps, [], `${file}:${index + 1} carries its own served-build step (${steps.join(', ')}); call assertServedBuild from served-build.mjs instead`)
     })
     const { imports, calls } = servedBuildUse(source)
-    assert.equal(imports, calls, `${file}: imports assertServedBuild without calling it, or calls it without importing it`)
+    assert.equal(imports, calls, `${file}: imports assertServedBuild without calling it, or calls it without importing it from './served-build.mjs'`)
     if (calls) callers.push(file)
   }
   assertExactNames(callers, manifest.requiredCallers, 'served-build callers')

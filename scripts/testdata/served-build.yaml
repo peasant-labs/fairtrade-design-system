@@ -9,14 +9,15 @@
 #
 # A refusal passes a bad option and must throw `error` (a regular expression) before it compares.
 #
-# A copy is one source line. `flagged: true` lines have the shape of the hand copies the shared
-# check replaced (hashing, fetching from the page, the request fixture or the browser, response
-# capture, reading a response body) and must trip the copy guard; `flagged: false` lines are lines
-# a journey may carry and must not trip it.
+# A copy is one source line and `steps`, exactly the copy-guard steps it must trip (in the
+# guard's order: hash, requestGet, fetch, responseListener, body). Lines in the shape of the hand
+# copies the shared check replaced trip at least one; lines a journey may carry trip none. Every
+# step is tripped by some line.
+#
+# A scan lists the files in a folder and the journeys the guard's scan must find there.
 #
 # A caller case is a journey source. `imports` and `calls` say whether the guard must find the
-# import of assertServedBuild from ./served-build.mjs and a call on the page; a line or block
-# that is only a comment counts as neither.
+# import of assertServedBuild from ./served-build.mjs and a call; a comment counts as neither.
 cases:
   - name: every asset is the build's bytes
     root: dist
@@ -97,38 +98,60 @@ refusals:
     error: markers name unknown asset kinds modules
 copies:
   - name: hashing an asset's bytes
-    flagged: true
+    steps: [hash]
     line: "provenance.push({ asset, sha256: createHash('sha256').update(bytes).digest('hex') })"
   - name: fetching an asset through the page's request context
-    flagged: true
+    steps: [requestGet, body]
     line: "const bytes = await (await page.request.get(new URL(asset, origin).href)).body()"
   - name: fetching an asset by its /assets/ path
-    flagged: true
+    steps: [requestGet]
     line: "const response = await page.request.get(`${appURL}/assets/${asset}`)"
   - name: fetching an asset through the request fixture
-    flagged: true
+    steps: [requestGet, body]
     line: "for (const asset of assets) expect(digest(await (await request.get(origin + asset)).body())).toBe(digest(await readFile(`dist${asset}`)))"
   - name: capturing the page's responses
-    flagged: true
+    steps: [responseListener]
     line: "page.on('response', (response) => { if (/\\.js(\\?|$)/.test(response.url()) && response.url().startsWith(origin)) servedScripts.push(response) })"
+  - name: capturing one response
+    steps: [responseListener]
+    line: "page.once('response', (response) => captured.push(response))"
+  - name: waiting for a response event
+    steps: [responseListener]
+    line: "const response = await page.waitForEvent('response', (r) => r.url().includes('/assets/'))"
   - name: fetching assets from the browser
-    flagged: true
+    steps: [fetch]
     line: "const texts = await Promise.all(hrefs.map((href) => fetch(href).then((response) => response.text())))"
   - name: reading a captured response body
-    flagged: true
+    steps: [body]
     line: "const body = await response.body()"
   - name: a call to the shared check
-    flagged: false
+    steps: []
     line: "const provenance = await assertServedBuild(page, { markers: { [AssetKind.Module]: ['last loaded'] } })"
   - name: reading the storybook index
-    flagged: false
+    steps: []
     line: "const idx = JSON.parse(await readFile('storybook-static/index.json', 'utf8'))"
   - name: reading the build's file times
-    flagged: false
+    steps: []
     line: "const distNewest = Math.max(...readdirSync(`${ROOT}/dist/assets`).map((name) => statSync(`${ROOT}/dist/assets/${name}`).mtimeMs))"
   - name: a locator on the page body
-    flagged: false
+    steps: []
     line: "await expect(page.locator('body')).toBeVisible()"
+  - name: waiting on an api response
+    steps: []
+    line: "const saved = await page.waitForResponse((r) => r.url().endsWith('/api/publish'))"
+  - name: a console message's text
+    steps: []
+    line: "page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })"
+scans:
+  - name: a journey in a subfolder is scanned
+    files: [a.journey.mjs, nested/b.journey.mjs]
+    journeys: [a.journey.mjs, nested/b.journey.mjs]
+  - name: run output in a dot folder is not scanned
+    files: [a.journey.mjs, .artifacts/results/c.journey.mjs]
+    journeys: [a.journey.mjs]
+  - name: a module that is not a journey is not scanned
+    files: [a.journey.mjs, served-build.mjs, lib/helper.mjs]
+    journeys: [a.journey.mjs]
 callers:
   - name: an awaited call counts
     imports: true
@@ -142,12 +165,44 @@ callers:
     source: |
       import { BuildRoot, assertServedBuild } from './served-build.mjs'
       return assertServedBuild(page, { root: BuildRoot.Storybook })
+  - name: a call on a page with another name counts
+    imports: true
+    calls: true
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await assertServedBuild(storyPage)
+  - name: a double-quoted import counts
+    imports: true
+    calls: true
+    source: |
+      import { assertServedBuild } from "./served-build.mjs"
+      await assertServedBuild(page)
+  - name: a route glob before the call is not a comment
+    imports: true
+    calls: true
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await page.route('**/api/*', (route) => route.fulfill({ json: {} }))
+      await assertServedBuild(page)
+      /** a later note */
+  - name: a url before the call is not a comment
+    imports: true
+    calls: true
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await page.goto('http://localhost:5180/'); await assertServedBuild(page)
   - name: a call commented out on its own line does not count
     imports: true
     calls: false
     source: |
       import { assertServedBuild } from './served-build.mjs'
         // await assertServedBuild(page)
+  - name: a call commented out after code does not count
+    imports: true
+    calls: false
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await page.waitForTimeout(0) // await assertServedBuild(page)
   - name: a call inside a block comment does not count
     imports: true
     calls: false
@@ -160,6 +215,12 @@ callers:
     calls: true
     source: |
       import { assertServedBuild } from './other.mjs'
+      await assertServedBuild(page)
+  - name: an import from the parent folder does not count
+    imports: false
+    calls: true
+    source: |
+      import { assertServedBuild } from '../served-build.mjs'
       await assertServedBuild(page)
   - name: a commented-out import does not count
     imports: false
