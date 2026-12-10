@@ -1,0 +1,86 @@
+{
+  "head": "8a0769597bae6dd48eb572378792924612c3c441",
+  "theme": "dark",
+  "provenance": [
+    {
+      "asset": "/assets/index-B4ojXK7C.js",
+      "sha256": "a814f447711c2b60034983e7f10b9e08c8d3d19aa71126d31dcfb1b12085f138"
+    },
+    {
+      "asset": "/assets/index-B6-uhA9h.css",
+      "sha256": "dde6db80f591a302fabd65d2041c92c0e9ce9337eedcacb354148ebdd83a1c5c"
+    }
+  ],
+  "measured": [
+    {
+      "name": "button focus",
+      "twin": {
+        "focusVisible": true,
+        "focused": true,
+        "values": {
+          "outline-style": "solid",
+          "outline-width": "3px",
+          "outline-color": "rgb(214, 174, 102)",
+          "outline-offset": "2px",
+          "border-top-color": "rgb(118, 113, 101)",
+          "border-right-color": "rgb(118, 113, 101)",
+          "border-bottom-color": "rgb(118, 113, 101)",
+          "border-left-color": "rgb(118, 113, 101)",
+          "color": "rgb(236, 232, 223)",
+          "background-color": "rgba(0, 0, 0, 0)"
+        }
+      },
+      "forced": {
+        "focusVisible": false,
+        "focused": false,
+        "values": {
+          "outline-style": "solid",
+          "outline-width": "3px",
+          "outline-color": "rgb(214, 174, 102)",
+          "outline-offset": "2px",
+          "border-top-color": "rgb(118, 113, 101)",
+          "border-right-color": "rgb(118, 113, 101)",
+          "border-bottom-color": "rgb(118, 113, 101)",
+          "border-left-color": "rgb(118, 113, 101)",
+          "color": "rgb(236, 232, 223)",
+          "background-color": "rgba(0, 0, 0, 0)"
+        }
+      }
+    },
+    {
+      "name": "input focus",
+      "twin": {
+        "focusVisible": true,
+        "focused": true,
+        "values": {
+          "outline-style": "solid",
+          "outline-width": "3px",
+          "outline-color": "rgb(214, 174, 102)",
+          "outline-offset": "2px",
+          "border-top-color": "rgb(147, 122, 69)",
+          "border-right-color": "rgb(147, 122, 69)",
+          "border-bottom-color": "rgb(147, 122, 69)",
+          "border-left-color": "rgb(147, 122, 69)",
+          "color": "rgb(236, 232, 223)",
+          "background-color": "rgb(11, 11, 10)"
+        }
+      },
+      "forced": {
+        "focusVisible": false,
+        "focused": false,
+        "values": {
+          "outline-style": "solid",
+          "outline-width": "3px",
+          "outline-color": "rgb(214, 174, 102)",
+          "outline-offset": "2px",
+          "border-top-color": "rgb(147, 122, 69)",
+          "border-right-color": "rgb(147, 122, 69)",
+          "border-bottom-color": "rgb(147, 122, 69)",
+          "border-left-color": "rgb(147, 122, 69)",
+          "color": "rgb(236, 232, 223)",
+          "background-color": "rgb(11, 11, 10)"
+        }
+      }
+    }
+  ]
+}
