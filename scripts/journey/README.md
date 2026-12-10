@@ -76,16 +76,21 @@ Playwright's own default. Do not run an unfiltered Puppeteer full catalog.
 
 ## Served-build check
 
-A journey that measures the built demo or the built Storybook first proves the
-server sends this checkout's build: `assertServedBuild(page)` from
-`served-build.mjs` fetches every stylesheet and module the page loaded from its
-own `/assets/` and requires the bytes in `dist/` (or `storybook-static/`). Its
+A journey that checks which build it measures calls `assertServedBuild(page)`
+from `served-build.mjs`. It fetches every stylesheet and entry module the page
+links from its own `/assets/` and requires the bytes in `dist/` (or
+`storybook-static/`). A chunk loaded with `import()` is pinned by the entry
+module that names it by content hash, so it is not compared itself. The
 `markers` option names text the build under test must carry, so a build from
-before the change fails too. It returns each asset's sha256 for evidence. This
-is the one definition: `served-build.test.mjs` drives its comparison with the
-cases in `scripts/testdata/served-build.yaml`, holds the callers to the list in
-`served-build.manifest.yaml`, and fails a journey that fetches or hashes an
-asset itself.
+before the change fails too; a marker must live in a linked stylesheet or entry
+module. It returns each asset's sha256 for evidence. Not every journey calls it
+yet; the callers are listed in `served-build.manifest.yaml`.
+
+This is the one definition under `scripts/journey/`. `served-build.test.mjs`
+drives its comparison with the cases in `scripts/testdata/served-build.yaml`,
+holds the callers to the manifest, and fails a journey that hashes an asset,
+fetches one (through the page, the request fixture or the browser), captures
+the page's responses, or reads a response body itself.
 
 ## Run
 

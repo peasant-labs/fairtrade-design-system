@@ -1,8 +1,11 @@
-/* The served-build check. A journey that measures the built demo or the built Storybook runs it
- * before it trusts what it sees: every stylesheet and module the page loaded from its own
- * /assets/ must be the bytes in this checkout's build, so a stale server or another worktree's
- * build cannot supply the evidence. `markers` names text the build under test must carry (a
- * class or a string only the change introduces), so a build from before the change fails too.
+/* The served-build check. A journey that checks the served build runs it before it trusts what
+ * it sees: every stylesheet and entry module the page links from its own /assets/ (each
+ * <link rel=stylesheet> and <script type=module src>) must be the bytes in this checkout's build,
+ * so a stale server or another worktree's build cannot supply the evidence. A chunk loaded with
+ * import() adds no element and is not compared itself; the entry module names it by content
+ * hash, so a matching entry pins it. `markers` names text the build under test must carry (a
+ * class or a string only the change introduces), so a build from before the change fails too; a
+ * marker must therefore live in a linked asset, not in a lazily imported chunk.
  *
  * servedBuildFailures is the comparison, kept pure so scripts/journey/served-build.test.mjs can
  * drive it with the cases in scripts/testdata/served-build.yaml. That test also holds every

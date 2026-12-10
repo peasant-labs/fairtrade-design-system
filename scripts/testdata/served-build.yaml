@@ -9,8 +9,14 @@
 #
 # A refusal passes a bad option and must throw `error` (a regular expression) before it compares.
 #
-# Copies: `flagged` holds source lines in the shape of the hand copies the shared check replaced;
-# each must trip the copy guard. `allowed` holds lines a journey may carry; none may trip it.
+# A copy is one source line. `flagged: true` lines have the shape of the hand copies the shared
+# check replaced (hashing, fetching from the page, the request fixture or the browser, response
+# capture, reading a response body) and must trip the copy guard; `flagged: false` lines are lines
+# a journey may carry and must not trip it.
+#
+# A caller case is a journey source. `imports` and `calls` say whether the guard must find the
+# import of assertServedBuild from ./served-build.mjs and a call on the page; a line or block
+# that is only a comment counts as neither.
 cases:
   - name: every asset is the build's bytes
     root: dist
@@ -90,12 +96,74 @@ refusals:
     markers: {modules: [last loaded]}
     error: markers name unknown asset kinds modules
 copies:
-  flagged:
-    - "provenance.push({ asset, sha256: createHash('sha256').update(bytes).digest('hex') })"
-    - "const bytes = await (await page.request.get(new URL(asset, origin).href)).body()"
-    - "const response = await page.request.get(`${appURL}/assets/${asset}`)"
-    - "for (const asset of assets) expect(digest(await (await request.get(origin + asset)).body())).toBe(digest(await readFile(`dist${asset}`)))"
-  allowed:
-    - "const provenance = await assertServedBuild(page, { markers: { [AssetKind.Module]: ['last loaded'] } })"
-    - "const idx = JSON.parse(await readFile('storybook-static/index.json', 'utf8'))"
-    - "const distNewest = Math.max(...readdirSync(`${ROOT}/dist/assets`).map((name) => statSync(`${ROOT}/dist/assets/${name}`).mtimeMs))"
+  - name: hashing an asset's bytes
+    flagged: true
+    line: "provenance.push({ asset, sha256: createHash('sha256').update(bytes).digest('hex') })"
+  - name: fetching an asset through the page's request context
+    flagged: true
+    line: "const bytes = await (await page.request.get(new URL(asset, origin).href)).body()"
+  - name: fetching an asset by its /assets/ path
+    flagged: true
+    line: "const response = await page.request.get(`${appURL}/assets/${asset}`)"
+  - name: fetching an asset through the request fixture
+    flagged: true
+    line: "for (const asset of assets) expect(digest(await (await request.get(origin + asset)).body())).toBe(digest(await readFile(`dist${asset}`)))"
+  - name: capturing the page's responses
+    flagged: true
+    line: "page.on('response', (response) => { if (/\\.js(\\?|$)/.test(response.url()) && response.url().startsWith(origin)) servedScripts.push(response) })"
+  - name: fetching assets from the browser
+    flagged: true
+    line: "const texts = await Promise.all(hrefs.map((href) => fetch(href).then((response) => response.text())))"
+  - name: reading a captured response body
+    flagged: true
+    line: "const body = await response.body()"
+  - name: a call to the shared check
+    flagged: false
+    line: "const provenance = await assertServedBuild(page, { markers: { [AssetKind.Module]: ['last loaded'] } })"
+  - name: reading the storybook index
+    flagged: false
+    line: "const idx = JSON.parse(await readFile('storybook-static/index.json', 'utf8'))"
+  - name: reading the build's file times
+    flagged: false
+    line: "const distNewest = Math.max(...readdirSync(`${ROOT}/dist/assets`).map((name) => statSync(`${ROOT}/dist/assets/${name}`).mtimeMs))"
+  - name: a locator on the page body
+    flagged: false
+    line: "await expect(page.locator('body')).toBeVisible()"
+callers:
+  - name: an awaited call counts
+    imports: true
+    calls: true
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      const provenance = await assertServedBuild(page)
+  - name: a returned call with options counts
+    imports: true
+    calls: true
+    source: |
+      import { BuildRoot, assertServedBuild } from './served-build.mjs'
+      return assertServedBuild(page, { root: BuildRoot.Storybook })
+  - name: a call commented out on its own line does not count
+    imports: true
+    calls: false
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+        // await assertServedBuild(page)
+  - name: a call inside a block comment does not count
+    imports: true
+    calls: false
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      /* the check:
+         await assertServedBuild(page, { markers }) */
+  - name: an import from another module does not count
+    imports: false
+    calls: true
+    source: |
+      import { assertServedBuild } from './other.mjs'
+      await assertServedBuild(page)
+  - name: a commented-out import does not count
+    imports: false
+    calls: true
+    source: |
+      // import { assertServedBuild } from './served-build.mjs'
+      await assertServedBuild(page)
