@@ -95,7 +95,7 @@ mutations:
     kind: trailing-document
     target: document
     expectedField: document[1]
-expectedWorkflowMutationCount: 55
+expectedWorkflowMutationCount: 56
 requiredWorkflowMutationNames:
   - workflow-upload-pin-becomes-a-tag
   - workflow-upload-drops-no-files-error
@@ -146,6 +146,7 @@ requiredWorkflowMutationNames:
   - workflow-actions-read-dropped
   - workflow-recording-invariant-dropped
   - workflow-theme-fixture-guard-dropped
+  - workflow-served-build-guard-dropped
   - workflow-light-transparency-proof-dropped
   - workflow-facts-becomes-blocking
   - workflow-timing-upload-becomes-blocking
@@ -347,6 +348,10 @@ workflowMutations:
     expectedField: catalog manifest
   - name: workflow-theme-fixture-guard-dropped
     find: 'scripts/journey/theme-rows.test.mjs'
+    replace: 'scripts/journey/other.test.mjs'
+    expectedField: catalog manifest
+  - name: workflow-served-build-guard-dropped
+    find: 'scripts/journey/served-build.test.mjs'
     replace: 'scripts/journey/other.test.mjs'
     expectedField: catalog manifest
   - name: workflow-light-transparency-proof-dropped
