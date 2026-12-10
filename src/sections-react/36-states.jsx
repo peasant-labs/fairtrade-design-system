@@ -243,7 +243,7 @@ export function StatesSection() {
             <tr><td className="dt-name">on</td><td className="dt-val">aria-checked="true"</td><td className="dt-role">amber fill, thumb right</td></tr>
             <tr><td className="dt-name">disabled</td><td className="dt-val">disabled</td><td className="dt-role">real attribute, not opacity alone</td></tr>
             <tr><td className="dt-name">busy</td><td className="dt-val">aria-busy="true"</td><td className="dt-role">saving, paired with aria-live</td></tr>
-            <tr><td className="dt-name">focus</td><td className="dt-val">:focus-visible</td><td className="dt-role">3px amber ring, never removed</td></tr>
+            <tr><td className="dt-name">focus</td><td className="dt-val">:focus-visible</td><td className="dt-role">3px focus ring, never removed</td></tr>
           </tbody>
         </table>
       </div>

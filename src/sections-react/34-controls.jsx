@@ -67,7 +67,7 @@ export function ControlsSection() {
           <span className="anatomy-item"><span className="anatomy-num tnum">2</span> label, lowercase mono, verb plus object</span>
           <span className="anatomy-item"><span className="anatomy-num tnum">3</span> box, 36px high, padding 0 16px</span>
           <span className="anatomy-item"><span className="anatomy-num tnum">4</span> hairline border, var(--bd-strong)</span>
-          <span className="anatomy-item"><span className="anatomy-num tnum">5</span> focus ring, 3px amber on :focus-visible</span>
+          <span className="anatomy-item"><span className="anatomy-num tnum">5</span> focus ring, 3px on :focus-visible, amber in dark and ink in light</span>
           <span className="anatomy-item"><span className="anatomy-num tnum">6</span> input shares the same 36px box</span>
         </div>
       </div>
@@ -93,12 +93,12 @@ export function ControlsSection() {
                 <button className="btn btn-danger" disabled><Trash2 aria-hidden="true" /> danger</button>
               </div>
               <div className="btn-row">
-                <button className="btn btn-secondary" style={{ borderColor: 'var(--amber-dim)', color: 'var(--amber-bright)' }}>focus</button>
+                <button className="btn btn-secondary" data-focus-visible="">focus</button>
               </div>
             </div>
             <div>
               <div className="field input-ico" style={{ marginBottom: 'var(--sp-3)' }}><Search aria-hidden="true" /><input className="input" placeholder="default input" /></div>
-              <div className="field input-ico" style={{ marginBottom: 0 }}><Search aria-hidden="true" /><input className="input" style={{ borderColor: 'var(--amber-dim)' }} defaultValue="desert-archivists" /></div>
+              <div className="field input-ico" style={{ marginBottom: 0 }}><Search aria-hidden="true" /><input className="input" data-focus-visible="" defaultValue="desert-archivists" /></div>
             </div>
           </div>
         </div>
@@ -166,7 +166,7 @@ export function ControlsSection() {
 
       <div className="callout" style={{ marginTop: 'var(--sp-5)' }}>
         <ShieldCheck aria-hidden="true" />
-        <div>every control keeps a hit box of at least 24px even when the glyph is 14-16px; focus is a visible 3px amber ring, never removed. danger always carries an icon and a label, never color alone. lowercase labels are chrome; the real button text stays a descriptive verb plus object (publish transcript, not ok).</div>
+        <div>every control keeps a hit box of at least 24px even when the glyph is 14-16px; focus is a visible 3px ring, amber in dark and ink in light, never removed. danger always carries an icon and a label, never color alone. lowercase labels are chrome; the real button text stays a descriptive verb plus object (publish transcript, not ok).</div>
       </div>
     </section>
   )

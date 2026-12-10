@@ -23,6 +23,7 @@ requiredCallers:
   - demo-truth.journey.mjs
   - dense-type.journey.mjs
   - disabled-buttons.journey.mjs
+  - focus-specimen.journey.mjs
   - publish.journey.mjs
   - token-measure.journey.mjs
   - transcript-integrity.journey.mjs

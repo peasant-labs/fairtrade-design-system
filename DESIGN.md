@@ -556,6 +556,8 @@ dots, radio marks and busy spinners. Borders are 1px (`--stroke-hairline`); 2px
 role rails. The focus ring uses `--focus-ring-width` (3px) and `--focus-ring-offset` (2px).
 The one inset variant uses `--focus-ring-offset-inset` (-3px), only where an outside ring
 would be clipped or collide with a neighbour; it keeps the same width and color.
+`[data-focus-visible]` forces the global ring, and an input's focused border, on an element that
+is not focused, so a specimen shows the real focus style instead of a copy of it.
 
 ## Components
 

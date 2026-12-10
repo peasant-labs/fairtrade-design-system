@@ -465,6 +465,22 @@
   },
   {
     "project": "dark",
+    "title": "focus-specimen.journey.mjs › focus specimen dark"
+  },
+  {
+    "project": "dark",
+    "title": "focus-specimen.journey.mjs › focus specimen light"
+  },
+  {
+    "project": "dark",
+    "title": "focus-specimen.journey.mjs › focus specimen mutations dark"
+  },
+  {
+    "project": "dark",
+    "title": "focus-specimen.journey.mjs › focus specimen mutations light"
+  },
+  {
+    "project": "dark",
     "title": "page-frame.journey.mjs › page frame analytics overview desktop"
   },
   {
@@ -1670,6 +1686,22 @@
   {
     "project": "light",
     "title": "disabled-buttons.journey.mjs › disabled buttons tour first step light"
+  },
+  {
+    "project": "light",
+    "title": "focus-specimen.journey.mjs › focus specimen dark"
+  },
+  {
+    "project": "light",
+    "title": "focus-specimen.journey.mjs › focus specimen light"
+  },
+  {
+    "project": "light",
+    "title": "focus-specimen.journey.mjs › focus specimen mutations dark"
+  },
+  {
+    "project": "light",
+    "title": "focus-specimen.journey.mjs › focus specimen mutations light"
   },
   {
     "project": "light",
