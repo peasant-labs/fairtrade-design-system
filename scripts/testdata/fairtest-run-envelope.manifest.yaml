@@ -203,11 +203,11 @@ workflowMutations:
     replace: "        run: pnpm journey:ci --workers=3 --project=dark\n"
     expectedField: project
   - name: workflow-gates-aggregator-drops-a-need
-    find: "    needs: [verdict, lib, fairtest, journeys]\n"
-    replace: "    needs: [verdict, lib, fairtest]\n"
+    find: "    needs: [verdict, lib, fairtest, journey-scope, journeys]\n"
+    replace: "    needs: [verdict, lib, fairtest, journeys]\n"
     expectedField: needs
   - name: workflow-gates-aggregator-ignores-failure
-    find: "          test \"${{ needs.journeys.result }}\" = \"success\"\n"
+    find: "            test \"${JOURNEYS_RESULT}\" = \"success\"\n"
     replace: ''
     expectedField: needs.result
   - name: workflow-journey-matrix-excludes-project
@@ -223,12 +223,12 @@ workflowMutations:
     replace: "pnpm test:timeline-rendered"
     expectedField: pnpm test:timeline-rendered
   - name: workflow-gates-aggregator-suppresses-failure
-    find: "      - name: Require all suite jobs\n        run:"
-    replace: "      - name: Require all suite jobs\n        continue-on-error: true\n        run:"
+    find: "      - name: Require all suite jobs\n        env:"
+    replace: "      - name: Require all suite jobs\n        continue-on-error: true\n        env:"
     expectedField: needs.result
   - name: workflow-gates-aggregator-always-passes
-    find: '          test "${{ needs.journeys.result }}" = "success"'
-    replace: '          echo "${{ needs.journeys.result }}"'
+    find: '            test "${JOURNEYS_RESULT}" = "skipped"'
+    replace: '            echo "${JOURNEYS_RESULT}"'
     expectedField: needs.result
   - name: workflow-journey-drops-project
     find: '        project: [dark, light]'
@@ -247,8 +247,8 @@ workflowMutations:
     replace: "      fail-fast: false\n      max-parallel: 1\n      matrix:\n"
     expectedField: journeys
   - name: workflow-journey-serializes-job
-    find: "  journeys:\n    needs: [verdict, determine-runner]\n"
-    replace: "  journeys:\n    concurrency: journeys\n    needs: [verdict, determine-runner]\n"
+    find: "  journeys:\n    needs: [verdict, determine-runner, journey-scope]\n"
+    replace: "  journeys:\n    concurrency: journeys\n    needs: [verdict, determine-runner, journey-scope]\n"
     expectedField: journeys
   - name: workflow-journey-duplicates-timeline
     find: "      - name: Timeline route gate (production build + source mutation)\n"
