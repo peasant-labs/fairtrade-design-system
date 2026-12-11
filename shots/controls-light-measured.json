@@ -1,0 +1,107 @@
+{
+  "head": "7dd1056bac7e845c314a685edaff4b5f3647f521",
+  "served": "dist",
+  "theme": "light",
+  "provenance": [
+    {
+      "asset": "/assets/index-BZlPuc7Q.js",
+      "sha256": "fed58f66c74bee743ccc80ac5108471b8eaded4bceb3a7edfd65dad30d529ea1"
+    },
+    {
+      "asset": "/assets/index-DmA8dz0e.css",
+      "sha256": "e4b4949745d6e673b9d50a510dca898f1a13a91c5799bebb76bec643ebf8eb07"
+    }
+  ],
+  "rows": [
+    {
+      "name": "disabled primary",
+      "opacity": 1,
+      "filters": [],
+      "pointerEvents": "none",
+      "fill": "#f1eee6",
+      "label": "#716b60",
+      "edge": "#7f7762",
+      "glyphs": [],
+      "shape": "height 36px, padding 0px 16px, border 1px, weight 600",
+      "glyphOpacity": 1,
+      "fillOk": true,
+      "labelOk": true,
+      "edgeOk": true,
+      "glyphOk": true,
+      "amber": [],
+      "labelContrast": 4.56,
+      "edgeContrast": 4.26,
+      "fillContrast": 1.11,
+      "twinShape": "height 36px, padding 0px 16px, border 1px, weight 600",
+      "sameAsTwin": false
+    },
+    {
+      "name": "disabled secondary",
+      "opacity": 1,
+      "filters": [],
+      "pointerEvents": "none",
+      "fill": "transparent",
+      "label": "#716b60",
+      "edge": "#7f7762",
+      "glyphs": [],
+      "shape": "height 36px, padding 0px 16px, border 1px, weight 400",
+      "glyphOpacity": 1,
+      "fillOk": true,
+      "labelOk": true,
+      "edgeOk": true,
+      "glyphOk": true,
+      "amber": [],
+      "labelContrast": 5.06,
+      "edgeContrast": 4.26,
+      "fillContrast": 1,
+      "twinShape": "height 36px, padding 0px 16px, border 1px, weight 400",
+      "sameAsTwin": false
+    },
+    {
+      "name": "disabled ghost",
+      "opacity": 1,
+      "filters": [],
+      "pointerEvents": "none",
+      "fill": "transparent",
+      "label": "#716b60",
+      "edge": "transparent",
+      "glyphs": [],
+      "shape": "height 36px, padding 0px 16px, border 1px, weight 400",
+      "glyphOpacity": 1,
+      "fillOk": true,
+      "labelOk": true,
+      "edgeOk": true,
+      "glyphOk": true,
+      "amber": [],
+      "labelContrast": 5.06,
+      "edgeContrast": null,
+      "fillContrast": 1,
+      "twinShape": "height 36px, padding 0px 16px, border 1px, weight 400",
+      "sameAsTwin": false
+    },
+    {
+      "name": "disabled danger",
+      "opacity": 1,
+      "filters": [],
+      "pointerEvents": "none",
+      "fill": "transparent",
+      "label": "#716b60",
+      "edge": "#7f7762",
+      "glyphs": [
+        "#716b60"
+      ],
+      "shape": "height 36px, padding 0px 16px, border 1px, weight 400",
+      "glyphOpacity": 1,
+      "fillOk": true,
+      "labelOk": true,
+      "edgeOk": true,
+      "glyphOk": true,
+      "amber": [],
+      "labelContrast": 5.06,
+      "edgeContrast": 4.26,
+      "fillContrast": 1,
+      "twinShape": "height 36px, padding 0px 16px, border 1px, weight 400",
+      "sameAsTwin": false
+    }
+  ]
+}
