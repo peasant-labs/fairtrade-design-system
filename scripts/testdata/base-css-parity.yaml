@@ -50,3 +50,33 @@ mutations:
     find: 'a { @apply text-amber; text-decoration: none; }'
     replace: 'a { @apply text-amber underline; text-decoration: none; }'
     failures: ['a: src/index.css applies underline, which scripts/testdata/base-css-parity.yaml does not resolve']
+  - name: a source-only rule copied into base.css
+    file: base
+    find: '*, *::before, *::after { backdrop-filter: none !important; }'
+    replace: "*, *::before, *::after { backdrop-filter: none !important; }\n  .txn-sticky { background: var(--surface) !important; }"
+    failures: ['@media (prefers-reduced-transparency: reduce) > .txn-sticky is named source-only in scripts/testdata/base-css-parity.yaml but is in packages/tokens/base.css']
+  - name: a base-only rule added to the source
+    file: source
+    find: 'em, i { font-style: normal; font-weight: 600; }'
+    replace: "*, *::before, *::after { box-sizing: border-box; }\n  em, i { font-style: normal; font-weight: 600; }"
+    failures: ['*, *::before, *::after is named base-only in scripts/testdata/base-css-parity.yaml but is in src/index.css']
+  - name: an exception that names no rule
+    file: source
+    find: "    .txn-sticky { background: var(--surface) !important; }\n"
+    replace: ''
+    failures: ['scripts/testdata/base-css-parity.yaml names @media (prefers-reduced-transparency: reduce) > .txn-sticky source-only, but src/index.css has no such rule']
+  - name: an apply the source no longer uses
+    file: source
+    find: 'a { @apply text-amber; text-decoration: none; }'
+    replace: 'a { color: var(--amber); text-decoration: none; }'
+    failures: ["scripts/testdata/base-css-parity.yaml resolves text-amber, which src/index.css's base layer never applies"]
+  - name: a rule twice in one base layer
+    file: base
+    find: "p { margin: 0; }\n"
+    replace: "p { margin: 0; }\np { margin: 0; }\n"
+    failures: [packages/tokens/base.css holds p twice in its base layer]
+  - name: a rule outside the base layer in base.css
+    file: base
+    find: "@layer base {\n"
+    replace: "hr { border: 0; }\n@layer base {\n"
+    failures: [packages/tokens/base.css holds hr outside @layer base]

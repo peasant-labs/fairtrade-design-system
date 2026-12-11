@@ -24,11 +24,15 @@ const read = (file) => readFileSync(join(ROOT, file), 'utf8')
 
 /** Each style rule in a sheet's base layer, by its context inside the layer and its selector, to
     its declarations. walkCss drops at-rule statements, so an @apply is read as an APPLY
-    declaration first. */
-function baseRules(css, file, failures) {
+    declaration first. A sheet that is all base layer (base.css) reports any rule outside it. */
+function baseRules(css, file, failures, { allLayered = false } = {}) {
   const rules = new Map()
   for (const block of walkCss(css.replace(/@apply\s+([^;}]+);/g, `${APPLY}: $1;`)).blocks) {
-    if (!isStyleRule(block) || block.context[0] !== LAYER) continue
+    if (!isStyleRule(block)) continue
+    if (block.context[0] !== LAYER) {
+      if (allLayered) failures.push(`${file} holds ${block.prelude} outside ${LAYER}`)
+      continue
+    }
     const name = [...block.context.slice(1), block.prelude].join(' > ')
     if (rules.has(name)) failures.push(`${file} holds ${name} twice in its base layer`)
     rules.set(name, block.decls)
@@ -62,7 +66,7 @@ function parityFailures(sourceCss, baseCss) {
   const sourceOnly = new Set(spec.sourceOnly.map((row) => row.name))
   const baseOnly = new Set(spec.baseOnly.map((row) => row.name))
   const source = baseRules(sourceCss, SOURCE, failures)
-  const base = baseRules(baseCss, BASE, failures)
+  const base = baseRules(baseCss, BASE, failures, { allLayered: true })
   for (const [name, decls] of source) {
     const ours = declarations(name, decls, SOURCE, failures, used)
     if (!base.has(name)) {
@@ -87,6 +91,12 @@ function parityFailures(sourceCss, baseCss) {
 
 test('the published base stylesheet restates the app base layer', () => {
   assert.deepEqual(parityFailures(read(SOURCE), read(BASE)), [])
+})
+
+test('every rule one file holds alone says why', () => {
+  for (const row of [...spec.sourceOnly, ...spec.baseOnly]) {
+    assert.ok(typeof row.reason === 'string' && row.reason.trim().length > 0, `${FIXTURE}: ${row.name} needs a reason`)
+  }
 })
 
 test('each mutation makes the check report exactly its failures', () => {
