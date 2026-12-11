@@ -428,6 +428,9 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {() => void} [props.onPublish]
  * @param {() => void} [props.onConnect] - `continue with github`.
  * @param {string} [props.joinHref] - `create or join one on peasant online`.
+ * @param {string} [props.noticeHref] - the privacy notice of the instance the host publishes to (its web base plus
+ *        `/privacy`). When set, the ready state (a first publish or an update) links it beside the publish action,
+ *        in words that restate what the notice covers and decide nothing. The popup builds no URL itself.
  * @param {string} [props.stoppedAt] - the step that failed, in words ("setting who can read it").
  * @param {string} [props.stoppedDetail] - stopped state: the host's actionable detail, pre-wrapped mono text behind a
  *        "details" disclosure in the stopped box.
@@ -459,6 +462,7 @@ export function PublishDialog({
   onPublish,
   onConnect,
   joinHref,
+  noticeHref,
   stoppedAt,
   stoppedDetail,
   accessFailure,
@@ -548,7 +552,12 @@ export function PublishDialog({
     footer = (
       <>
         {/* stopped: the box says what happened, and some of it may have left already, so no note */}
-        {state === 'stopped' ? null : <span className="pub-foot-note">{state === 'publishing' ? 'sending your redacted transcript to peasant online.' : `nothing leaves your machine until you ${verb}.`}</span>}
+        {state === 'stopped' ? null : (
+          <span className="pub-foot-note">
+            {state === 'publishing' ? 'sending your redacted transcript to peasant online.' : `nothing leaves your machine until you ${verb}.`}
+            {state === 'ready' && noticeHref ? <> the <a className="link" href={noticeHref} target="_blank" rel="noopener noreferrer">privacy notice</a> says what publishing shares.</> : null}
+          </span>
+        )}
         <button type="button" className="btn btn-secondary btn-sm" onClick={onClose} disabled={state === 'publishing'}>cancel</button>
         {state === 'stopped' ? (onRecover || onRetry) && (
           <button type="button" className="btn btn-primary btn-sm" disabled={onRecover ? recoveryBlocked : blocked} onClick={onRecover ? runRecover : runRetry}><RotateCw aria-hidden="true" /> retry</button>
