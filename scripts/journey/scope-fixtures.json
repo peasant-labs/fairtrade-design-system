@@ -17,7 +17,14 @@
     { "name": "storybook config runs", "paths": [".storybook/main.js"], "scope": "run" },
     { "name": "fairtest package runs", "paths": ["packages/fairtest/src/index.mjs"], "scope": "run" },
     { "name": "unknown top-level file runs", "paths": ["new-config.mjs"], "scope": "run" },
-    { "name": "nested markdown under src runs", "paths": ["src/ui/notes.md"], "scope": "run" }
+    { "name": "nested markdown under src runs", "paths": ["src/ui/notes.md"], "scope": "run" },
+    { "name": "every remaining non-UI pattern skips", "paths": ["LICENSE", "llms.txt", "eslint.config.mjs", "railway.json", ".unstring.yaml", "tsconfig.contract.json"], "scope": "skip" },
+    { "name": "docs look-alike directory runs", "paths": ["docsite/x.js"], "scope": "run" },
+    { "name": "llm look-alike directory runs", "paths": ["llm-tools/x.mjs"], "scope": "run" },
+    { "name": "markdown backup file runs", "paths": ["README.md.bak"], "scope": "run" },
+    { "name": "app vite config look-alike runs", "paths": ["vite.config.lib.js"], "scope": "run" },
+    { "name": "root tsconfig runs", "paths": ["tsconfig.json"], "scope": "run" },
+    { "name": "composite action runs", "paths": [".github/actions/setup/action.yml"], "scope": "run" }
   ],
   "manifests": [
     { "name": "version bump only", "before": { "name": "x", "version": "0.7.6", "dependencies": { "a": "1" } }, "after": { "name": "x", "version": "0.7.7", "dependencies": { "a": "1" } }, "versionOnly": true },

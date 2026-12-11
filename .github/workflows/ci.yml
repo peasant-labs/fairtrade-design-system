@@ -96,6 +96,7 @@ jobs:
     outputs:
       journeys: ${{ steps.scope.outputs.journeys }}
     steps:
+      # Full history for the merge base; blobless to keep the clone fast.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
@@ -126,7 +127,8 @@ jobs:
           esac
           node scripts/journey/scope.mjs "${base}" "${GITHUB_SHA}" | tee -a "$GITHUB_OUTPUT"
 
-  # The run places four pool jobs at once (lib, fairtest, two journeys).
+  # The run places up to four pool jobs at once (lib, fairtest, two journeys;
+  # only two when journey-scope skips the journeys).
   # required_slots 2 admits the pool when at least half can start at once
   # and the rest wait for the next free slot. Requiring all four free would
   # almost never use the four-slot pool, and a typical slot wait (1-4

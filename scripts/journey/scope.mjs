@@ -13,6 +13,7 @@
 // first path that forced a run.
 
 import { execFileSync } from 'node:child_process'
+import { appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
 export const JourneyScope = Object.freeze({
@@ -22,6 +23,8 @@ export const JourneyScope = Object.freeze({
 
 // Paths that cannot change what the journey jobs build or assert.
 // .github/workflows/ci.yml is deliberately absent: it defines the journeys.
+// Anything else under .github/ (for example a composite action) runs them; if
+// the journeys ever call another workflow, keep it out of this list.
 export const NON_UI_PATTERNS = Object.freeze([
   /^[^/]+\.md$/,
   /^docs\//,
@@ -30,11 +33,12 @@ export const NON_UI_PATTERNS = Object.freeze([
   /^LICENSE$/,
   /^\.unstring(-baseline)?\.yaml$/,
   /^vitest\//,
-  /^tsconfig[^/]*\.json$/,
+  /^tsconfig\.[^/]+\.json$/,
   /^vite\.lib[^/]*\.config\.js$/,
   /^eslint\.config\.mjs$/,
   /^railway\.json$/,
-  /^\.github\/(?!workflows\/ci\.yml$)/,
+  /^\.github\/workflows\/(?!ci\.yml$)[^/]+$/,
+  /^\.github\/[^/]+\.ya?ml$/,
 ])
 
 export function isNonUiPath(path) {
@@ -52,6 +56,7 @@ export function isVersionOnlyManifestChange(beforeText, afterText) {
     const after = JSON.parse(afterText)
     delete before.version
     delete after.version
+    // Key order counts, so a pure reorder is a UI change. That fails closed.
     return JSON.stringify(before) === JSON.stringify(after)
   } catch {
     return false
@@ -77,7 +82,9 @@ export function classifyJourneyScope(paths, { manifestVersionOnly = false } = {}
 const ZERO_SHA = /^0+$/
 
 function changedPaths(base, head) {
-  const out = execFileSync('git', ['diff', '--name-only', '-z', `${base}...${head}`], {
+  // --no-renames lists both sides of a move, so moving a UI file into a
+  // non-UI directory still reports the removed UI path.
+  const out = execFileSync('git', ['diff', '--name-only', '--no-renames', '-z', `${base}...${head}`], {
     encoding: 'utf8',
   })
   return out.split('\0').filter(Boolean)
@@ -105,8 +112,12 @@ function main([base, head]) {
       result = { scope: JourneyScope.Run, reason: `git diff ${base}...${head} failed: ${error.message}` }
     }
   }
+  const line = `journey scope: ${result.scope} (${result.reason})`
   console.log(`journeys=${result.scope}`)
-  console.error(`journey scope: ${result.scope} (${result.reason})`)
+  console.error(line)
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`)
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
