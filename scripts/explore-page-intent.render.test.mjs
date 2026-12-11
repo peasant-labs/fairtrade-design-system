@@ -33,7 +33,11 @@ const caseFields = ['name', 'rowProviders', 'total', 'limit', 'seedPage', 'steps
 const stepFields = ['action', 'arg', 'expectCurrent', 'expectLastEmitted', 'expectNewEmission']
 const stepActions = ['seedCheck', 'page', 'stale', 'provider']
 const facetCaseFields = ['name', 'rowProviders', 'harnessFacets', 'action', 'arg', 'response', 'expectedProviders', 'expectedProvider', 'expectedPage', 'expectedQuery', 'expectedOrder', 'expectedTopics', 'expectTags']
-const facetActions = ['mount', 'page', 'order', 'search', 'provider', 'topic']
+// The facet fixture's own vocabularies: the intent a case applies, and the
+// sentinel for a payload that carries no harnessFacets field at all.
+const FacetAction = Object.freeze({ Mount: 'mount', Page: 'page', Order: 'order', Search: 'search', Provider: 'provider', Topic: 'topic' })
+const facetActions = Object.values(FacetAction)
+const HARNESS_FACETS_ABSENT = 'absent'
 const loaderMutationFields = ['name', 'target', 'find', 'replace', 'expectedError']
 const productionMutationFields = ['name', 'find', 'replace', 'expectedError']
 
@@ -123,7 +127,7 @@ function loadFixtures(manifestText = manifestSource, casesText = casesSource) {
     if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error(`explore facet case ${index} must be an object`)
     exactFields(row, facetCaseFields, `explore facet case ${index}`)
     if (typeof row.name !== 'string' || !row.name || !Array.isArray(row.rowProviders) || row.rowProviders.some((value) => typeof value !== 'string')) throw new Error(`explore facet case ${index} identity is invalid`)
-    if (row.harnessFacets !== 'absent' && (!Array.isArray(row.harnessFacets) || row.harnessFacets.some((value) => typeof value !== 'string' || !/^[^:]+:\d+$/.test(value)))) throw new Error(`explore facet case ${index} harnessFacets are invalid`)
+    if (row.harnessFacets !== HARNESS_FACETS_ABSENT && (!Array.isArray(row.harnessFacets) || row.harnessFacets.some((value) => typeof value !== 'string' || !/^[^:]+:\d+$/.test(value)))) throw new Error(`explore facet case ${index} harnessFacets are invalid`)
     if (!row.response || typeof row.response !== 'object' || Array.isArray(row.response)) throw new Error(`explore facet case ${index} response is invalid`)
     exactFields(row.response, ['rowProviders', 'total'], `explore facet case ${index} response`)
     if (!Array.isArray(row.response.rowProviders) || row.response.rowProviders.some((value) => typeof value !== 'string') || !Number.isSafeInteger(row.response.total) || row.response.total < 0) throw new Error(`explore facet case ${index} response values are invalid`)
@@ -215,7 +219,7 @@ function buildFacetPayload(fixture, rowProviders = fixture.rowProviders, total =
     collectives: [],
     popularTags: [{ id: 'discovery', name: 'discovery', usageCount: 8 }],
   }
-  if (fixture.harnessFacets !== 'absent') payload.harnessFacets = parseCountEntries(fixture.harnessFacets).map(([harness, count]) => ({ harness, count }))
+  if (fixture.harnessFacets !== HARNESS_FACETS_ABSENT) payload.harnessFacets = parseCountEntries(fixture.harnessFacets).map(([harness, count]) => ({ harness, count }))
   return payload
 }
 
@@ -314,11 +318,11 @@ try {
     }
     try {
       await act(async () => { root.render(React.createElement(MountedFacetExplore)); await Promise.resolve() })
-      if (fixture.action === 'page') await click(container.querySelector(`button[aria-label="page ${fixture.arg}"]`), 'page control')
-      if (fixture.action === 'order') await click(container.querySelector(`input[value="${fixture.arg}"]`), 'order control')
-      if (fixture.action === 'provider') await click([...container.querySelectorAll('.fr-provider')].find((button) => button.querySelector('.fr-provider-name')?.textContent === fixture.arg), 'provider control')
-      if (fixture.action === 'topic') await click([...container.querySelectorAll('.fr-topic')].find((button) => button.querySelector('.fr-topic-tag')?.textContent === fixture.arg), 'topic control')
-      if (fixture.action === 'search') {
+      if (fixture.action === FacetAction.Page) await click(container.querySelector(`button[aria-label="page ${fixture.arg}"]`), 'page control')
+      if (fixture.action === FacetAction.Order) await click(container.querySelector(`input[value="${fixture.arg}"]`), 'order control')
+      if (fixture.action === FacetAction.Provider) await click([...container.querySelectorAll('.fr-provider')].find((button) => button.querySelector('.fr-provider-name')?.textContent === fixture.arg), 'provider control')
+      if (fixture.action === FacetAction.Topic) await click([...container.querySelectorAll('.fr-topic')].find((button) => button.querySelector('.fr-topic-tag')?.textContent === fixture.arg), 'topic control')
+      if (fixture.action === FacetAction.Search) {
         await act(async () => {
         const input = container.querySelector('.cex-searchbar input')
         const reactPropsKey = Object.keys(input).find((key) => key.startsWith('__reactProps$'))
