@@ -1,0 +1,27 @@
+{
+  "cases": [
+    { "name": "empty change set runs", "paths": [], "scope": "run" },
+    { "name": "docs only skips", "paths": ["README.md", "docs/release-runbook.md", "llm/NEUROINCLUSIVE.md"], "scope": "skip" },
+    { "name": "changelog only skips", "paths": ["CHANGELOG.md"], "scope": "skip" },
+    { "name": "lint baseline skips", "paths": [".unstring-baseline.yaml"], "scope": "skip" },
+    { "name": "lib-only config skips", "paths": ["vite.lib.config.js", "tsconfig.lib.json", "vitest/mutation/x.test.mjs"], "scope": "skip" },
+    { "name": "other workflow skips", "paths": [".github/workflows/release.yml", ".github/release-intent.yaml"], "scope": "skip" },
+    { "name": "ci workflow runs", "paths": [".github/workflows/ci.yml"], "scope": "run" },
+    { "name": "src runs", "paths": ["README.md", "src/ui/Button.jsx"], "scope": "run" },
+    { "name": "scripts run", "paths": ["scripts/datatable-fixtures.mjs"], "scope": "run" },
+    { "name": "package manifest runs", "paths": ["package.json"], "scope": "run" },
+    { "name": "release PR (version-only manifest + changelog) skips", "paths": ["CHANGELOG.md", "package.json"], "manifestVersionOnly": true, "scope": "skip" },
+    { "name": "version-only manifest with lockfile runs", "paths": ["package.json", "pnpm-lock.yaml"], "manifestVersionOnly": true, "scope": "run" },
+    { "name": "lockfile runs", "paths": ["pnpm-lock.yaml"], "scope": "run" },
+    { "name": "app vite config runs", "paths": ["vite.config.js"], "scope": "run" },
+    { "name": "storybook config runs", "paths": [".storybook/main.js"], "scope": "run" },
+    { "name": "fairtest package runs", "paths": ["packages/fairtest/src/index.mjs"], "scope": "run" },
+    { "name": "unknown top-level file runs", "paths": ["new-config.mjs"], "scope": "run" },
+    { "name": "nested markdown under src runs", "paths": ["src/ui/notes.md"], "scope": "run" }
+  ],
+  "manifests": [
+    { "name": "version bump only", "before": { "name": "x", "version": "0.7.6", "dependencies": { "a": "1" } }, "after": { "name": "x", "version": "0.7.7", "dependencies": { "a": "1" } }, "versionOnly": true },
+    { "name": "dependency bump", "before": { "name": "x", "version": "0.7.6", "dependencies": { "a": "1" } }, "after": { "name": "x", "version": "0.7.6", "dependencies": { "a": "2" } }, "versionOnly": false },
+    { "name": "version and script change", "before": { "version": "0.7.6", "scripts": { "b": "x" } }, "after": { "version": "0.7.7", "scripts": { "b": "y" } }, "versionOnly": false }
+  ]
+}
