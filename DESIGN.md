@@ -170,10 +170,10 @@ components:
     padding: '0 16px'
   button-primary-disabled:
     backgroundColor: '{colors.surface-2}'
-    textColor: '{colors.ink-4}'
+    textColor: '{colors.ink-disabled}'
   button-disabled:
     backgroundColor: 'transparent'
-    textColor: '{colors.ink-4}'
+    textColor: '{colors.ink-disabled}'
   input:
     backgroundColor: '{colors.canvas}'
     textColor: '{colors.ink}'

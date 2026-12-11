@@ -698,8 +698,9 @@
 
   /* disabled (DESIGN.md, Buttons > Disabled). declared after the toggle rule, which has the same
      specificity, so a pressed toggle's label drops its amber ink too. pointer events stop, so no
-     hover reaches it. a variant keeps its edge; a filled one's amber edge falls to --rule-strong. */
-  .btn:is(:disabled, [aria-disabled="true"]) { background: transparent; color: var(--ink-4); pointer-events: none; }
+     hover reaches it. a variant keeps its edge; a filled one's amber edge falls to --rule-strong.
+     the label and glyphs take --ink-disabled, a visible step below every enabled label. */
+  .btn:is(:disabled, [aria-disabled="true"]) { background: transparent; color: var(--ink-disabled); pointer-events: none; }
   .btn:is(.btn-primary, .bs-toggle[aria-pressed="true"]):is(:disabled, [aria-disabled="true"]) { background: var(--surface-2); border-color: var(--rule-strong); }
   .btn:is(:disabled, [aria-disabled="true"]) :is(.lucide, svg.brand) { color: inherit; }
   .btn:is(:disabled, [aria-disabled="true"]) .bs-spin { border-color: var(--rule); border-top-color: currentColor; }

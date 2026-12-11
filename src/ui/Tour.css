@@ -231,7 +231,7 @@
 }
 .tour-btn:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 /* disabled: the .btn disabled state (DESIGN.md, Buttons > Disabled), never a faded variant */
-.tour-btn:disabled { color: var(--ink-4); pointer-events: none; }
+.tour-btn:disabled { color: var(--ink-disabled); pointer-events: none; }
 .tour-btn--primary:disabled { background: var(--surface-2); border-color: var(--rule-strong); }
 .tour-btn .lucide { width: var(--ic-sm); height: var(--ic-sm); flex: none; }
 

@@ -39,6 +39,7 @@ requiredMutationNames:
   - pointer events return
   - a blend mode fades it instead
   - a disabled label drops to decoration ink
+  - a disabled label returns to the faintest text ink
   - a disabled glyph drops to decoration ink
   - a disabled glyph fades
   - a disabled edge drops to the divider rule

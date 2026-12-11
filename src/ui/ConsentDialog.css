@@ -106,7 +106,7 @@
 .cns-close:hover { color: var(--ink); border-color: var(--amber-dim); }
 .cns-close:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 /* disabled while the dialog is busy: the .btn disabled state of an edgeless button */
-.cns-close:disabled { color: var(--ink-4); pointer-events: none; }
+.cns-close:disabled { color: var(--ink-disabled); pointer-events: none; }
 .cns-close .lucide { width: var(--ic-md); height: var(--ic-md); }
 
 /* ── body ────────────────────────────────────────────────────────────────────
@@ -403,7 +403,7 @@
 }
 .cns-btn:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 /* disabled: the .btn disabled state (DESIGN.md, Buttons > Disabled), never a faded variant */
-.cns-btn:disabled { color: var(--ink-4); pointer-events: none; }
+.cns-btn:disabled { color: var(--ink-disabled); pointer-events: none; }
 .cns-btn:is(.cns-btn--primary, .cns-btn--danger):disabled { background: var(--surface-2); border-color: var(--rule-strong); }
 .cns-btn .lucide { width: var(--ic-md); height: var(--ic-md); flex: none; }
 
