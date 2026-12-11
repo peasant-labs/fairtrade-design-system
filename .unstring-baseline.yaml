@@ -152,7 +152,7 @@ rules:
     src/ui/PolicySelect.jsx: 1
     src/ui/PromptDigest.jsx: 14
     src/ui/PromptDigest.stories.jsx: 1
-    src/ui/Publish.jsx: 42
+    src/ui/Publish.jsx: 35
     src/ui/RepoPicker.jsx: 2
     src/ui/RoleRoster.jsx: 1
     src/ui/Settings.jsx: 16

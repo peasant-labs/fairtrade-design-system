@@ -145,11 +145,19 @@
   },
   {
     "project": "dark",
+    "title": "app-sidebar.journey.mjs › desktop page and notice share the page padding"
+  },
+  {
+    "project": "dark",
     "title": "app-sidebar.journey.mjs › notice and compact tools stay within the viewport"
   },
   {
     "project": "dark",
     "title": "app-sidebar.journey.mjs › notice and zen stay within the viewport"
+  },
+  {
+    "project": "dark",
+    "title": "app-sidebar.journey.mjs › phone page and notice share the page padding"
   },
   {
     "project": "dark",
@@ -425,6 +433,14 @@
   },
   {
     "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons menu and palette dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons menu and palette light"
+  },
+  {
+    "project": "dark",
     "title": "disabled-buttons.journey.mjs › disabled buttons mutations dark"
   },
   {
@@ -449,11 +465,27 @@
   },
   {
     "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons radios dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons radios light"
+  },
+  {
+    "project": "dark",
     "title": "disabled-buttons.journey.mjs › disabled buttons states dark"
   },
   {
     "project": "dark",
     "title": "disabled-buttons.journey.mjs › disabled buttons states light"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons switches dark"
+  },
+  {
+    "project": "dark",
+    "title": "disabled-buttons.journey.mjs › disabled buttons switches light"
   },
   {
     "project": "dark",
@@ -1369,11 +1401,19 @@
   },
   {
     "project": "light",
+    "title": "app-sidebar.journey.mjs › desktop page and notice share the page padding"
+  },
+  {
+    "project": "light",
     "title": "app-sidebar.journey.mjs › notice and compact tools stay within the viewport"
   },
   {
     "project": "light",
     "title": "app-sidebar.journey.mjs › notice and zen stay within the viewport"
+  },
+  {
+    "project": "light",
+    "title": "app-sidebar.journey.mjs › phone page and notice share the page padding"
   },
   {
     "project": "light",
@@ -1649,6 +1689,14 @@
   },
   {
     "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons menu and palette dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons menu and palette light"
+  },
+  {
+    "project": "light",
     "title": "disabled-buttons.journey.mjs › disabled buttons mutations dark"
   },
   {
@@ -1673,11 +1721,27 @@
   },
   {
     "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons radios dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons radios light"
+  },
+  {
+    "project": "light",
     "title": "disabled-buttons.journey.mjs › disabled buttons states dark"
   },
   {
     "project": "light",
     "title": "disabled-buttons.journey.mjs › disabled buttons states light"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons switches dark"
+  },
+  {
+    "project": "light",
+    "title": "disabled-buttons.journey.mjs › disabled buttons switches light"
   },
   {
     "project": "light",

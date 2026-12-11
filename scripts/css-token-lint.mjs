@@ -242,7 +242,7 @@ export function lintCssDecls(rawText, file) {
 
       if (disabled) {
         if (prop === 'opacity' && value !== '1') push(block, decl, 'disabled', 'a disabled control is never faded; build its state from tokens (DESIGN.md, Buttons > Disabled)')
-        if (prop === 'filter' && value !== 'none') push(block, decl, 'disabled', 'a disabled control is never faded by a filter; build its state from tokens (DESIGN.md, Buttons > Disabled)')
+        if (prop === 'filter' && !/^none$/.test(value)) push(block, decl, 'disabled', 'a disabled control is never faded by a filter; build its state from tokens (DESIGN.md, Buttons > Disabled)')
         if (prop === 'color' && !DISABLED_COLOURS.has(value.toLowerCase())) push(block, decl, 'disabled', 'a disabled label and its glyphs are var(--ink-disabled) (DESIGN.md, Buttons > Disabled)')
       }
 
