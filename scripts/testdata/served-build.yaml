@@ -3,7 +3,8 @@
 #
 # A case lists the assets a page loaded: each one's path, its kind (stylesheet or module), the text
 # the server sent (`served`) and the text in the build root (`built`, null when the build root has
-# no such file). `markers` names, per kind, text some served asset of that kind must carry.
+# no such file). The root is a build root under the checkout (dist, storybook-static) or an
+# absolute directory. `markers` names, per kind, text some served asset of that kind must carry.
 # `failures` is the exact list servedBuildFailures must report: the clean case reports none, and
 # every other case breaks one thing and must report exactly that.
 #
@@ -56,6 +57,13 @@ cases:
       - {asset: /assets/index-b.js, kind: module, served: 'render()', built: null}
     markers: {}
     failures: ['/assets/index-b.js is not in dist/']
+  - name: a stale module in an absolute build directory
+    root: /srv/wizard-build
+    files:
+      - {asset: /assets/index-a.css, kind: stylesheet, served: '.btn{}', built: '.btn{}'}
+      - {asset: /assets/index-a.js, kind: module, served: 'render(1)', built: 'render(2)'}
+    markers: {}
+    failures: ['/assets/index-a.js is not the bytes in /srv/wizard-build/']
   - name: no stylesheet loaded
     root: dist
     files:

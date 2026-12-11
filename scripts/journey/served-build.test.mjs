@@ -1,9 +1,10 @@
 // The served-build check without a browser: servedBuildFailures against the cases in
-// scripts/testdata/served-build.yaml, and the one-definition rule over the journeys.
+// scripts/testdata/served-build.yaml, and the one-definition rule over the journeys, the mounted
+// probes outside this folder, and Fairtest's provenance comparison.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import ts from 'typescript'
 import { ROOT, loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { CATALOG, REGENERATE, catalogFiles } from './catalog-gate.mjs'
@@ -13,9 +14,18 @@ const FIXTURE = 'scripts/testdata/served-build.yaml'
 const MANIFEST = 'scripts/testdata/served-build.manifest.yaml'
 const spec = loadStrictYaml(FIXTURE)
 const manifest = loadStrictYaml(MANIFEST)
-const JOURNEYS = join(ROOT, 'scripts/journey')
+const SCRIPTS = join(ROOT, 'scripts')
+const JOURNEYS = join(SCRIPTS, 'journey')
 const HELPER = './served-build.mjs'
 const CHECK = 'assertServedBuild'
+/** The comparison a caller that keeps only served digests (Fairtest) makes through. */
+const DIGEST_CHECK = 'buildMismatch'
+
+/** The specifier a module under scripts/ imports the shared check with. */
+function helperFor(file) {
+  const path = relative(dirname(join(SCRIPTS, file)), join(JOURNEYS, HELPER))
+  return path.startsWith('.') ? path : `./${path}`
+}
 
 /* The steps the hand copies took: hash an asset's bytes, fetch it (through the page or the
    request fixture, or from the browser), listen for the page's responses, read a response body.
@@ -30,19 +40,19 @@ const COPY_STEPS = Object.freeze({
 })
 const copySteps = (line) => Object.keys(COPY_STEPS).filter((step) => COPY_STEPS[step].test(line))
 
-/** Whether a journey source imports the shared check from ./served-build.mjs, and calls it, by its
-    own name or the name it is imported as. The source is parsed, so a comment or a string never
-    counts as either. */
-function servedBuildUse(source) {
+/** Whether a source imports the shared check from the helper (./served-build.mjs for a journey),
+    and calls it, by its own name or the name it is imported as. The source is parsed, so a comment
+    or a string never counts as either. */
+function servedBuildUse(source, { helper = HELPER, check = CHECK } = {}) {
   const file = ts.createSourceFile('journey.mjs', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
   const names = new Set()
   for (const statement of file.statements) {
-    const named = ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text === HELPER ? statement.importClause?.namedBindings : undefined
-    for (const el of named && ts.isNamedImports(named) ? named.elements : []) if ((el.propertyName ?? el.name).text === CHECK) names.add(el.name.text)
+    const named = ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier) && statement.moduleSpecifier.text === helper ? statement.importClause?.namedBindings : undefined
+    for (const el of named && ts.isNamedImports(named) ? named.elements : []) if ((el.propertyName ?? el.name).text === check) names.add(el.name.text)
   }
   let calls = false
   const walk = (node) => {
-    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && (names.has(node.expression.text) || node.expression.text === CHECK)) calls = true
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && (names.has(node.expression.text) || node.expression.text === check)) calls = true
     ts.forEachChild(node, walk)
   }
   walk(file)
@@ -52,14 +62,14 @@ function servedBuildUse(source) {
 /** The guard's verdict on one journey: a failure for each line that takes a copy step, and one when
     it imports the shared check without calling it or calls it without importing it. A journey that
     imports and calls it is a caller. */
-function journeyVerdict(file, source) {
+function journeyVerdict(file, source, helper = HELPER) {
   const failures = source.split('\n').flatMap((line, index) => {
     const steps = copySteps(line)
-    return steps.length ? [`${file}:${index + 1} carries its own served-build step (${steps.join(', ')}); call ${CHECK} from ${HELPER} instead`] : []
+    return steps.length ? [`${file}:${index + 1} carries its own served-build step (${steps.join(', ')}); call ${CHECK} from ${helper} instead`] : []
   })
-  const { imports, calls } = servedBuildUse(source)
+  const { imports, calls } = servedBuildUse(source, { helper })
   if (imports && !calls) failures.push(`${file} imports ${CHECK} and never calls it`)
-  if (calls && !imports) failures.push(`${file} calls ${CHECK} without importing it from ${HELPER}`)
+  if (calls && !imports) failures.push(`${file} calls ${CHECK} without importing it from ${helper}`)
   return { caller: imports && calls, failures }
 }
 
@@ -114,4 +124,16 @@ test('every journey that checks the served build uses the one definition', () =>
   const verdicts = journeyFiles().map((file) => ({ file, ...journeyVerdict(file, readFileSync(join(JOURNEYS, file), 'utf8')) }))
   assert.deepEqual(verdicts.flatMap((verdict) => verdict.failures), [])
   assertExactNames(verdicts.filter((verdict) => verdict.caller).map((verdict) => verdict.file), manifest.requiredCallers, 'served-build callers')
+})
+
+test('every mounted probe outside scripts/journey that checks the served build uses the one definition', () => {
+  const verdicts = manifest.requiredProbeCallers.map((file) => ({ file, ...journeyVerdict(file, readFileSync(join(SCRIPTS, file), 'utf8'), helperFor(file)) }))
+  assert.deepEqual(verdicts.flatMap((verdict) => verdict.failures), [])
+  assert.deepEqual(verdicts.filter((verdict) => !verdict.caller).map((verdict) => verdict.file), [], `each probe must import ${CHECK} from served-build.mjs and call it`)
+})
+
+test("Fairtest compares its served digests through the check's comparison", () => {
+  for (const file of manifest.requiredDigestCallers) {
+    assert.deepEqual(servedBuildUse(readFileSync(join(SCRIPTS, file), 'utf8'), { helper: helperFor(file), check: DIGEST_CHECK }), { imports: true, calls: true }, `${file} must import ${DIGEST_CHECK} from served-build.mjs and call it`)
+  }
 })

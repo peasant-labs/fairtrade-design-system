@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { preview } from 'vite'
@@ -7,24 +7,17 @@ import { FAIRTRADE_VITE_CACHE_DIR } from './vite-cache-dir.mjs'
 import puppeteer from 'puppeteer-core'
 import YAML from 'yaml'
 import { installHarnessGuard } from './harness-guard.mjs'
+import { AssetKind, assertServedBuild } from './journey/served-build.mjs'
 
 const output = process.env.HELPER_CAPTURE_DIR || '/tmp/opencode/helper-tree-captures'
 const chrome = process.env.CHROME_PATH || '/home/minttea/.nix-profile/bin/google-chrome'
 const port = Number(process.env.HELPER_DEMO_PORT || 5289)
 const fixtures = YAML.parse(readFileSync('scripts/testdata/helper_group_listing.yaml', 'utf8'))
-const assets = readdirSync('dist/assets').filter((name) => name.endsWith('.js'))
-// Build provenance: the served bundle must carry both the demo marker and the
-// tree-anatomy classes only the rewritten components emit.
-const bundle = assets.map((name) => readFileSync(`dist/assets/${name}`, 'utf8')).join('\n')
-assert.ok(bundle.includes('data-helper-demo'), 'built artifact must contain the helper demo marker; rebuild this checkout')
-assert.ok(bundle.includes('helper-thread-facts'), 'built artifact must contain the ordinary-row fact line; rebuild this checkout')
-assert.ok(bundle.includes('helper-tree-rail__path'), 'built artifact must contain the traced connector; rebuild this checkout')
-assert.ok(bundle.includes('data-helper-paging'), 'built artifact must contain the host paging slot marker; rebuild this checkout')
 mkdirSync(output, { recursive: true })
 installHarnessGuard({ label: 'helper groups mounted probe' })
 const served = await preview({ cacheDir: FAIRTRADE_VITE_CACHE_DIR, configFile: false, preview: { port, strictPort: true, host: '127.0.0.1' } })
 const browser = await puppeteer.launch({ executablePath: chrome, headless: true, defaultViewport: { width: 1440, height: 1000 } })
-const evidence = { source: process.cwd(), commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), assets, probes: [] }
+const evidence = { source: process.cwd(), commit: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), assets: [], probes: [] }
 const luminance = (css) => {
   const channels = css.match(/[\d.]+/g).slice(0, 3).map(Number).map((v) => v / 255)
     .map((v) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
@@ -46,6 +39,9 @@ try {
     for (const fixture of fixtures.cases) {
       await page.goto(`http://127.0.0.1:${port}/?app=commons&helpers=${fixture.name}&theme=${theme}#inuse`, { waitUntil: 'networkidle2' })
       await page.waitForSelector(`[data-helper-demo="${fixture.name}"] .sgd-trigger`)
+      // Build provenance: the served app must be this build, carrying the demo marker, the
+      // tree-anatomy classes only the rewritten components emit, and the host paging slot.
+      if (!evidence.assets.length) evidence.assets = await assertServedBuild(page, { markers: { [AssetKind.Module]: ['data-helper-demo', 'helper-thread-facts', 'helper-tree-rail__path', 'data-helper-paging'] } })
       await page.$eval('#inuse', (element) => element.scrollIntoView({ behavior: 'instant' }))
       await page.evaluate(() => document.fonts.ready)
       assert.ok(await page.$eval('.iu-subnav', (el) => el.textContent.includes('home') && el.textContent.includes('collectives')), 'mounted shell and navigation')

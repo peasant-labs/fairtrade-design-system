@@ -79,7 +79,7 @@ Playwright's own default. Do not run an unfiltered Puppeteer full catalog.
 A journey that checks which build it measures calls `assertServedBuild(page)`
 from `served-build.mjs`. It fetches every stylesheet and entry module the page
 links from its own `/assets/` and requires the bytes in `dist/` (or
-`storybook-static/`). A chunk loaded with `import()` is pinned by the entry
+`storybook-static/`, or an absolute build directory a caller names). A chunk loaded with `import()` is pinned by the entry
 module that names it by content hash, so it is not compared itself. The
 `markers` option names text the build under test must carry, so a build from
 before the change fails too; a marker must live in a linked stylesheet or entry
@@ -88,16 +88,23 @@ its inline script asserts that script's effect (village-observations asserts
 `data-theme`). It returns each asset's sha256 for evidence. Not every journey calls it
 yet; the callers are listed in `served-build.manifest.yaml`.
 
-This is the one definition under `scripts/journey/`. `served-build.test.mjs`
-drives its comparison with the cases in `scripts/testdata/served-build.yaml`.
+This is the one definition in the repository. The mounted probes outside this
+folder (`requiredProbeCallers` in the manifest) call `assertServedBuild` too,
+with a Playwright or a Puppeteer page. Fairtest's provenance records keep only
+served digests, so `scripts/fairtest/fairtest-artifacts.mjs` compares each one
+through `buildMismatch`, the comparison `assertServedBuild` makes for each
+asset; breaking it fails the journeys, the probes and Fairtest together.
+`served-build.test.mjs` drives the comparison with the cases in
+`scripts/testdata/served-build.yaml`.
 It reads the journeys from `scripts/testdata/journey-catalog.json`, which
 `catalog-gate.mjs` holds equal to Playwright's list, and fails when a journey in
 this folder is missing from it. It holds the callers to the manifest, and fails
 a journey line that takes a step the hand copies took: `createHash`, `request.get(`, `fetch(`, a `response`
 event listener (`on`, `once`, `waitForEvent`), or `.body()`.
 `waitForResponse` stays allowed, so a journey can still wait on an API call.
-The guard is a line scan; the copy lines in the fixture are what it is proven
-to catch.
+The same guard holds the probes in `requiredProbeCallers`, and the test requires
+the Fairtest module to import and call `buildMismatch`. The guard is a line
+scan; the copy lines in the fixture are what it is proven to catch.
 
 ## Run
 
