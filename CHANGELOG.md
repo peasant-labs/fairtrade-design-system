@@ -4,6 +4,11 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.7.8
+
+- accept corpus-wide harness facets in Explore (#81)
+- re-pin schema 0.71.1, share the served-build check and mutation step, check base.css parity (#384)
+
 ## 0.7.7
 
 - re-pin schema 0.70.0, share the journey provenance check, show the real focus style (#379)
