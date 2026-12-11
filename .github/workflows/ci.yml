@@ -312,9 +312,9 @@ jobs:
       # provenance assertion reads no title, version, or environment, so the
       # step runs unconditionally and its result does not depend on `edited`.
       # The workflow does trigger on `edited` (for the inline title guard), and
-      # every job runs on it: a title, body, or base edit re-runs the whole
-      # workflow, and re-targeting a PR to a new base re-validates it against
-      # that base.
+      # every job runs on it: a title, body, or base edit cancels the run in
+      # progress and re-runs the whole workflow, and re-targeting a PR to a new
+      # base re-validates it against that base.
       #
       # Which PR is the release PR is decided by `release-intent classify`
       # from the PR's author and head branch against the base revision's
