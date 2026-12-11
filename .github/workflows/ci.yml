@@ -310,9 +310,11 @@ jobs:
       # Every PR and push validates the same packaging path npm publication uses:
       # prepack is assert-package-provenance + build:lib + pack:check. The
       # provenance assertion reads no title, version, or environment, so the
-      # step runs unconditionally and needs no `edited` trigger. Re-targeting a
-      # PR to a new base needs a push or a re-run to re-validate against that
-      # base, since `edited` no longer triggers CI.
+      # step runs unconditionally and its result does not depend on `edited`.
+      # The workflow does trigger on `edited` (for the inline title guard), and
+      # every job runs on it: a title, body, or base edit re-runs the whole
+      # workflow, and re-targeting a PR to a new base re-validates it against
+      # that base.
       #
       # Which PR is the release PR is decided by `release-intent classify`
       # from the PR's author and head branch against the base revision's
