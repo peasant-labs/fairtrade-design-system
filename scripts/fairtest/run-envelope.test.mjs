@@ -722,7 +722,7 @@ function inspectJourneyWorkflow(text) {
   if (Object.keys(job.strategy.matrix).some((key) => key !== 'project')) {
     workflowFail('matrix.project', 'the journey matrix must not add, exclude, or override project combinations')
   }
-  if (job.if !== "needs.verdict.outputs.inherit != 'true'" || job['continue-on-error'] !== undefined || job.strategy['fail-fast'] !== false || job.concurrency !== undefined ||
+  if (job.if !== "needs.verdict.outputs.inherit != 'true' && needs.journey-scope.outputs.journeys == 'run'" || job['continue-on-error'] !== undefined || job.strategy['fail-fast'] !== false || job.concurrency !== undefined ||
       (job.strategy['max-parallel'] !== undefined && (!Number.isInteger(job.strategy['max-parallel']) || job.strategy['max-parallel'] < 2))) {
     workflowFail('journeys', 'the journey job must run both projects concurrently and preserve their failures')
   }
@@ -783,25 +783,47 @@ function inspectTimingWorkflow(text) {
   if (artifact.if !== 'failure()' || artifact.uses !== `${UPLOAD_PIN.action}@${UPLOAD_PIN.sha}` || artifact.with?.name !== 'journey-artifacts-${{ matrix.project }}-${{ github.run_id }}-${{ github.run_attempt }}' || artifact.with?.path !== 'scripts/journey/.artifacts') workflowFail('journey artifacts', 'failure artifacts must upload the per-project Playwright directory')
 }
 
+const GATES_ENV = {
+  LIB_RESULT: '${{ needs.lib.result }}',
+  FAIRTEST_RESULT: '${{ needs.fairtest.result }}',
+  SCOPE_RESULT: '${{ needs.journey-scope.result }}',
+  SCOPE: '${{ needs.journey-scope.outputs.journeys }}',
+  JOURNEYS_RESULT: '${{ needs.journeys.result }}',
+}
+const GATES_RUN = [
+  'set -euo pipefail',
+  'test "${LIB_RESULT}" = "success"',
+  'test "${FAIRTEST_RESULT}" = "success"',
+  'test "${SCOPE_RESULT}" = "success"',
+  'if [ "${SCOPE}" = "skip" ]; then',
+  '  test "${JOURNEYS_RESULT}" = "skipped"',
+  '  echo "journeys skipped: no UI paths changed" >> "$GITHUB_STEP_SUMMARY"',
+  'else',
+  '  test "${SCOPE}" = "run"',
+  '  test "${JOURNEYS_RESULT}" = "success"',
+  'fi',
+].join('\n')
+
 /**
  * The aggregator guard: the required "gates" check is a thin job that needs
  * both the Fairtest job and the journey matrix, runs always, and fails when
- * either side fails.
+ * either side fails. A skipped journey matrix passes only when journey-scope
+ * succeeded and said skip.
  * @param {string} text workflow source
  * @returns {void}
  */
 function inspectWorkflowAggregator(text) {
   const job = jobByName(text, 'gates')
   const needs = Array.isArray(job.needs) ? job.needs : [job.needs]
-  if (!needs.includes('verdict') || !needs.includes('lib') || !needs.includes('fairtest') || !needs.includes('journeys')) {
-    workflowFail('needs', `the gates aggregator must need verdict, lib, fairtest, and journeys, observed ${JSON.stringify(job.needs)}`)
+  if (!needs.includes('verdict') || !needs.includes('lib') || !needs.includes('fairtest') || !needs.includes('journey-scope') || !needs.includes('journeys')) {
+    workflowFail('needs', `the gates aggregator must need verdict, lib, fairtest, journey-scope, and journeys, observed ${JSON.stringify(job.needs)}`)
   }
   if (job.if !== "always() && needs.verdict.result == 'success' && needs.verdict.outputs.inherit != 'true'") workflowFail('if', `the gates aggregator must run whenever verdict does not inherit, observed ${JSON.stringify(job.if)}`)
   const matches = Array.isArray(job.steps) ? job.steps.filter((entry) => entry.name === 'Require all suite jobs') : []
   const step = matches[0]
   const run = String(step?.run ?? '')
   if (job['continue-on-error'] !== undefined || job.defaults !== undefined || matches.length !== 1 || step?.if !== undefined || step?.shell !== undefined || step?.['continue-on-error'] !== undefined ||
-      run.trim() !== 'test "${{ needs.lib.result }}" = "success"\ntest "${{ needs.fairtest.result }}" = "success"\ntest "${{ needs.journeys.result }}" = "success"') {
+      run.trim() !== GATES_RUN || JSON.stringify(step?.env) !== JSON.stringify(GATES_ENV)) {
     workflowFail('needs.result', `the gates aggregator must assert all suite job results, observed ${JSON.stringify(run)}`)
   }
 }
