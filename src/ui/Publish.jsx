@@ -555,7 +555,9 @@ export function PublishDialog({
         {state === 'stopped' ? null : (
           <span className="pub-foot-note">
             {state === 'publishing' ? 'sending your redacted transcript to peasant online.' : `nothing leaves your machine until you ${verb}.`}
-            {state === 'ready' && noticeHref ? <> the <a className="link" href={noticeHref} target="_blank" rel="noopener noreferrer">privacy notice</a> says what publishing shares.</> : null}
+            {/* the dialog's own quiet link (ink, dotted underline), not the amber a.link: the amber primary beside it is
+                this region's one amber mark. the sentence starts its own line, so each line stays inside the measure. */}
+            {state === 'ready' && noticeHref ? <><br />the <a className="pub-link" href={noticeHref} target="_blank" rel="noopener noreferrer">privacy notice</a> says what publishing shares.</> : null}
           </span>
         )}
         <button type="button" className="btn btn-secondary btn-sm" onClick={onClose} disabled={state === 'publishing'}>cancel</button>
