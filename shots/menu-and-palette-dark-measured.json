@@ -1,0 +1,61 @@
+{
+  "head": "cad25890e651b0e5a0d51e62d0150e41ad71244f",
+  "served": "dist",
+  "theme": "dark",
+  "provenance": [
+    {
+      "asset": "/assets/index-CHruvaEU.js",
+      "sha256": "bbffaae1653e394f5f2914d17183ed4cdd6bbb81a0f45912ebf60a3a05257fc6"
+    },
+    {
+      "asset": "/assets/index-DkvdhBss.css",
+      "sha256": "7604dac37f98fb573e7923f1f36f60a5b03d7a504e337d8f7df4f7215b7de964"
+    }
+  ],
+  "rows": [
+    {
+      "name": "disabled menu row",
+      "opacity": 1,
+      "filters": [],
+      "pointerEvents": "none",
+      "fill": "transparent",
+      "label": "#898377",
+      "edge": "transparent",
+      "glyphs": [
+        "#898377"
+      ],
+      "shape": "height 40px, padding 8px 12px, border 0px, weight 400",
+      "glyphOpacity": 1,
+      "fillOk": true,
+      "labelOk": true,
+      "edgeOk": true,
+      "glyphOk": true,
+      "amber": [],
+      "labelContrast": 5.23,
+      "edgeContrast": null,
+      "fillContrast": 1
+    },
+    {
+      "name": "disabled palette row",
+      "opacity": 1,
+      "filters": [],
+      "pointerEvents": "auto",
+      "fill": "transparent",
+      "label": "#898377",
+      "edge": "transparent",
+      "glyphs": [
+        "#898377"
+      ],
+      "shape": "height 37px, padding 8px 16px, border 0px, weight 400",
+      "glyphOpacity": 1,
+      "fillOk": true,
+      "labelOk": true,
+      "edgeOk": true,
+      "glyphOk": true,
+      "amber": [],
+      "labelContrast": 5.23,
+      "edgeContrast": null,
+      "fillContrast": 1
+    }
+  ]
+}
