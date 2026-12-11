@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import YAML from 'yaml'
+import { MapNodeKind } from '@peasant-labs/schema'
 import { createCodeMapState, deriveCodeMapView } from '../src/ui/graph/codeMapState.js'
 
 const STATE_KEYS = [
@@ -312,9 +313,8 @@ function validateDomEvidence(dom, semantic, payload, testCase, phase, label) {
   if (dom.status.role !== 'status' || dom.status.ariaLive !== 'polite' || typeof dom.status.text !== 'string') throw new Error(`${label}.status must preserve exact status role, aria-live, and text`)
   requireObject(dom.structure, `${label}.structure`)
   requireExactKeys(dom.structure, ['applicationRole', 'applicationLabel', 'roleDescription', 'statusCount'], `${label}.structure`)
-  // MapCanvas deliberately renders TWO aria-live status regions: the roving-focus
-  // announce plus the distinct folder-descent announce for the breadcrumb.
-  if (!deepEqual(dom.structure, { applicationRole: 'application', applicationLabel: 'code map', roleDescription: 'code structure map', statusCount: 2 })) throw new Error(`${label}.structure must prove the mounted application and both live regions`)
+  // Focus and folder-change feedback share one region.
+  if (!deepEqual(dom.structure, { applicationRole: 'application', applicationLabel: 'code map', roleDescription: 'code structure map', statusCount: 1 })) throw new Error(`${label}.structure must prove the mounted application and one live region`)
   if (!Array.isArray(dom.disclosures)) throw new Error(`${label}.disclosures must be an array`)
   for (const [index, disclosure] of dom.disclosures.entries()) {
     requireObject(disclosure, `${label}.disclosures[${index}]`)
@@ -370,12 +370,12 @@ function deriveAnnouncement(payload, testCase, semantic, phase) {
   const focusedId = testCase.action.targets.at(-1)
   const node = payload.nodes.find((candidate) => candidate.id === focusedId)
   if (!node) throw new Error(`announcement target ${focusedId} is absent from payload`)
-  const kind = node.kind === 'file' ? 'file' : 'folder'
+  const kind = node.kind === MapNodeKind.File ? 'file' : 'folder'
   const coverage = Math.round(4 * node.recordedFiles / node.totalFiles)
-  let text = `${node.name || node.id}: ${kind} · coverage ${coverage} of 4`
-  if (node.loc) text += ` · ${node.loc} loc`
-  if (semantic.selectedId === focusedId) text += ' · selected'
-  if (semantic.expandedIds.includes(focusedId)) text += ' · expanded'
+  let text = `${node.name || node.id}: ${kind}, coverage ${coverage} of 4`
+  if (node.loc) text += `, ${node.loc} loc`
+  if (semantic.selectedId === focusedId) text += ', selected'
+  if (semantic.expandedIds.includes(focusedId)) text += ', expanded'
   return text
 }
 

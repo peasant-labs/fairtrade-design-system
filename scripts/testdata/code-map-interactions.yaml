@@ -15,10 +15,10 @@ payload:
 cases:
   - name: navigator parent single click is immediate
     surface: navigator
-    initialState: &nav_parent {version: 1, presentation: navigator, selectedId: web, grain: file, expandedIds: [], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+    initialState: &nav_parent {version: 1, presentation: navigator, selectedId: web, grain: project, expandedIds: [], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
     action: {type: click, targets: [internal], keys: []}
     expectedStates:
-      - {version: 1, presentation: navigator, selectedId: internal, grain: file, expandedIds: [], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+      - {version: 1, presentation: navigator, selectedId: internal, grain: project, expandedIds: [], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
     expectedLegacy: {select: [[internal, *node_internal]], zoom: [], expand: [], presentation: []}
     expectedAria: []
     expectedStructure: []
@@ -39,19 +39,19 @@ cases:
     initialState: *nav_parent
     action: {type: disclosure, targets: [internal], keys: []}
     expectedStates:
-      - {version: 1, presentation: navigator, selectedId: web, grain: file, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
-    expectedLegacy: {select: [], zoom: [[{level: file, expanded: [internal]}]], expand: [], presentation: []}
+      - {version: 1, presentation: navigator, selectedId: web, grain: project, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+    expectedLegacy: {select: [], zoom: [[{level: project, expanded: [internal]}]], expand: [], presentation: []}
     expectedAria:
       - {targetId: internal, expanded: true, disclosurePresent: true, disclosureDisabled: false}
     expectedStructure: []
 
   - name: navigator disclosure enter expands focused elsewhere
     surface: navigator
-    initialState: &nav_disclosure_key {version: 1, presentation: navigator, selectedId: web, grain: file, expandedIds: [], navigatorFilter: '', navigatorFocusedId: web, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+    initialState: &nav_disclosure_key {version: 1, presentation: navigator, selectedId: web, grain: project, expandedIds: [], navigatorFilter: '', navigatorFocusedId: web, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
     action: {type: disclosure-key, targets: [internal], keys: [Enter]}
     expectedStates:
-      - {version: 1, presentation: navigator, selectedId: web, grain: file, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: web, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
-    expectedLegacy: {select: [], zoom: [[{level: file, expanded: [internal]}]], expand: [], presentation: []}
+      - {version: 1, presentation: navigator, selectedId: web, grain: project, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: web, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+    expectedLegacy: {select: [], zoom: [[{level: project, expanded: [internal]}]], expand: [], presentation: []}
     expectedAria:
       - {targetId: internal, expanded: true, disclosurePresent: true, disclosureDisabled: false}
     expectedStructure: [disclosure-outside-treeitem, disclosure-tabindex-minus-one, one-roving-tree-tabstop]
@@ -61,8 +61,8 @@ cases:
     initialState: *nav_disclosure_key
     action: {type: disclosure-key, targets: [internal], keys: [Space]}
     expectedStates:
-      - {version: 1, presentation: navigator, selectedId: web, grain: file, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: web, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
-    expectedLegacy: {select: [], zoom: [[{level: file, expanded: [internal]}]], expand: [], presentation: []}
+      - {version: 1, presentation: navigator, selectedId: web, grain: project, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: web, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+    expectedLegacy: {select: [], zoom: [[{level: project, expanded: [internal]}]], expand: [], presentation: []}
     expectedAria:
       - {targetId: internal, expanded: true, disclosurePresent: true, disclosureDisabled: false}
     expectedStructure: [disclosure-outside-treeitem, disclosure-tabindex-minus-one, one-roving-tree-tabstop]
@@ -72,9 +72,9 @@ cases:
     initialState: *nav_parent
     action: {type: double-click, targets: [internal], keys: []}
     expectedStates:
-      - {version: 1, presentation: navigator, selectedId: internal, grain: file, expandedIds: [], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
-      - {version: 1, presentation: navigator, selectedId: internal, grain: file, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
-    expectedLegacy: {select: [[internal, *node_internal]], zoom: [[{level: file, expanded: [internal]}]], expand: [], presentation: []}
+      - {version: 1, presentation: navigator, selectedId: internal, grain: project, expandedIds: [], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+      - {version: 1, presentation: navigator, selectedId: internal, grain: project, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+    expectedLegacy: {select: [[internal, *node_internal]], zoom: [[{level: project, expanded: [internal]}]], expand: [], presentation: []}
     expectedAria:
       - {targetId: internal, expanded: true, disclosurePresent: true, disclosureDisabled: false}
     expectedStructure: []
@@ -95,7 +95,7 @@ cases:
     initialState: *nav_parent
     action: {type: key-sequence, targets: [internal], keys: [Enter]}
     expectedStates:
-      - {version: 1, presentation: navigator, selectedId: internal, grain: file, expandedIds: [], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+      - {version: 1, presentation: navigator, selectedId: internal, grain: project, expandedIds: [], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
     expectedLegacy: {select: [[internal, *node_internal]], zoom: [], expand: [], presentation: []}
     expectedAria: []
     expectedStructure: []
@@ -115,11 +115,11 @@ cases:
     initialState: *nav_parent
     action: {type: key-sequence, targets: [internal, internal, internal/ingest, internal], keys: [ArrowRight, ArrowRight, ArrowLeft, ArrowLeft]}
     expectedStates:
-      - {version: 1, presentation: navigator, selectedId: web, grain: file, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
-      - {version: 1, presentation: navigator, selectedId: web, grain: file, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: internal/ingest, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
-      - {version: 1, presentation: navigator, selectedId: web, grain: file, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
-      - {version: 1, presentation: navigator, selectedId: web, grain: file, expandedIds: [], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
-    expectedLegacy: {select: [], zoom: [[{level: file, expanded: [internal]}], [{level: file, expanded: []}]], expand: [], presentation: []}
+      - {version: 1, presentation: navigator, selectedId: web, grain: project, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+      - {version: 1, presentation: navigator, selectedId: web, grain: project, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: internal/ingest, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+      - {version: 1, presentation: navigator, selectedId: web, grain: project, expandedIds: [internal], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+      - {version: 1, presentation: navigator, selectedId: web, grain: project, expandedIds: [], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+    expectedLegacy: {select: [], zoom: [[{level: project, expanded: [internal]}], [{level: project, expanded: []}]], expand: [], presentation: []}
     expectedAria:
       - {targetId: internal, expanded: false, disclosurePresent: true, disclosureDisabled: false}
     expectedStructure: []
@@ -133,8 +133,8 @@ cases:
       - {version: 1, presentation: navigator, selectedId: web, grain: project, expandedIds: [], navigatorFilter: pipeline, navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
     expectedLegacy: {select: [], zoom: [], expand: [], presentation: []}
     expectedAria:
-      - {targetId: internal, expanded: true, disclosurePresent: true, disclosureDisabled: true}
-      - {targetId: internal/ingest, expanded: true, disclosurePresent: true, disclosureDisabled: true}
+      - {targetId: internal, expanded: true, disclosurePresent: false, disclosureDisabled: false}
+      - {targetId: internal/ingest, expanded: true, disclosurePresent: false, disclosureDisabled: false}
     expectedStructure: []
 
   - name: navigator parent only filter is not forced open
@@ -144,17 +144,17 @@ cases:
     expectedStates: []
     expectedLegacy: {select: [], zoom: [], expand: [], presentation: []}
     expectedAria:
-      - {targetId: solo, expanded: false, disclosurePresent: true, disclosureDisabled: false}
+      - {targetId: solo, expanded: null, disclosurePresent: false, disclosureDisabled: false}
     expectedStructure: []
 
-  - name: navigator forced disclosure is a no op
+  - name: navigator forced open folder shows no disclosure
     surface: navigator
     initialState: *nav_deep_filter
-    action: {type: disclosure, targets: [internal], keys: []}
+    action: {type: assert-only, targets: [internal], keys: []}
     expectedStates: []
     expectedLegacy: {select: [], zoom: [], expand: [], presentation: []}
     expectedAria:
-      - {targetId: internal, expanded: true, disclosurePresent: true, disclosureDisabled: true}
+      - {targetId: internal, expanded: true, disclosurePresent: false, disclosureDisabled: false}
     expectedStructure: []
 
   - name: navigator rapid cross node clicks publish in order
@@ -162,8 +162,8 @@ cases:
     initialState: *nav_parent
     action: {type: rapid-click, targets: [internal, web], keys: []}
     expectedStates:
-      - {version: 1, presentation: navigator, selectedId: internal, grain: file, expandedIds: [], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
-      - {version: 1, presentation: navigator, selectedId: web, grain: file, expandedIds: [], navigatorFilter: '', navigatorFocusedId: web, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+      - {version: 1, presentation: navigator, selectedId: internal, grain: project, expandedIds: [], navigatorFilter: '', navigatorFocusedId: internal, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
+      - {version: 1, presentation: navigator, selectedId: web, grain: project, expandedIds: [], navigatorFilter: '', navigatorFocusedId: web, viewport: null, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
     expectedLegacy: {select: [[internal, *node_internal], [web, *node_web]], zoom: [], expand: [], presentation: []}
     expectedAria: []
     expectedStructure: []
@@ -269,10 +269,10 @@ cases:
         disclosureExpandedIds: []
         transform: 'translate(10px, 20px) scale(1)'
         status: &empty_status {role: status, ariaLive: polite, text: ''}
-        # MapCanvas renders TWO aria-live role="status" regions: the roving-focus
-        # announce (id `*-live`) and a distinct folder-descent announce for the
-        # canvas breadcrumb feature (see MapCanvas.jsx) — so statusCount is 2.
-        structure: &canvas_structure {applicationRole: application, applicationLabel: code map, roleDescription: code structure map, statusCount: 2}
+        # MapCanvas shares one aria-live role="status" region between roving-focus
+        # and folder-descent feedback, with separate spans for the
+        # canvas breadcrumb feature (see MapCanvas.jsx).
+        structure: &canvas_structure {applicationRole: application, applicationLabel: code map, roleDescription: code structure map, statusCount: 1}
     action: {type: click, targets: [internal], keys: []}
     expectedStates:
       - {version: 1, presentation: canvas, selectedId: internal, grain: project, expandedIds: [], navigatorFilter: '', navigatorFocusedId: internal, viewport: {scale: 1, panX: 10, panY: 20}, hoveredSessionId: null, selectedSessionId: null, expandedCommitSessions: [], expandedGhostGroups: [], rankMode: relevance, scentFilter: null}
@@ -288,7 +288,7 @@ cases:
         disclosures: [{id: internal, expanded: false}, {id: solo, expanded: false}]
         disclosureExpandedIds: []
         transform: 'translate(10px, 20px) scale(1)'
-        status: {role: status, ariaLive: polite, text: 'internal: folder · coverage 3 of 4 · 820 loc'}
+        status: {role: status, ariaLive: polite, text: 'internal: folder, coverage 3 of 4, 820 loc'}
         structure: *canvas_structure
     expectedTransformRelation: same
 
@@ -377,7 +377,7 @@ cases:
         disclosures: [{id: internal, expanded: false}, {id: solo, expanded: false}]
         disclosureExpandedIds: []
         transform: 'translate(10px, 20px) scale(1)'
-        status: {role: status, ariaLive: polite, text: 'internal: folder · coverage 3 of 4 · 820 loc · selected'}
+        status: {role: status, ariaLive: polite, text: 'internal: folder, coverage 3 of 4, 820 loc, selected'}
         structure: *canvas_structure
     expectedTransformRelation: same
 
@@ -410,7 +410,7 @@ cases:
         disclosures: [{id: internal, expanded: false}, {id: solo, expanded: false}]
         disclosureExpandedIds: []
         transform: *legacy_collapsed_transform
-        status: {role: status, ariaLive: polite, text: 'internal: folder · coverage 3 of 4 · 820 loc'}
+        status: {role: status, ariaLive: polite, text: 'internal: folder, coverage 3 of 4, 820 loc'}
         structure: *canvas_structure
     expectedTransformRelation: same
 
@@ -449,6 +449,6 @@ cases:
         # single revealed `internal/ingest` clamps to the max zoom (scale 2.4);
         # still a `change` from the pre-double-click framing below.
         transform: 'translate(-153.4px, -331.2px) scale(2.4)'
-        status: {role: status, ariaLive: polite, text: 'internal: folder · coverage 3 of 4 · 820 loc · selected · expanded'}
+        status: {role: status, ariaLive: polite, text: 'internal: folder, coverage 3 of 4, 820 loc, selected, expanded'}
         structure: *canvas_structure
     expectedTransformRelation: change

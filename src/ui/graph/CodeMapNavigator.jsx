@@ -1,4 +1,6 @@
+import { MapNodeKind } from '@peasant-labs/schema'
 import { useMemo, useRef, useState } from 'react'
+import { formatCount as compactCount } from '../format.js'
 import { ChevronRight, FileCode, Folder, Map as MapIcon, Search } from 'lucide-react'
 import { createCodeMapState, deriveCodeMapView } from './codeMapState.js'
 
@@ -21,6 +23,9 @@ import { createCodeMapState, deriveCodeMapView } from './codeMapState.js'
  * @param {(id:string)=>void} [props.onOpenMap]
  * @param {(action:import('./codeMapState.js').CodeMapAction)=>void} [props.onStateAction]
  * @param {string} [props.ariaLabel='code map navigator']
+ * @param {'measured'|'unknown'} [props.lineCounts='measured'] whether the payload's line counts were measured.
+ *        'unknown' (the host could not read the project's languages, so every loc is an unmeasured 0) leaves the
+ *        "N lines" figure out of every row instead of stating a false 0; a measured 0 still reads "0 lines".
  */
 export default function CodeMapNavigator({
   payload,
@@ -36,9 +41,13 @@ export default function CodeMapNavigator({
   onOpenMap,
   onStateAction,
   ariaLabel = 'code map navigator',
+  lineCounts = 'measured',
 }) {
   const [internalExpanded, setInternalExpanded] = useState(() => new Set())
   const [internalFocus, setInternalFocus] = useState(null)
+  // folders the grain opens (it decides what the map draws) start open here too, and a reader can still
+  // close one: this list keeps those closed folders on top of the shared state
+  const [closedByReader, setClosedByReader] = useState(() => new Set())
   const expanded = expandedIds === undefined ? internalExpanded : new Set(expandedIds)
   const effectiveFocus = focusedId === undefined ? internalFocus : focusedId
   const refs = useRef(new Map())
@@ -49,12 +58,32 @@ export default function CodeMapNavigator({
     selectedId,
     navigatorFocusedId: effectiveFocus,
     navigatorFilter: filter,
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- adding expanded identity would recompute for equal expansion collections from the parent
   })), [payload, grain, expandedIdsKey(expanded), selectedId, effectiveFocus, filter])
-  const visible = view.rows
-  const visibleFocus = view.focusedId
+  const filtering = filter.trim() !== ''
+  // the rows a reader sees: the shared view, less the children of a grain-opened folder they closed
+  const visible = useMemo(() => {
+    if (filtering || closedByReader.size === 0) return view.rows
+    const rows = []
+    let hiddenUnder = null
+    for (const row of view.rows) {
+      if (hiddenUnder !== null && row.depth > hiddenUnder) continue
+      hiddenUnder = null
+      const closed = row.openByGrain && closedByReader.has(row.node.id)
+      rows.push(closed ? { ...row, expanded: false } : row)
+      if (closed) hiddenUnder = row.depth
+    }
+    return rows
+  }, [view.rows, closedByReader, filtering])
+  const visibleFocus = visible.some((row) => row.node.id === view.focusedId) ? view.focusedId : visible[0]?.node.id ?? null
   const selected = view.selected
   const selectedRow = selected ? visible.find((row) => row.node.id === selected.id) : null
-  const selectedCanExpand = !!selectedRow?.canExpand && !selectedRow.forcedOpen
+  // every chevron on screen changes what shows. outside a filter, any folder with children has one: a
+  // folder the grain opens closes and reopens in this list, a deeper one opens through the shared
+  // expansion. while filtering, the filter alone decides which rows show, so no row has one; a folder the
+  // filter forces open still reads expanded
+  const disclosable = (row) => !filtering && row.hasChildren
+  const selectedCanExpand = !!selectedRow && disclosable(selectedRow)
 
   function updateExpanded(next) {
     if (expandedIds === undefined) setInternalExpanded(next)
@@ -67,6 +96,20 @@ export default function CodeMapNavigator({
     if (next.has(id)) next.delete(id)
     else next.add(id)
     updateExpanded(next)
+  }
+
+  // a grain-opened folder opens and closes in this list; any other folder through the shared expansion
+  function toggleRow(row) {
+    if (row.openByGrain && !filtering) {
+      setClosedByReader((closed) => {
+        const next = new Set(closed)
+        if (next.has(row.node.id)) next.delete(row.node.id)
+        else next.add(row.node.id)
+        return next
+      })
+    } else {
+      toggle(row.node.id)
+    }
   }
 
   function publishFocus(id) {
@@ -93,11 +136,11 @@ export default function CodeMapNavigator({
     else if (event.key === 'ArrowUp') nextId = visible[Math.max(rowIndex - 1, 0)]?.node.id
     else if (event.key === 'Home') nextId = visible[0]?.node.id
     else if (event.key === 'End') nextId = visible[visible.length - 1]?.node.id
-    else if (event.key === 'ArrowRight' && (row.canExpand || row.forcedOpen)) {
-      if (row.forcedOpen || row.expanded) nextId = row.childIds[0] ?? null
-      else if (!expanded.has(node.id)) toggle(node.id)
+    else if (event.key === 'ArrowRight' && (row.forcedOpen || disclosable(row))) {
+      if (row.expanded) nextId = row.childIds[0] ?? null
+      else toggleRow(row)
     } else if (event.key === 'ArrowLeft') {
-      if (!row.forcedOpen && row.canExpand && row.expanded) toggle(node.id)
+      if (disclosable(row) && row.expanded) toggleRow(row)
       else nextId = row.parentId
     } else if (event.key === 'Enter' || event.key === ' ') {
       select(node)
@@ -113,15 +156,9 @@ export default function CodeMapNavigator({
   return (
     <section className="gmp-navigator" aria-label={ariaLabel}>
       <header className="gmp-navigator-head">
-        <div>
-          <p className="gmp-navigator-kicker">browse the codebase</p>
-          <p className="gmp-navigator-note">
-            choose an area for its recorded work, then open the spatial map when relationships matter
-          </p>
-        </div>
         <label className="gmp-navigator-search">
           <Search aria-hidden="true" />
-          <span className="mc-sr">filter code areas</span>
+          <span className="gmp-sr">filter code areas</span>
           <input
             value={filter}
             onChange={(event) => {
@@ -145,7 +182,7 @@ export default function CodeMapNavigator({
 
       <div className="gmp-navigator-body">
         <div
-          role="tree"
+          role={visible.length ? 'tree' : undefined}
           aria-label="code areas"
           className="gmp-navigator-tree"
           data-grain={grain}
@@ -153,13 +190,13 @@ export default function CodeMapNavigator({
           {visible.length === 0 ? (
             <p className="gmp-navigator-empty" role="status">no code areas match this filter</p>
           ) : visible.map((row, index) => {
-            const hasChildren = row.canExpand || row.forcedOpen
+            const hasDisclosure = disclosable(row)
             const isExpanded = row.expanded
             const tabbable = visibleFocus === row.node.id
             return <NavigatorRow
               key={row.node.id}
               row={row}
-              hasChildren={hasChildren}
+              hasDisclosure={hasDisclosure}
               isExpanded={isExpanded}
               selected={selectedId === row.node.id}
               tabbable={tabbable}
@@ -171,10 +208,9 @@ export default function CodeMapNavigator({
                 if (focusedId === undefined) setInternalFocus(row.node.id)
               }}
               onSelect={() => select(row.node)}
-              onToggle={() => {
-                if (!row.forcedOpen) toggle(row.node.id)
-              }}
+              onToggle={() => toggleRow(row)}
               onKeyDown={(event) => onTreeKeyDown(event, index)}
+              lineCounts={lineCounts}
             />
           })}
         </div>
@@ -185,9 +221,9 @@ export default function CodeMapNavigator({
               <p className="gmp-navigator-selected">{selected.name || selected.id}</p>
               <p className="gmp-navigator-selected-path">{selected.id}</p>
               {selectedCanExpand ? (
-                <button type="button" className="gmp-navigator-action" onClick={() => toggle(selected.id)}>
+                <button type="button" className="gmp-navigator-action" onClick={() => toggleRow(selectedRow)}>
                   <ChevronRight aria-hidden="true" />
-                  {expanded.has(selected.id) ? 'hide children' : 'show children'}
+                  {selectedRow.expanded ? 'hide children' : 'show children'}
                 </button>
               ) : null}
               <button type="button" className="gmp-navigator-action gmp-navigator-action--primary" onClick={() => {
@@ -206,7 +242,11 @@ export default function CodeMapNavigator({
   )
 }
 
-function NavigatorRow({ row, hasChildren, isExpanded, selected, tabbable, setRef, onFocus, onSelect, onToggle, onKeyDown }) {
+/**
+ * @param {object} props
+ * @param {import('./codeMapState.js').CodeMapNavigatorRow} props.row
+ */
+function NavigatorRow({ row, hasDisclosure, isExpanded, selected, tabbable, setRef, onFocus, onSelect, onToggle, onKeyDown, lineCounts }) {
   return (
     <div
       role="none"
@@ -214,18 +254,18 @@ function NavigatorRow({ row, hasChildren, isExpanded, selected, tabbable, setRef
       data-selected={selected}
       style={{ '--gmp-tree-depth': row.depth }}
     >
-      {hasChildren ? (
+      {hasDisclosure ? (
         <button
           type="button"
           className="gmp-navigator-disclosure"
           tabIndex={-1}
+          aria-hidden="true"
           aria-label={`${isExpanded ? 'hide' : 'show'} children for ${row.node.name || row.node.id}`}
           aria-expanded={isExpanded}
-          aria-disabled={row.forcedOpen ? 'true' : undefined}
           onKeyDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation()
-            if (!row.forcedOpen) onToggle()
+            onToggle()
           }}
         >
           <ChevronRight className="gmp-navigator-chevron" aria-hidden="true" />
@@ -236,20 +276,20 @@ function NavigatorRow({ row, hasChildren, isExpanded, selected, tabbable, setRef
         role="treeitem"
         aria-level={row.depth + 1}
         aria-selected={selected}
-        aria-expanded={hasChildren ? isExpanded : undefined}
+        aria-expanded={hasDisclosure || row.forcedOpen ? isExpanded : undefined}
         tabIndex={tabbable ? 0 : -1}
         className="gmp-navigator-row"
         onFocus={onFocus}
         onClick={onSelect}
         onDoubleClick={() => {
-          if (hasChildren && !row.forcedOpen) onToggle()
+          if (hasDisclosure) onToggle()
         }}
         onKeyDown={onKeyDown}
       >
-        {row.node.kind === 'file' ? <FileCode aria-hidden="true" /> : <Folder aria-hidden="true" />}
+        {row.node.kind === MapNodeKind.File ? <FileCode aria-hidden="true" /> : <Folder aria-hidden="true" />}
         <span className="gmp-navigator-path">{row.node.name || row.node.id}</span>
         <span className="gmp-navigator-meta">
-          <span>{formatCount(row.node.loc ?? 0)} lines</span>
+          {lineCounts === 'unknown' ? null : <span>{formatCount(row.node.loc ?? 0)} lines</span>}
           <span>{formatCoverage(row.node.recordedFiles, row.node.totalFiles)}</span>
         </span>
       </div>
@@ -262,7 +302,7 @@ function expandedIdsKey(ids) {
 }
 
 function formatCount(value) {
-  return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value) || 0)
+  return compactCount(Number(value) || 0)
 }
 
 function formatCoverage(recorded, total) {

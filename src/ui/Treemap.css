@@ -82,8 +82,8 @@
 /* the standard neuroinclusive focus ring — must clear the overflow:hidden of the
    tile, so it sits above siblings while focused. */
 .tm-tile:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: -1px;
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset-inset);
   z-index: 2;
   position: absolute;
 }
@@ -98,7 +98,7 @@
   z-index: 3;
   pointer-events: none;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-label);
   line-height: 1;
   text-transform: lowercase;
   color: var(--ink-4);

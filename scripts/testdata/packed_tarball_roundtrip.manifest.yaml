@@ -1,0 +1,57 @@
+# Required-NAME manifest for packed_tarball_roundtrip.yaml — deletion protection.
+# The loader (scripts/packed-tarball-roundtrip.test.mjs) asserts each family's
+# names are EXACTLY this list (as a set): no silent case, importable, or refusal
+# deletion, no drift. Membership is asserted, never a bare count alone.
+requiredCaseNames:
+  - native-text-thinking-pair
+requiredImportables:
+  - VillageObservations
+  - adaptTranscript
+  - prefilterTurns
+  - TranscriptViewer
+  - TranscriptContinuationState
+  - TranscriptContinuationLabels
+  - TranscriptTail
+  - TranscriptLibraryTable
+  - groupPageRows
+  - groupKeysFor
+  - ColumnAlign
+  - HelperGroup
+  - HelperGroupListItem
+  - HelperThreadRow
+  - PromptDigest
+  - LocalOfflineBanner
+  - StatsStrip
+  - CopyIconButton
+  - OverflowList
+  - PublishStateLabel
+  - PublishBar
+  - AccessList
+  - CollectivePicker
+  - PublishDialog
+  - PUBLISH_STATES
+  - PUBLISH_DIALOG_STATES
+  - SettingRow
+  - SettingGroup
+  - SETTING_ROW_STATES
+  - RepoPicker
+  - GroupedMultiSelect
+  - SelectionTree
+  - SelectionNodeKind
+  - SelectionNodeState
+  - parseNodeKind
+  - parseNodeState
+  - StepWizardFrame
+  - RedactionReview
+  - SignInProviders
+  - LOCAL_APP_SECTIONS
+  - GRAPH_APP_SECTIONS
+  - GraphAppShell
+  - GraphSectionNav
+  - CollectivesView
+  - CollectiveDetailView
+  - CollectiveSettingsView
+requiredRefusalNames:
+  - relationship-carries-a-cooked-field
+  - durable-payload-embeds-read-metadata
+  - input-submission-count-is-not-an-integer

@@ -1,0 +1,28 @@
+# Required-NAME manifest for focus-specimen.yaml: deletion protection for the theme runs, rows,
+# properties and mutations the focus specimen gate measures.
+requiredThemeNames:
+  - dark
+  - light
+requiredRowNames:
+  - button focus
+  - input focus
+requiredProperties:
+  - outline-style
+  - outline-width
+  - outline-color
+  - outline-offset
+  - border-top-color
+  - border-right-color
+  - border-bottom-color
+  - border-left-color
+  - color
+  - background-color
+  - box-shadow
+requiredMutationNames:
+  - the specimen fakes focus with its own colours again
+  - the real focus ring changes and the specimen does not
+  - the forced input loses the focused border
+  - the focused control draws no ring
+  - the focused control gains a shadow the specimen lacks
+  - the forced example is a Tab stop again
+  - a forced example has no row

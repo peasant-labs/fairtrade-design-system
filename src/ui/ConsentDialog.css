@@ -4,7 +4,8 @@
    reuses the system's .dialog / .dlg-* look (scrim + bordered square modal,
    head / body / foot) but namespaced `cns-` so nothing collides with index.css.
    the body holds a <ConsentSummary> — an aligned grid of governance axes — and
-   a consent gate that holds the amber primary disabled until ticked.
+   scrolls; the pinned foot holds the consent gate, which keeps the amber primary
+   disabled until ticked, above the buttons.
 
    chrome (title, keys, checkbox, buttons) is mono + lowercase; the intro is
    reading prose (var(--font-body)); user content (.cns-name / .cns-mono) is mono
@@ -28,7 +29,9 @@
   position: absolute;
   inset: 0;
   background: color-mix(in srgb, var(--canvas) 55%, transparent);
-  backdrop-filter: blur(2px);
+}
+@media (prefers-reduced-transparency: no-preference) {
+  .cns-scrim { backdrop-filter: blur(2px); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .cns-scrim { animation: cns-fade var(--dur-2) ease both; }
@@ -46,11 +49,11 @@
   max-height: calc(100dvh - var(--sp-8));
   background: var(--surface);
   border: var(--bd-strong);
-  box-shadow: var(--glow), 0 24px 60px -20px rgba(0, 0, 0, .6);
+  box-shadow: var(--overlay-shadow);
 }
 .cns-dialog:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 @media (prefers-reduced-motion: no-preference) {
   .cns-dialog { animation: cns-rise var(--dur-2) var(--ease-out) both; }
@@ -101,13 +104,14 @@
                            border-color var(--dur-1) var(--ease-standard); }
 }
 .cns-close:hover { color: var(--ink); border-color: var(--amber-dim); }
-.cns-close:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-.cns-close:disabled { opacity: .5; cursor: not-allowed; }
+.cns-close:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+/* disabled while the dialog is busy: the .btn disabled state of an edgeless button */
+.cns-close:disabled { color: var(--ink-4); pointer-events: none; }
 .cns-close .lucide { width: var(--ic-md); height: var(--ic-md); }
 
 /* ── body ────────────────────────────────────────────────────────────────────
-   stacks the intro prose, the summary, any extra children, and the consent gate;
-   scrolls within the capped panel height. */
+   stacks the intro prose, the summary, and any extra children; scrolls within
+   the capped panel height. the consent gate is in the foot, never here. */
 .cns-body {
   display: flex;
   flex-direction: column;
@@ -161,7 +165,7 @@
   padding: var(--sp-2) var(--sp-3);
   border-bottom: var(--bd);
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
   letter-spacing: 0.04em;
   text-transform: lowercase;
   color: var(--ink-3);
@@ -175,7 +179,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: var(--control-h-sm) max-content 1fr;
+  grid-template-columns: var(--chip-h) max-content 1fr;
   /* the [chip | key | value] gutter. set on BOTH the grid and the subgrid row
      below because browsers disagree on whether a subgrid inherits the parent's
      column-gap — declaring it in both places makes the chip→key clearance the
@@ -204,8 +208,8 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: var(--control-h-sm);
-  height: var(--control-h-sm);
+  width: var(--chip-h);
+  height: var(--chip-h);
   border: var(--bd-strong);
   background: var(--surface);
   color: var(--ink-3);
@@ -249,7 +253,7 @@
 .cns-axis-value .cns-mono { color: var(--ink-strong); }
 .cns-axis-scope {
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
   line-height: 1.4;
   text-transform: lowercase;
   color: var(--ink-4);
@@ -267,7 +271,7 @@
   padding: var(--sp-2) var(--sp-3);
   border-bottom: var(--bd);
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
   letter-spacing: 0.04em;
   text-transform: lowercase;
   color: var(--ink-3);
@@ -289,22 +293,28 @@
 .cns-list-meta {
   flex: none;
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
   font-variant-numeric: tabular-nums;
   color: var(--ink-3);
 }
 .cns-list-more {
   color: var(--ink-3);
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
 }
 
 /* ── the consent gate ────────────────────────────────────────────────────────
    reproduces the system .check / .check-box control, namespaced. the styled box
    IS the native input (appearance:none; ::after draws the tick). the whole label
-   row is a >=24px target. when unticked, the primary stays disabled. */
+   row is a >=24px target. when unticked, the primary stays disabled. the dialog
+   renders it in the pinned foot; a consumer may reuse the class for its own
+   choice row inside the body (a retract option), which keeps the same look. */
+/* flex: none: a consumer's choice row sits in the capped, scrolling body, and
+   the explicit min-height below replaces the flex item's automatic minimum, so
+   without it the body squeezes the row and clips a label that wraps. */
 .cns-consent {
   display: flex;
+  flex: none;
   align-items: flex-start;
   gap: var(--sp-3);
   min-height: var(--target-comfortable);
@@ -341,7 +351,8 @@
 }
 .cns-consent-box:checked { background: var(--amber); border-color: var(--amber-dim); }
 .cns-consent-box:checked::after { opacity: 1; }
-.cns-consent-box:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.cns-consent-box:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+/* the consent box is a checkbox, so it disables as .check-box does, not as a button */
 .cns-consent-box:disabled { opacity: .5; cursor: not-allowed; }
 .cns-consent-label {
   font-family: var(--font-mono);
@@ -353,16 +364,23 @@
 .cns-consent:has(.cns-consent-box:disabled) .cns-consent-label { color: var(--ink-4); }
 
 /* ── foot + buttons ──────────────────────────────────────────────────────────
-   right-aligned: a ghost cancel and the primary confirm. buttons mirror the
-   system .btn (square, hairline, one shared height, mono lowercase). */
+   pinned under the scrolling body (flex: none): the consent gate at full width,
+   then a right-aligned row of a ghost cancel and the primary confirm. buttons
+   mirror the system .btn (square, hairline, one shared height, mono lowercase). */
 .cns-foot {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  flex-direction: column;
   gap: var(--sp-3);
   flex: none;
   padding: var(--sp-3) var(--sp-4);
   border-top: var(--bd);
+}
+.cns-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-3);
 }
 .cns-btn {
   display: inline-flex;
@@ -383,8 +401,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .cns-btn { transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1); }
 }
-.cns-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
-.cns-btn:disabled { opacity: .5; cursor: not-allowed; }
+.cns-btn:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+/* disabled: the .btn disabled state (DESIGN.md, Buttons > Disabled), never a faded variant */
+.cns-btn:disabled { color: var(--ink-4); pointer-events: none; }
+.cns-btn:is(.cns-btn--primary, .cns-btn--danger):disabled { background: var(--surface-2); border-color: var(--rule-strong); }
 .cns-btn .lucide { width: var(--ic-md); height: var(--ic-md); flex: none; }
 
 .cns-btn--ghost {
@@ -425,6 +445,5 @@
   border-radius: 50%;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cns-spin { animation: cns-spin 0.7s linear infinite; }
-  @keyframes cns-spin { to { transform: rotate(360deg); } }
+  .cns-spin { animation: busy-spin 0.7s linear infinite; }
 }

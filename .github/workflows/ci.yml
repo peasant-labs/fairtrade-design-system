@@ -4,17 +4,250 @@ on:
   push:
     branches: [main, 'tier-**']
   pull_request:
+    types: [opened, edited, synchronize, reopened]
+  merge_group:
   workflow_dispatch:
 
-# read-only: this workflow validates the gates, it never deploys or writes Pages
+# read-only: this workflow validates the gates, it never deploys or writes Pages.
+# Every job also declares its own permissions, which replace these: the pool
+# jobs keep `actions: read` so the runner-timing capture can read the Actions
+# timestamps.
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The classifier builds from the pinned infra release tool checkout below.
 
 jobs:
+  # Verdict inheritance check: a release-only merge-group candidate built on an
+  # exact base with a passing merge-gate verdict inherits that verdict and
+  # skips the expensive lanes. On non-merge_group events, emits inherit=false.
+  verdict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      checks: read
+      actions: read
+    outputs:
+      inherit: ${{ steps.inherit.outputs.inherit }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Check out the release-intent tool
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: peasant-labs/infra
+          ref: e4dd0ff4d827824d293fbd289aa47f831a60595e
+          path: infra-tool
+          sparse-checkout: |
+            tools/release
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: infra-tool/tools/release/go.mod
+          cache: false
+
+      - name: Build release-intent
+        env:
+          GOWORK: "off"
+        run: go build -C infra-tool/tools/release -o "${RUNNER_TEMP}/release-intent" ./cmd/release-intent
+
+      - name: Put release-intent on the path
+        run: echo "${RUNNER_TEMP}" >> "${GITHUB_PATH}"
+
+      - name: Check verdict inheritance
+        id: inherit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "merge_group" ]; then
+            release-intent inherit-verdict --base "$BASE_SHA" --head "$HEAD_SHA" --repo "$GITHUB_REPOSITORY" --wait 20m | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "inherit=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The run places four pool jobs at once (lib, fairtest, two journeys).
+  # required_slots 2 admits the pool when at least half can start at once
+  # and the rest wait for the next free slot. Requiring all four free would
+  # almost never use the four-slot pool, and a typical slot wait (1-4
+  # minutes) is about the pool speed advantage.
+  determine-runner:
+    needs: verdict
+    if: needs.verdict.outputs.inherit != 'true'
+    permissions: {contents: read, actions: read}
+    uses: peasant-labs/infra/.github/workflows/runner-router.yml@4329b5ebd38a0270f08da3826b59ecda67eb1a40
+    with:
+      fallback: '["ubuntu-latest"]'
+      required_slots: 2
+    secrets:
+      RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
+
+  # Inline title and release-content guard enforced by merge-gate.
+  title-guard:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository (full history and tags, no blobs)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Check out the release-intent tool
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: peasant-labs/infra
+          ref: e4dd0ff4d827824d293fbd289aa47f831a60595e
+          path: infra-tool
+          sparse-checkout: |
+            tools/release
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: infra-tool/tools/release/go.mod
+          cache: false
+
+      - name: Build release-intent
+        env:
+          GOWORK: "off"
+        run: go build -C infra-tool/tools/release -o "${RUNNER_TEMP}/release-intent" ./cmd/release-intent
+
+      - name: Put release-intent on the path
+        run: echo "${RUNNER_TEMP}" >> "${GITHUB_PATH}"
+
+      - name: Check the release config
+        run: release-intent check-config --config .github/release-intent.yaml
+
+      - name: Check the workflows against the policy
+        run: release-intent check-workflows --policy .github/release-queue.policy.yml --dir .github/workflows
+
+      - name: Resolve the merge-group entry PR
+        id: entry
+        if: github.event_name == 'merge_group'
+        env:
+          GROUP_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          resolved="$(release-intent group-pr --ref "${GROUP_REF}")"
+          number="${resolved#pr=}"
+          if [ -z "${number}" ]; then
+            echo "::error::title-guard cannot resolve the merge-group entry PR from ${GROUP_REF}; failing closed so an unidentified entry never lands unchecked."
+            exit 1
+          fi
+          echo "number=${number}" >> "${GITHUB_OUTPUT}"
+
+      - name: Read the live pull request
+        id: pr
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENTRY_NUMBER: ${{ steps.entry.outputs.number }}
+          EVENT_PR_NUMBER: ${{ github.event.pull_request.number }}
+          GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+          GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          if [ -n "${ENTRY_NUMBER}" ]; then
+            number="${ENTRY_NUMBER}"
+            group=true
+          else
+            number="${EVENT_PR_NUMBER}"
+            group=false
+          fi
+          payload="$(gh pr view "${number}" --repo "${GITHUB_REPOSITORY}" --json number,title,author,headRefName,headRefOid,baseRefOid)"
+          title="$(printf '%s' "${payload}" | jq -r .title)"
+          author="$(printf '%s' "${payload}" | jq -r .author.login)"
+          head_branch="$(printf '%s' "${payload}" | jq -r .headRefName)"
+          head_sha="$(printf '%s' "${payload}" | jq -r .headRefOid)"
+          if [ "${group}" = "true" ]; then
+            base_sha="${GROUP_BASE_SHA}"
+            check_branch="${GROUP_HEAD_SHA}"
+          else
+            base_sha="$(printf '%s' "${payload}" | jq -r .baseRefOid)"
+            check_branch="${head_sha}"
+          fi
+          {
+            echo "number=${number}"
+            printf 'title=%s\n' "${title}"
+            echo "author=${author}"
+            echo "head_branch=${head_branch}"
+            echo "head_sha=${head_sha}"
+            echo "base_sha=${base_sha}"
+            echo "check_branch=${check_branch}"
+            echo "group=${group}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Classify the pull request
+        id: classify
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          PR_AUTHOR: ${{ steps.pr.outputs.author }}
+          PR_BRANCH: ${{ steps.pr.outputs.head_branch }}
+          PR_BASE: ${{ steps.pr.outputs.base_sha }}
+        run: |
+          set -euo pipefail
+          rev="${PR_BASE}"
+          if ! git cat-file -e "${PR_BASE}:.github/release-intent.yaml" 2>/dev/null; then
+            rev="$(git rev-parse HEAD)"
+          fi
+          release-intent classify --author "${PR_AUTHOR}" --head-branch "${PR_BRANCH}" --rev "${rev}"
+
+      - name: Write pull request title
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          PR_TITLE: ${{ steps.pr.outputs.title }}
+        run: printf '%s' "${PR_TITLE}" > "${RUNNER_TEMP}/pr-title.txt"
+
+      - name: Check the pull request title
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        env:
+          PR_BASE: ${{ steps.pr.outputs.base_sha }}
+          PR_HEAD: ${{ steps.pr.outputs.head_sha }}
+          PR_AUTHOR: ${{ steps.pr.outputs.author }}
+          PR_BRANCH: ${{ steps.pr.outputs.head_branch }}
+        run: release-intent check-title --base "${PR_BASE}" --head "${PR_HEAD}" --author "${PR_AUTHOR}" --head-branch "${PR_BRANCH}" < "${RUNNER_TEMP}/pr-title.txt"
+
+      - name: Check out the entry head (pull request events)
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.pr.outputs.group != 'true' && steps.classify.outputs.kind == 'release'
+        env:
+          PR_HEAD: ${{ steps.pr.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --filter=blob:none origin "${PR_HEAD}"
+          git checkout --detach "${PR_HEAD}"
+
+      - name: Check the release PR content
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.classify.outputs.kind == 'release'
+        env:
+          CHECK_BRANCH: ${{ steps.pr.outputs.check_branch }}
+        run: |
+          set -euo pipefail
+          release-intent release-pr --check --branch "${CHECK_BRANCH}" --floor "${{ vars.RELEASE_BATCH_FLOOR }}"
+
   # Continuous gate on the PUBLISHABLE artifact. Before this, the library build
   # chain (vite.lib + vite.lib-css + finalize + tsc + smoke-lib + contrast-on-dist
   # + the pack-content assertion) ran ONLY at prepack/publish time — so a PR that
@@ -22,7 +255,10 @@ jobs:
   # when someone next published (the 0.0.1 incident). This validates the exact
   # tarball that would publish, on every PR/push, independent of who publishes.
   lib:
-    runs-on: ubuntu-latest
+    needs: [verdict, determine-runner]
+    if: needs.verdict.outputs.inherit != 'true'
+    permissions: {contents: read, actions: read}
+    runs-on: ${{ fromJson(needs.determine-runner.outputs.runner) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -38,30 +274,166 @@ jobs:
       - name: Install (frozen lockfile)
         run: pnpm install --frozen-lockfile
 
+      # Static guard against stringly-typed values. It runs before the build so
+      # a new hit fails in the first minute with a file and line.
+      # No Actions cache for Go here or below: on the self-hosted pool the
+      # shared cache grew to 5.8 GB and its restore and save took about 18 of
+      # lib's 25 minutes, for a tool that compiles in seconds.
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: '1.26.x'
+          cache: false
+
+      - name: Install ast-grep
+        # The pool's tool cache is shared across concurrent VMs; keep this install job-private.
+        run: |
+          set -euo pipefail
+          prefix="$RUNNER_TEMP/ast-grep"
+          npm install --prefix "$prefix" --no-save --no-package-lock @ast-grep/cli@0.51.2
+          echo "$prefix/node_modules/.bin" >> "$GITHUB_PATH"
+          "$prefix/node_modules/.bin/ast-grep" --version
+
+      - name: Static guard (unstring)
+        run: pnpm run lint:unstring --format github
+
+      - name: Typed ESLint guard
+        run: pnpm run lint:eslint
+
       # Contract gate: checkJs + strict + noImplicitAny on the transcript wire
       # contract / TranscriptViewModel type-test. Runs first so a contract leak
       # fails early with a clear attribution (not buried in the Vite/tsc build).
-      # Also called as the first step of build:lib below; explicit here for CI
+      # Also covered by test:lib below; explicit here for CI
       # step attribution.
       - name: Contract type gate (wire contract + VM leak assertions)
         run: pnpm test:contract
 
-      # Full library build: vite lib + CSS, finalize (CSS content assertion),
-      # tsc declarations, smoke-lib (render + types-emit assertion), contrast on
-      # the shipped dist/lib/tokens.css, and the pack-content assertion.
+      # Every PR and push validates the same packaging path npm publication uses:
+      # prepack is assert-package-provenance + build:lib + pack:check. The
+      # provenance assertion reads no title, version, or environment, so the
+      # step runs unconditionally and needs no `edited` trigger. Re-targeting a
+      # PR to a new base needs a push or a re-run to re-validate against that
+      # base, since `edited` no longer triggers CI.
+      #
+      # Which PR is the release PR is decided by `release-intent classify`
+      # from the PR's author and head branch against the base revision's
+      # release config, never by a branch literal and never by the title
+      # (authors may now use the `release` type). A group build has no
+      # pull-request event; it resolves its entry PR with `group-pr` and reads
+      # that PR's author and head branch through the API. A push to main is
+      # not a PR, so it builds like any content PR. The release PR's PR events
+      # and its group build run canonical `pnpm prepack`; every other PR runs
+      # `build:lib` (the same compile, minus the provenance and tarball
+      # assertions, which only the release content must satisfy).
+      - name: Check out the release-intent tool
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: peasant-labs/infra
+          ref: e4dd0ff4d827824d293fbd289aa47f831a60595e
+          path: infra-tool
+          sparse-checkout: |
+            tools/release
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: infra-tool/tools/release/go.mod
+          cache: false
+
+      - name: Build release-intent
+        env:
+          GOWORK: "off"
+        run: go build -C infra-tool/tools/release -o "${RUNNER_TEMP}/release-intent" ./cmd/release-intent
+
+      - name: Put release-intent on the path
+        run: echo "${RUNNER_TEMP}" >> "${GITHUB_PATH}"
+
+      - name: Classify the pull request
+        id: kind
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          GROUP_REF: ${{ github.ref }}
+          GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+          EVENT_PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          EVENT_PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+          EVENT_PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          # The PR that adopts the release config has no config at its base.
+          # Read the config from the checked-out commit, which carries the
+          # adopted file; its author and head branch are not a configured bot.
+          classify_rev() {
+            rev="$1"
+            if ! git cat-file -e "${rev}:.github/release-intent.yaml" 2>/dev/null; then
+              rev="$(git rev-parse HEAD)"
+            fi
+            printf '%s' "${rev}"
+          }
+          kind=ordinary
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            classified="$(release-intent classify --author "${EVENT_PR_AUTHOR}" --head-branch "${EVENT_PR_BRANCH}" --rev "$(classify_rev "${EVENT_PR_BASE}")")"
+            kind="${classified#kind=}"
+          elif [ "${EVENT_NAME}" = "merge_group" ]; then
+            resolved="$(release-intent group-pr --ref "${GROUP_REF}")"
+            number="${resolved#pr=}"
+            if [ -n "${number}" ]; then
+              payload="$(gh pr view "${number}" --repo "${GITHUB_REPOSITORY}" --json author,headRefName)"
+              classified="$(release-intent classify --author "$(printf '%s' "${payload}" | jq -r .author.login)" --head-branch "$(printf '%s' "${payload}" | jq -r .headRefName)" --rev "$(classify_rev "${GROUP_BASE_SHA}")")"
+              kind="${classified#kind=}"
+            fi
+          fi
+          echo "kind=${kind}" >> "${GITHUB_OUTPUT}"
+
       - name: Build library (publishable artifact)
-        run: pnpm build:lib
+        if: steps.kind.outputs.kind == 'release'
+        run: pnpm prepack
 
-      # Belt-and-suspenders: assert the npm tarball file set matches exports[].
-      - name: Assert pack contents (exports <-> tarball)
-        run: pnpm pack:check
+      - name: Build library (content pull request)
+        if: steps.kind.outputs.kind != 'release'
+        run: pnpm run build:lib
 
-  gates:
-    runs-on: ubuntu-latest
+      - name: Test library (behavior, mutations, and built rendering)
+        env:
+          NODE_COMPILE_CACHE: ${{ runner.temp }}/node-compile-cache
+        run: pnpm test:lib
+
+  fairtest:
+    needs: [verdict, determine-runner]
+    if: needs.verdict.outputs.inherit != 'true'
+    permissions: {contents: read, actions: read}
+    runs-on: ${{ fromJson(needs.determine-runner.outputs.runner) }}
+    timeout-minutes: 40
+    # The official Playwright image carries the browsers and their system
+    # dependencies, so jobs never apt-install at runtime and never download
+    # browsers. --ipc=host and --init are Playwright's recommended flags.
+    container:
+      image: mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7
+      options: --ipc=host --init
+    env:
+      TMPDIR: /tmp
+      ROUTER_REASON: ${{ needs.determine-runner.outputs.reason }}
+      # The one Fairtest run identity and the one run root. Every Fairtest
+      # command in this job reads exactly these.
+      FAIRTEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+      FAIRTEST_RUN_ROOT: ${{ github.workspace }}/review-capture/fairtest/${{ github.run_id }}-${{ github.run_attempt }}
+      # The explicit Fairtest budget inside the 40-minute job. The run envelope
+      # records the same total and per-stage minutes.
+      FAIRTEST_BUDGET_MINUTES: "12"
+      # The mounted-row worker budget. Each worker binds its own loopback port.
+      FAIRTEST_MOUNTED_WORKERS: "4"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+
+      - name: Capture Fairtest runner facts
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUNNER_JOB_NAME: fairtest
+          ROUTER_REASON: ${{ needs.determine-runner.outputs.reason }}
+        run: node scripts/journey/runner-facts.mjs capture
 
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
 
@@ -78,74 +450,240 @@ jobs:
         run: pnpm gen:check
 
       # gate 1: contrast (pure JS, no browser) + production build -> dist/.
-      # base='/' is correct here (CI serves at the root, not the Pages subpath),
-      # so VITE_BASE is intentionally unset.
       - name: Build (contrast gate + vite build)
         run: pnpm build
 
-      # puppeteer-core bundles no browser; validate.mjs / sbsmoke.mjs read the
-      # binary path from CHROME_PATH (falls back to the local macOS default).
-      - name: Install Chrome
-        id: chrome
-        uses: browser-actions/setup-chrome@c785b87e244131f27c9f19c1a33e2ead956ab7ce # v1.7.3
-        with:
-          chrome-version: stable
-
-      # setup-chrome's tool-cache install ships a chrome-sandbox helper without
-      # the setuid bit, and the runner kernel restricts unprivileged user
-      # namespaces — Chrome refuses to start rather than drop sandboxing. Give
-      # the helper exactly what Chrome's own error prescribes (root-owned,
-      # mode 4755) so the browser gates keep running SANDBOXED (no --no-sandbox).
-      - name: Configure Chrome sandbox helper
-        run: |
-          SANDBOX="$(dirname "${{ steps.chrome.outputs.chrome-path }}")/chrome-sandbox"
-          sudo chown root:root "$SANDBOX"
-          sudo chmod 4755 "$SANDBOX"
-
-      # gate 2: the 20-check interactive validator, driven against the BUILT app.
-      # serve dist/ on a fixed port, wait for it, then pass the URL explicitly so
-      # the served port and the asserted URL can never drift.
-      - name: Serve built app (vite preview)
-        run: pnpm exec vite preview --port 5180 --strictPort &
-
-      - name: Wait for app to be ready
-        run: npx --yes wait-on http://localhost:5180 --timeout 60000
-
-      - name: Validate (20-check puppeteer gate)
-        env:
-          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-        run: node scripts/validate.mjs "http://localhost:5180/?fb=off"
-
-      - name: Timeline route gate (production build + source mutation)
-        env:
-          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-        run: pnpm test:timeline-rendered && pnpm test:timeline-session-route:mutations
-
-      # gate 3: storybook builds (the type/parse gate for src/ui/*).
+      # gate 2: the component rows serve the built Storybook artifact.
       - name: Build Storybook
         run: pnpm build-storybook
 
-      # gate 4: storybook smoke. sbsmoke.mjs self-serves storybook-static on its
-      # own port, loads all stories headless, runs their play() tests, and exits
-      # non-zero on a real assertion error (benign resource 404s are separated out).
-      - name: Storybook smoke (render + play)
-        env:
-          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-        run: node scripts/sbsmoke.mjs
+      # Fairtest durable evidence: one immutable run envelope, the browser-free
+      # pre-service contracts, the bounded producer, verification, an always-run
+      # preflight, and a pinned whole-root upload.
+      - name: Fairtest run envelope
+        run: pnpm test:fairtest:init
 
-      # gate 4b: REAL-input map gate. play() tests dispatch synthetic events,
-      # which skip pointer-capture retargeting — the one mechanism that made
-      # the zoom cluster render fine yet never receive a click. This drives a
-      # genuine CDP mouse against the built MapCanvas story.
-      - name: Map pointer gate (real mouse)
+      - name: Fairtest browser-free contracts
+        run: |
+          pnpm test:fairtest:types
+          pnpm test:fairtest:type-coverage
+          pnpm test:fairtest:paths
+          pnpm test:fairtest:boundary
+          pnpm test:fairtest:dispatch
+          pnpm test:fairtest:promotion
+          pnpm --filter @peasant-labs/fairtest test:core
+          pnpm --filter @peasant-labs/fairtest test:adapter
+          pnpm --filter @peasant-labs/fairtest test:evidence
+          pnpm --filter @peasant-labs/fairtest test:bridge-contract
+          pnpm --filter @peasant-labs/fairtest test:capture
+          pnpm test:fairtest:inventory
+          pnpm test:fairtest:envelope
+          pnpm test:fairtest:compat
+
+      - name: Fairtest inventory and selection (browser-free, before services)
+        run: |
+          pnpm test:fairtest:list:ci
+          pnpm test:fairtest:list:local
+          pnpm test:fairtest:select
+          pnpm test:fairtest:selection-receipt
+
+      - name: Fairtest process lifecycle
         env:
-          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-        run: node scripts/check-map-pointer.mjs
+          FAIRTEST_CI_PROCESS: "1"
+        run: pnpm test:fairtest:process
+
+      - name: Fairtest mounted producer
+        env:
+          JOURNEY_HTML: "0"
+        run: pnpm test:fairtest:mounted -- --target=all
+
+      - name: Fairtest evidence verification
+        run: pnpm test:fairtest:verify
+
+      - name: Fairtest evidence preflight
+        if: always()
+        run: pnpm test:fairtest:preflight
+
+      - name: Fairtest evidence upload
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fairtest-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ env.FAIRTEST_RUN_ROOT }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Prepare Fairtest timing report
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p /tmp/fairtest-timing
+          node scripts/journey/runner-facts.mjs merge /tmp/fairtest-timing/report.json
+
+      - name: Upload Fairtest timing report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fairtest-timing-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/fairtest-timing/report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  journeys:
+    needs: [verdict, determine-runner]
+    if: needs.verdict.outputs.inherit != 'true'
+    permissions: {contents: read, actions: read}
+    runs-on: ${{ fromJson(needs.determine-runner.outputs.runner) }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [dark, light]
+    # The same pinned Playwright image as the Fairtest job. The theme projects run
+    # on two runners, so the full catalog keeps its 3-worker cap per runner.
+    container:
+      image: mcr.microsoft.com/playwright@sha256:bc6ab0d6d44ff4826e4cb8c1e6d801e185bfc42bb0753f8e2a30efc70db054c7
+      options: --ipc=host --init
+    env:
+      TMPDIR: /tmp
+      JOURNEY_SCREENSHOT: "off"
+      ROUTER_REASON: ${{ needs.determine-runner.outputs.reason }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Capture journey runner facts
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUNNER_JOB_NAME: journeys (${{ matrix.project }})
+          ROUTER_REASON: ${{ needs.determine-runner.outputs.reason }}
+        run: node scripts/journey/runner-facts.mjs capture
+
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      # gate 1: contrast (pure JS, no browser) + production build -> dist/.
+      - name: Build (contrast gate + vite build)
+        run: pnpm build
+
+      - name: Build Storybook
+        run: pnpm build-storybook
+
+      - name: Journey catalog name manifest
+        run: |
+          node scripts/journey/catalog-gate.mjs
+          node --test scripts/journey/catalog-gate.test.mjs scripts/journey/runner-facts.test.mjs scripts/journey/recording-policy.test.mjs scripts/journey/theme-rows.test.mjs scripts/journey/check-light-transparency.test.mjs scripts/journey/served-build.test.mjs
+
+      # Each theme runs its complete catalog at the measured 3-worker optimum.
+      - name: Journey gates
+        run: pnpm journey:ci --workers=3 --project=${{ matrix.project }}
+
+      - name: Verify light transparency ran
+        if: matrix.project == 'light'
+        run: node scripts/journey/check-light-transparency.mjs
+
+      # The timeline route gate does not fan out: one project runs it so the
+      # production probe and source mutation are not duplicated.
+      - name: Timeline route gate (production build + source mutation)
+        if: matrix.project == 'dark'
+        run: |
+          export CHROME_PATH="$(pnpm exec node -e "console.log(require('@playwright/test').chromium.executablePath())")"
+          test -x "$CHROME_PATH"
+          pnpm test:timeline-rendered && pnpm test:timeline-session-route:mutations
+
+      - name: Prepare journey timing report
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p scripts/journey/.artifacts
+          node scripts/journey/runner-facts.mjs merge scripts/journey/.artifacts/report.json
+
+      - name: Upload journey timing report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: journey-timing-${{ matrix.project }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: scripts/journey/.artifacts/report.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload journey artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: journey-artifacts-${{ matrix.project }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: scripts/journey/.artifacts
+          retention-days: 7
 
       - name: Upload Storybook build on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: storybook-static
+          name: storybook-static-${{ matrix.project }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: storybook-static
           retention-days: 7
+
+  gates:
+    # Full-suite job covering lib, fairtest, and both journey shards.
+    needs: [verdict, lib, fairtest, journeys]
+    if: always() && needs.verdict.result == 'success' && needs.verdict.outputs.inherit != 'true'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require all suite jobs
+        run: |
+          test "${{ needs.lib.result }}" = "success"
+          test "${{ needs.fairtest.result }}" = "success"
+          test "${{ needs.journeys.result }}" = "success"
+
+  # Single aggregator for the repository. Enforces title-guard first, then
+  # requires either an inherited verdict or a passing full-suite gates job,
+  # and ends with the v1 verdict-source marker steps.
+  merge-gate:
+    name: merge-gate
+    needs: [title-guard, verdict, gates]
+    if: always()
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require title-guard
+        env:
+          TITLE_GUARD_RESULT: ${{ needs.title-guard.result }}
+        run: test "${TITLE_GUARD_RESULT}" = "success"
+      - name: Require verdict or full suite
+        env:
+          VERDICT_RESULT: ${{ needs.verdict.result }}
+          INHERIT: ${{ needs.verdict.outputs.inherit }}
+          GATES_RESULT: ${{ needs.gates.result }}
+        run: |
+          set -euo pipefail
+          test "${VERDICT_RESULT}" = "success"
+          if [ "${INHERIT}" = "true" ]; then
+            test "${GATES_RESULT}" = "skipped"
+          else
+            test "${GATES_RESULT}" = "success"
+          fi
+      - name: "verdict-source: full"
+        if: needs.gates.result == 'success'
+        run: echo "verdict-source=full" >> "$GITHUB_STEP_SUMMARY"
+      - name: "verdict-source: inherited"
+        if: needs.verdict.outputs.inherit == 'true'
+        run: echo "verdict-source=inherited" >> "$GITHUB_STEP_SUMMARY"
+      - name: "verdict-source: unaffected"
+        if: needs.gates.result == 'skipped' && needs.verdict.outputs.inherit != 'true'
+        run: echo "verdict-source=unaffected" >> "$GITHUB_STEP_SUMMARY"

@@ -28,7 +28,9 @@
    clay (overrides). Everything else reads by ink weight + mono chrome, radius 0,
    hairline borders — the house style. */
 
+import { Role } from '@peasant-labs/schema'
 import { providerAccent } from '../../provider-policy.js'
+import { formatCount } from '../../format.js'
 
 /**
  * @typedef {import('../wire-types.js').Role} Role
@@ -58,11 +60,6 @@ import { providerAccent } from '../../provider-policy.js'
  * @property {string} [className]              extra classes appended after the base
  */
 
-/** Compact token label, matched to the mockup's `fmtTokens` so the graph footer
- *  reads identically wherever a turn card renders (mockup SVG and fairtrade's own @xyflow engine). */
-function fmtTokens(n) {
-  return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n)
-}
 
 /** The lowercase chrome label for the card head. User content (agent names) is
  *  rendered separately; this is pure chrome so it is always lowercase. */
@@ -111,7 +108,7 @@ export function GraphTurnNode({
   const flag = hasError ? 'error' : hasRetry ? 'retry' : hasRevert ? 're-edit' : null
   const tokenTitle =
     tokensIn != null || tokensOut != null
-      ? `${tokensIn ?? 0} in · ${tokensOut ?? 0} out`
+      ? `${tokensIn ?? 0} in, ${tokensOut ?? 0} out`
       : undefined
 
   const cls = [
@@ -133,7 +130,7 @@ export function GraphTurnNode({
     <div className={cls} style={style} data-role={label} data-turn={turnNumber}>
       <header className="ft-gnode-head">
         <span className="ft-gnode-role">{label}</span>
-        {agentName && <span className="ft-gnode-agent">· {agentName}</span>}
+        {agentName && <span className="ft-gnode-agent">, {agentName}</span>}
         <span className="ft-gnode-num">#{turnNumber}</span>
         {flag && (
           <span className={`ft-gnode-flag ft-gnode-flag-${hasError ? 'err' : 'warn'}`}>{flag}</span>
@@ -141,7 +138,7 @@ export function GraphTurnNode({
       </header>
 
       {contentPreview && (
-        <div className={`ft-gnode-prev${role === 'user' ? ' ft-gnode-prev-user' : ''}`}>
+        <div className={`ft-gnode-prev${role === Role.User ? ' ft-gnode-prev-user' : ''}`}>
           {contentPreview}
         </div>
       )}
@@ -154,7 +151,7 @@ export function GraphTurnNode({
         )}
         {totalTokens > 0 && (
           <span className="ft-gnode-meta-tokens" title={tokenTitle}>
-            {fmtTokens(totalTokens)}
+            {formatCount(totalTokens)}
           </span>
         )}
       </footer>

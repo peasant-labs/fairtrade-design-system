@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import DiffView from '../DiffView.jsx'
 import { assertChangeDetailPayloadEnums, assertChangeDiffPayloadEnums } from './types.js'
+import { formatCost, formatCount } from '../format.js'
 
 /* ChangeDetail — the lifted "one line of work, told in full" surface, lifted from the demo
    GraphMap.jsx ChangeDetailView and parameterised onto the cooked ChangeDetailPayload: a
@@ -39,7 +40,7 @@ function titleFromBranch(branch) {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-const fmtTokens = (n) => (n >= 1000 ? `≈${(n / 1000).toFixed(1)}k` : String(n))
+const fmtTokens = (n) => (n >= 1000 ? `≈${formatCount(n)}` : formatCount(n))
 
 /**
  * Map one wire ChangeDiffPayload hunk onto the kit <DiffView> hunk shape, deriving the
@@ -78,7 +79,7 @@ function DiffFile({ file, diff, open, onToggle }) {
         <span className={'chip gmp-file-status ' + (STATUS_TONE[status] ?? '')}>{STATUS_LABEL[status] ?? status}</span>
         {convos != null && convos > 0 && (
           <span className="gmp-file-convos metaitem">
-            <MessageSquare size={13} aria-hidden="true" /> <span className="tnum">{convos}</span>
+            <MessageSquare size={14} aria-hidden="true" /> <span className="tnum">{convos}</span>
           </span>
         )}
       </button>
@@ -97,7 +98,7 @@ function DiffFile({ file, diff, open, onToggle }) {
               <div key={i} className="gmp-hunk">
                 {h.sessionTitle && (
                   <div className="gmp-hunk-attrib">
-                    <CornerDownRight size={13} aria-hidden="true" />
+                    <CornerDownRight size={14} aria-hidden="true" />
                     <span className="gmp-hunk-from">from</span>
                     <span className="gmp-hunk-link">{h.sessionTitle}</span>
                     {h.sessionId && <span className="mono gmp-hunk-hash">{h.sessionId.slice(0, 7)}</span>}
@@ -131,6 +132,7 @@ function DiffFile({ file, diff, open, onToggle }) {
  * @param {() => void} [props.onShare]      the "share … conversations" exit (host owns share UX)
  * @param {() => void} [props.onCopyRecap]  the "copy recap" exit (host owns the clipboard recap)
  * @param {Record<string, boolean>} [props.initialOpenFiles]  files open on first render (path → open?)
+ * @param {import('react').ReactNode} [props.headerActions]  the host's own controls for the head row, at the crumb's end (a docs link, say)
  */
 export default function ChangeDetail({
   payload,
@@ -143,6 +145,7 @@ export default function ChangeDetail({
   onShare,
   onCopyRecap,
   initialOpenFiles = {},
+  headerActions,
 }) {
   assertChangeDetailPayloadEnums(payload)
   const [openFiles, setOpenFiles] = useState(initialOpenFiles)
@@ -185,9 +188,12 @@ export default function ChangeDetail({
   return (
     <div className="gmp-root gmp-detail-root" ref={scrollRef}>
       <div className="gmp-detail-head">
-        <div className="crumb">
-          review <ChevronRight size={13} aria-hidden="true" /> {payload.defaultBranch}{' '}
-          <ChevronRight size={13} aria-hidden="true" /> <span className="cur">{payload.branch}</span>
+        <div className="gmp-head-row">
+          <div className="crumb">
+            review <ChevronRight size={14} aria-hidden="true" /> {payload.defaultBranch}{' '}
+            <ChevronRight size={14} aria-hidden="true" /> <span className="cur">{payload.branch}</span>
+          </div>
+          {headerActions ? <div className="gmp-head-actions">{headerActions}</div> : null}
         </div>
         <div className="gmp-detail-title">{displayTitle}</div>
 
@@ -216,7 +222,7 @@ export default function ChangeDetail({
         <div className="gmp-signals">
           {payload.frictions.map((f, i) => (
             <span key={i} className="gmp-signal">
-              <RotateCw size={14} aria-hidden="true" /> {f.label} · <span className="mono">{f.file}</span> <b className="tnum">{f.count}×</b> across {f.sessions} conversations
+              <RotateCw size={14} aria-hidden="true" /> {f.label}, <span className="mono">{f.file}</span> <b className="tnum">{f.count}×</b> across {f.sessions} conversations
             </span>
           ))}
           {payload.violations.length > 0 && (
@@ -243,14 +249,14 @@ export default function ChangeDetail({
         </span>
         {payload.costUsd != null && (
           <span className="metaitem tnum">
-            <Coins size={14} aria-hidden="true" /> est. spend ${payload.costUsd.toFixed(2)}
+            <Coins size={14} aria-hidden="true" /> est. spend {formatCost(payload.costUsd)}
           </span>
         )}
       </div>
 
       {/* files changed with lazy per-file diffs */}
       <div className="gmp-detail-sec">
-        <div className="sb-head gmp-detail-sechead">files changed · click a path to open its diff</div>
+        <div className="sb-head gmp-detail-sechead">files changed, click a path to open its diff</div>
         <div className="gmp-files">
           {payload.files.map((f) => (
             <div key={f.path} ref={(el) => { fileRefs.current[f.path] = el }}>
@@ -266,21 +272,21 @@ export default function ChangeDetail({
       </div>
 
       {/* inline annotation chip + popover (host-owned value) */}
-      <div className="gmp-detail-sec">
+      {(annotation || onSaveAnnotation) && <div className="gmp-detail-sec">
         <div className="sb-head gmp-detail-sechead">your annotation</div>
         <div className="gmp-annot">
           {annotation && (
             <span className="gmp-label-chip gmp-annot-chip">
-              <Tag size={12} aria-hidden="true" /> {annotation}
-              <button type="button" className="gmp-annot-x" aria-label="remove annotation" onClick={() => onRemoveAnnotation?.()}>
-                <X size={11} aria-hidden="true" />
-              </button>
+              <Tag size={14} aria-hidden="true" /> {annotation}
+              {onRemoveAnnotation && <button type="button" className="gmp-annot-x" aria-label="remove annotation" onClick={() => onRemoveAnnotation?.()}>
+                <X size={14} aria-hidden="true" />
+              </button>}
             </span>
           )}
-          <button type="button" className="gmp-annot-add" aria-expanded={annotOpen} onClick={() => setAnnotOpen((o) => !o)}>
-            <Tag size={13} aria-hidden="true" /> {annotation ? 'change label' : 'add a label'}
-          </button>
-          {annotOpen && (
+          {onSaveAnnotation && <button type="button" className="gmp-annot-add" aria-expanded={annotOpen} onClick={() => setAnnotOpen((o) => !o)}>
+            <Tag size={14} aria-hidden="true" /> {annotation ? 'change label' : 'add a label'}
+          </button>}
+          {onSaveAnnotation && annotOpen && (
             <form className="gmp-annot-pop" onSubmit={saveAnnotation}>
               <span className="label">user.custom_label</span>
               <input
@@ -295,13 +301,13 @@ export default function ChangeDetail({
               <div className="gmp-annot-pop-foot">
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAnnotOpen(false)}>cancel</button>
                 <button type="submit" className="btn btn-primary btn-sm">
-                  <Check size={13} aria-hidden="true" /> save
+                  <Check size={14} aria-hidden="true" /> save
                 </button>
               </div>
             </form>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* exits — the host owns each destination; dispatch via optional chaining so an
           un-wired host renders them inert rather than throwing. */}

@@ -69,8 +69,8 @@
   color: var(--ink);
 }
 .xpl-toggle:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* the square "?" badge — a hairline box housing the lucide help glyph. */
@@ -79,8 +79,8 @@
   align-items: center;
   justify-content: center;
   flex: none;
-  width: var(--control-h-sm);
-  height: var(--control-h-sm);
+  width: var(--chip-h);
+  height: var(--chip-h);
   border: var(--bd-strong);
   background: var(--surface-2);
   color: var(--ink-3);
@@ -107,7 +107,7 @@
 .xpl-hint {
   flex: none;
   color: var(--ink-4);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
 }
 
 /* ── prose body ──────────────────────────────────────────────────────────────
@@ -130,7 +130,7 @@
 .xpl--inline .xpl-body {
   /* align under the toggle's title: square mark + its gap. */
   padding: var(--sp-2) 0 0;
-  padding-inline-start: calc(var(--control-h-sm) + var(--sp-3));
+  padding-inline-start: calc(var(--chip-h) + var(--sp-3));
 }
 .xpl-body > * + * {
   margin-top: var(--sp-2);
@@ -178,21 +178,34 @@
   .term { transition: border-color var(--dur-1) var(--ease-standard),
                       color var(--dur-1) var(--ease-standard); }
 }
+/* a metadata figure with a definition (the transcript meta row's author and tokens) reads like
+   every other figure in its row: the row's mono label face and ink, no dotted underline. it still
+   opens its definition on focus or tap. */
+.term.metaitem {
+  border-bottom: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  line-height: var(--lh-mono);
+  color: var(--ink-3);
+}
 .term:hover,
 .term-anchor.is-pinned .term {
   color: var(--ink);
   border-bottom-color: var(--amber);
 }
 .term:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* ── term tooltip bubble ─────────────────────────────────────────────────────
    a small square panel — mono, --surface-2, hairline — mirroring the canvas
    .tip-bubble. hidden until the trigger is hovered, focused, or tapped (pinned).
    the prose around it stays put: the bubble is absolutely positioned. */
+/* a closed bubble takes no layout, so it never widens the scroller it sits in; it shows on hover,
+   focus or a tap (its text stays the term's description either way) */
 .term-bubble {
+  display: none;
   position: absolute;
   bottom: calc(100% + var(--sp-2));
   left: 0;
@@ -206,7 +219,7 @@
   text-transform: lowercase;
   white-space: normal;
   color: var(--ink);
-  background: var(--surface-2);
+  background: var(--surface-elev);
   border: var(--bd-strong);
   opacity: 0;
   pointer-events: none;
@@ -214,6 +227,7 @@
 .term-anchor:hover .term-bubble,
 .term-anchor:focus-within .term-bubble,
 .term-anchor.is-pinned .term-bubble {
+  display: block;
   opacity: 1;
   pointer-events: auto;
 }
@@ -229,7 +243,7 @@
   left: 12px;
   width: 8px;
   height: 8px;
-  background: var(--surface-2);
+  background: var(--surface-elev);
   transform: translate(-50%, -5px) rotate(45deg);
 }
 .term-bubble::before {

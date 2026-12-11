@@ -2,7 +2,7 @@
 /* Fixture-driven verification for the standalone transcript helpers ported
    from transcript-browser: turnNav.js (nextNavTurn), time.js (formatRelative /
    formatDurationMins / formatDateLong), and title.js (summarizePrompt /
-   projectLabel / composeSessionTitle). Every case is asserted directly
+   projectLabel / composeSessionTitle / transcriptTitle). Every case is asserted directly
    against the production modules under src/ui/transcript/ — never a
    test-only reimplementation.
 
@@ -27,8 +27,8 @@ const titleModule = process.env.FAIRTRADE_TITLE_MODULE
   : new URL('../src/ui/transcript/title.js', import.meta.url).href
 
 const { nextNavTurn } = await import(`${turnNavModule}?helpers-contract=${Date.now()}`)
-const { formatRelative, formatDurationMins, formatDateLong } = await import(`${timeModule}?helpers-contract=${Date.now()}`)
-const { summarizePrompt, projectLabel, composeSessionTitle } = await import(`${titleModule}?helpers-contract=${Date.now()}`)
+const { formatRelative, formatDurationMins, formatDurationMs, formatDateLong, isKnownTime } = await import(`${timeModule}?helpers-contract=${Date.now()}`)
+const { summarizePrompt, cleanSessionTitle, projectLabel, composeSessionTitle, transcriptTitle } = await import(`${titleModule}?helpers-contract=${Date.now()}`)
 
 const failures = []
 let totalChecks = 0
@@ -61,6 +61,18 @@ for (const testCase of fixture.formatDurationMinsCases) {
   check(actual === testCase.expected, `formatDurationMins — ${testCase.name}: expected ${JSON.stringify(testCase.expected)}, received ${JSON.stringify(actual)}`)
 }
 
+/* ── formatDurationMs ─────────────────────────────────────────────────────── */
+for (const testCase of fixture.formatDurationMsCases) {
+  const actual = formatDurationMs(testCase.ms ?? undefined)
+  check(actual === testCase.expected, `formatDurationMs — ${testCase.name}: expected ${JSON.stringify(testCase.expected)}, received ${JSON.stringify(actual)}`)
+}
+
+/* ── isKnownTime ──────────────────────────────────────────────────────────── */
+for (const testCase of fixture.knownTimeCases) {
+  const actual = isKnownTime(testCase.iso)
+  check(actual === testCase.expected, `isKnownTime — ${testCase.name}: expected ${JSON.stringify(testCase.expected)}, received ${JSON.stringify(actual)}`)
+}
+
 /* ── formatDateLong ───────────────────────────────────────────────────────── */
 for (const testCase of fixture.formatDateLongCases) {
   const actual = formatDateLong(testCase.iso)
@@ -81,6 +93,22 @@ for (const testCase of fixture.summarizePromptCases) {
 for (const testCase of fixture.projectLabelCases) {
   const actual = projectLabel(testCase.project ?? undefined)
   check(actual === testCase.expected, `projectLabel — ${testCase.name}: expected ${JSON.stringify(testCase.expected)}, received ${JSON.stringify(actual)}`)
+}
+
+/* ── cleanSessionTitle ────────────────────────────────────────────────────── */
+for (const testCase of fixture.cleanSessionTitleCases) {
+  const actual = cleanSessionTitle(testCase.title ?? undefined)
+  check(actual === testCase.expected, `cleanSessionTitle — ${testCase.name}: expected ${JSON.stringify(testCase.expected)}, received ${JSON.stringify(actual)}`)
+}
+
+/* ── transcriptTitle ──────────────────────────────────────────────────────── */
+const joinParts = (parts) => parts.map(({ unit, times }) => unit.repeat(times)).join('')
+for (const testCase of fixture.transcriptTitleCases) {
+  const parts = Object.fromEntries(Object.entries(testCase.parts).map(([key, value]) => (key.endsWith('Parts') ? [key.slice(0, -5), joinParts(value)] : [key, value])))
+  const expected = testCase.expectedParts ? joinParts(testCase.expectedParts) : testCase.expected
+  let actual
+  try { actual = transcriptTitle(parts) } catch (error) { actual = `threw ${error.message}` }
+  check(actual === expected, `transcriptTitle — ${testCase.name}: expected ${JSON.stringify(expected)}, received ${JSON.stringify(actual)}`)
 }
 
 /* ── composeSessionTitle ──────────────────────────────────────────────────── */
@@ -134,8 +162,8 @@ function assertNameSet(actualNames, requiredNames, label) {
 function validateManifest(value) {
   const fields = [
     'requiredTurnNavNames', 'requiredFormatRelativeNames', 'requiredFormatDurationMinsNames',
-    'requiredFormatDateLongNames', 'requiredSummarizePromptNames', 'requiredProjectLabelNames',
-    'requiredComposeSessionTitleNames',
+    'requiredFormatDurationMsNames', 'requiredKnownTimeNames', 'requiredFormatDateLongNames', 'requiredSummarizePromptNames', 'requiredCleanSessionTitleNames', 'requiredProjectLabelNames',
+    'requiredComposeSessionTitleNames', 'requiredTranscriptTitleNames',
   ]
   for (const field of fields) {
     if (!Array.isArray(value[field]) || value[field].some((name) => typeof name !== 'string' || name.length === 0)) {
@@ -148,8 +176,12 @@ function validateFixture(value, manifestValue) {
   assertNameSet(names(value.turnNavCases), manifestValue.requiredTurnNavNames, 'turnNavCases')
   assertNameSet(names(value.formatRelativeCases.cases), manifestValue.requiredFormatRelativeNames, 'formatRelativeCases')
   assertNameSet(names(value.formatDurationMinsCases), manifestValue.requiredFormatDurationMinsNames, 'formatDurationMinsCases')
+  assertNameSet(names(value.formatDurationMsCases), manifestValue.requiredFormatDurationMsNames, 'formatDurationMsCases')
+  assertNameSet(names(value.knownTimeCases), manifestValue.requiredKnownTimeNames, 'knownTimeCases')
   assertNameSet(names(value.formatDateLongCases), manifestValue.requiredFormatDateLongNames, 'formatDateLongCases')
   assertNameSet(names(value.summarizePromptCases), manifestValue.requiredSummarizePromptNames, 'summarizePromptCases')
+  assertNameSet(names(value.cleanSessionTitleCases), manifestValue.requiredCleanSessionTitleNames, 'cleanSessionTitleCases')
   assertNameSet(names(value.projectLabelCases), manifestValue.requiredProjectLabelNames, 'projectLabelCases')
   assertNameSet(names(value.composeSessionTitleCases), manifestValue.requiredComposeSessionTitleNames, 'composeSessionTitleCases')
+  assertNameSet(names(value.transcriptTitleCases), manifestValue.requiredTranscriptTitleNames, 'transcriptTitleCases')
 }

@@ -66,7 +66,7 @@
   border: var(--bd);
   color: var(--ink-3);
   font-family: inherit;
-  font-size: 12px;
+  font-size: var(--fs-label);
   cursor: pointer;
 }
 
@@ -76,8 +76,8 @@
 }
 
 .swf-toggle:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .swf-toggle-ic {
@@ -146,26 +146,26 @@
 }
 
 .swf-row:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 
 /* Longest task: the scarce amber accent — a hairline left spine + slightly stronger ink. */
 .swf-row-longest {
   color: var(--ink);
-  box-shadow: inset 2px 0 0 0 var(--amber);
+  box-shadow: inset var(--stroke-emphasis) 0 0 0 var(--amber);
 }
 
 /* Error task: a clay marker rail (paired with the "error" word + icon — never colour alone). */
 .swf-row-error {
-  box-shadow: inset 2px 0 0 0 var(--clay);
+  box-shadow: inset var(--stroke-emphasis) 0 0 0 var(--clay);
 }
 
 /* Mono task index (#1). */
 .swf-index {
   flex: 0 0 auto;
   min-width: 3ch;
-  font-size: 12px;
+  font-size: var(--fs-label);
   color: var(--ink-4);
 }
 
@@ -194,14 +194,14 @@
   white-space: nowrap;
   padding: 1px var(--sp-2);
   border: 1px solid color-mix(in srgb, var(--clay) 55%, var(--rule));
-  font-size: 11px;
+  font-size: var(--fs-label);
   letter-spacing: 0.04em;
   color: var(--clay);
 }
 
 .swf-error-ic {
-  width: 12px;
-  height: 12px;
+  width: var(--ic-sm);
+  height: var(--ic-sm);
   flex: 0 0 auto;
 }
 
@@ -210,7 +210,7 @@
   flex: 0 0 auto;
   min-width: 7ch;
   text-align: right;
-  font-size: 12px;
+  font-size: var(--fs-label);
   color: var(--ink-3);
   white-space: nowrap;
 }
@@ -227,7 +227,7 @@
   box-shadow: inset 0 0 0 1px var(--rule);
 }
 
-@media (max-width: 480px) {
+@media (width < 480px) {
   /* desktop-first: the bar is the first thing to fold away on a narrow rail (the duration value
      beside it still carries the fact). */
   .swf-bar {
@@ -260,7 +260,7 @@
   flex: 0 0 auto;
   min-width: 7ch;
   text-align: right;
-  font-size: 12px;
+  font-size: var(--fs-label);
   color: var(--ink-3);
   white-space: nowrap;
 }

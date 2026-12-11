@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* Per-new-control keyboard/aria parity guard: an
    accessible name, native (Enter/Space) activation, aria-expanded/aria-pressed/
-   aria-checked where applicable, and an aria-live announcement on state
-   change. Renders the REAL production components from dist/lib/graph.js
+   aria-checked where applicable, without duplicate live announcements.
+   Renders the REAL production components from dist/lib/graph.js
    (renderToStaticMarkup, same convention as smoke-map.mjs) at two controlled
    prop states per control, so "on state change" is asserted as a genuine
    before/after comparison, not a single snapshot.
@@ -16,6 +16,7 @@ import { renderToStaticMarkup as render } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import { JSDOM } from 'jsdom'
 import YAML from 'yaml'
+import { FAIRTRADE_VITE_CACHE_DIR } from './vite-cache-dir.mjs'
 import { SessionLane, GhostGroup, SessionOverflowDisclosure, RankModeControl, ScentTag } from '../dist/lib/graph.js'
 import { LIB_EXTERNALS } from './lib-externals.mjs'
 
@@ -186,6 +187,7 @@ console.log(`timeline a11y: ${killed} mutation(s) killed (each named guard genui
 
 const server = await createServer({
   appType: 'custom',
+  cacheDir: FAIRTRADE_VITE_CACHE_DIR,
   configFile: false,
   logLevel: 'silent',
   plugins: [react()],
@@ -346,7 +348,9 @@ async function assertMountedDemoCase(TimelineView, testCase) {
       for (const [file, tooltip] of Object.entries(testCase.expectations)) {
         const row = [...list.children].find((candidate) => candidate.textContent.includes(file))
         if (!row) throw new Error(`${testCase.name}: mounted ranked list is missing ${file}`)
-        assert.equal(row.querySelector('.tlp-scent')?.getAttribute('title'), tooltip, `${testCase.name}: ${file}`)
+        const trigger = row.querySelector('.tlp-scent')
+        await act(async () => trigger.focus())
+        assert.equal(row.querySelector('[role="tooltip"]')?.textContent, tooltip, `${testCase.name}: ${file}`)
       }
       return
     }

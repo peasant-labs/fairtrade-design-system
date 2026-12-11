@@ -2,7 +2,10 @@ import {
   Pencil, FileText, Play, Flag, AlertTriangle, GitCommitHorizontal, Sparkles,
   RefreshCw, RotateCcw, CornerDownRight, ChevronRight,
 } from 'lucide-react'
-import StepsWaterfall from '../StepsWaterfall.jsx'
+import { useEffect, useRef } from 'react'
+import StepsWaterfall, { formatDuration } from '../StepsWaterfall.jsx'
+import { Term } from '../Explainer.jsx'
+import { Presentation as PresentationValue } from './state-capabilities.js'
 
 /* OutlineRail — the left rail's per-tab outline, lifted verbatim from the canonical mockup
    (src/mockups/inuse/TranscriptApp.jsx:1691). DUMB: it reads the cooked slices off the
@@ -12,11 +15,13 @@ import StepsWaterfall from '../StepsWaterfall.jsx'
      • files       → every touched file, by name
      • highlights  → vm.highlights (BACKS the highlights tab)
      • annotations → the cooked friction annotations, grouped by kind
-     • trace       → the per-task duration waterfall (StepsWaterfall)
+     • trace       → the per-task duration waterfall (StepsWaterfall), or, in the ledger
+                     presentation, one card per task (#turn, duration, prompt)
    Exported as `TranscriptOutlineRail`. */
 
 /** @typedef {import('./view-model.js').TranscriptViewModel} TranscriptViewModel */
 /** @typedef {import('./view-model.js').AnnotationVM} AnnotationVM */
+/** @typedef {import('./state-capabilities.js').Presentation} Presentation */
 
 /* highlight kind → glyph (the cooked HighlightVM carries a semantic `kind`, not a component). */
 const HIGHLIGHT_ICON = { request: Play, phase: Flag, error: AlertTriangle, checkpoint: GitCommitHorizontal, final: Sparkles }
@@ -30,13 +35,74 @@ const ANNOTATION_META = {
 }
 const ANNOTATION_ORDER = ['error', 'retry', 'revert', 'subagent']
 
+/** the nearest ancestor that scrolls vertically, or null. */
+function scrollParent(node) {
+  for (let el = node?.parentElement; el; el = el.parentElement) {
+    const overflowY = getComputedStyle(el).overflowY
+    if ((overflowY === 'auto' || overflowY === 'scroll') && el.scrollHeight > el.clientHeight) return el
+  }
+  return null
+}
+
+/* the ledger's user-turn cards. The rail follows the reader: when the task holding the active
+   turn changes, its card is scrolled into the rail's view (the nearest edge, instantly), so a deep
+   transcript never leaves the current card out of sight. Only the rail scrolls; the page and the
+   trace stay where the reader put them. */
+function LedgerTurnCards({ viewModel, activeTurn, onJump }) {
+  const listRef = useRef(null)
+  const turns = viewModel?.turns ?? []
+  const tasks = viewModel?.tasks ?? []
+  const activeTask = tasks.find((task) => (task.turnIndices ?? []).includes(activeTurn))
+  const activeKey = activeTask ? activeTask.id ?? activeTask.turnIndices?.[0] : null
+  useEffect(() => {
+    if (activeKey == null) return
+    const card = listRef.current?.querySelector('.txn-rail-turn[aria-current="true"]')
+    const scroller = card && scrollParent(card)
+    if (!scroller) return
+    const view = scroller.getBoundingClientRect()
+    const box = card.getBoundingClientRect()
+    if (box.top < view.top) scroller.scrollTop -= view.top - box.top
+    else if (box.bottom > view.bottom) scroller.scrollTop += box.bottom - view.bottom
+  }, [activeKey])
+  return (
+    <ul className="txn-rail-turns" ref={listRef}>
+      {tasks.map((task) => {
+        const first = task.turnIndices?.[0]
+        if (first == null) return null
+        const firstTurn = turns.find((turn) => turn.index === first)
+        const active = task === activeTask
+        const prompt = task.displayPrompt ?? task.prompt
+        return (
+          <li key={task.id ?? first}>
+            <button
+              type="button"
+              className="txn-rail-turn"
+              aria-current={active ? 'true' : undefined}
+              title={prompt}
+              onClick={() => onJump(first)}
+            >
+              <span className="txn-rail-turn-top">
+                {!firstTurn?.numberAbsent && <b className="tnum">#{firstTurn?.label ?? task.index}</b>}
+                <span className="tnum">{formatDuration(task.durationMs)}</span>
+              </span>
+              <span className="txn-rail-turn-copy">{prompt}</span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 /**
  * @param {object} props
  * @param {TranscriptViewModel} props.viewModel
  * @param {import('./state-capabilities.js').TranscriptTab} props.tab
+ * @param {Presentation} [props.presentation]          chrome mode; defaults to 'classic'
+ * @param {number} [props.activeTurn]                   the active TURN INDEX, for the ledger cards
  * @param {(turnIndex: number) => void} [props.onJump]
  */
-export default function OutlineRail({ viewModel, tab, onJump = () => {} }) {
+export default function OutlineRail({ viewModel, tab, onJump = () => {}, presentation = PresentationValue.Classic, activeTurn }) {
   const files = viewModel?.files ?? []
   const highlights = viewModel?.highlights ?? []
   /* the cooked friction annotations: prefer the analytics-derived patterns, else the per-turn
@@ -50,7 +116,7 @@ export default function OutlineRail({ viewModel, tab, onJump = () => {} }) {
         {files.filter((f) => f.edited).sort((a, b) => b.adds + b.dels - (a.adds + a.dels)).map((f) => (
           <li key={f.path}>
             <button type="button" className="txn-ol-row" onClick={() => onJump(f.turn ?? 0)}>
-              <Pencil size={13} aria-hidden="true" />
+              <Pencil size={14} aria-hidden="true" />
               <span className="txn-ol-leaf mono">{f.leaf}</span>
               <span className="txn-churn tnum"><span className="txn-churn-add">+{f.adds}</span> <span className="txn-churn-del">−{f.dels}</span></span>
             </button>
@@ -66,7 +132,7 @@ export default function OutlineRail({ viewModel, tab, onJump = () => {} }) {
         {[...files].sort((a, b) => a.leaf.localeCompare(b.leaf)).map((f) => (
           <li key={f.path}>
             <button type="button" className="txn-ol-row" onClick={() => onJump(f.turn ?? 0)}>
-              <FileText size={13} aria-hidden="true" />
+              <FileText size={14} aria-hidden="true" />
               <span className="txn-ol-leaf mono">{f.leaf}</span>
               <span className="txn-ol-meta tnum">{f.reads}r {f.edits}e {f.writes}w</span>
             </button>
@@ -85,7 +151,7 @@ export default function OutlineRail({ viewModel, tab, onJump = () => {} }) {
           return (
             <li key={h.id}>
               <button type="button" className="txn-ol-row" disabled={isStatic} onClick={() => !isStatic && onJump(h.turn)}>
-                <Icon size={13} aria-hidden="true" className={h.err ? 'txn-ol-err' : ''} />
+                <Icon size={14} aria-hidden="true" className={h.err ? 'txn-ol-err' : ''} />
                 <span className="txn-ol-leaf">{h.title}</span>
               </button>
             </li>
@@ -105,15 +171,19 @@ export default function OutlineRail({ viewModel, tab, onJump = () => {} }) {
           const Icon = meta.icon
           return (
             <div key={kind} className="txn-ol-group">
-              <div className="txn-ol-grouphead" title={meta.tip}><Icon size={13} aria-hidden="true" /> {meta.label} <span className="chipx-count">{items.length}</span></div>
+              <div className="txn-ol-grouphead"><Term def={meta.tip}><Icon size={14} aria-hidden="true" /> {meta.label} <span className="chipx-count">{items.length}</span></Term></div>
               <ul className="txn-outline">
-                {items.map((a) => (
-                  <li key={a.id}>
-                    <button type="button" className="txn-ol-row" onClick={() => onJump(a.turn)}>
-                      <span className="txn-ol-leaf tnum">turn {a.turn}</span>
-                    </button>
-                  </li>
-                ))}
+                {items.map((a) => {
+                  const turn = (viewModel?.turns ?? []).find((t) => t.index === a.turn)
+                  const turnDisplay = turn && !turn.numberAbsent && turn.label ? turn.label : a.turn
+                  return (
+                    <li key={a.id}>
+                      <button type="button" className="txn-ol-row" onClick={() => onJump(a.turn)}>
+                        <span className="txn-ol-leaf tnum">turn {turnDisplay}</span>
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
             </div>
           )
@@ -122,17 +192,32 @@ export default function OutlineRail({ viewModel, tab, onJump = () => {} }) {
     )
   }
 
+  /* trace in the ledger presentation → one card per task: its #turn, its duration, and the
+     prompt the reader is jumping to. The card covering the active turn is marked current. A
+     task with no first turn offers no destination, so it is skipped rather than sent to turn 0. */
+  if (tab === 'trace' && presentation === PresentationValue.Ledger) {
+    return (
+      <LedgerTurnCards viewModel={viewModel} activeTurn={activeTurn} onJump={onJump} />
+    )
+  }
+
   /* trace → the per-task duration trail. Map each cooked TaskGroupVM onto a StepsWaterfall row;
      `id` is the first turn of the task so onJump scrolls there (stays on the trace tab). */
-  const waterfallTasks = (viewModel?.tasks ?? []).map((t) => ({
-    id: String(t.turnIndices?.[0] ?? t.index),
-    index: t.index,
-    prompt: t.prompt,
-    durationMs: t.durationMs ?? 0,
-    tools: t.tools,
-    outcome: t.outcome,
-    error: t.error,
-  }))
+  const turns = viewModel?.turns ?? []
+  const waterfallTasks = (viewModel?.tasks ?? []).map((t) => {
+    const first = t.turnIndices?.[0]
+    const firstTurn = first != null ? turns.find((turn) => turn.index === first) : undefined
+    return {
+      id: String(first ?? t.index),
+      index: t.index,
+      ...(!firstTurn?.numberAbsent && firstTurn?.label ? { label: firstTurn.label } : {}),
+      prompt: t.displayPrompt ?? t.prompt,
+      durationMs: t.durationMs ?? 0,
+      tools: t.tools,
+      outcome: t.outcome,
+      error: t.error,
+    }
+  })
   return (
     <StepsWaterfall
       className="txn-ol-waterfall"

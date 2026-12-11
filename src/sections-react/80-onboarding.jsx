@@ -121,7 +121,7 @@ function TourScene() {
       </button>
 
       {outcome && (
-        <p style={{ marginTop: 'var(--sp-3)', fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-micro)', color: 'var(--ink-3)' }}>
+        <p style={{ marginTop: 'var(--sp-3)', fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-label)', color: 'var(--ink-3)' }}>
           {outcome}
         </p>
       )}
@@ -165,7 +165,7 @@ const PEASANT_STEPS = [
   },
   {
     title: 'contribute to the commons',
-    body: 'Push the transcripts you have approved to the village, with redaction applied. You stay in control of what leaves.',
+    body: 'Push the transcripts you have approved to peasant online, with redaction applied. You stay in control of what leaves.',
     command: 'peasant village push',
   },
 ]

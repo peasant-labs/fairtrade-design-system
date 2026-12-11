@@ -1,0 +1,38 @@
+requiredNavigationNames:
+  - later prose tool destination
+  - wordless tool destination in compact
+  - wordless Think destination in compact
+  - ordinary prose destination stays original
+requiredInitialNames:
+  - prose permalink keeps the complete reading viewport
+  - wordless initial tool destination
+  - wordless initial Think destination
+requiredRailNames:
+  - deep reading brings the last user card into view
+  - reverse reading brings the first user card into view
+requiredMobileNames:
+  - narrow portrait
+  - phone landscape
+requiredWidthNames:
+  - long assistant reading point survives keyboard reflow
+  - long assistant reading point survives pointer reversal
+  - long assistant reading point survives cancelled drag
+  - selected user survives keyboard reflow
+requiredWidthActionNames:
+  - folded action retains its visible source
+requiredMovingHeaderNames:
+  - resize during header exchange
+requiredWidthLifecycleNames:
+  - wheel interrupts active resize
+  - short trace stays expanded at top
+  - long trace width drag at top
+  - keyboard scroll interrupts captured resize
+requiredDrawerMotionNames:
+  - filters drawer enters and exits
+  - user turns drawer enters and exits
+  - drawer respects reduced motion
+requiredDisclosureNames:
+  - large shell animated
+  - large write animated
+  - large shell reduced motion
+  - large write reduced motion

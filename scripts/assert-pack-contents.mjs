@@ -9,16 +9,18 @@
    `pnpm pack:check`. */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import YAML from 'yaml'
 import { SURFACE_BUNDLES, findForeignNamespaces } from './surface-namespaces.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
 
-// fileCount floor: after excluding Storybook .d.ts the healthy tarball is ~67
-// files; a dist-less tarball is ~3. 60 sits safely between.
-const FLOOR = 60
+// fileCount floor: with output.preserveModules the healthy tarball ships ~469
+// files (one per source module plus CSS/fonts/declarations); a dist-less tarball
+// is ~3 and a collapsed single-chunk build is ~67. 200 sits safely between.
+const FLOOR = 200
 
 // Every concrete file the exports map promises (js + css + json + the .d.ts
 // "types" targets), normalized to a package-relative path (npm reports paths
@@ -29,6 +31,22 @@ for (const entry of Object.values(pkg.exports ?? {})) {
   if (typeof entry === 'string') targets.add(norm(entry))
   else for (const v of Object.values(entry)) if (typeof v === 'string') targets.add(norm(v))
 }
+// A wildcard export ("./share/fonts/*") promises a directory, not one file: it is asserted by name
+// in the share-entry block below, so it leaves the concrete-target set.
+for (const t of [...targets]) if (t.includes('*')) targets.delete(t)
+
+// The four faces the share card is drawn in, plus their license texts, as packed under the
+// "./share/fonts/*" export. The card asks a renderer for exactly these; a tarball without them
+// ships an entry whose fonts 404.
+const SHARE_FONT_DIR = 'dist/lib/share-fonts'
+const SHARE_FONT_FILES = [
+  'AtkinsonHyperlegible-Regular.ttf',
+  'AtkinsonHyperlegible-Bold.ttf',
+  'AtkinsonHyperlegibleMono-Regular.ttf',
+  'AtkinsonHyperlegibleMono-Bold.ttf',
+  'OFL-AtkinsonHyperlegible.txt',
+  'OFL-AtkinsonHyperlegibleMono.txt',
+]
 
 // Ask npm what it WOULD pack. --ignore-scripts is essential: this script runs at
 // the tail of build:lib, which is itself the prepack hook, so a plain `npm pack`
@@ -60,8 +78,36 @@ for (const name of ['react', 'react-dom']) {
 }
 const missing = [...targets].filter((t) => !packed.has(t))
 if (missing.length) problems.push(`exports targets absent from the packed tarball: ${missing.join(', ')}`)
+const missingFonts = SHARE_FONT_FILES.filter((f) => !packed.has(`${SHARE_FONT_DIR}/${f}`))
+if (missingFonts.length) problems.push(`share fonts absent from the packed tarball under ${SHARE_FONT_DIR}: ${missingFonts.join(', ')}`)
 if (fileCount < FLOOR) {
   problems.push(`packed fileCount ${fileCount} is below the floor ${FLOOR} — dist/lib is likely missing (the 0.0.1 dist-less failure class)`)
+}
+
+// ── Fairtest packed-path manifest (source-only boundary) ───────────────────
+// The private workspace child is source-only: no Fairtest path may reach the
+// published tarball. The forbidden fragments are owned by the named fixture
+// scripts/testdata/fairtest-boundary.yaml (single source with the boundary
+// guard); this check fails closed when the fixture is missing or malformed,
+// and also rejects any packed path under packages/ outright.
+let fairtestFragments = []
+try {
+  const boundary = YAML.parse(readFileSync(join(ROOT, 'scripts', 'testdata', 'fairtest-boundary.yaml'), 'utf8'))
+  if (!boundary || !Array.isArray(boundary.forbiddenPackFragments) || boundary.forbiddenPackFragments.length === 0) {
+    throw new Error('forbiddenPackFragments must be a non-empty list')
+  }
+  fairtestFragments = boundary.forbiddenPackFragments
+} catch (err) {
+  problems.push(`Fairtest pack manifest unreadable: ${err?.message ?? err} — repair: restore scripts/testdata/fairtest-boundary.yaml`)
+}
+const fairtestLeaks = [...packed].filter((path) => path.startsWith('packages/') || fairtestFragments.some((fragment) => path.includes(fragment)))
+if (fairtestLeaks.length) {
+  problems.push(`packed tarball carries Fairtest paths: ${fairtestLeaks.join(', ')} — the private child must stay source-only and unpacked`)
+}
+const staticSurface = [...targets, ...(pkg.files ?? [])]
+const staticLeaks = staticSurface.filter((path) => typeof path === 'string' && (/fairtest/i.test(path) || String(path).startsWith('packages/')))
+if (staticLeaks.length) {
+  problems.push(`package surface references Fairtest paths: ${staticLeaks.join(', ')} — keep exports and files free of the private child`)
 }
 
 if (problems.length) {
@@ -99,32 +145,16 @@ const bundledReactMarkers = [
   '__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE',
   '__DOM_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE',
 ]
-for (const file of ['ui.js', 'graph.js', 'commons.js', 'analytics.js']) {
-  const path = join(DIST, file)
-  if (!existsSync(path)) continue
-  const text = readFileSync(path, 'utf8')
-  const marker = bundledReactMarkers.find((candidate) => text.includes(candidate))
-  if (marker) isoProblems.push(`${file} contains bundled React marker ${marker}; React must remain host-owned and external`)
-}
-// The @xyflow/react optional-peer boundary. The trajectory-graph engine is the
-// ONLY code in the package that reaches @xyflow/react, and it ships behind the
-// ./graph entry alone. An app importing ./ui (or ./commons, or ./analytics) must
-// therefore never be asked to resolve the optional peer — so nothing those entries
-// LOAD may name it. ./graph is the one entry allowed to.
-//
-// Asserted over each entry's TRANSITIVE chunk closure, never the entry file alone.
-// Rollup hoists code shared by two entries into a separate chunk, so an entry-only
-// check is vacuous: a leak simply lands one hop away in a chunk the entry imports.
-const XYFLOW_MARKER = '@xyflow'
-
 /**
- * Every packed chunk an entry loads, including the entry itself, followed transitively.
- * @param {string} entryFile  a file name inside dist/lib (e.g. 'ui.js')
- * @returns {string[]} file names in the closure, in discovery order
+ * Every packed module an entry loads, including the entry itself, followed transitively
+ * across subdirectories (static `from`, bare `import`, and dynamic `import()`).
+ * @param {string} entryFile  a dist/lib-relative path (e.g. 'ui.js')
+ * @returns {string[]} dist/lib-relative module paths in the closure, in discovery order
  */
 function entryChunkClosure(entryFile) {
   const seen = new Set()
   const queue = [entryFile]
+  const importRe = /(?:from\s*|import\s*\(?\s*)["'](\.\.?\/[^"']+\.js)["']/g
   while (queue.length) {
     const name = queue.shift()
     if (seen.has(name)) continue
@@ -132,13 +162,38 @@ function entryChunkClosure(entryFile) {
     if (!existsSync(path)) continue
     seen.add(name)
     const text = readFileSync(path, 'utf8')
-    for (const match of text.matchAll(/from\s*["']\.\/([^"']+\.js)["']/g)) queue.push(match[1])
-    for (const match of text.matchAll(/import\s*["']\.\/([^"']+\.js)["']/g)) queue.push(match[1])
+    const baseDir = dirname(path)
+    for (const match of text.matchAll(importRe)) {
+      const nextRel = relative(DIST, resolve(baseDir, match[1])).replaceAll('\\', '/')
+      if (!nextRel.startsWith('..')) queue.push(nextRel)
+    }
   }
   return [...seen]
 }
 
-for (const entry of ['ui.js', 'commons.js', 'analytics.js']) {
+const checkedReact = new Set()
+for (const entry of ['ui.js', 'graph.js', 'commons.js', 'analytics.js', 'share.js']) {
+  if (!existsSync(join(DIST, entry))) continue
+  for (const name of entryChunkClosure(entry)) {
+    if (checkedReact.has(name)) continue
+    checkedReact.add(name)
+    const text = readFileSync(join(DIST, name), 'utf8')
+    const marker = bundledReactMarkers.find((candidate) => text.includes(candidate))
+    if (marker) isoProblems.push(`${name} (reachable from ${entry}) contains bundled React marker ${marker}; React must remain host-owned and external`)
+  }
+}
+// The @xyflow/react optional-peer boundary. The trajectory-graph engine is the
+// ONLY code in the package that reaches @xyflow/react, and it ships behind the
+// ./graph entry alone. An app importing ./ui (or ./commons, or ./analytics) must
+// therefore never be asked to resolve the optional peer — so nothing those entries
+// LOAD may name it. ./graph is the one entry allowed to.
+//
+// Asserted over each entry's TRANSITIVE module closure, never the entry file alone.
+// With preserveModules each entry is a thin barrel re-exporting module files, so an
+// entry-only check would be vacuous.
+const XYFLOW_MARKER = '@xyflow'
+
+for (const entry of ['ui.js', 'commons.js', 'analytics.js', 'share.js']) {
   if (!existsSync(join(DIST, entry))) continue
   const leaked = entryChunkClosure(entry).filter((name) => readFileSync(join(DIST, name), 'utf8').includes(XYFLOW_MARKER))
   if (leaked.length) {
@@ -151,8 +206,35 @@ if (existsSync(join(DIST, 'graph.js'))) {
   const carriers = entryChunkClosure('graph.js').filter((name) => readFileSync(join(DIST, name), 'utf8').includes(XYFLOW_MARKER))
   if (carriers.length === 0) {
     isoProblems.push(
-      `the ./graph entry does not load ${XYFLOW_MARKER} anywhere in its chunk closure — the trajectory-graph engine did not reach the ./graph bundle, so the boundary check above proves nothing`,
+      `the ./graph entry does not load ${XYFLOW_MARKER} anywhere in its module closure — the trajectory-graph engine did not reach the ./graph bundle, so the boundary check above proves nothing`,
     )
+  }
+}
+
+// ── Share entry isolation ──────────────────────────────────────────────────────
+// ./share is drawn by satori on a server (Next's ImageResponse) as well as by React DOM, so its
+// whole module closure must stay renderer-neutral: no react-dom, no hook (satori cannot run one),
+// and none of the ./ui barrel or transcript viewer UI (a server image route must not load the
+// transcript UI).
+const HOOK_NAMES = [
+  'useState', 'useEffect', 'useRef', 'useContext', 'useLayoutEffect', 'useMemo', 'useCallback', 'useReducer',
+  'useSyncExternalStore', 'useId', 'useTransition', 'useDeferredValue', 'useImperativeHandle', 'useInsertionEffect',
+]
+const HOOK_PATTERN = new RegExp(`\\b(?:${HOOK_NAMES.join('|')})\\b`)
+if (!existsSync(join(DIST, 'share.js'))) {
+  isoProblems.push('share.js is missing from dist/lib (the ./share entry did not build)')
+} else {
+  const closure = entryChunkClosure('share.js')
+  for (const name of closure) {
+    const text = readFileSync(join(DIST, name), 'utf8')
+    if (/from\s*["']react-dom(?:\/[^"']*)?["']|import\s*["']react-dom|require\(["']react-dom/.test(text)) {
+      isoProblems.push(`the ./share entry loads react-dom via ${name} — a server image route must not need a DOM renderer`)
+    }
+    const hook = text.match(HOOK_PATTERN)
+    if (hook) isoProblems.push(`the ./share entry references the hook ${hook[0]} in ${name} — satori cannot run hooks`)
+    if (name === 'ui.js' || name === 'ui/index.js' || /^ui-.*\.js$/.test(name) || name === 'ui/transcript/TranscriptViewer.js') {
+      isoProblems.push(`the ./share entry loads the ./ui module ${name} — the card must not pull in the transcript UI`)
+    }
   }
 }
 
@@ -162,11 +244,23 @@ for (const { surface, js, forbidden } of SURFACE_BUNDLES) {
     isoProblems.push(`${js} is missing from dist/lib (the per-surface JS entry did not build)`)
     continue
   }
-  const text = readFileSync(path, 'utf8')
-  const leaked = findForeignNamespaces(text, forbidden)
-  if (leaked.length) {
+  const closure = entryChunkClosure(js)
+  if (closure.length <= 1) {
+    isoProblems.push(`${js} (the ${surface} entry) resolved only ${closure.length} module(s) — expected a preserved module closure`)
+    continue
+  }
+  const leakedByNs = new Map()
+  for (const name of closure) {
+    const text = readFileSync(join(DIST, name), 'utf8')
+    for (const ns of findForeignNamespaces(text, forbidden)) {
+      if (!leakedByNs.has(ns)) leakedByNs.set(ns, [])
+      leakedByNs.get(ns).push(name)
+    }
+  }
+  if (leakedByNs.size) {
+    const detail = [...leakedByNs.entries()].map(([ns, files]) => `${ns} (via ${files.join(', ')})`).join('; ')
     isoProblems.push(
-      `${js} (the ${surface} entry) contains foreign surface namespace(s) ${leaked.join(', ')} — a consumer importing ./${surface} would bundle the other app's surface code`,
+      `${js} (the ${surface} entry) contains foreign surface namespace(s) ${detail} — a consumer importing ./${surface} would bundle the other app's surface code`,
     )
   }
 }
@@ -187,5 +281,5 @@ if (isoProblems.length) {
 }
 
 console.log(
-  `pack-content assertion: all ${targets.size} exports targets present in the tarball; fileCount ${fileCount} (floor ${FLOOR}); per-surface bundle isolation OK.`,
+  `pack-content assertion: all ${targets.size} exports targets present in the tarball; fileCount ${fileCount} (floor ${FLOOR}); per-surface bundle isolation OK; share entry isolation OK; no Fairtest path in ${packed.size} packed files (${fairtestFragments.length} forbidden fragments).`,
 )

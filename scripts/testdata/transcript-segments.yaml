@@ -1,0 +1,909 @@
+# Transcript segment viewer fixtures: the loaded-region model, the boundary, the
+# scrubber sample, the window descriptor and the mounted card bound.
+#
+# Large sessions are described by parameters, never by a turn list: `totalTurns`,
+# `totalSegments` and `segmentTurns` generate the same directory and segment shape
+# the producer emits (clean turn ranges, about the byte budget per segment), so the
+# 10,000-turn and 32 MiB cases stay cheap while asserting the real mounted counts.
+#
+# Turn roles follow one formula so continuation and filter cases are deterministic:
+# identity % 6 == 0 is a user turn, % 7 == 0 is a system turn, every other turn is an
+# assistant turn with one tool call. `oversizedTurn` marks a single bounded turn.
+# `wordlessCases` name which turns are action continuations: an image is content.
+
+vitestSelection:
+  heldWindow: a held window beside a disjoint region keeps its gap boundary
+  failedWindow: a rejected covering load names the window and retries successfully
+  phase: phase starting mid transcript
+  positions: eighty rows with three system rows
+typeMutations:
+  - name: a new history state is missing from the ordered inventory
+    find: "  Unresolved: closed('uncertain_unresolved'"
+    replace: "  Future: closed('future_history_state', 'future history', { explanation: 'future' }),\n  Unresolved: closed('uncertain_unresolved'"
+
+directories:
+  - name: 32 mib session
+    totalTurns: 1312
+    totalSegments: 32
+    firstTurn: 0
+    segmentTurns: 41
+    segmentBytes: 1048576
+  - name: 10000 turn directory
+    totalTurns: 10000
+    totalSegments: 200
+    firstTurn: 0
+    segmentTurns: 50
+    segmentBytes: 1572864
+  - name: 10000 turn crowd directory
+    totalTurns: 10000
+    totalSegments: 400
+    firstTurn: 0
+    segmentTurns: 25
+    segmentBytes: 786432
+  - name: sparse 55 turn session
+    totalTurns: 55
+    totalSegments: 4
+    firstTurn: 4
+    segmentTurns: 14
+    segmentBytes: 4096
+  - name: single segment session
+    totalTurns: 10
+    totalSegments: 1
+    firstTurn: 0
+    segmentTurns: 10
+    segmentBytes: 1024
+  - name: empty session
+    totalTurns: 0
+    totalSegments: 0
+    firstTurn: 0
+    segmentTurns: 0
+    segmentBytes: 0
+
+historyPayload: {id: history-fixture, harness: claude-code, startTime: '2026-09-20T10:00:00Z', endTime: '2026-09-20T10:01:00Z', durationMins: 1, totalTokens: 0, tokensIn: 0, tokensOut: 0, turnCount: 0, toolCallCount: 0, turns: []}
+historyCases:
+  - name: migrated earlier history
+    state: uncertain_migrated
+    label: migrated history
+    explanation: this earlier history was retained during migration. its ownership is uncertain, so it is separate from current turns and input submissions.
+  - name: earlier history with unresolved ownership
+    state: uncertain_unresolved
+    label: ownership unresolved
+    explanation: the ownership of this earlier history could not be resolved. it is retained separately from current turns and input submissions.
+  - name: future history state remains unknown
+    state: future_history_state
+    label: unknown history state
+    explanation: the ownership of this earlier history is not known. it is retained separately from current turns and input submissions.
+  - name: prototype-looking history state remains unknown
+    state: __proto__
+    label: unknown history state
+    explanation: the ownership of this earlier history is not known. it is retained separately from current turns and input submissions.
+unknownHistoryInvalidCases:
+  - name: a future state does not excuse missing turns
+    section: {state: future_history_state, turns: null}
+
+loadCases:
+  - name: opening segment 0 leaves one newer boundary
+    directory: sparse 55 turn session
+    loaded: [0]
+    expect:
+      boundarySides: [newer]
+      loadSegments: [1]
+      ticks: 4
+      boundaryCount: 1
+  - name: loading the next segment keeps one boundary and appends
+    directory: sparse 55 turn session
+    loaded: [0, 1]
+    expect:
+      boundarySides: [newer]
+      loadSegments: [2]
+      ticks: 4
+      boundaryCount: 1
+  - name: loading the final segment closes the newer boundary
+    directory: sparse 55 turn session
+    loaded: [0, 1, 2, 3]
+    expect:
+      boundarySides: []
+      loadSegments: []
+      ticks: 4
+      boundaryCount: 0
+  - name: two disjoint regions carry a gap boundary
+    directory: sparse 55 turn session
+    loaded: [0, 3]
+    expect:
+      boundarySides: [between]
+      loadSegments: [1]
+      ticks: 4
+      boundaryCount: 1
+  - name: a jump into the middle carries a boundary before and after
+    directory: sparse 55 turn session
+    loaded: [2]
+    expect:
+      boundarySides: [older, newer]
+      loadSegments: [1, 3]
+      ticks: 4
+      boundaryCount: 2
+  - name: a 32 segment directory samples 32 ticks
+    directory: 32 mib session
+    loaded: [0]
+    expect:
+      boundarySides: [newer]
+      loadSegments: [1]
+      ticks: 32
+      boundaryCount: 1
+  - name: a 200 segment directory samples 200 ticks
+    directory: 10000 turn directory
+    loaded: [0]
+    expect:
+      boundarySides: [newer]
+      loadSegments: [1]
+      ticks: 200
+      boundaryCount: 1
+  - name: a 400 segment directory still samples 200 ticks
+    directory: 10000 turn crowd directory
+    loaded: [0]
+    expect:
+      boundarySides: [newer]
+      loadSegments: [1]
+      ticks: 200
+      boundaryCount: 1
+
+windowCases:
+  - name: a jump into an unloaded middle segment requests its covering run in order
+    directory: sparse 55 turn session
+    loaded: [0]
+    window:
+      requestedAnchor: 30
+      anchorTurn: 30
+      span: 10
+      firstTurn: 18
+      lastTurn: 43
+      segments: [1, 2]
+      hasOlder: true
+      hasNewer: true
+    expect:
+      missing: [1, 2]
+      requests: [1, 2]
+      complete: false
+      regionCount: 1
+  - name: a window whose segments are already loaded requests nothing
+    directory: sparse 55 turn session
+    loaded: [0, 1, 2]
+    window:
+      requestedAnchor: 30
+      anchorTurn: 30
+      span: 10
+      firstTurn: 18
+      lastTurn: 43
+      segments: [1, 2]
+      hasOlder: true
+      hasNewer: true
+    expect:
+      missing: []
+      requests: []
+      complete: true
+      regionCount: 1
+  - name: a window adjacent to a loaded segment merges into it
+    directory: sparse 55 turn session
+    loaded: [0, 1]
+    window:
+      requestedAnchor: 30
+      anchorTurn: 30
+      span: 10
+      firstTurn: 18
+      lastTurn: 43
+      segments: [1, 2]
+      hasOlder: true
+      hasNewer: true
+    expect:
+      missing: [2]
+      requests: [2]
+      complete: false
+      regionCount: 1
+
+mountCases:
+  - name: two loaded segments mount at most their own turns
+    directory: 32 mib session
+    loaded: [0, 1]
+    expect:
+      maxCards: 82
+      boundaryCount: 1
+      boundarySides: [newer]
+      captions:
+        - 30 segments, 30 MiB
+      filesScope: derived from 82 of 1,312 turns, 2 of 32 segments loaded
+      continuationCount: 0
+      truncation: false
+      notIndexed: false
+  - name: a window in the middle mounts only its covering segments' turns
+    directory: sparse 55 turn session
+    loaded: [1, 2]
+    window:
+      requestedAnchor: 30
+      anchorTurn: 30
+      span: 10
+      firstTurn: 18
+      lastTurn: 43
+      segments: [1, 2]
+      hasOlder: true
+      hasNewer: true
+    expect:
+      maxCards: 28
+      boundaryCount: 2
+      boundarySides: [older, newer]
+      captions:
+        - 1 segment, 4 KiB
+        - 1 segment, 4 KiB
+      filesScope: derived from 28 of 55 turns, 2 of 4 segments loaded
+      continuationCount: 0
+      truncation: false
+      notIndexed: false
+  - name: an oversized turn is alone, bounded and offers its full read
+    directory: sparse 55 turn session
+    loaded: [0]
+    oversizedTurn: 9
+    expect:
+      maxCards: 14
+      boundaryCount: 1
+      boundarySides: [newer]
+      captions:
+        - 3 segments, 12 KiB
+      filesScope: derived from 14 of 55 turns, 1 of 4 segments loaded
+      continuationCount: 0
+      truncation: true
+      truncationCopy: 4 MiB
+      notIndexed: false
+  - name: a region that starts wordless marks a continuing action run
+    directory: 32 mib session
+    loaded: [1]
+    expect:
+      maxCards: 41
+      boundaryCount: 2
+      boundarySides: [older, newer]
+      captions:
+        - 1 segment, 1 MiB
+        - 30 segments, 30 MiB
+      filesScope: derived from 41 of 1,312 turns, 1 of 32 segments loaded
+      continuationCount: 1
+      truncation: false
+      notIndexed: false
+  - name: two disjoint regions carry one gap boundary
+    directory: sparse 55 turn session
+    loaded: [0, 3]
+    expect:
+      maxCards: 27
+      boundaryCount: 1
+      boundarySides: [between]
+      captions:
+        - 2 segments, 8 KiB
+      filesScope: derived from 27 of 55 turns, 2 of 4 segments loaded
+      continuationCount: 1
+      truncation: false
+      notIndexed: false
+  - name: a lone middle segment carries the older edge
+    directory: sparse 55 turn session
+    loaded: [2]
+    expect:
+      maxCards: 14
+      boundaryCount: 2
+      boundarySides: [older, newer]
+      captions:
+        - 2 segments, 8 KiB
+        - 1 segment, 4 KiB
+      filesScope: derived from 14 of 55 turns, 1 of 4 segments loaded
+      continuationCount: 1
+      truncation: false
+      notIndexed: false
+  - name: a held window beside a disjoint region keeps its gap boundary
+    directory: sparse 55 turn session
+    loaded: [1, 3]
+    window:
+      requestedAnchor: 30
+      anchorTurn: 30
+      span: 10
+      firstTurn: 18
+      lastTurn: 43
+      segments: [1, 2]
+      hasOlder: true
+      hasNewer: true
+    expect:
+      maxCards: 27
+      boundaryCount: 2
+      boundarySides: [older, between]
+      captions:
+        - 1 segment, 4 KiB
+        - 1 segment, 4 KiB
+      filesScope: derived from 27 of 55 turns, 2 of 4 segments loaded
+      heldCaptions: ['these turns are hidden because surrounding turns are not loaded']
+      heldOrder: [boundary, held, boundary]
+      continuationCount: 1
+      truncation: false
+      notIndexed: false
+  - name: separated held segments keep their own ranges around a gap
+    directory: sparse 55 turn session
+    loaded: [0, 2, 3]
+    window:
+      requestedAnchor: 30
+      anchorTurn: 30
+      span: 10
+      firstTurn: 4
+      lastTurn: 45
+      segments: [0, 1, 2]
+      hasOlder: false
+      hasNewer: true
+    expect:
+      maxCards: 41
+      boundaryCount: 1
+      boundarySides: [between]
+      captions:
+        - 1 segment, 4 KiB
+      filesScope: derived from 41 of 55 turns, 3 of 4 segments loaded
+      heldCaptions:
+        - these turns are hidden because surrounding turns are not loaded
+        - these turns are hidden because surrounding turns are not loaded
+      heldOrder: [held, boundary, held]
+      continuationCount: 1
+      truncation: false
+      notIndexed: false
+  - name: held window without a loader stays honest
+    directory: sparse 55 turn session
+    loaded: [1, 3]
+    noLoader: true
+    window:
+      requestedAnchor: 30
+      anchorTurn: 30
+      span: 10
+      firstTurn: 18
+      lastTurn: 43
+      segments: [1, 2]
+      hasOlder: true
+      hasNewer: true
+    expect:
+      maxCards: 27
+      boundaryCount: 2
+      boundarySides: [older, between]
+      captions: ['1 segment, 4 KiB', '1 segment, 4 KiB']
+      filesScope: derived from 27 of 55 turns, 2 of 4 segments loaded
+      heldCaptions: ['these turns are hidden because surrounding turns are not loaded']
+      heldOrder: [boundary, held, boundary]
+      continuationCount: 1
+      truncation: false
+      notIndexed: false
+  - name: a single segment directory draws no boundary
+    directory: single segment session
+    loaded: [0]
+    expect:
+      maxCards: 10
+      boundaryCount: 0
+      boundarySides: []
+      captions: []
+      filesScope: derived from all 10 loaded turns
+      continuationCount: 0
+      truncation: false
+      notIndexed: false
+  - name: an empty directory is not indexed
+    directory: empty session
+    loaded: []
+    expect:
+      maxCards: 0
+      boundaryCount: 0
+      boundarySides: []
+      captions: []
+      filesScope: derived from 0 of 0 turns, 0 of 0 segments loaded
+      continuationCount: 0
+      truncation: false
+      notIndexed: true
+
+phaseCases:
+  - name: phase starting at turn zero
+    directory: single segment session
+    loaded: [0]
+    phase: {id: exploration, label: exploration, from: 0, to: 9, turnCount: 9}
+    caption: 9 turns
+  - name: phase starting mid transcript
+    directory: sparse 55 turn session
+    loaded: [2]
+    phase: {id: implementation, label: implementation, from: 32, to: 45, errors: 1, turnCount: 13}
+    caption: 13 turns, 1 error
+  - name: precomputed phase without a count omits it
+    directory: single segment session
+    loaded: [0]
+    phase: {id: exploration, label: exploration, from: 0, to: 9, errors: 1}
+    caption: 1 error
+
+phaseCountCases:
+  - name: sparse phase counts conversation turns rather than indexes
+    turns:
+      - {index: 10, role: user, entryType: text, depth: 0, content: hello}
+      - {index: 31, role: assistant, entryType: thinking, depth: 0, content: ''}
+      - {index: 40, role: assistant, entryType: tool_use, depth: 0, content: ''}
+      - {index: 55, role: assistant, entryType: text, depth: 0, content: done}
+      - {index: 79, role: system, depth: 0, content: notice}
+    expectedCount: 2
+    expectedFrom: 10
+    expectedTo: 79
+
+recoveryCases:
+  - name: a host reported failure can retry without a window loader
+    mode: host-segment-only
+    directory: sparse 55 turn session
+    loaded: [1, 3]
+    requests: [2, 2]
+    restoredTurn: 18
+    failureCopy: could not load that part of the transcript.
+    retryCopy: try again
+    window: {requestedAnchor: 30, anchorTurn: 30, span: 10, firstTurn: 18, lastTurn: 43, segments: [1, 2], hasOlder: true, hasNewer: true}
+  - name: a rejected covering load names the window and retries successfully
+    mode: covering-rejected
+    directory: sparse 55 turn session
+    loaded: [1, 3]
+    requests: [2, 2]
+    restoredTurn: 18
+    failureCopy: could not load that part of the transcript.
+    retryCopy: try again
+    window: {requestedAnchor: 30, anchorTurn: 30, span: 10, firstTurn: 18, lastTurn: 43, segments: [1, 2], hasOlder: true, hasNewer: true}
+  - name: a rejected window request names the window and retries successfully
+    mode: window-rejected
+    directory: sparse 55 turn session
+    loaded: [0]
+    requests: [30, 30]
+    restoredTurn: 30
+    failureCopy: could not load that part of the transcript.
+    retryCopy: try again
+    window: {requestedAnchor: 30, anchorTurn: 30, span: 10, firstTurn: 18, lastTurn: 43, segments: [1, 2], hasOlder: true, hasNewer: true}
+  - name: a host reported covering failure names the window and retries
+    mode: host-reported
+    directory: sparse 55 turn session
+    loaded: [1, 3]
+    requests: [30]
+    restoredTurn: 18
+    failureCopy: could not load that part of the transcript.
+    retryCopy: try again
+    window: {requestedAnchor: 30, anchorTurn: 30, span: 10, firstTurn: 18, lastTurn: 43, segments: [1, 2], hasOlder: true, hasNewer: true}
+  - name: a rejected segment load enables retry
+    mode: rejected
+    directory: sparse 55 turn session
+    loaded: [0]
+    requests: [1, 1]
+  - name: a void segment load remains retryable
+    mode: void
+    directory: sparse 55 turn session
+    loaded: [0]
+    requests: [1, 1]
+  - name: clearing a failed window allows the same request again
+    mode: clear-window
+    directory: sparse 55 turn session
+    loaded: [1, 3]
+    restoredTurn: 18
+    requests: [2, 2]
+    window:
+      requestedAnchor: 30
+      anchorTurn: 30
+      span: 10
+      firstTurn: 18
+      lastTurn: 43
+      segments: [1, 2]
+      hasOlder: true
+      hasNewer: true
+# An empty assistant turn can continue model actions from an unloaded segment.
+# An image is content of its own, so it is not that continuation even when its text is empty.
+wordlessCases:
+  - name: an empty assistant turn continues an action run
+    turn:
+      role: assistant
+      content: ""
+    wordless: true
+  - name: an image-bearing assistant turn is content
+    turn:
+      role: assistant
+      content: ""
+      contentParts:
+        - type: image
+          image:
+            ref: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    wordless: false
+  - name: prose is not an action continuation
+    turn:
+      role: assistant
+      content: a reply
+    wordless: false
+
+# Directories that carry conversation-turn positions. Every ref, span and total is a
+# literal, as a producer sends them; nothing in the gate computes one. A row is a plain
+# assistant reply unless it is listed: `userTurns` are prompts, `systemTurns` harness
+# notices, `toolTurns` assistant rows holding only a tool call, `thinkingTurns` rows
+# holding only thinking. Only prompts and replies are conversation turns.
+positionDirectories:
+  # 80 folded rows, 3 of them system rows: 77 conversation turns in 4 segments.
+  - name: golden eighty rows
+    totalTurns: 80
+    totalConversationTurns: 77
+    userTurns: [0, 20, 45, 62, 70]
+    systemTurns: [5, 30, 66]
+    segments:
+      - {index: 0, firstTurn: 0, lastTurn: 19, byteLength: 1048576, conversationTurns: {before: 0, count: 19}}
+      - {index: 1, firstTurn: 20, lastTurn: 44, byteLength: 1048576, conversationTurns: {before: 19, count: 24}}
+      - {index: 2, firstTurn: 45, lastTurn: 61, byteLength: 1048576, conversationTurns: {before: 43, count: 17}}
+      - {index: 3, firstTurn: 62, lastTurn: 79, byteLength: 1048576, conversationTurns: {before: 60, count: 17}}
+  # The same session with turn identities that start at 500.
+  - name: golden rows with identities from 500
+    totalTurns: 80
+    totalConversationTurns: 77
+    userTurns: [500, 520, 545, 562, 570]
+    systemTurns: [505, 530, 566]
+    segments:
+      - {index: 0, firstTurn: 500, lastTurn: 519, byteLength: 1048576, conversationTurns: {before: 0, count: 19}}
+      - {index: 1, firstTurn: 520, lastTurn: 544, byteLength: 1048576, conversationTurns: {before: 19, count: 24}}
+      - {index: 2, firstTurn: 545, lastTurn: 561, byteLength: 1048576, conversationTurns: {before: 43, count: 17}}
+      - {index: 3, firstTurn: 562, lastTurn: 579, byteLength: 1048576, conversationTurns: {before: 60, count: 17}}
+  # The middle segment holds one reply and one tool row.
+  - name: one turn middle segment
+    totalTurns: 80
+    totalConversationTurns: 77
+    userTurns: [0, 22]
+    systemTurns: [5, 40]
+    toolTurns: [21]
+    segments:
+      - {index: 0, firstTurn: 0, lastTurn: 19, byteLength: 1048576, conversationTurns: {before: 0, count: 19}}
+      - {index: 1, firstTurn: 20, lastTurn: 21, byteLength: 4096, conversationTurns: {before: 19, count: 1}}
+      - {index: 2, firstTurn: 22, lastTurn: 79, byteLength: 1048576, conversationTurns: {before: 20, count: 57}}
+  # The middle segment holds two tool rows and one thinking row: no conversation turn.
+  - name: no turn middle segment
+    totalTurns: 82
+    totalConversationTurns: 77
+    userTurns: [0, 23]
+    systemTurns: [5, 40]
+    toolTurns: [20, 21]
+    thinkingTurns: [22]
+    segments:
+      - {index: 0, firstTurn: 0, lastTurn: 19, byteLength: 1048576, conversationTurns: {before: 0, count: 19}}
+      - {index: 1, firstTurn: 20, lastTurn: 22, byteLength: 12288, conversationTurns: {before: 19, count: 0}}
+      - {index: 2, firstTurn: 23, lastTurn: 81, byteLength: 1048576, conversationTurns: {before: 19, count: 58}}
+  # Five segments; the third holds two tool rows and no conversation turn.
+  - name: empty third of five
+    totalTurns: 32
+    totalConversationTurns: 30
+    userTurns: [0, 24]
+    toolTurns: [15, 16]
+    segments:
+      - {index: 0, firstTurn: 0, lastTurn: 9, byteLength: 4096, conversationTurns: {before: 0, count: 10}}
+      - {index: 1, firstTurn: 10, lastTurn: 14, byteLength: 4096, conversationTurns: {before: 10, count: 5}}
+      - {index: 2, firstTurn: 15, lastTurn: 16, byteLength: 4096, conversationTurns: {before: 15, count: 0}}
+      - {index: 3, firstTurn: 17, lastTurn: 23, byteLength: 4096, conversationTurns: {before: 15, count: 7}}
+      - {index: 4, firstTurn: 24, lastTurn: 31, byteLength: 4096, conversationTurns: {before: 22, count: 8}}
+  # One request, then two tool rows in a second segment: one conversation turn.
+  - name: one conversation turn then tool rows
+    totalTurns: 3
+    totalConversationTurns: 1
+    userTurns: [0]
+    toolTurns: [1, 2]
+    segments:
+      - {index: 0, firstTurn: 0, lastTurn: 0, byteLength: 4096, conversationTurns: {before: 0, count: 1}}
+      - {index: 1, firstTurn: 1, lastTurn: 2, byteLength: 4096, conversationTurns: {before: 1, count: 0}}
+  # 1,200 folded rows, read without positions by the case that uses it.
+  - name: twelve hundred rows in two segments
+    totalTurns: 1200
+    totalConversationTurns: 1200
+    userTurns: [0]
+    segments:
+      - {index: 0, firstTurn: 0, lastTurn: 9, byteLength: 4096, conversationTurns: {before: 0, count: 10}}
+      - {index: 1, firstTurn: 10, lastTurn: 1199, byteLength: 1048576, conversationTurns: {before: 10, count: 1190}}
+  # Six segments read three refs to a page.
+  - name: six segments in two pages
+    totalTurns: 77
+    totalConversationTurns: 77
+    userTurns: [0, 43]
+    segments:
+      - {index: 0, firstTurn: 0, lastTurn: 11, byteLength: 1048576, conversationTurns: {before: 0, count: 12}}
+      - {index: 1, firstTurn: 12, lastTurn: 24, byteLength: 1048576, conversationTurns: {before: 12, count: 13}}
+      - {index: 2, firstTurn: 25, lastTurn: 42, byteLength: 1048576, conversationTurns: {before: 25, count: 18}}
+      - {index: 3, firstTurn: 43, lastTurn: 52, byteLength: 1048576, conversationTurns: {before: 43, count: 10}}
+      - {index: 4, firstTurn: 53, lastTurn: 64, byteLength: 1048576, conversationTurns: {before: 53, count: 12}}
+      - {index: 5, firstTurn: 65, lastTurn: 76, byteLength: 1048576, conversationTurns: {before: 65, count: 12}}
+  - name: five segments of seventy seven
+    totalTurns: 77
+    totalConversationTurns: 77
+    userTurns: [0, 19, 40, 52, 65]
+    segments:
+      - {index: 0, firstTurn: 0, lastTurn: 18, byteLength: 4096, conversationTurns: {before: 0, count: 19}}
+      - {index: 1, firstTurn: 19, lastTurn: 39, byteLength: 4096, conversationTurns: {before: 19, count: 21}}
+      - {index: 2, firstTurn: 40, lastTurn: 51, byteLength: 4096, conversationTurns: {before: 40, count: 12}}
+      - {index: 3, firstTurn: 52, lastTurn: 64, byteLength: 4096, conversationTurns: {before: 52, count: 13}}
+      - {index: 4, firstTurn: 65, lastTurn: 76, byteLength: 4096, conversationTurns: {before: 65, count: 12}}
+  - name: twelve segments of seventy seven
+    totalTurns: 77
+    totalConversationTurns: 77
+    userTurns: [0, 35]
+    segments:
+      - {index: 0, firstTurn: 0, lastTurn: 19, byteLength: 4096, conversationTurns: {before: 0, count: 20}}
+      - {index: 1, firstTurn: 20, lastTurn: 34, byteLength: 4096, conversationTurns: {before: 20, count: 15}}
+      - {index: 2, firstTurn: 35, lastTurn: 59, byteLength: 4096, conversationTurns: {before: 35, count: 25}}
+      - {index: 3, firstTurn: 60, lastTurn: 61, byteLength: 4096, conversationTurns: {before: 60, count: 2}}
+      - {index: 4, firstTurn: 62, lastTurn: 63, byteLength: 4096, conversationTurns: {before: 62, count: 2}}
+      - {index: 5, firstTurn: 64, lastTurn: 65, byteLength: 4096, conversationTurns: {before: 64, count: 2}}
+      - {index: 6, firstTurn: 66, lastTurn: 67, byteLength: 4096, conversationTurns: {before: 66, count: 2}}
+      - {index: 7, firstTurn: 68, lastTurn: 69, byteLength: 4096, conversationTurns: {before: 68, count: 2}}
+      - {index: 8, firstTurn: 70, lastTurn: 71, byteLength: 4096, conversationTurns: {before: 70, count: 2}}
+      - {index: 9, firstTurn: 72, lastTurn: 73, byteLength: 4096, conversationTurns: {before: 72, count: 2}}
+      - {index: 10, firstTurn: 74, lastTurn: 75, byteLength: 4096, conversationTurns: {before: 74, count: 2}}
+      - {index: 11, firstTurn: 76, lastTurn: 76, byteLength: 4096, conversationTurns: {before: 76, count: 1}}
+
+# What a reader sees for a position directory and a set of loaded segments. Optional
+# inputs: `refs` keeps one received directory page, `withoutPositions` is a server older
+# than the position fields, `dropSpans` removes single spans, `dropTurns` removes turns
+# the adapter merged away, `hiddenCategories` turns filter categories off, `thenLoaded`
+# rerenders with more segments, and `jump` rejects a window request for a turn that is
+# not held. `sliderAt` states the slider's value text with a given segment active.
+# Every expected string is the literal copy; `absent` lists numbers that must not appear.
+positionCases:
+  - name: eighty rows with three system rows
+    directory: golden eighty rows
+    loaded: [0, 2, 3]
+    expect:
+      header: 53 of 77 turns
+      captions: ['turns 20–43 of 77']
+      labels: ['load more, segment, turns 20–43 of 77']
+      filesScope: derived from 53 of 77 turns, 3 of 4 segments loaded
+      tickTitles: ['turns 1–19', 'turns 20–43', 'turns 44–60', 'turns 61–77']
+      absent: ['55', '79']
+  - name: a gap with one conversation turn
+    directory: one turn middle segment
+    loaded: [0, 2]
+    expect:
+      header: 76 of 77 turns
+      captions: ['turn 20 of 77']
+      labels: ['load more, segment, turn 20 of 77']
+      filesScope: derived from 76 of 77 turns, 2 of 3 segments loaded
+      tickTitles: ['turns 1–19', 'turn 20', 'turns 21–77']
+  - name: a gap with no conversation turns
+    directory: no turn middle segment
+    loaded: [0, 2]
+    expect:
+      header: 77 of 77 turns
+      captions: ['no conversation turns, 1 segment, 12 KiB']
+      labels: ['load more, segment, no conversation turns, 1 segment, 12 KiB']
+      loads: 1
+      filesScope: derived from 77 of 77 turns, 2 of 3 segments loaded
+      tickTitles: ['turns 1–19', 'no conversation turns', 'turns 20–77']
+  - name: a three segment gap with an empty middle
+    directory: empty third of five
+    loaded: [0, 4]
+    expect:
+      header: 18 of 30 turns
+      captions: ['turns 11–22 of 30']
+      labels: ['load more, 3 segments, turns 11–22 of 30']
+      filesScope: derived from 18 of 30 turns, 2 of 5 segments loaded
+      tickTitles: ['turns 1–10', 'turns 11–15', 'no conversation turns', 'turns 16–22', 'turns 23–30']
+  - name: a directory holding only its second page
+    directory: six segments in two pages
+    refs: [3, 4, 5]
+    loaded: [3]
+    expect:
+      header: 10 of 77 turns
+      captions: ['turns 54–77 of 77']
+      labels: ['load more, 2 segments, turns 54–77 of 77']
+      filesScope: derived from 10 of 77 turns, 1 of 6 segments loaded
+  - name: a gap that reaches into a page not received names no position
+    directory: six segments in two pages
+    refs: [3, 4, 5]
+    loaded: [4]
+    expect:
+      header: 12 of 77 turns
+      captions: ['1 segment, 1 MiB', 'turns 66–77 of 77']
+      labels: ['load more, segment, 1 segment, 1 MiB', 'load more, segment, turns 66–77 of 77']
+      filesScope: derived from 12 of 77 turns, 1 of 6 segments loaded
+  - name: an older server sends no positions
+    directory: golden eighty rows
+    withoutPositions: true
+    loaded: [0, 2, 3]
+    jump: {turn: 30}
+    expect:
+      header: 53 of 80 turns
+      captions: ['1 segment, 1 MiB']
+      labels: ['load more, segment, 1 segment, 1 MiB']
+      filesScope: derived from 55 of 80 turns, 3 of 4 segments loaded
+      tickTitles: ['segment 1 of 4', 'segment 2 of 4', 'segment 3 of 4', 'segment 4 of 4']
+      valueText: segment 3 of 4
+      failure: could not load that part of the transcript.
+      silent: true
+  - name: the header keeps one unit while loading and when complete
+    directory: five segments of seventy seven
+    loaded: [0, 1]
+    thenLoaded: [0, 1, 2, 3, 4]
+    expect:
+      header: 40 of 77 turns
+      thenHeader: 77 turns
+      captions: ['turns 41–77 of 77']
+      labels: ['load more, 3 segments, turns 41–77 of 77']
+      filesScope: derived from 40 of 77 turns, 2 of 5 segments loaded
+  - name: a fully loaded session whose adapter dropped a duplicate
+    directory: golden eighty rows
+    loaded: [0, 1, 2, 3]
+    dropTurns: [10]
+    expect:
+      header: 77 turns
+      captions: []
+      labels: []
+      filesScope: derived from all 77 loaded turns
+  - name: a fully loaded session with a filter on
+    directory: golden eighty rows
+    loaded: [0, 1, 2, 3]
+    hiddenCategories: [prompts]
+    expect:
+      header: 72 of 77 turns
+      captions: []
+      labels: []
+      filesScope: derived from all 77 loaded turns
+  - name: scrubber ticks and the jump failure name positions
+    directory: twelve segments of seventy seven
+    loaded: [0]
+    jump: {turn: 40}
+    expect:
+      header: 20 of 77 turns
+      captions: ['turns 21–77 of 77']
+      labels: ['load more, 11 segments, turns 21–77 of 77']
+      filesScope: derived from 20 of 77 turns, 1 of 12 segments loaded
+      tickTitles: ['turns 1–20', 'turns 21–35', 'turns 36–60', 'turns 61–62', 'turns 63–64', 'turns 65–66', 'turns 67–68', 'turns 69–70', 'turns 71–72', 'turns 73–74', 'turns 75–76', 'turn 77']
+      valueText: turns 1–20 of 77
+      failure: could not load the window around turns 36–60.
+  - name: the slider names the active position
+    directory: twelve segments of seventy seven
+    loaded: [2]
+    expect:
+      header: 25 of 77 turns
+      captions: ['turns 1–35 of 77', 'turns 61–77 of 77']
+      labels: ['load more, 2 segments, turns 1–35 of 77', 'load more, 9 segments, turns 61–77 of 77']
+      filesScope: derived from 25 of 77 turns, 1 of 12 segments loaded
+      valueText: turns 36–60 of 77
+      sliderAt: {segment: 11, valueText: turn 77 of 77}
+  - name: a tick without a span names its segment
+    directory: twelve segments of seventy seven
+    dropSpans: [2]
+    loaded: [0]
+    jump: {turn: 40}
+    expect:
+      header: 20 of 77 turns
+      captions: ['11 segments, 44 KiB']
+      labels: ['load more, 11 segments, 11 segments, 44 KiB']
+      filesScope: derived from 20 of 77 turns, 1 of 12 segments loaded
+      tickTitles: ['turns 1–20', 'turns 21–35', 'segment 3 of 12', 'turns 61–62', 'turns 63–64', 'turns 65–66', 'turns 67–68', 'turns 69–70', 'turns 71–72', 'turns 73–74', 'turns 75–76', 'turn 77']
+      valueText: turns 1–20 of 77
+      failure: could not load that part of the transcript.
+  - name: the slider on a segment with no conversation turns names the segment
+    directory: no turn middle segment
+    loaded: [1]
+    expect:
+      header: 0 of 77 turns
+      captions: ['turns 1–19 of 77', 'turns 20–77 of 77']
+      labels: ['load more, segment, turns 1–19 of 77', 'load more, segment, turns 20–77 of 77']
+      filesScope: derived from 0 of 77 turns, 1 of 3 segments loaded
+      sliderAt: {segment: 1, valueText: 'no conversation turns, segment 2 of 3'}
+  - name: the files sentence counts conversation turns
+    directory: five segments of seventy seven
+    loaded: [0, 1]
+    expect:
+      header: 40 of 77 turns
+      captions: ['turns 41–77 of 77']
+      labels: ['load more, 3 segments, turns 41–77 of 77']
+      filesScope: derived from 40 of 77 turns, 2 of 5 segments loaded
+  - name: a sparse directory never prints a turn id as a position
+    directory: golden rows with identities from 500
+    loaded: [0, 2, 3]
+    jump: {turn: 530}
+    expect:
+      header: 53 of 77 turns
+      captions: ['turns 20–43 of 77']
+      labels: ['load more, segment, turns 20–43 of 77']
+      filesScope: derived from 53 of 77 turns, 3 of 4 segments loaded
+      tickTitles: ['turns 1–19', 'turns 20–43', 'turns 44–60', 'turns 61–77']
+      failure: could not load the window around turns 20–43.
+      absent: ['500', '520', '544', '579']
+  # The unit agrees with the number beside it: the total in an "of" pair.
+  - name: a single conversation turn reads in the singular
+    directory: one conversation turn then tool rows
+    loaded: [0]
+    thenLoaded: [0, 1]
+    expect:
+      header: 1 of 1 turn
+      thenHeader: 1 turn
+      captions: ['no conversation turns, 1 segment, 4 KiB']
+      labels: ['load more, segment, no conversation turns, 1 segment, 4 KiB']
+      filesScope: derived from 1 of 1 turn, 1 of 2 segments loaded
+  - name: an older server with a thousand rows groups its digits
+    directory: twelve hundred rows in two segments
+    withoutPositions: true
+    loaded: [0]
+    expect:
+      header: 10 of 1,200 turns
+      captions: ['1 segment, 1 MiB']
+      labels: ['load more, segment, 1 segment, 1 MiB']
+      filesScope: derived from 10 of 1,200 turns, 1 of 2 segments loaded
+      silent: true
+
+# A whole transcript, with no directory: the header counts conversation turns among the
+# turns it holds. Each row lists cooked turns and the literal header.
+countCases:
+  - name: tool and thinking rows are not counted
+    turns:
+      - {index: 0, role: user, entryType: text, depth: 0, content: fix the build}
+      - {index: 1, role: assistant, entryType: thinking, depth: 0, content: '', thinking: {text: read the log first, words: 4}}
+      - {index: 2, role: assistant, entryType: tool_use, depth: 0, content: '', tool: true}
+      - {index: 3, role: system, depth: 0, content: mode changed}
+      - {index: 4, role: assistant, entryType: text, depth: 1, content: a helper reply}
+      - {index: 5, role: assistant, entryType: text, depth: 0, content: the build passes}
+    header: 2 turns
+  - name: a reply with prose and tool calls is counted
+    turns:
+      - {index: 0, role: user, entryType: text, depth: 0, content: fix the build}
+      - {index: 1, role: assistant, entryType: text, depth: 0, content: reading the log, tool: true}
+      - {index: 2, role: user, entryType: image, depth: 0, content: ''}
+    header: 3 turns
+  # No directory total: the header still groups digits. `generated` appends that many
+  # alternating user and assistant text turns after `turns`.
+  - name: a thousand held turns group their digits
+    turns: []
+    generated: 1200
+    header: 1,200 turns
+  - name: a filtered thousand groups both counts
+    turns: []
+    generated: 2400
+    hiddenCategories: [prompts]
+    header: 1,200 of 2,400 turns
+  - name: one held turn reads in the singular
+    turns:
+      - {index: 0, role: user, entryType: text, depth: 0, content: fix the build}
+    header: 1 turn
+  - name: a hidden only turn keeps the singular
+    turns:
+      - {index: 0, role: user, entryType: text, depth: 0, content: fix the build}
+    hiddenCategories: [prompts]
+    header: 0 of 1 turn
+
+# The hero prints the count a reader is shown, and the folded count only when the
+# producer measured no conversation count.
+heroCases:
+  - name: the hero prints the conversation count
+    turnCount: 80
+    conversationTurnCount: 77
+    hero: 77 turns
+  - name: the hero falls back to turnCount
+    turnCount: 80
+    hero: 80 turns
+
+# Positioned geometry: a positioned directory names each segment's run by served position
+# (sourceFirstPosition..sourceLastPosition), a positioned viewer keys every row on its
+# position, and the geometry below places, jumps and captions by segment ordinal and
+# position. Each directory is a run of `segments` refs of `rowsPerSegment` rows, every row a
+# conversation turn; `pageRefs` keeps only the first refs, as a directory page would.
+positionedGeometryCases:
+  - name: boundary-placement-by-segment-ordinal
+    segments: 6
+    rowsPerSegment: 4
+    loaded: [0, 4, 5]
+    expectAfterPosition: 3
+    expectSegmentIndexes: [1, 2, 3]
+  # 400 segments sample 200 ticks over all ordinals; only the first page of 250 refs is in
+  # hand, so the last tick has no ref and jumps by its ordinal alone
+  - name: scrubber-jump-by-ordinal
+    segments: 400
+    rowsPerSegment: 1
+    pageRefs: 250
+    loaded: [0, 399]
+    seekOrdinal: 399
+    expectPosition: 399
+  - name: failure-caption-by-position
+    segments: 6
+    rowsPerSegment: 4
+    failedAnchor: 9
+    caption: could not load the window around turns 9–12.
+  - name: gap-boundary-between-two-runs
+    segments: 12
+    rowsPerSegment: 6
+    loaded: [0, 10, 11]
+    expectSegmentIndexes: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+    caption: turns 7–60 of 72
+  # A RangeError guard, not a timing case: a dense segment holds more turns than an argument
+  # spread may carry, so region bounds are taken in one pass. 150,000 is past the spread limit
+  # of the pinned Node, so restoring a spread throws here (the manifest's spread mutation). The
+  # rows are generated in process from this count; no large file is committed.
+  - name: regions-no-spread-150000-turns
+    turns: 150000

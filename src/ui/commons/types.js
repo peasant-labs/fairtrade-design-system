@@ -181,6 +181,9 @@ export const COLLECTIVE_ROLES = Object.freeze([
  * @typedef {object} ExploreSurfaceProps
  * @property {ExplorePayload} data
  * @property {string} [className]
+ * @property {import('react').ReactNode} [title] Browse title; null when the host already supplies its heading.
+ * @property {import('react').ReactNode} [resultsFooter] Additional session groups after the results and pagination, inside the result column.
+ * @property {'grid'|'list'} [defaultLayout] Initial result layout; grid by default. Users can still switch views.
  * @property {(filters: ExploreFilters) => void} [onFiltersChange]
  * @property {(transcript: ExploreTranscriptPayload) => void} [onOpenTranscript]
  * @property {(owner: ExploreOwnerPayload) => void} [onOpenProfile]
@@ -188,6 +191,9 @@ export const COLLECTIVE_ROLES = Object.freeze([
  * @property {(transcript: ExploreTranscriptPayload) => string} [transcriptHref]
  * @property {(owner: ExploreOwnerPayload) => string} [profileHref]
  * @property {(collective: CollectiveResultPayload) => string} [collectiveHref]
+ * @property {1|2} [headingLevel] 2 by default: the page title ("explore transcripts", a transcript's title, a
+ *           profile's name) is an h2 in a host page. 1 when the host mounts Explore as the whole page: that title is
+ *           the page's h1 and every heading under it moves up one level.
  */
 
 /**

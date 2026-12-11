@@ -44,7 +44,8 @@ import {
   Layers,
   Upload,
 } from 'lucide-react'
-import { StatGrid, DangerZone, ConfirmInline, ApprovalBar } from '../../ui'
+import { StatGrid, DangerZone, ConfirmInline, ApprovalBar, BrandMark } from '../../ui'
+import { formatCount, formatDate } from '../../ui/format.js'
 
 /* =====================================================================
    CommonsExplore — the COMMONS browse/discovery half of Village.
@@ -83,13 +84,9 @@ const PROVIDER_COLOR = {
   codex: 'g-codex',
 }
 
-const fmtTokens = (n) => n.toLocaleString('en-US')
+const fmtTokens = formatCount
 const fmtDur = (m) => (m >= 60 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m` : `${m}min`)
-const fmtDate = (iso) => {
-  const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  const d = new Date(iso + 'T00:00:00')
-  return `${M[d.getMonth()]} ${d.getDate()}`
-}
+const fmtDate = formatDate
 const initials = (name) =>
   name
     .split(/[\s-]+/)
@@ -459,23 +456,23 @@ function TranscriptCard({ t, onOpen }) {
       </div>
       {t.collectives.length > 0 && (
         <div className="cex-coll-line">
-          <Layers size={13} aria-hidden="true" /> {t.collectives.slice(0, 3).join(' · ')}
+          <Layers size={14} aria-hidden="true" /> {t.collectives.slice(0, 3).join(', ')}
         </div>
       )}
       <div className="card-foot cex-foot">
         <Author author={author} />
         <span className="metaitem">
-          <Clock size={13} aria-hidden="true" /> <b className="tnum">{fmtDur(t.durMin)}</b>
+          <Clock size={14} aria-hidden="true" /> <b className="tnum">{fmtDur(t.durMin)}</b>
         </span>
         <span className="metaitem">
-          <ListTree size={13} aria-hidden="true" /> <b className="tnum">{t.tools}</b> tools
+          <ListTree size={14} aria-hidden="true" /> <b className="tnum">{t.tools}</b> tools
         </span>
         <span className="metaitem">
-          <GitBranch size={13} aria-hidden="true" /> <b className="tnum">{t.turns}</b> turns
+          <GitBranch size={14} aria-hidden="true" /> <b className="tnum">{t.turns}</b> turns
         </span>
         {t.attest > 0 && (
           <span className="metaitem cex-attest">
-            <ShieldCheck size={13} aria-hidden="true" /> <b className="tnum">{t.attest}</b>
+            <ShieldCheck size={14} aria-hidden="true" /> <b className="tnum">{t.attest}</b>
           </span>
         )}
         <span className="metaitem cex-date">{fmtDate(t.date)}</span>
@@ -496,13 +493,13 @@ function TranscriptRow({ t, onOpen }) {
       <span className="cex-trow-title">{t.title || 'Untitled transcript'}</span>
       <span className="cex-trow-stats">
         <span className="metaitem">
-          <Clock size={13} aria-hidden="true" /> <b className="tnum">{fmtDur(t.durMin)}</b>
+          <Clock size={14} aria-hidden="true" /> <b className="tnum">{fmtDur(t.durMin)}</b>
         </span>
         <span className="metaitem">
-          <GitBranch size={13} aria-hidden="true" /> <b className="tnum">{t.turns}</b>
+          <GitBranch size={14} aria-hidden="true" /> <b className="tnum">{t.turns}</b>
         </span>
         <span className="metaitem">
-          <ListTree size={13} aria-hidden="true" /> <b className="tnum">{t.tools}</b>
+          <ListTree size={14} aria-hidden="true" /> <b className="tnum">{t.tools}</b>
         </span>
       </span>
       <span className="cex-trow-date mono tnum">{fmtDate(t.date)}</span>
@@ -524,7 +521,7 @@ function CollectiveCard({ c }) {
       </div>
       <p className="desc cex-desc">{c.desc}</p>
       <div className="cex-cfoot mono tnum">
-        {c.members} members · {c.transcripts} transcripts
+        {c.members} members, {c.transcripts} transcripts
       </div>
     </button>
   )
@@ -623,7 +620,6 @@ export function ExploreView({ theme } = {}) {
     <div className="cex-root">
       <header className="cex-explore-head">
         <h2 className="cex-h2">explore transcripts</h2>
-        <p className="cex-deck">search redacted ai agent transcripts shared by the community.</p>
         <div className="input-ico cex-searchbar">
           <Search size={16} aria-hidden="true" className="lucide" />
           <input
@@ -631,7 +627,7 @@ export function ExploreView({ theme } = {}) {
             type="text"
             value={rawQuery}
             onChange={(e) => setRawQuery(e.target.value)}
-            placeholder="search transcripts, collectives, projects, models..."
+            placeholder="search transcripts"
             aria-label="search transcripts, collectives, projects, models"
           />
           {rawQuery && (
@@ -682,7 +678,7 @@ export function ExploreView({ theme } = {}) {
                     aria-pressed={on}
                     onClick={() => toggleTopic(tp.id)}
                   >
-                    <Check size={13} aria-hidden="true" className="chipx-tick" />
+                    <Check size={14} aria-hidden="true" className="chipx-tick" />
                     <span className="cex-topic-label" title={`#${tp.id}`}>#{tp.id}</span>
                     <span className="cex-topic-n tnum">{tp.count}</span>
                   </button>
@@ -1077,7 +1073,7 @@ function SavedLabel({ label }) {
   const cls = label.tone === 'ok' ? 'chip-ok' : label.tone === 'err' ? 'chip-err' : label.tone === 'warn' ? 'chip-warn' : ''
   return (
     <span className={'chip chip-sm ' + cls}>
-      <Icon size={13} aria-hidden="true" /> {label.valueLabel}
+      <Icon size={14} aria-hidden="true" /> {label.valueLabel}
     </span>
   )
 }
@@ -1244,8 +1240,8 @@ export function TranscriptDetailView({ theme, seedId = 'd41a8e', embedded = fals
         <div className="win-head cex-viewer-head">
           <div className="cex-head-top">
             <div className="crumb">
-              dashboard <ChevronRight size={13} aria-hidden="true" /> projects <ChevronRight size={13} aria-hidden="true" /> {meta.project}{' '}
-              <ChevronRight size={13} aria-hidden="true" /> <span className="cur mono">{seedId}</span>
+              dashboard <ChevronRight size={14} aria-hidden="true" /> projects <ChevronRight size={14} aria-hidden="true" /> {meta.project}{' '}
+              <ChevronRight size={14} aria-hidden="true" /> <span className="cur mono">{seedId}</span>
             </div>
             {/* ACTION MENU */}
             <div className="menu-anchor cex-actions" ref={menuRef}>
@@ -1257,7 +1253,7 @@ export function TranscriptDetailView({ theme, seedId = 'd41a8e', embedded = fals
                 onClick={() => setMenuOpen((o) => !o)}
               >
                 <MoreHorizontal size={14} aria-hidden="true" /> actions
-                <ChevronDown size={13} aria-hidden="true" className="menu-caret" />
+                <ChevronDown size={14} aria-hidden="true" className="menu-caret" />
               </button>
               {menuOpen && (
                 <div className="menu-pop menu-float" role="menu" aria-label="transcript actions">
@@ -1322,7 +1318,7 @@ export function TranscriptDetailView({ theme, seedId = 'd41a8e', embedded = fals
               <Hash size={14} aria-hidden="true" /> <b className="tnum">{fmtTokens(meta.tokens)}</b> tokens
             </span>
             <span className="metaitem cex-meta-faint">
-              <span className="tnum">{fmtTokens(meta.tokensIn)} in</span> · <span className="tnum">{fmtTokens(meta.tokensOut)} out</span>
+              <span className="tnum">{fmtTokens(meta.tokensIn)} in</span>, <span className="tnum">{fmtTokens(meta.tokensOut)} out</span>
             </span>
             <span className="metaitem">
               <GitBranch size={14} aria-hidden="true" /> <b className="tnum">{meta.turns}</b> turns
@@ -1477,7 +1473,7 @@ export function TranscriptDetailView({ theme, seedId = 'd41a8e', embedded = fals
 
             {tab === 'diffs' && (
               <div className="cex-curated-block">
-                <div className="cex-diff-anchor mono">internal/api/handlers.go · turn 8 · +3 -1</div>
+                <div className="cex-diff-anchor mono">internal/api/handlers.go, turn 8, +3 -1</div>
                 <div className="toolcall">
                   <div className="diff">
                     {DETAIL_TURNS.find((t) => t.n === 8).tools.find((x) => x.body.type === 'diff').body.hunk.map((d, i) => (
@@ -1550,7 +1546,7 @@ export function TranscriptDetailView({ theme, seedId = 'd41a8e', embedded = fals
                       onClick={() => { setTab('list'); setTimeout(() => selectTurn(o.n), 0) }}
                     >
                       <span className={'cex-outline-role cex-role-' + o.role}>
-                        {o.role === 'user' ? <User size={12} aria-hidden="true" /> : <ClaudeMark />}
+                        {o.role === 'user' ? <User size={14} aria-hidden="true" /> : <ClaudeMark />}
                       </span>
                       <span className="cex-outline-label">{o.label}</span>
                       <span className="cex-outline-n tnum">{o.n}</span>
@@ -1628,7 +1624,7 @@ function RailFilters() {
             onClick={() => toggle(r.id)}
             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(r.id) } }}
           >
-            <span><r.Icon size={13} aria-hidden="true" /> {r.label}</span>
+            <span><r.Icon size={14} aria-hidden="true" /> {r.label}</span>
             <span className="cex-fcount tnum">{r.count}</span>
           </div>
         ))}
@@ -1667,7 +1663,7 @@ function DetailTurn({ turn, selected, openTools, toggleTool, registerRef, labels
       <span className="cex-turn-tools">
         <span className="tip-anchor cex-label-anchor">
           <button type="button" className="cex-label-btn" aria-label="add a label to this turn" aria-expanded={labelOpen} onClick={onLabelToggle}>
-            <Tag size={13} aria-hidden="true" />
+            <Tag size={14} aria-hidden="true" />
           </button>
           {labelOpen && <TurnLabelPopover onSave={onLabelSave} onClose={onLabelClose} />}
         </span>
@@ -1706,7 +1702,7 @@ function DetailTurn({ turn, selected, openTools, toggleTool, registerRef, labels
             {head}
             {body}
           </div>
-          <div className="subtask-foot">returned to claude</div>
+          <div className="subtask-foot">returned to <BrandMark name="claude" /> claude</div>
         </div>
       </div>
     )
@@ -1723,7 +1719,7 @@ function DetailTurn({ turn, selected, openTools, toggleTool, registerRef, labels
           <span className="r" />
           <span className="mkc">
             <GitCommitHorizontal size={14} aria-hidden="true" /> commit <span className="hash mono">{turn.commit.hash}</span> <span className="mkc-msg">{turn.commit.msg}</span>
-            <span className="cex-commit-stat tnum"> · {turn.commit.files} file · +{turn.commit.ins} −{turn.commit.del}</span>
+            <span className="cex-commit-stat tnum">, {turn.commit.files} file, +{turn.commit.ins} −{turn.commit.del}</span>
           </span>
           <span className="r" />
         </div>
@@ -1891,7 +1887,7 @@ export function ProfileView({ theme }) {
   return (
     <div className="cex-root cex-profile">
       <div className="crumb cex-profile-crumb">
-        commons <ChevronRight size={13} aria-hidden="true" /> <span className="cur mono">@{PROFILE.handle}</span>
+        commons <ChevronRight size={14} aria-hidden="true" /> <span className="cur mono">@{PROFILE.handle}</span>
       </div>
 
       {/* HERO */}
@@ -1904,7 +1900,7 @@ export function ProfileView({ theme }) {
           <span className="cex-phandle mono">@{PROFILE.handle}</span>
           {!discoverable && (
             <span className="cex-disc-note mono">
-              <EyeOff size={13} aria-hidden="true" /> not discoverable: you appear as <b>anon</b> to others
+              <EyeOff size={14} aria-hidden="true" /> not discoverable: you appear as <b>anon</b> to others
             </span>
           )}
         </div>
@@ -1968,7 +1964,7 @@ export function ProfileView({ theme }) {
                   </span>
                   {PROFILE.isOwner && renaming !== p.id && (
                     <button type="button" className="cex-icon-btn" aria-label={`rename project ${p.name}`} onClick={() => startRename(p)}>
-                      <Pencil size={13} aria-hidden="true" />
+                      <Pencil size={14} aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -1997,10 +1993,10 @@ export function ProfileView({ theme }) {
                           ) : (
                             <>
                               <button type="button" className="cex-icon-btn" aria-label={`edit ${t.title}`}>
-                                <Pencil size={13} aria-hidden="true" />
+                                <Pencil size={14} aria-hidden="true" />
                               </button>
                               <button type="button" className="cex-icon-btn cex-danger" aria-label={`delete ${t.title}`} onClick={() => setConfirmDelete(t.id)}>
-                                <Trash2 size={13} aria-hidden="true" />
+                                <Trash2 size={14} aria-hidden="true" />
                               </button>
                             </>
                           )}

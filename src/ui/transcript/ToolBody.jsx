@@ -1,6 +1,10 @@
-import { Terminal, Clock, Globe } from 'lucide-react'
+import { Clock, Globe } from 'lucide-react'
+import { memo } from 'react'
 import { DiffHunks } from './DiffEntryCard.jsx'
 import TaskBody from './TaskBody.jsx'
+import { formatDurationMs } from './time.js'
+
+export const COMMAND_INPUT_HEADING = 'input'
 
 /* ToolBody — the per-kind tool-call body, lifted verbatim from the canonical mockup
    (src/mockups/inuse/TranscriptApp.jsx:400). DUMB: it dispatches on the cooked
@@ -27,11 +31,8 @@ function str(v) {
 function num(v) {
   return typeof v === 'number' ? v : undefined
 }
-/** humanize a duration in ms → "820ms" / "1.4s". @param {number | undefined} ms @returns {string} */
-function fmtDuration(ms) {
-  if (ms == null) return ''
-  return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`
-}
+/** a tool's duration in the one transcript format ("820ms", "1.4s", "1m 15s"); zero reads as nothing */
+const fmtDuration = formatDurationMs
 
 /** read: file path + an optional line meta, then the excerpt. @param {{ tool: ToolCallVM }} props */
 function ReadBody({ tool }) {
@@ -52,7 +53,7 @@ function ReadBody({ tool }) {
         <span className="mono txn-code-path">{path}</span>
         {lineMeta && <span className="txn-code-meta tnum">lines {lineMeta}</span>}
       </div>
-      <pre className="txn-code">{excerpt}</pre>
+      <pre className="txn-code" tabIndex={0} aria-label="file excerpt">{excerpt}</pre>
     </div>
   )
 }
@@ -86,10 +87,9 @@ function BashBody({ tool }) {
   return (
     <div className="txn-tcbody">
       {description && <div className="txn-tc-desc">{description}</div>}
+      <div className="txn-out-eyebrow"><span>{COMMAND_INPUT_HEADING}</span></div>
       <div className="txn-term">
-        <span className="txn-term-prompt">
-          <Terminal size={13} aria-hidden="true" /> $
-        </span>
+        <span className="txn-term-prompt" aria-hidden="true">$</span>
         <span className="mono">{command}</span>
       </div>
       <div className="txn-out-eyebrow">
@@ -97,7 +97,7 @@ function BashBody({ tool }) {
         <span className="txn-out-badges">
           {duration && (
             <span className="txn-durbadge tnum">
-              <Clock size={12} aria-hidden="true" /> {duration}
+              <Clock size={14} aria-hidden="true" /> {duration}
             </span>
           )}
           <span
@@ -108,7 +108,7 @@ function BashBody({ tool }) {
           </span>
         </span>
       </div>
-      <pre className="txn-code">{stdout}</pre>
+      <pre className="txn-code" tabIndex={0} aria-label="command output">{stdout}</pre>
     </div>
   )
 }
@@ -135,7 +135,7 @@ function GrepBody({ tool }) {
         {glob && <span className="txn-grep-type tnum">type={glob}</span>}
         <span className="txn-grep-n tnum">{matches} matches</span>
       </div>
-      <pre className="txn-code">{results}</pre>
+      <pre className="txn-code" tabIndex={0} aria-label="search results">{results}</pre>
     </div>
   )
 }
@@ -149,7 +149,7 @@ function WebFetchBody({ tool }) {
   return (
     <div className="txn-tcbody">
       <a className="link txn-url" href={url} target="_blank" rel="noreferrer">
-        <Globe size={13} aria-hidden="true" /> {url}
+        <Globe size={14} aria-hidden="true" /> {url}
       </a>
       {prompt && <div className="txn-tc-desc">{prompt}</div>}
       <div className="txn-fetch-md">{result}</div>
@@ -161,15 +161,19 @@ function WebFetchBody({ tool }) {
 function DefaultBody({ tool }) {
   const result = str(tool.output) ?? (tool.output != null ? JSON.stringify(tool.output, null, 2) : '')
   return (
-    <div className="txn-tcbody">
+    <div className="txn-tcbody txn-generic">
       <div className="txn-out-eyebrow">
         <span>arguments</span>
       </div>
-      <pre className="txn-code">{JSON.stringify(tool.args ?? {}, null, 2)}</pre>
+      <pre className="txn-code" tabIndex={0} aria-label="tool arguments">{JSON.stringify(tool.args ?? {}, null, 2)}</pre>
       <div className="txn-out-eyebrow">
-        <span>result</span>
+        <span>{tool.pending ? 'result pending' : tool.isError ? 'error result' : 'result'}</span>
       </div>
-      <pre className="txn-code">{result || '—'}</pre>
+      <pre className="txn-code" tabIndex={0} aria-label="tool result">{tool.pending ? 'no result recorded' : result}</pre>
+      {tool.nativeMetadata?.map(record => <details className="txn-native-details" key={record.id}>
+        <summary>recorded tool details</summary>
+        <pre className="txn-code" tabIndex={0} aria-label="recorded tool details">{JSON.stringify(record.data, null, 2)}</pre>
+      </details>)}
     </div>
   )
 }
@@ -180,6 +184,7 @@ function DefaultBody({ tool }) {
  */
 export default function ToolBody({ tool }) {
   if (!tool) return null
+  if (tool.pending) return <DefaultBody tool={tool} />
   switch (tool.group) {
     case 'read':
       return <ReadBody tool={tool} />
@@ -197,3 +202,7 @@ export default function ToolBody({ tool }) {
       return <DefaultBody tool={tool} />
   }
 }
+
+// An open tool can contain hundreds of diff rows. Reader chrome updates do not
+// change its cooked tool value, so keep its body out of those renders.
+export const MemoToolBody = memo(ToolBody)

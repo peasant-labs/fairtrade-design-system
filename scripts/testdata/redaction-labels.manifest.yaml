@@ -1,0 +1,92 @@
+requiredCategoryNames:
+  - credential category
+  - personal information category
+  - path category
+  - project category
+requiredUnknownNames:
+  - unknown category
+  - missing category
+  - prototype property is not a category
+  - display label is not a wire category
+  - unknown category blocks retry
+  - wrong case category
+  - empty category
+  - object category
+requiredInvalidLabelNames:
+  - semantic key is not a label
+  - wrong case label
+  - padded label
+  - prototype label
+  - missing label
+  - object label
+requiredExportNames:
+  - RedactionCategory
+  - RedactionCategoryLabel
+  - AllRedactionCategories
+  - AllRedactionCategoryLabels
+  - isRedactionCategory
+  - parseRedactionCategory
+  - parseRedactionCategoryLabel
+  - redactionCategoryFromLabel
+  - redactionCategoryLabel
+requiredFrozenNames:
+  - RedactionCategory
+  - RedactionCategoryLabel
+  - AllRedactionCategories
+  - AllRedactionCategoryLabels
+requiredMutationNames:
+  - credential label renders the raw id
+  - unknown matches are treated as trusted
+  - unknown matches leave publishing enabled
+  - confidence loses its visible label
+  - confidence help loses its definition
+  - retry bypasses the unknown scan gate
+  - the comma floats a badge gap from the label
+  - the diff view renders the raw category
+  - the diff view trusts an unknown category
+mutations:
+  - name: retry bypasses the unknown scan gate
+    file: src/ui/Publish.jsx
+    find: "disabled={onRecover ? recoveryBlocked : blocked} onClick={onRecover ? runRecover : runRetry}"
+    replace: "onClick={onRetry}"
+    expectedDiagnostic: "unknown category blocks retry: unknown scan must block publishing"
+  - name: credential label renders the raw id
+    file: src/ui/Redaction.jsx
+    find: "{redactionCategoryLabel(category)}"
+    replace: "{category}"
+    expectedDiagnostic: "credential category: canonical label"
+  - name: unknown matches are treated as trusted
+    file: src/ui/Redaction.jsx
+    find: "if (!hasKnownRedactionCategories(matches))"
+    replace: "if (false)"
+    expectedDiagnostic: "@peasant-labs/schema redactionCategoryLabel during conversion"
+  - name: unknown matches leave publishing enabled
+    file: src/ui/Publish.jsx
+    find: "|| scan === undefined || reviewRefused(scan)"
+    replace: ""
+    expectedDiagnostic: "unknown category: unknown scan must block publishing"
+  - name: confidence loses its visible label
+    file: src/ui/Redaction.jsx
+    find: "<span className=\"rdx-confidence-value\">{conf}</span>"
+    replace: "<span className=\"rdx-confidence-value\" />"
+    expectedDiagnostic: "confidence must be labeled"
+  - name: confidence help loses its definition
+    file: src/ui/Redaction.jsx
+    find: "how sure the scanner is that this is a real match"
+    replace: "scanner score"
+    expectedDiagnostic: "confidence help must define the score"
+  - name: the comma floats a badge gap from the label
+    file: src/ui/Redaction.jsx
+    find: "<span className=\"rdx-badge-lead\"><span className=\"rdx-badge-cat\">{redactionCategoryLabel(category)}</span><span className=\"rdx-badge-dot\" aria-hidden=\"true\">,</span></span>"
+    replace: "<span className=\"rdx-badge-cat\">{redactionCategoryLabel(category)}</span><span className=\"rdx-badge-dot\" aria-hidden=\"true\">,</span>"
+    expectedDiagnostic: "credential category: the comma sits against the label"
+  - name: the diff view renders the raw category
+    file: src/ui/DiffView.jsx
+    find: "<span className=\"dv-badge-cat\">{redactionCategoryLabel(category)}</span>"
+    replace: "<span className=\"dv-badge-cat\">{category}</span>"
+    expectedDiagnostic: "credential category: the diff view shows the engine label"
+  - name: the diff view trusts an unknown category
+    file: src/ui/DiffView.jsx
+    find: "const refused = isRedaction && !hasKnownRedactionCategories(matches)"
+    replace: "const refused = false"
+    expectedDiagnostic: "redactionCategoryLabel during conversion"

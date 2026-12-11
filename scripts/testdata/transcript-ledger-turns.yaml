@@ -1,0 +1,444 @@
+# Cases for the ledger presentation's turns (scripts/transcript-ledger-turns.test.mjs).
+#
+# summaryCases feed the pure work-summary helpers directly (no DOM): the counts one turn's work
+# panel reads over its tool calls, and the two labels it prints. Every expected object lists
+# every summary field. Each row's `countLabel`/`metaLabel` is what the panel prints, so the pairs
+# also pin the rules a reader would see: only `read`/`edits` count a file, a failure is `isError`
+# or a non-zero bash exit (never both for one call), and the meta never repeats a call count the
+# leading label already fell back to.
+#
+# payload + cases cook the REAL adapter and mount the REAL TranscriptViewer: classic keeps the
+# flat tool rows and its full head, while the ledger presentation puts one grouped work panel on
+# a turn with tools, leads with a role-only head, renders a system turn as a compact row with a
+# working disclosure, marks a change of role with a rule, keeps a turn's thinking disclosure, and
+# leaves a turn without tools with no panel at all. `mountedSummary` is the literal pair the
+# mounted panel must print, asserted as text so an adapter-vocabulary change cannot pass by
+# re-deriving the same labels.
+summaryCases:
+  - name: mixed work counts commands files edits failures and duration
+    tools:
+      - {id: s1, name: Bash, group: bash, exitCode: 0, durationMs: 8200}
+      - {id: s2, name: Bash, group: bash, exitCode: 1, isError: true, durationMs: 4100}
+      - {id: s3, name: Read, group: read, filePath: scripts/testdata/fixture.yaml, durationMs: 200}
+      - {id: s4, name: Edit, group: edits, filePath: src/lib/tasks.ts, durationMs: 300}
+    expected: {calls: 4, commands: 2, files: 1, edits: 1, failed: 1, durationMs: 12800}
+    countLabel: 2 commands, 1 file, 1 edit
+    metaLabel: 4 calls, 1 failed, 13s
+    actionsLabel: '4 actions: 2 commands, 1 file, 1 edit, 13s'
+  - name: singular counts read as one
+    tools:
+      - {id: s1, name: Bash, group: bash, exitCode: 0}
+      - {id: s2, name: Edit, group: edits, filePath: src/a.ts}
+    expected: {calls: 2, commands: 1, files: 0, edits: 1, failed: 0, durationMs: 0}
+    countLabel: 1 command, 1 edit
+    metaLabel: 2 calls
+    actionsLabel: '2 actions: 1 command, 1 edit'
+  - name: a turn without counting tools falls back to its call count
+    tools:
+      - {id: s1, name: Read, group: read}
+    expected: {calls: 1, commands: 0, files: 0, edits: 0, failed: 0, durationMs: 0}
+    countLabel: 1 call
+    metaLabel: ''
+    actionsLabel: '1 action'
+  - name: one file touched twice counts once
+    tools:
+      - {id: s1, name: Read, group: read, filePath: src/a.ts}
+      - {id: s2, name: Edit, group: edits, filePath: src/a.ts}
+    expected: {calls: 2, commands: 0, files: 1, edits: 1, failed: 0, durationMs: 0}
+    countLabel: 1 file, 1 edit
+    metaLabel: 2 calls
+    actionsLabel: '2 actions: 1 file, 1 edit'
+  - name: a search scope contributes no files
+    tools:
+      - {id: s1, name: Grep, group: search, filePath: web/src}
+    expected: {calls: 1, commands: 0, files: 0, edits: 0, failed: 0, durationMs: 0}
+    countLabel: 1 call
+    metaLabel: ''
+    actionsLabel: '1 action'
+  - name: a fetch scope contributes no files
+    tools:
+      - {id: s1, name: WebFetch, group: fetch, filePath: https://example.test/reference}
+    expected: {calls: 1, commands: 0, files: 0, edits: 0, failed: 0, durationMs: 0}
+    countLabel: 1 call
+    metaLabel: ''
+    actionsLabel: '1 action'
+  - name: a task scope contributes no files
+    tools:
+      - {id: s1, name: Task, group: tasks, filePath: src/a.ts}
+    expected: {calls: 1, commands: 0, files: 0, edits: 0, failed: 0, durationMs: 0}
+    countLabel: 1 call
+    metaLabel: ''
+    actionsLabel: '1 action'
+  - name: a read and a search of the same path count one file
+    tools:
+      - {id: s1, name: Read, group: read, filePath: src/a.ts}
+      - {id: s2, name: Grep, group: search, filePath: src/a.ts}
+    expected: {calls: 2, commands: 0, files: 1, edits: 0, failed: 0, durationMs: 0}
+    countLabel: 1 file
+    metaLabel: 2 calls
+    actionsLabel: '2 actions: 1 file'
+  - name: a read with a path keeps its call count in the meta
+    tools:
+      - {id: s1, name: Read, group: read, filePath: src/a.ts}
+    expected: {calls: 1, commands: 0, files: 1, edits: 0, failed: 0, durationMs: 0}
+    countLabel: 1 file
+    metaLabel: 1 call
+    actionsLabel: '1 action: 1 file'
+  - name: a non-zero bash exit counts as a failure
+    tools:
+      - {id: s1, name: Bash, group: bash, exitCode: 0}
+      - {id: s2, name: Bash, group: bash, exitCode: 1}
+    expected: {calls: 2, commands: 2, files: 0, edits: 0, failed: 1, durationMs: 0}
+    countLabel: 2 commands
+    metaLabel: 2 calls, 1 failed
+    actionsLabel: '2 actions: 2 commands'
+  - name: an errored read counts as a failure
+    tools:
+      - {id: s1, name: Read, group: read, filePath: src/a.ts, isError: true}
+    expected: {calls: 1, commands: 0, files: 1, edits: 0, failed: 1, durationMs: 0}
+    countLabel: 1 file
+    metaLabel: 1 call, 1 failed
+    actionsLabel: '1 action: 1 file'
+  - name: two failed tools count two failures
+    tools:
+      - {id: s1, name: Grep, group: search, isError: true}
+      - {id: s2, name: WebFetch, group: fetch, isError: true}
+    expected: {calls: 2, commands: 0, files: 0, edits: 0, failed: 2, durationMs: 0}
+    countLabel: 2 calls
+    metaLabel: 2 failed
+    actionsLabel: '2 actions'
+  - name: a bash error at exit zero counts one failure
+    tools:
+      - {id: s1, name: Bash, group: bash, exitCode: 0, isError: true}
+    expected: {calls: 1, commands: 1, files: 0, edits: 0, failed: 1, durationMs: 0}
+    countLabel: 1 command
+    metaLabel: 1 call, 1 failed
+    actionsLabel: '1 action: 1 command'
+  - name: blank paths and unknown durations are left out
+    tools:
+      - {id: s1, name: Read, group: read, filePath: ''}
+      - {id: s2, name: Read, group: read, filePath: src/a.ts}
+      - {id: s3, name: Bash, group: bash, durationMs: n/a}
+    expected: {calls: 3, commands: 1, files: 1, edits: 0, failed: 0, durationMs: 0}
+    countLabel: 1 command, 1 file
+    metaLabel: 3 calls
+    actionsLabel: '3 actions: 1 command, 1 file'
+  - name: an empty tool list summarizes to nothing
+    tools: []
+    expected: {calls: 0, commands: 0, files: 0, edits: 0, failed: 0, durationMs: 0}
+    countLabel: 0 calls
+    metaLabel: ''
+    actionsLabel: '0 actions'
+
+# the literal headers the mounted action blocks print. `panel` is the payload's one user turn
+# (turn 1's five tools plus turn 4's thinking); `grouped` is the model-actions case's first user
+# turn after a second prose turn's command folds into it; `afterUser` is the block the second user
+# turn starts on its first turn with work, since it has no prose.
+# thinkingDurationCases feed the adapter's thinking-time rule directly: the gap from the end of the
+# previous same-depth turn (its timestamp plus the summed durations of the tools it ran) to the
+# thinking entry's timestamp. `expected: null` means the time is left out, never guessed.
+thinkingDurationCases:
+  - name: thinking after a prompt takes the whole gap
+    previous: {timestamp: '2026-09-20T10:00:00Z'}
+    turn: {timestamp: '2026-09-20T10:00:05.500Z'}
+    expected: 5500
+  - name: the previous turn's tools run before the thinking starts
+    previous: {timestamp: '2026-09-20T10:00:00Z', toolCalls: [{durationMs: 3000}, {durationMs: 2000}]}
+    turn: {timestamp: '2026-09-20T10:00:08Z'}
+    expected: 3000
+  - name: tools that outlast the gap leave the time out
+    previous: {timestamp: '2026-09-20T10:00:00Z', toolCalls: [{durationMs: 6000}, {durationMs: 6000}]}
+    turn: {timestamp: '2026-09-20T10:00:08Z'}
+    expected: null
+  - name: an unrecorded tool duration adds nothing
+    previous: {timestamp: '2026-09-20T10:00:00Z', toolCalls: [{durationMs: n/a}, {durationMs: 1000}]}
+    turn: {timestamp: '2026-09-20T10:00:04Z'}
+    expected: 3000
+  - name: an unknown previous time leaves the time out
+    previous: {}
+    turn: {timestamp: '2026-09-20T10:00:04Z'}
+    expected: null
+  - name: a thinking entry with nothing before it has no time
+    turn: {timestamp: '2026-09-20T10:00:04Z'}
+    expected: null
+
+# thinkingPlacementCases feed the adapter's choice of the event a thinking turn is timed from. A
+# thinking turn nested under a reply (depth 1, parentIndex naming that reply) is one block of it: it
+# is timed from the nearest earlier block of the same reply, else from the reply itself (whose tools
+# have not run yet), else, when the reply opens with the thinking, from the event before the reply.
+# A block of another reply is never the start. `at` is the thinking turn's position in `turns`.
+thinkingPlacementCases:
+  - name: a reply that opens with thinking is timed from the event before the reply
+    turns:
+      - {index: 0, role: user, depth: 0, timestamp: '2026-09-20T10:00:00Z'}
+      - {index: 1, role: assistant, depth: 0, timestamp: '2026-09-20T10:00:04Z'}
+      - {index: 2, role: assistant, depth: 1, parentIndex: 1, entryType: thinking, timestamp: '2026-09-20T10:00:04Z'}
+    at: 2
+    expected: 4000
+  - name: a later thinking block is timed from the block before it in the same reply
+    turns:
+      - {index: 0, role: user, depth: 0, timestamp: '2026-09-20T10:00:00Z'}
+      - {index: 1, role: assistant, depth: 0, timestamp: '2026-09-20T10:00:04Z'}
+      - {index: 2, role: assistant, depth: 1, parentIndex: 1, entryType: thinking, timestamp: '2026-09-20T10:00:06Z'}
+      - {index: 3, role: assistant, depth: 1, parentIndex: 1, entryType: thinking, timestamp: '2026-09-20T10:00:10Z'}
+    at: 3
+    expected: 4000
+  - name: thinking after the reply's own time is timed from the reply without its tools
+    turns:
+      - {index: 0, role: user, depth: 0, timestamp: '2026-09-20T10:00:00Z'}
+      - {index: 1, role: assistant, depth: 0, timestamp: '2026-09-20T10:00:02Z', toolCalls: [{durationMs: 5000}]}
+      - {index: 2, role: assistant, depth: 1, parentIndex: 1, entryType: thinking, timestamp: '2026-09-20T10:00:05Z'}
+    at: 2
+    expected: 3000
+  - name: a reply's first thinking block is never timed from another reply's block
+    turns:
+      - {index: 0, role: user, depth: 0, timestamp: '2026-09-20T10:00:00Z'}
+      - {index: 1, role: assistant, depth: 0, timestamp: '2026-09-20T10:00:04Z', toolCalls: [{durationMs: 2000}]}
+      - {index: 2, role: assistant, depth: 1, parentIndex: 1, entryType: thinking, timestamp: '2026-09-20T10:00:04Z'}
+      - {index: 3, role: assistant, depth: 1, parentIndex: 1, entryType: thinking, timestamp: '2026-09-20T10:00:10Z'}
+      - {index: 4, role: assistant, depth: 0, timestamp: '2026-09-20T10:00:20Z'}
+      - {index: 5, role: assistant, depth: 1, parentIndex: 4, entryType: thinking, timestamp: '2026-09-20T10:00:20Z'}
+    at: 5
+    expected: 14000
+  - name: a nested thinking turn with no reply before it keeps the same-depth rule
+    turns:
+      - {index: 0, role: assistant, depth: 1, entryType: thinking, timestamp: '2026-09-20T10:00:00Z'}
+      - {index: 1, role: assistant, depth: 0, timestamp: '2026-09-20T10:00:01Z'}
+      - {index: 2, role: assistant, depth: 1, parentIndex: 9, entryType: thinking, timestamp: '2026-09-20T10:00:07Z'}
+    at: 2
+    expected: 7000
+  - name: a reply that opens with thinking and has nothing before it has no time
+    turns:
+      - {index: 0, role: assistant, depth: 0, timestamp: '2026-09-20T10:00:04Z'}
+      - {index: 1, role: assistant, depth: 1, parentIndex: 0, entryType: thinking, timestamp: '2026-09-20T10:00:04Z'}
+    at: 1
+    expected: null
+
+# a reply whose thinking is stored as its own nested blocks: reply 1 opens with thinking 2, thinks
+# again in 3 and runs one tool; reply 4 opens with thinking 5. The mounted rows name each thinking
+# block's time in source order, and a reply's thinking is never drawn as a subagent turn.
+replyPayload:
+  id: reply-thinking
+  harness: claude-code
+  startTime: '2026-09-20T10:00:00Z'
+  endTime: '2026-09-20T10:00:20Z'
+  durationMins: 1
+  totalTokens: 30
+  tokensIn: 20
+  tokensOut: 10
+  turnCount: 6
+  toolCallCount: 1
+  outcome: resolved
+  inputSubmissionCount: 1
+  turns:
+    - {index: 0, role: user, content: 'read the fixture and summarize it', timestamp: '2026-09-20T10:00:00Z', depth: 0}
+    - index: 1
+      role: assistant
+      content: 'reading the fixture first.'
+      timestamp: '2026-09-20T10:00:04Z'
+      depth: 0
+      hasThinking: true
+      toolCalls:
+        - {id: reply-read, name: Read, filePath: scripts/testdata/fixture.yaml, arguments: '{"file_path":"scripts/testdata/fixture.yaml"}', result: '"ok"', durationMs: 2000}
+    - {index: 2, role: assistant, entryType: thinking, content: 'the fixture is small enough to read whole.', timestamp: '2026-09-20T10:00:04Z', depth: 1, parentIndex: 1}
+    - {index: 3, role: assistant, entryType: thinking, content: 'one read is enough here.', timestamp: '2026-09-20T10:00:10Z', depth: 1, parentIndex: 1}
+    - {index: 4, role: assistant, content: 'the fixture holds one record.', timestamp: '2026-09-20T10:00:20Z', depth: 0, hasThinking: true}
+    - {index: 5, role: assistant, entryType: thinking, content: 'summarize in one line.', timestamp: '2026-09-20T10:00:20Z', depth: 1, parentIndex: 4}
+replyThinking:
+  turns: [2, 3, 5]
+  durations: [4s, 6s, 14s]
+
+# genuine subagent work still draws as a subagent: turn 2 is a subagent's prose under reply 1,
+# turn 3 is that subagent's own thinking (nested under turn 2, not under a top-level reply) and
+# turn 4 is nested thinking that names no parent. Neither thinking turn is a reply block.
+subagentPayload:
+  id: subagent-thinking
+  harness: claude-code
+  startTime: '2026-09-20T10:00:00Z'
+  endTime: '2026-09-20T10:00:30Z'
+  durationMins: 1
+  totalTokens: 30
+  tokensIn: 20
+  tokensOut: 10
+  turnCount: 5
+  conversationTurnCount: 2
+  toolCallCount: 0
+  outcome: resolved
+  inputSubmissionCount: 1
+  turns:
+    - {index: 0, role: user, content: 'review the fixture', timestamp: '2026-09-20T10:00:00Z', depth: 0}
+    - {index: 1, role: assistant, content: 'handing this to a reviewer.', timestamp: '2026-09-20T10:00:04Z', depth: 0}
+    - {index: 2, role: assistant, agentName: reviewer, content: 'the reviewer reads the fixture.', timestamp: '2026-09-20T10:00:10Z', depth: 1, parentIndex: 1}
+    - {index: 3, role: assistant, entryType: thinking, content: 'the reviewer weighs the record.', timestamp: '2026-09-20T10:00:20Z', depth: 2, parentIndex: 2}
+    - {index: 4, role: assistant, entryType: thinking, content: 'a nested thought with no parent.', timestamp: '2026-09-20T10:00:30Z', depth: 1}
+subagentThinking:
+  turns: [3, 4]
+
+# the mounted thinking row: turn 4 thinks for the minute after turn 3
+mountedThinking:
+  kind: Think
+  words: 10 words
+  duration: 1m
+
+mountedSummary:
+  panel: '5 actions: 2 commands, 1 file, 1 edit, 13s'
+  grouped: '6 actions: 3 commands, 1 file, 1 edit, 21s'
+  afterUser: '2 actions: 2 commands, 16s'
+
+# the query that matches only the system turn's recorded text, used to drive the real
+# search-to-match path and prove the row opens on the reveal.
+revealQuery: worktree changed
+
+payload:
+  id: ledger-turns
+  harness: claude-code
+  startTime: '2026-09-20T10:00:00Z'
+  endTime: '2026-09-20T10:05:00Z'
+  durationMins: 5
+  totalTokens: 1200
+  tokensIn: 800
+  tokensOut: 400
+  turnCount: 7
+  toolCallCount: 5
+  outcome: resolved
+  inputSubmissionCount: 1
+  turns:
+    - {index: 0, role: user, content: 'prepare the fixture for the check', timestamp: '2026-09-20T10:00:00Z', depth: 0}
+    - index: 1
+      role: assistant
+      content: 'running the checks before the second pass.'
+      timestamp: '2026-09-20T10:01:00Z'
+      depth: 0
+      observedModel: anthropic/claude-opus-4-8
+      tokensIn: 800
+      tokensOut: 400
+      toolCalls:
+        - id: tc-check
+          name: Bash
+          arguments: '{"command":"pnpm -r typecheck"}'
+          result: '"exit 0"'
+          exitCode: 0
+          durationMs: 8200
+        - id: tc-test
+          name: Bash
+          arguments: '{"command":"pnpm test"}'
+          result: '"1 failed"'
+          exitCode: 1
+          isError: true
+          durationMs: 4100
+        - id: tc-read
+          name: Read
+          filePath: scripts/testdata/fixture.yaml
+          arguments: '{"file_path":"scripts/testdata/fixture.yaml"}'
+          result: '"ok"'
+          durationMs: 200
+        - id: tc-search
+          name: Grep
+          filePath: web/src
+          arguments: '{"pattern":"rendererFor","path":"web/src"}'
+          result: '"2 hits"'
+        - id: tc-edit
+          name: Edit
+          filePath: src/lib/tasks.ts
+          arguments: '{"file_path":"src/lib/tasks.ts","old_string":"const a = 1","new_string":"const a = 2"}'
+          result: '"ok"'
+          durationMs: 300
+    - {index: 2, role: system, content: 'session resumed, worktree changed on disk', timestamp: '2026-09-20T10:02:00Z', depth: 0}
+    - {index: 3, role: assistant, content: 'the second pass looks fine.', timestamp: '2026-09-20T10:03:00Z', depth: 0}
+    - {index: 4, role: assistant, entryType: thinking, content: 'I should check the fixture once more before the run.', timestamp: '2026-09-20T10:04:00Z', depth: 0}
+    - {index: 5, role: assistant, content: 'no tools this time.', timestamp: '2026-09-20T10:05:00Z', depth: 0}
+    # a system turn that is real Markdown: its one-line preview must read the rendered words, not
+    # the source punctuation, while its body still renders as Markdown.
+    - index: 6
+      role: system
+      content: 'see the [fixture guide](https://example.test/guide) for **emphasis**, *stress*, `inline code`, and ~~struck~~ text, plus <b>raw html</b>.'
+      timestamp: '2026-09-20T10:06:00Z'
+      depth: 0
+
+cases:
+  - name: classic keeps the turn's tools flat
+    kind: classic
+    mountFilters: &system_on
+      categories: {prompts: true, responses: true, thinking: true, toolcalls: true, system: true}
+      toolGroups: {edits: true, bash: true, read: true, search: true, fetch: true, tasks: true, other: true}
+      tags: {errors: false, retries: false, revert: false}
+      views: {hidden: true, expandAll: false, compact: false}
+      checkpoint: all
+  - name: ledger groups one turn's tools into one panel
+    kind: ledger-panel
+    mountFilters: *system_on
+  - name: ledger tool rows open and close
+    kind: ledger-disclosure
+    mountFilters: *system_on
+    input: pnpm -r typecheck
+  - name: the system category hides and restores only system turns
+    kind: system-filter
+  - name: compact mode collapses action lists without opening their contents
+    kind: compact-actions
+    mountFilters: *system_on
+  - name: clicking prose selects that turn without making its action list a turn
+    kind: turn-selection
+    mountFilters: *system_on
+    turn: 3
+  - name: rapid turn keys recover from both scroll limits
+    kind: turn-keys
+    mountFilters: *system_on
+    keyboardSteps:
+      - {keys: [j, j, j, j, j, j, j, j], expected: 6}
+      - {keys: [k, k], expected: 3}
+      - {keys: [ArrowUp, ArrowUp, ArrowUp, ArrowUp, ArrowUp, ArrowUp], expected: 0}
+      - {keys: [ArrowDown, ArrowDown], expected: 2}
+    manualScrollExpected: 1
+  - name: ledger renders a system turn as a row
+    kind: system
+    mountFilters: *system_on
+  - name: the system row disclosure is controllable by the host
+    kind: system-controlled
+    mountFilters: *system_on
+  - name: a search hit opens the system row
+    kind: system-reveal
+    mountFilters: *system_on
+    # only the revealed system row opens; the other system turn stays collapsed
+    revealedTurn: 2
+    closedTurn: 6
+  # the preview reads the rendered words, not the Markdown source
+  - name: the system row preview reads plain text
+    kind: system-preview
+    mountFilters: *system_on
+    turn: 6
+    preview: 'see the fixture guide for emphasis, stress, inline code, and struck text, plus raw html.'
+  - name: ledger keeps a turn's thinking disclosure
+    kind: thinking
+    mountFilters: *system_on
+  - name: a run with no work draws no block
+    kind: no-tools
+    mountFilters: *system_on
+  - name: the ledger head carries only the role line and its controls
+    kind: ledger-head
+    mountFilters: *system_on
+  - name: host turn actions survive on every role
+    kind: host-actions
+    mountFilters: *system_on
+  - name: a role change draws one rule and the first turn draws none
+    kind: turn-rules
+    mountFilters: *system_on
+  - name: each prose turn owns the actions that follow it
+    kind: model-actions
+    mountFilters: *system_on
+  - name: a turn with no words is inline detail, not a card
+    kind: detail-turns
+    mountFilters: *system_on
+  - name: classic draws a reply's thinking as the reply's detail, not a subagent
+    kind: reply-thinking-classic
+    mountFilters: *system_on
+  - name: ledger keeps a reply's thinking in the reply's actions
+    kind: reply-thinking-ledger
+    mountFilters: *system_on
+  - name: classic still draws a subagent's own thinking as a subagent
+    kind: subagent-thinking-classic
+    mountFilters: *system_on
+  - name: the system turn's heading follows the page level
+    kind: heading-level
+    mountFilters: *system_on
+    # the viewer's page level; its turn headings sit two levels below it (1 -> h3, 2 -> h4)
+    headingLevel: 1

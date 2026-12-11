@@ -44,7 +44,7 @@
   gap: var(--sp-2);
   margin-left: auto;
   flex: none;
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
 }
 
 .dv-churn-add { color: var(--add-rail); }
@@ -63,9 +63,22 @@
   margin: 0;
   padding: var(--sp-3);
   color: var(--ink-3);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
   text-transform: lowercase;
 }
+/* an unknown redaction category blocks the view: one alert, no original line */
+.dv-refused {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink);
+}
+.dv-refused .lucide { width: var(--ic-md); height: var(--ic-md); flex: none; color: var(--clay); position: relative; inset-block-start: calc((1lh - var(--ic-md)) / 2); }
 
 /* ── hunk ────────────────────────────────────────────────────────────────── */
 /* a hunk is a padded block carrying a `@@` caption above its framed lines — the same
@@ -82,7 +95,7 @@
   gap: var(--sp-2);
   margin-bottom: var(--sp-2);
   color: var(--ink-4);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
   user-select: none;
 }
 
@@ -134,6 +147,7 @@
 .dv-sign svg { width: var(--ic-sm); height: var(--ic-sm); }
 
 .dv-text {
+  font-size: var(--fs-body);
   grid-column: 5;
   padding: 0 var(--sp-2);
   color: var(--ink);
@@ -181,7 +195,7 @@
 /* a kept (un-redacted) match is flagged: the original will leave as-is, so it picks up the
    del rail as a left marker + a faint del wash to keep the warning honest without color-only. */
 .dv-match-kept {
-  border-left: 3px solid var(--del-rail);
+  border-left: var(--stroke-emphasis) solid var(--del-rail);
   background: var(--del-bg);
 }
 
@@ -192,7 +206,7 @@
   margin-bottom: var(--sp-2);
 }
 
-/* category · confidence badge — square, hairline, mono, tabular confidence. */
+/* category/confidence badge — square, hairline, mono, tabular confidence. */
 .dv-badge {
   display: inline-flex;
   align-items: center;
@@ -202,8 +216,9 @@
   border: var(--bd);
   background: var(--surface-2);
   color: var(--ink-2);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
 }
+.dv-badge-lead { white-space: nowrap; }
 .dv-badge-cat { color: var(--ink-2); }
 .dv-badge-dot { color: var(--ink-4); }
 .dv-badge-conf { color: var(--ink-3); }
@@ -223,7 +238,7 @@
   align-items: center;
   gap: var(--sp-1);
   color: var(--del-rail);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
   text-transform: lowercase;
 }
 .dv-kept-flag svg { width: var(--ic-sm); height: var(--ic-sm); }
@@ -240,7 +255,7 @@
   background: var(--surface);
   color: var(--ink-2);
   font-family: var(--font-mono);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
   text-transform: lowercase;
   cursor: pointer;
 }
@@ -268,13 +283,13 @@
 
 /* ── focus ───────────────────────────────────────────────────────────────── */
 .dv-keep:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
 }
 /* focusable rows: code lines are reachable for keyboard inspection. */
 .dv :focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset-inset);
 }
 
 /* ── motion: only when the user has not asked to reduce it ─────────────────── */

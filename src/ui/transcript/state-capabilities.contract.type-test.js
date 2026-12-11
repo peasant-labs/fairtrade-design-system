@@ -18,8 +18,10 @@
 /** @typedef {import('./index.js').ViewerCapabilities} ViewerCapabilities */
 /** @typedef {import('./index.js').ViewerCallbacks} ViewerCallbacks */
 /** @typedef {import('./index.js').TranscriptFilters} TranscriptFilters */
+/** @typedef {import('./index.js').TranscriptSidebarLayout} TranscriptSidebarLayout */
 /** @typedef {import('./index.js').SavedLabel} SavedLabel */
 /** @typedef {import('./index.js').Theme} Theme */
+/** @typedef {import('./index.js').Presentation} Presentation */
 /** @typedef {import('./index.js').TranscriptTab} TranscriptTab */
 
 /* a stand-in cooked VM: the VM contract is pinned in contract.type-test.js; here we
@@ -41,6 +43,12 @@ const caps = {
    works" unmanaged with only the two required props. */
 /** @type {TranscriptViewerProps} */
 const minimal = { viewModel: vm, capabilities: caps }
+
+/** @type {TranscriptViewerProps} */
+const contextualTrail = { viewModel: vm, capabilities: caps, breadcrumbContext: [{ label: 'collectives', href: '/collectives' }] }
+/** @type {TranscriptViewerProps} */
+// @ts-expect-error — a full breadcrumb and ancestor context cannot both be provided
+const ambiguousTrail = { viewModel: vm, capabilities: caps, breadcrumb: [], breadcrumbContext: [] }
 void minimal
 
 /* ── (2) POSITIVE: fully-controlled props compile ────────────────────────────────
@@ -75,6 +83,12 @@ const controlled = {
   onTabChange: (tab) => void tab,
   viewMode: 'list',
   onViewModeChange: (mode) => void mode,
+  sidebarLayout: { outline: true, filters: false, host: false },
+  onSidebarLayoutChange: (layout) => void [layout.outline, layout.filters, layout.host],
+  zen: false,
+  onZenChange: (zen) => void zen,
+  readerWidth: 840,
+  onReaderWidthChange: (width) => void width,
   leftRailOpen: true,
   onLeftRailOpenChange: (open) => void open,
   rightRailOpen: false,
@@ -95,8 +109,66 @@ const controlled = {
   moreOpen: false,
   onMoreOpenChange: (open) => void open,
   streamPrelude: 'host transcript controls',
+  showTail: false,
+  showOutcome: false,
+  showSearchTrigger: true,
+  presentation: 'ledger',
+  subtitle: 'a public transcript from fairtrade, read as a ledger.',
+  pullRequests: 'host pull request list',
 }
 void controlled
+
+/* Both resolver names remain callable; the replacement has the same input and output contract. */
+_acceptViewerProps({ viewModel: vm, capabilities: caps, imageUrl: (ref) => ref ? `/images/${ref}` : null })
+_acceptViewerProps({ viewModel: vm, capabilities: caps, attachmentUrl: () => undefined })
+_acceptViewerProps({ viewModel: vm, capabilities: caps, imageUrl: () => 'new', attachmentUrl: () => 'old' })
+// @ts-expect-error - a resolver returns a URL or nullish value, not a number
+_acceptViewerProps({ viewModel: vm, capabilities: caps, imageUrl: () => 7 })
+// @ts-expect-error - the deprecated resolver keeps the same return contract
+_acceptViewerProps({ viewModel: vm, capabilities: caps, attachmentUrl: () => 7 })
+
+/** @param {Parameters<typeof import('./index.js').TranscriptTurnCard>[0]} props */
+function _acceptTurnCardProps(props) { void props }
+/** @param {Parameters<typeof import('./index.js').TranscriptImageAttachment>[0]} props */
+function _acceptImageProps(props) { void props }
+/** @param {Parameters<typeof import('./TranscriptContext.jsx').default>[0]} props */
+function _acceptContextProps(props) { void props }
+const contextControls = { open: {}, toggle: () => {}, openTools: {}, toggleTool: () => {} }
+_acceptTurnCardProps({ imageUrl: (ref) => ref, attachmentUrl: () => null })
+_acceptImageProps({ imageUrl: () => undefined, attachmentUrl: (ref) => ref })
+_acceptContextProps({ ...contextControls, imageUrl: (ref) => ref, attachmentUrl: () => null })
+// @ts-expect-error - standalone turn cards have the same resolver contract
+_acceptTurnCardProps({ imageUrl: () => 7 })
+// @ts-expect-error - the standalone image's alias has the same resolver contract
+_acceptImageProps({ attachmentUrl: () => 7 })
+// @ts-expect-error - the retained-history resolver has the same return contract
+_acceptContextProps({ ...contextControls, imageUrl: () => 7 })
+
+/* the presentation union is re-exported from the barrel, so a host can hold the choice in a
+   variable without repeating the union. */
+/** @type {Presentation} */
+const ledgerPresentation = 'ledger'
+void ledgerPresentation
+
+/* ── (5d) POSITIVE + NEGATIVE: the sidebar view model is the closed three-boolean shape ─────
+   The layout the viewer emits and restores is one object; a partial emission or an optional
+   rail must fail the contract, not drift silently. */
+/** @type {TranscriptSidebarLayout} */
+const sidebarLayout = { outline: false, filters: true, host: false }
+const sidebarProps = { sidebarLayout, onSidebarLayoutChange: (/** @type {TranscriptSidebarLayout} */ layout) => void layout }
+void sidebarProps
+
+// @ts-expect-error — every TranscriptSidebarLayout member is required; host is missing
+_acceptViewerProps({ viewModel: vm, capabilities: caps, sidebarLayout: { outline: true, filters: true } })
+
+// @ts-expect-error — zen is the closed boolean toggle, not a mode string
+_acceptViewerProps({ viewModel: vm, capabilities: caps, zen: 'on' })
+
+// @ts-expect-error — readerWidth is a number or 'full', not the CSS string a host might persist
+_acceptViewerProps({ viewModel: vm, capabilities: caps, readerWidth: '840px' })
+
+// the measured full width is the one named snap
+_acceptViewerProps({ viewModel: vm, capabilities: caps, readerWidth: 'full' })
 
 /* the three negative pins use the typed-parameter call idiom (matching
    contract.type-test.js): the bad value is an ARGUMENT, so the `@ts-expect-error`
@@ -134,6 +206,40 @@ _acceptInitialPosition({ kind: 'turn', turnIndex: '42' })
 
 // @ts-expect-error — the initial-position union is closed
 _acceptInitialPosition({ kind: 'middle', turnIndex: 42 })
+
+/* ── (5b) NEGATIVE: the header chrome switches are booleans ───────────────────────
+   A stringly "false" would render the tail (truthy), so the switches stay typed. */
+// @ts-expect-error — showTail is a boolean, not the string 'false'
+_acceptViewerProps({ viewModel: vm, capabilities: caps, showTail: 'false' })
+
+// @ts-expect-error — showSearchTrigger is a boolean, not a number
+_acceptViewerProps({ viewModel: vm, capabilities: caps, showSearchTrigger: 1 })
+
+// @ts-expect-error — showOutcome is a boolean, not null
+_acceptViewerProps({ viewModel: vm, capabilities: caps, showOutcome: null })
+
+_acceptViewerProps({ viewModel: vm, capabilities: caps, headingLevel: 3, allowMarkdownImages: false })
+_acceptViewerProps({ viewModel: vm, capabilities: caps, headingLevel: 4 })
+
+// @ts-expect-error — a viewer title may be no deeper than h4, to leave room for phases and turns
+_acceptViewerProps({ viewModel: vm, capabilities: caps, headingLevel: 5 })
+
+// @ts-expect-error — a string must never silently enable resource requests
+_acceptViewerProps({ viewModel: vm, capabilities: caps, allowMarkdownImages: 'false' })
+
+/* ── (5c) NEGATIVE: presentation is a closed union ───────────────────────────────
+   The ledger value is the one a consumer opts into; a typo or a widened string must fail. */
+// @ts-expect-error — presentation is the closed 'classic' | 'ledger' union
+_acceptViewerProps({ viewModel: vm, capabilities: caps, presentation: 'ledger ' })
+
+/* ── (5d) integrity props: the served shape is passed through, its hashes are strings ──── */
+_acceptViewerProps({ viewModel: vm, capabilities: caps, integrity: { flagged_turns: [1] }, transcriptContentHash: 'sha256:a', contentHash: 'sha256:a' })
+
+// @ts-expect-error - contentHash is a string or null, not a number
+_acceptViewerProps({ viewModel: vm, capabilities: caps, contentHash: 7 })
+
+// @ts-expect-error - flagged_turns holds numeric source positions, not strings
+_acceptViewerProps({ viewModel: vm, capabilities: caps, integrity: { flagged_turns: ['1'] } })
 
 /* ── (6) POSITIVE: a capability flag is genuinely boolean ─────────────────────────
    A bare read does not bite under strictNullChecks, so dereference through a use. */

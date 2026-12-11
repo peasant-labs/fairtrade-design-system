@@ -15,18 +15,52 @@ export { default as Menu } from './Menu.jsx'
 export { default as Tooltip, Popover } from './Tooltip.jsx'
 export { Avatar, AvatarGroup, Kbd, KbdChord, Tag } from './Avatar.jsx'
 export { default as BrandMark, resolveBrand } from './BrandMark.jsx'
+// the one number format for every numeric display: compact counts, exact integers, costs, decimals
+export { formatCount, formatInteger, formatCost, formatDecimal, MISSING_NUMBER } from './format.js'
 export { providerAccent, providerDisplayName } from './provider-policy.js'
 export { default as EmptyState } from './EmptyState.jsx'
 export { Skeleton, Progress, Spinner, Toast, FeedbackPanel } from './Feedback.jsx'
 export { default as DataTable } from './DataTable.jsx'
+export { DataTableToolbar, DataTablePaginationControls } from './DataTableControls.jsx'
+/* the shared transcript library table: the table, the two grouping helpers a host uses to
+   build a page's key unions, the contract types a host annotates its composed view with,
+   and the ColumnAlign closed set a host column declares. the named value export keeps the
+   grouping helpers visible to the component manifest; the typedef aliases carry the
+   generic types a host imports from ./ui. */
+export { TranscriptLibraryTable, groupPageRows, groupKeysFor } from './TranscriptLibraryTable.jsx'
+/**
+ * @template {import('./closed-value.js').ClosedValue<string, string>} GroupBy
+ * @template {import('./closed-value.js').ClosedValue<string, string>} ColumnId
+ * @typedef {import('./TranscriptLibraryTable.jsx').SavedView<GroupBy, ColumnId>} SavedView
+ */
+/**
+ * @template Row
+ * @template {import('./closed-value.js').ClosedValue<string, string>} ColumnId
+ * @typedef {import('./TranscriptLibraryTable.jsx').TranscriptLibraryColumn<Row, ColumnId>} TranscriptLibraryColumn
+ */
+/**
+ * @template Row
+ * @template {import('./closed-value.js').ClosedValue<string, string>} GroupBy
+ * @template {import('./closed-value.js').ClosedValue<string, string>} ColumnId
+ * @typedef {import('./TranscriptLibraryTable.jsx').TranscriptLibraryTableProps<Row, GroupBy, ColumnId>} TranscriptLibraryTableProps
+ */
+/** @typedef {import('./TranscriptLibraryTable.jsx').TranscriptLibraryPage} TranscriptLibraryPage */
+/**
+ * @template Row
+ * @typedef {import('./groupPageRows.js').TranscriptLibraryGroup<Row>} TranscriptLibraryGroup
+ */
+export { ColumnAlign, ALL_COLUMN_ALIGNS, parseColumnAlign } from './table/column-align.js'
 export { default as ChartBar } from './ChartBar.jsx'
 export { default as ChartLine } from './ChartLine.jsx'
 export { default as Sparkline } from './Sparkline.jsx'
 export { default as Accordion } from './Accordion.jsx'
+export { default as SessionGroupDisclosure } from './SessionGroupDisclosure.jsx'
+export { default as HelperGroup, HelperGroupListItem, HelperThreadRow, useHelperSelection, helperOwnerState, helperSelectionIds, helperOwnerToggle, helperMemberToggle, HELPER_OWNER_STATE } from './HelperGroup.jsx'
 export { default as Timeline, TimelineItem, ToolCall, ThinkingBlock } from './Timeline.jsx'
 export { default as ToastProvider, useToast } from './ToastHost.jsx'
 export { default as DateRange, DateRangeCalendar, formatRange, DATE_PRESETS } from './DateRange.jsx'
 export { default as Dialog } from './Dialog.jsx'
+/** @typedef {import('./data-attributes.js').DataAttributes} DataAttributes */
 export { default as CommandPalette } from './CommandPalette.jsx'
 /* tier-3 "in use" composites (peasant app families). these ship their OWN colocated css file
    (imported by the component), not src/index.css, so they stay self-contained; the styling still
@@ -36,7 +70,7 @@ export { default as Treemap, squarify } from './Treemap.jsx'
 export { default as CommitGraph } from './CommitGraph.jsx'
 /** @typedef {import('./graph/timelineNavigation.js').TimelineNavigationAction} TimelineNavigationAction */
 export { default as DiffView } from './DiffView.jsx'
-export { default as StepWizard, StepIndicator } from './StepWizard.jsx'
+export { default as StepWizard, StepIndicator, StepWizardFrame } from './StepWizard.jsx'
 export { default as TimeStrip } from './TimeStrip.jsx'
 export { default as Explainer, Term } from './Explainer.jsx'
 export { default as RedactionReview, WhereDoesThisGo } from './Redaction.jsx'
@@ -48,23 +82,70 @@ export { default as ModerationQueue, ApprovalBar } from './ModerationQueue.jsx'
 export { default as RoleRoster, ConfirmInline, DangerZone } from './RoleRoster.jsx'
 export { default as MapCanvas } from './MapCanvas.jsx'
 export { default as RailShell, RailSection, SplitRail } from './RailShell.jsx'
+export { default as AppSidebar, AppSidebarLayout, AppPage, APP_SIDEBAR_APPS } from './AppSidebar.jsx'
+/** @typedef {import('./AppSidebar.jsx').AppSidebarProps} AppSidebarProps */
+/** @typedef {import('./AppSidebar.jsx').AppSidebarLayoutProps} AppSidebarLayoutProps */
+/** @typedef {import('./AppSidebar.jsx').AppPageProps} AppPageProps */
+/** @typedef {import('./AppSidebar.jsx').AppSidebarGroup} AppSidebarGroup */
+/** @typedef {import('./AppSidebar.jsx').AppSidebarItem} AppSidebarItem */
+/** @typedef {import('./AppSidebar.jsx').AppSidebarApp} AppSidebarApp */
+/** @typedef {import('./AppSidebar.jsx').AppSidebarAccount} AppSidebarAccount */
 export { default as ProviderIcon, ProviderTag, ProviderName, AccentLegend, PROVIDER_ACCENT } from './ProviderIcon.jsx'
 export { default as StepsWaterfall } from './StepsWaterfall.jsx'
 export { default as GroupedMultiSelect } from './GroupedMultiSelect.jsx'
+export { default as SelectionTree } from './SelectionTree.jsx'
+export {
+  SelectionNodeKind,
+  SelectionNodeState,
+  ALL_SELECTION_NODE_KINDS,
+  ALL_SELECTION_NODE_STATES,
+  parseNodeKind,
+  parseNodeState,
+  SelectionNodeParseError,
+} from './selection-tree-values.js'
 export { default as EvidenceCaption, EvidenceTarget } from './EvidenceCaption.jsx'
+export { default as PromptDigest } from './PromptDigest.jsx'
 export { PhaseDivider, Phase, TaskBoundary, CheckpointMarker, TurnContextBar } from './TranscriptMarkers.jsx'
 export { default as ToolCallRenderer } from './ToolRenderers.jsx' // distinct from Timeline's ToolCall
 export { default as Tour } from './Tour.jsx'
-export { default as ConnectionPill, DataState, TeachingEmptyState } from './ConnectionState.jsx'
+export { default as ConnectionPill, DataState, TeachingEmptyState, LocalOfflineBanner } from './ConnectionState.jsx'
 export { default as SignInProviders, HandleClaim, OnboardingCard } from './SignIn.jsx'
 export { default as CliSteps, CommandBlock, GettingStarted } from './CliOnboard.jsx'
 export { default as FacetRail } from './FacetRail.jsx'
 export { StatTile, StatGrid, GovTile, ProviderBars } from './StatTiles.jsx'
+export { default as StatsStrip } from './StatsStrip.jsx'
+export { default as CopyIconButton } from './CopyIconButton.jsx'
+export { default as OverflowList } from './OverflowList.jsx'
+export { PublishStateLabel, PublishBar, AccessList, CollectivePicker, PublishDialog, PUBLISH_STATES, PUBLISH_DIALOG_STATES } from './Publish.jsx'
+export { SettingRow, SettingGroup, SettingStatus, SETTING_ROW_STATES } from './Settings.jsx'
+export { SettingsNav, SettingsLayout } from './SettingsNav.jsx'
+/** @typedef {import('./SettingsNav.jsx').SettingsNavSection} SettingsNavSection */
+/** @typedef {import('./SettingsNav.jsx').SettingsNavProps} SettingsNavProps */
+/** @typedef {import('./SettingsNav.jsx').SettingsLayoutProps} SettingsLayoutProps */
+export { default as RepoPicker } from './RepoPicker.jsx'
 export { default as VisibilitySegmented, VisibilityEye, ScopeChip, FocusedModeToggle } from './VisibilityControl.jsx'
-export { default as InUseShell, GraphAppShell, GraphSectionNav, IN_USE_APPS, GRAPH_APP_SECTIONS } from './inuse/InUseShell.jsx'
+export { default as InUseShell, GraphAppShell, GraphSectionNav, IN_USE_APPS, LOCAL_APP_SECTIONS, GRAPH_APP_SECTIONS } from './inuse/InUseShell.jsx'
+export { default as VillageObservations } from './VillageObservations.jsx'
+/** @typedef {import('./VillageObservations.jsx').VillageObservationsProps} VillageObservationsProps */
+/** @typedef {import('./VillageObservations.jsx').ObservationDomain} ObservationDomain */
+/** @typedef {import('./VillageObservations.jsx').ObservedCollective} ObservedCollective */
+/** @typedef {import('./VillageObservations.jsx').ContributionEvidenceCategory} ContributionEvidenceCategory */
+/** @typedef {import('./VillageObservations.jsx').ContributionEvidenceRow} ContributionEvidenceRow */
 /* transcript family: the schema-backed wire contract + cooked TranscriptViewModel, plus the lifted
    single-transcript components (composite + primitives) and the graph node visuals. The two
    sub-barrels carry the actual surface, so additions land in those files rather than on this
    hand-maintained barrel. */
 export * from './transcript/index.js'
 export * from './transcript/graph/index.js'
+// Canonical engine-derived category bindings and same-name types come from Schema.
+export {
+  RedactionCategory,
+  RedactionCategoryLabel,
+  AllRedactionCategories,
+  AllRedactionCategoryLabels,
+  isRedactionCategory,
+  parseRedactionCategory,
+  parseRedactionCategoryLabel,
+  redactionCategoryFromLabel,
+  redactionCategoryLabel,
+} from '@peasant-labs/schema'

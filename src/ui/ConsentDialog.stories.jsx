@@ -94,7 +94,7 @@ export const Join = {
     />
   ),
   play: async ({ canvasElement, step }) => {
-    const canvas = within(canvasElement)
+    const canvas = within(canvasElement.ownerDocument.body)
     const trigger = canvas.getByRole('button', { name: /join collective/i })
 
     await step('open the dialog; focus lands inside', async () => {
@@ -191,7 +191,7 @@ export const Contribute = {
     )
   },
   play: async ({ canvasElement, step }) => {
-    const canvas = within(canvasElement)
+    const canvas = within(canvasElement.ownerDocument.body)
     const trigger = canvas.getByRole('button', { name: /contribute transcripts/i })
 
     await step('open and confirm the flow end to end', async () => {
@@ -287,7 +287,7 @@ export const Leave = {
   name: 'leave (retention choice)',
   render: () => <LeaveDemo />,
   play: async ({ canvasElement, step }) => {
-    const canvas = within(canvasElement)
+    const canvas = within(canvasElement.ownerDocument.body)
     const trigger = canvas.getByRole('button', { name: /leave collective/i })
 
     await step('open; the retract choice toggles the confirm copy', async () => {
@@ -386,11 +386,40 @@ export const JoinStatic = {
   ),
 }
 
+/* busy: the confirm is under way, so the close, cancel and primary are disabled and the primary
+   shows its spinner. the consent tick is the dialog's own state, so a static story cannot render
+   it ticked; the gate is left out here. while busy it stays mounted, ticked, and faded as a
+   disabled checkbox (.check-box) is. */
+export const JoinBusyStatic = {
+  name: 'join, busy (static)',
+  render: () => (
+    <ConsentDialog
+      open
+      busy
+      requireConsent={false}
+      onCancel={() => {}}
+      onConfirm={() => {}}
+      labelId="cns-join-busy-static"
+      title={<>join <span className="cns-name">soil-and-syntax</span>?</>}
+      intro={
+        <p>
+          joining reveals your profile to the collective&apos;s <span className="cns-em">owners</span> only.
+          other members still see you as anon.
+        </p>
+      }
+      axes={JOIN_AXES}
+      summaryCaption="what crosses the boundary"
+      confirmLabel="reveal profile & join"
+      confirmIcon={UserCheck}
+    />
+  ),
+}
+
 export const LeaveStatic = {
   name: 'leave (static)',
   render: () => <LeaveDemo />,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
+    const canvas = within(canvasElement.ownerDocument.body)
     await userEvent.click(canvas.getByRole('button', { name: /leave collective/i }))
     await canvas.findByRole('dialog')
   },

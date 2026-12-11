@@ -27,14 +27,28 @@ export {
 } from './wire-types.js'
 
 /* ── view-model enum-value array (runtime) ───────────────────────────────────── */
-export { TOOL_GROUPS } from './view-model.js'
+export { TOOL_GROUPS, TurnContentState } from './view-model.js'
 
 /* ── transcript adapter + shared analytics util (runtime) ─────────────────────────
    The ONE wire→view-model projection (`adaptTranscript`) — the sole JSON.parse +
    legacy-git normalisation site — plus the single-session analytics util. The
    analytics helpers keep their canonical wire-shaped signatures so consumers
    import one stable contract. Pure-render derivations live in the adapter. ─────────── */
-export { adaptTranscript, prefilterTurns, diffLines } from './adapter.js'
+export { adaptTranscript, prefilterTurns, diffLines, buildFiles, buildToolGroupCounts } from './adapter.js'
+export { TranscriptContinuationState, TranscriptContinuationLabels, TranscriptTail } from './continuation-values.js'
+export { default as TranscriptControlRow } from './ControlRow.jsx'
+export { default as TranscriptCompactionBoundary } from './CompactionBoundary.jsx'
+export { default as TranscriptResumeBoundary } from './ResumeBoundary.jsx'
+export { default as TranscriptSystemGroup } from './SystemGroup.jsx'
+export { systemGroups } from './system-groups.js'
+export {
+  DEFAULT_TRANSCRIPT_FILTERS,
+  FILTER_INTENT_VERSION,
+  applyFilterIntent,
+  encodeFilterIntent,
+  normalizeFilterIntent,
+} from './filters.js'
+export { systemGroupSummary } from './system-summary.js'
 export {
   computeTasks,
   computeTurnLabels,
@@ -53,8 +67,11 @@ export {
    math and the session-detail header's time + title formatters. Pure,
    framework-agnostic functions — no fairtrade equivalent existed. ──────────── */
 export { nextNavTurn } from './turnNav.js'
-export { formatRelative, formatDurationMins, formatDateLong } from './time.js'
-export { summarizePrompt, composeSessionTitle, projectLabel } from './title.js'
+export { formatRelative, formatDurationMins, formatDurationMs, formatDurationSeconds, formatDateLong, isKnownTime } from './time.js'
+export { summarizePrompt, composeSessionTitle, projectLabel, cleanSessionTitle, unwrapUserQuery } from './title.js'
+/* the ledger work panel's pure summary derivation (no JSX, no wire parsing); the two label
+   helpers stay module-local because they are formatting details, not a consumer contract. */
+export { workSummary } from './work-summary.js'
 
 /* ── lifted transcript rendering primitives + composite (runtime) ─────────────────
    The dumb single-transcript components, lifted verbatim from the canonical mockup.
@@ -72,6 +89,10 @@ export { default as TranscriptTurnCard } from './TurnCard.jsx'
 export { default as TranscriptThinking } from './Thinking.jsx'
 export { default as TranscriptMarkdown } from './Markdown.jsx'
 export { default as TranscriptToolCall } from './ToolCall.jsx'
+export { default as TranscriptWorkGroup } from './WorkGroup.jsx'
+export { default as UnverifiedPullRequests } from './UnverifiedPullRequests.jsx'
+export { default as TranscriptSystemRow } from './SystemRow.jsx'
+export { default as TranscriptImageAttachment } from './ImageAttachment.jsx'
 export { default as TranscriptToolBody } from './ToolBody.jsx'
 export { default as TranscriptTaskBody } from './TaskBody.jsx'
 export { default as TranscriptDiffEntryCard, DiffHunks as TranscriptDiffHunks } from './DiffEntryCard.jsx'
@@ -80,13 +101,45 @@ export { default as TranscriptOutcomeChip } from './OutcomeChip.jsx'
 /* the composite single-transcript surface + the view chrome it assembles (rails,
    scrubber, scorecard, label popover). The composite is the drop-in `TranscriptViewer`;
    the rest are exported for peasant/village shells that assemble their own layout. */
-export { default as TranscriptViewer } from './TranscriptViewer.jsx'
+export { default as TranscriptViewer, READER_FULL } from './TranscriptViewer.jsx'
 export { default as TranscriptOutlineRail } from './OutlineRail.jsx'
 export { default as TranscriptFiltersRail } from './FiltersRail.jsx'
 export { default as TranscriptFilterSection } from './FilterSection.jsx'
 export { default as TranscriptCheckRow } from './CheckRow.jsx'
 export { default as TranscriptViewSwitch } from './ViewSwitch.jsx'
+export { default as TranscriptMinimap } from './Minimap.jsx'
 export { default as TranscriptScrubber } from './Scrubber.jsx'
+export { default as TranscriptSegmentBoundary } from './TranscriptBoundary.jsx'
+export {
+  SEGMENT_SCRUBBER_TICKS,
+  SEGMENT_OVERSCAN_TURNS,
+  boundaryCaption,
+  formatByteExtent,
+  loadedFiles,
+  loadedRegions,
+  loadedScope,
+  loadedToolGroupCounts,
+  mountedCardBound,
+  normaliseSegments,
+  previewSourceBytes,
+  regionBoundaries,
+  scrubberTicks,
+  turnsFromSegments,
+  windowCoverage,
+} from './segments.js'
+/* the positioned (v2) reader: one controller for every host, which supplies transport only */
+export {
+  PositionedReadFailureKind,
+  PositionedLanding,
+  PositionedReadStatus,
+  isPositionedReadFailureKind,
+  isPositionedLanding,
+  isPositionedReadStatus,
+  createPositionedReader,
+  usePositionedTranscript,
+} from './positioned-read.js'
+export { historySectionId, parseHistorySectionId } from './history-section-id.js'
+export { TranscriptScrollCause, isTranscriptScrollCause } from './scroll-restore.js'
 export { default as TranscriptScorecard } from './Scorecard.jsx'
 export { default as TranscriptLabelPopover } from './LabelPopover.jsx'
 export {
@@ -108,6 +161,18 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
 /** @typedef {import('./analytics.js').PhaseType} PhaseType */
 
 /* ── schema-backed wire types (JSDoc re-exports; erased at build) ─────────────── */
+/* the positioned reader's host contract */
+/** @typedef {import('./positioned-read.js').PositionedReadTransport} PositionedReadTransport */
+/** @typedef {import('./positioned-read.js').PositionedHostResponse} PositionedHostResponse */
+/** @typedef {import('./positioned-read.js').PositionedTarget} PositionedTarget */
+/** @typedef {import('./positioned-read.js').PositionedReadFailure} PositionedReadFailure */
+/** @typedef {import('./positioned-read.js').PositionedReaderOptions} PositionedReaderOptions */
+/** @typedef {import('./positioned-read.js').PositionedReadControls} PositionedReadControls */
+/** @typedef {import('./positioned-read.js').PositionedTranscript} PositionedTranscript */
+/** @typedef {import('./positioned-read.js').PositionedReadFailureKindValue} PositionedReadFailureKindValue */
+/** @typedef {import('./positioned-read.js').PositionedLandingValue} PositionedLandingValue */
+/** @typedef {import('./positioned-read.js').PositionedReadStatusValue} PositionedReadStatusValue */
+/** @typedef {import('./positioned-read.js').PositionedReadDataValue} PositionedReadDataValue */
 /** @typedef {import('./wire-types.js').Role} Role */
 /** @typedef {import('./wire-types.js').EntryType} EntryType */
 /** @typedef {import('./wire-types.js').ToolCallKind} ToolCallKind */
@@ -121,6 +186,12 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
 /** @typedef {import('./wire-types.js').CommitInfo} CommitInfo */
 /** @typedef {import('./wire-types.js').AnnotationSummary} AnnotationSummary */
 /** @typedef {import('./wire-types.js').SessionDetailPayload} SessionDetailPayload */
+/** @typedef {import('./wire-types.js').TranscriptSegmentDirectory} TranscriptSegmentDirectory */
+/** @typedef {import('./wire-types.js').TranscriptSegmentRef} TranscriptSegmentRef */
+/** @typedef {import('./wire-types.js').TranscriptSegment} TranscriptSegment */
+/** @typedef {import('./wire-types.js').TranscriptTurn} TranscriptTurn */
+/** @typedef {import('./wire-types.js').TranscriptWindow} TranscriptWindow */
+/** @typedef {import('./wire-types.js').SessionDetailHeaderPayload} SessionDetailHeaderPayload */
 /** @typedef {import('./wire-types.js').TranscriptWireInput} TranscriptWireInput */
 
 /* ── state + capabilities types (JSDoc re-exports; erased at build) ──────────────
@@ -129,23 +200,44 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
    `export {}`); listed here so consumers import the contract from the sub-barrel
    and so it lands in the published `.d.ts`. ───────────────────────────────────── */
 /** @typedef {import('./state-capabilities.js').TranscriptViewerProps} TranscriptViewerProps */
+/** @typedef {import('./scroll-restore.js').TranscriptScrollCauseValue} TranscriptScrollCauseValue */
+/** @typedef {import('./scroll-restore.js').TranscriptScrollEvent} TranscriptScrollEvent */
+/** @typedef {import('./scroll-restore.js').TranscriptScrollListener} TranscriptScrollListener */
+/** @typedef {import('./scroll-restore.js').TranscriptScrollHandle} TranscriptScrollHandle */
 /** @typedef {import('./state-capabilities.js').TranscriptInitialPosition} TranscriptInitialPosition */
 /** @typedef {import('./state-capabilities.js').BreadcrumbItem} BreadcrumbItem */
 /** @typedef {import('./state-capabilities.js').ViewerCapabilities} ViewerCapabilities */
 /** @typedef {import('./state-capabilities.js').ViewerCallbacks} ViewerCallbacks */
 /** @typedef {import('./state-capabilities.js').GraphSlotContext} GraphSlotContext */
 /** @typedef {import('./state-capabilities.js').TranscriptFilters} TranscriptFilters */
+/** @typedef {import('./state-capabilities.js').TranscriptSidebarLayout} TranscriptSidebarLayout */
 /** @typedef {import('./state-capabilities.js').SavedLabel} SavedLabel */
 /** @typedef {import('./state-capabilities.js').Theme} Theme */
+/** @typedef {import('./state-capabilities.js').Presentation} Presentation */
 /** @typedef {import('./state-capabilities.js').TranscriptTab} TranscriptTab */
 /** @typedef {import('./state-capabilities.js').ViewMode} ViewMode */
 
 /* ── cooked view-model types (JSDoc re-exports; erased at build) ──────────────── */
 /** @typedef {import('./view-model.js').TranscriptViewModel} TranscriptViewModel */
+/** @typedef {import('./segments.js').SegmentDirectoryVM} SegmentDirectoryVM */
+/** @typedef {import('./segments.js').PreviewSourceBytes} PreviewSourceBytes */
+/** @typedef {import('./segments.js').SegmentRefVM} SegmentRefVM */
+/** @typedef {import('./segments.js').SegmentVM} SegmentVM */
+/** @typedef {import('./segments.js').SegmentWindowVM} SegmentWindowVM */
+/** @typedef {import('./segments.js').SegmentRegionVM} SegmentRegionVM */
+/** @typedef {import('./segments.js').SegmentBoundaryVM} SegmentBoundaryVM */
+/** @typedef {import('./segments.js').ConversationTurnSpanVM} ConversationTurnSpanVM */
+/** @typedef {import('./segments.js').ConversationPositionVM} ConversationPositionVM */
+/** @typedef {import('./segments.js').ScrubberTick} ScrubberTick */
+/** @typedef {import('./view-model.js').RelationshipVM} RelationshipVM */
+/** @typedef {import('./view-model.js').EarlierHistoryVM} EarlierHistoryVM */
+/** @typedef {import('./adapter.js').AdaptTranscriptOptions} AdaptTranscriptOptions */
 /** @typedef {import('./view-model.js').SessionVM} SessionVM */
 /** @typedef {import('./view-model.js').SessionGitVM} SessionGitVM */
 /** @typedef {import('./view-model.js').CommitVM} CommitVM */
 /** @typedef {import('./view-model.js').TurnVM} TurnVM */
+/** @typedef {import('./view-model.js').CompactionVM} CompactionVM */
+/** @typedef {import('./view-model.js').SubagentChildDetailVM} SubagentChildDetailVM */
 /** @typedef {import('./view-model.js').ThinkingVM} ThinkingVM */
 /** @typedef {import('./view-model.js').ToolCallVM} ToolCallVM */
 /** @typedef {import('./view-model.js').ToolGroup} ToolGroup */

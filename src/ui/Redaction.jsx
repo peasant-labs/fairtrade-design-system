@@ -13,6 +13,10 @@ import {
   Send,
 } from 'lucide-react'
 import './Redaction.css'
+import { Term } from './Explainer.jsx'
+import { redactionCategoryLabel } from '@peasant-labs/schema'
+import { hasKnownRedactionCategories } from './redaction-categories.js'
+import { formatDecimal } from './format.js'
 
 /* Redaction: the "in use" safe-by-default review surface, modeled on peasant's
    RedactionStep / RedactionDiffView + the PushStep transparency panel. two composites,
@@ -22,7 +26,7 @@ import './Redaction.css'
                            omitted when exactly one level is available, a scan progress bar
                            (role=progressbar), and a list of match cards. each card reads a before→after
                            pair on the same chassis as DiffView, with redundant glyphs + an icon+word
-                           state (not color alone), a category·confidence badge, and an individual
+                           state (not color alone), a category/confidence badge, and an individual
                            keep/revert toggle. "kept" means UN-redacted — the secret would leave as-is
                            — so it is flagged with a warning state and an eye on the kept original.
 
@@ -143,7 +147,7 @@ function ScanProgress({ scanned, total }) {
         aria-valuemax={safeTotal}
         aria-label={`scanned ${safeScanned} of ${safeTotal}`}
       >
-        <div className="rdx-scan-fill" style={{ width: `${pct}%` }} />
+        <div className="rdx-scan-fill" style={{ transform: `scaleX(${pct / 100})` }} />
       </div>
     </div>
   )
@@ -158,11 +162,12 @@ function ScanProgress({ scanned, total }) {
  * whole card flips to a loud warning treatment (clay rail + wash + a "will be sent" icon+word).
  * controlled when `onToggle` is given (parent owns `kept`); otherwise self-manages local state.
  */
-function MatchCard({ match, onToggle }) {
+function MatchCard({ match, onToggle, readOnly = false }) {
   const { id, category, confidence, before, secret, after, kept: keptProp } = match
   const isControlled = onToggle !== undefined
   const [internalKept, setInternalKept] = useState(Boolean(keptProp))
-  const kept = isControlled ? Boolean(keptProp) : internalKept
+  // a read-only card has no toggle, so it always shows the decision it is given
+  const kept = isControlled || readOnly ? Boolean(keptProp) : internalKept
 
   const toggle = () => {
     if (isControlled) onToggle?.(id, !kept)
@@ -171,7 +176,7 @@ function MatchCard({ match, onToggle }) {
 
   // 0.98 -> "0.98": two decimals, tabular, mono. a low-confidence match (< 0.70) earns the
   // amber caution treatment on the badge — scarce by design.
-  const conf = typeof confidence === 'number' ? confidence.toFixed(2) : confidence
+  const conf = typeof confidence === 'number' ? formatDecimal(confidence, 2) : confidence
   const low = typeof confidence === 'number' && confidence < 0.7
 
   return (
@@ -179,9 +184,9 @@ function MatchCard({ match, onToggle }) {
       <div className="rdx-card-head">
         <span className={`rdx-badge${low ? ' rdx-badge-low' : ''}`}>
           {low && <AlertTriangle className="rdx-badge-warn" aria-hidden="true" />}
-          <span className="rdx-badge-cat">{category}</span>
-          <span className="rdx-badge-dot" aria-hidden="true">·</span>
-          <span className="rdx-badge-conf tnum">{conf}</span>
+          {/* the comma belongs to the label, so it sits against it and not one badge gap away */}
+          <span className="rdx-badge-lead"><span className="rdx-badge-cat">{redactionCategoryLabel(category)}</span><span className="rdx-badge-dot" aria-hidden="true">,</span></span>
+          <span className="rdx-badge-conf tnum"><Term def="how sure the scanner is that this is a real match">confidence</Term> <span className="rdx-confidence-value">{conf}</span></span>
           {low && <span className="rdx-sr"> (low confidence)</span>}
         </span>
 
@@ -199,21 +204,25 @@ function MatchCard({ match, onToggle }) {
           </span>
         )}
 
-        <button
-          type="button"
-          className="rdx-toggle"
-          aria-pressed={kept}
-          onClick={toggle}
-        >
-          {kept ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
-          {kept ? 'revert' : 'keep'}
-        </button>
+        {/* read-only review (a publish popup that only shows what leaves) has no keep/revert:
+            the card states each match's decision and nothing on it changes. */}
+        {!readOnly && (
+          <button
+            type="button"
+            className="rdx-toggle"
+            aria-pressed={kept}
+            onClick={toggle}
+          >
+            {kept ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+            {kept ? 'revert' : 'keep'}
+          </button>
+        )}
       </div>
 
       {/* before -> after on the diff chassis. the secret + its redacted form are CODE: mono, never
           lowercased. removed originals use −; kept originals use an eye. the + glyph and state-aware
           sr labels carry the same meaning for AT and for color-blind readers. */}
-      <div className="rdx-pair" role="group" aria-label="before and after redaction">
+      <div className="rdx-pair" tabIndex={0} role="group" aria-label="before and after redaction">
         <div className={`rdx-row rdx-row-del${kept ? ' rdx-row-muted' : ''}`}>
           <span className="rdx-rail" aria-hidden="true" />
           <span className="rdx-glyph" aria-hidden="true">
@@ -241,6 +250,8 @@ function MatchCard({ match, onToggle }) {
   )
 }
 
+/** @typedef {{id:string, category: import('@peasant-labs/schema').RedactionCategory, confidence:number, before?:string, secret?:string, after:string, kept?:boolean}} RedactionMatch */
+
 /**
  * RedactionReview — the safe-by-default review surface.
  *
@@ -251,7 +262,7 @@ function MatchCard({ match, onToggle }) {
  *          empty input throws an actionable TypeError before the review renders.
  * @param {(level: 'minimal'|'standard'|'maximum') => void} [props.onLevel]
  *        - called only with an available level on select
- * @param {Array<{id, category, confidence:number, before?:string, secret?:string, after:string, kept?:boolean}>} [props.matches]
+ * @param {RedactionMatch[]} [props.matches]
  *        - the flagged matches. `before`/`secret` is the original (one or the other), `after` the
  *          redacted form. `kept` (controlled mode) = the user opted OUT, secret leaves as-is.
  * @param {(id: string, kept: boolean) => void} [props.onToggle] - called when a match is toggled;
@@ -259,6 +270,8 @@ function MatchCard({ match, onToggle }) {
  * @param {number} [props.scanned] - sessions/files scanned so far (defaults to `total`: done).
  * @param {number} [props.total=0] - total to scan.
  * @param {string|boolean} [props.failure] - honest-failure banner text; truthy shows the banner.
+ * @param {boolean} [props.readOnly=false] - show each match's decision without the keep/revert
+ *        button; nothing in the review changes state. `onToggle` is ignored.
  * @param {string} [props.className]
  */
 export function RedactionReview({
@@ -270,6 +283,7 @@ export function RedactionReview({
   scanned,
   total = 0,
   failure,
+  readOnly = false,
   className = '',
   ...rest
 }) {
@@ -280,8 +294,19 @@ export function RedactionReview({
     )
   }
   const scannedN = scanned ?? total
-  const keptCount = matches.filter((m) => m.kept).length
   const cls = ['rdx', 'rdx-review', className].filter(Boolean).join(' ')
+
+  if (!hasKnownRedactionCategories(matches)) {
+    return (
+      <section className={cls} aria-label="redaction review" {...rest}>
+        <div className="rdx-banner" role="alert">
+          <AlertTriangle className="rdx-banner-icon" aria-hidden="true" />
+          <p className="rdx-banner-text">the scan contains an unsupported redaction category. review is blocked. update the scanner and re-scan before publishing.</p>
+        </div>
+      </section>
+    )
+  }
+  const keptCount = matches.filter((m) => m.kept).length
 
   return (
     <section className={cls} aria-label="redaction review" {...rest}>
@@ -329,7 +354,7 @@ export function RedactionReview({
       ) : (
         <ul className="rdx-list">
           {matches.map((m, i) => (
-            <MatchCard key={m.id ?? i} match={m} onToggle={onToggle} />
+            <MatchCard key={m.id ?? i} match={m} onToggle={readOnly ? undefined : onToggle} readOnly={readOnly} />
           ))}
         </ul>
       )}

@@ -120,12 +120,11 @@ export function PublishView() {
     <div className="cmg-root">
       <div className="cmg-page">
         <div className="crumb cmg-crumb">
-          village <ChevronRight size={13} aria-hidden="true" /> <span className="cur">publish</span>
+          peasant online <ChevronRight size={14} aria-hidden="true" /> <span className="cur">publish</span>
         </div>
         <header className="cmg-head">
           <div>
             <h2 className="cmg-title">publishing dashboard</h2>
-            <p className="cmg-deck">push transcripts from the peasant cli to the village.</p>
           </div>
         </header>
 
@@ -154,7 +153,7 @@ export function PublishView() {
                 <div className="cmg-step-main">
                   <div className="cmg-step-title">push transcripts</div>
                   <p className="cmg-step-desc">auto-redaction runs before upload. add --dry-run to preview, or --visibility public to override.</p>
-                  <CommandBlock cmd="peasant village push" note="--dry-run preview · --visibility public override" />
+                  <CommandBlock cmd="peasant village push" note="--dry-run preview, --visibility public override" />
                 </div>
               </div>
             </div>
@@ -177,7 +176,7 @@ export function PublishView() {
                   <span className="cmg-pub-prov"><ProviderMark id={p.provider} /></span>
                   <span className="cmg-pub-title">{p.title}</span>
                   <span className="cmg-pub-meta mono">{p.project}</span>
-                  <span className="cmg-pub-meta mono tnum"><Hash size={13} aria-hidden="true" /> {p.turns}</span>
+                  <span className="cmg-pub-meta mono tnum"><Hash size={14} aria-hidden="true" /> {p.turns}</span>
                   <VisibilityEye v={p.visibility} />
                   <span className="cmg-pub-date mono tnum">{p.date}</span>
                 </li>
@@ -259,7 +258,7 @@ export function CollectivesView({ data = {}, actions = {} } = {}) {
     collectives = COLLECTIVES,
     linkedOrgs = LINKED_ORGS,
     title = 'collectives',
-    deck = 'groups that govern shared data together.',
+    deck,
     crumb = 'collectives',
     createLabel = 'new collective',
     createBusy = false,
@@ -280,12 +279,12 @@ export function CollectivesView({ data = {}, actions = {} } = {}) {
     <div className="cmg-root">
       <div className="cmg-page">
         <div className="crumb cmg-crumb">
-          village <ChevronRight size={13} aria-hidden="true" /> <span className="cur">{crumb}</span>
+          peasant online <ChevronRight size={14} aria-hidden="true" /> <span className="cur">{crumb}</span>
         </div>
         <header className="cmg-head">
           <div>
             <h2 className="cmg-title">{title}</h2>
-            <p className="cmg-deck">{deck}</p>
+            {deck ? <p className="cmg-deck">{deck}</p> : null}
           </div>
           <button
             type="button"
@@ -366,11 +365,11 @@ export function CollectivesView({ data = {}, actions = {} } = {}) {
                   <span className="cmg-col-foot mono">
                     <span className="cmg-col-role">{c.role}</span>
                     {c.since ? <>
-                      <span className="cmg-dot" aria-hidden="true">·</span>
+                      <span className="cmg-dot" aria-hidden="true">,</span>
                       <span>{c.since}</span>
                     </> : null}
-                    {c.members != null ? <><span className="cmg-dot" aria-hidden="true">·</span><span className="tnum">{c.members} members</span></> : null}
-                    {c.transcripts != null ? <><span className="cmg-dot" aria-hidden="true">·</span><span className="tnum">{c.transcripts} transcripts</span></> : null}
+                    {c.members != null ? <><span className="cmg-dot" aria-hidden="true">,</span><span className="tnum">{c.members} members</span></> : null}
+                    {c.transcripts != null ? <><span className="cmg-dot" aria-hidden="true">,</span><span className="tnum">{c.transcripts} transcripts</span></> : null}
                   </span>
                 </span>
                 <ChevronRight size={16} aria-hidden="true" className="cmg-col-chev" />
@@ -461,7 +460,7 @@ function RedactionItem({ item }) {
         <span className="cmg-redact-badges">
           <span className={'chip ' + item.catTone} title={item.tip}>{item.catLabel.toLowerCase()}</span>
           <span className={'chip ' + (low ? 'chip-warn' : '')}>
-            {low ? <AlertTriangle size={13} aria-hidden="true" /> : null}
+            {low ? <AlertTriangle size={14} aria-hidden="true" /> : null}
             <span className="tnum">{item.confidence}%</span> confidence
           </span>
           {exposed ? <span className="chip chip-err">un-redacted</span> : null}
@@ -497,9 +496,9 @@ function RedactionItem({ item }) {
       </div>
       <div className="cmg-redact-foot">
         {exposed ? (
-          <span className="cmg-redact-warn mono"><AlertTriangle size={13} aria-hidden="true" /> this content will be exposed</span>
+          <span className="cmg-redact-warn mono"><AlertTriangle size={14} aria-hidden="true" /> this content will be exposed</span>
         ) : (
-          <span className="cmg-redact-safe mono"><ShieldCheck size={13} aria-hidden="true" /> redacted (safe default)</span>
+          <span className="cmg-redact-safe mono"><ShieldCheck size={14} aria-hidden="true" /> redacted (safe default)</span>
         )}
         {exposed ? (
           <button type="button" className="btn btn-sm btn-secondary" onClick={() => setExposed(false)}>
@@ -523,16 +522,16 @@ export function CollectiveDetailView({ data = {}, actions = {} } = {}) {
     members = MEMBERS,
     redactions = REDACTIONS,
     browseRows = [
-      { title: 'Building a REST API from scratch', contributor: '@alice-dev', providerId: 'claude-code', provider: 'Claude Code', turns: '64', tokens: '182K', date: 'Jun 15' },
-      { title: 'Debugging auth middleware', contributor: 'anon', providerId: 'gemini-cli', provider: 'Gemini', turns: '31', tokens: '94K', date: 'Jun 14' },
-      { title: 'Greenfield React app setup', contributor: '@bob-ai', providerId: 'opencode', provider: 'OpenCode', turns: '47', tokens: '121K', date: 'Jun 12' },
+      { title: 'Building a REST API from scratch', contributor: '@alice-dev', providerId: 'claude-code', provider: 'Claude Code', turns: '64', tokens: '182k', date: 'jun 15, 2026' },
+      { title: 'Debugging auth middleware', contributor: 'anon', providerId: 'gemini-cli', provider: 'Gemini', turns: '31', tokens: '94k', date: 'jun 14, 2026' },
+      { title: 'Greenfield React app setup', contributor: '@bob-ai', providerId: 'opencode', provider: 'OpenCode', turns: '47', tokens: '121k', date: 'jun 12, 2026' },
     ],
     roleOptions = ROLES,
     initialRole = 'owner',
     initialShowRedaction = true,
     initialBrowseGated = false,
     targetCollective = TARGET_COLLECTIVE,
-    stats = { transcripts: '248', projects: '31 projects', tokens: '4.2M', turns: '18.4K turns', contributors: '12', hours: '63h total' },
+    stats = { transcripts: '248', projects: '31 projects', tokens: '4.2m', turns: '18.4k turns', contributors: '12', hours: '63h total' },
   } = data
   const { onRoleChange, onJoin, onLeave, onSettings, onToggleBrowse, onContribute } = actions
 
@@ -551,13 +550,13 @@ export function CollectiveDetailView({ data = {}, actions = {} } = {}) {
         {/* hero + action cluster */}
         <header className="cmg-d-hero">
           <div className="crumb cmg-crumb">
-            village <ChevronRight size={13} aria-hidden="true" /> collectives <ChevronRight size={13} aria-hidden="true" /> <span className="cur">{collective.name}</span>
+            peasant online <ChevronRight size={14} aria-hidden="true" /> collectives <ChevronRight size={14} aria-hidden="true" /> <span className="cur">{collective.name}</span>
           </div>
           <div className="cmg-d-hero-row">
             <div>
               <h2 className="cmg-title">{collective.name}</h2>
               <p className="cmg-deck">{collective.description}</p>
-              <span className="cmg-orgpill mono"><FolderGit2 size={13} aria-hidden="true" /> {collective.linkedGithubOrg || 'not linked'}</span>
+              <span className="cmg-orgpill mono"><FolderGit2 size={14} aria-hidden="true" /> {collective.linkedGithubOrg || 'not linked'}</span>
             </div>
             <div className="cmg-d-actions btn-row">
               {/* role switcher: demo the capability-gated action cluster */}
@@ -765,7 +764,7 @@ export function CollectiveSettingsView() {
     <div className="cmg-root cmg-settings">
       <div className="cmg-detail">
         <div className="crumb cmg-crumb">
-          village <ChevronRight size={13} aria-hidden="true" /> collectives <ChevronRight size={13} aria-hidden="true" />
+          peasant online <ChevronRight size={14} aria-hidden="true" /> collectives <ChevronRight size={14} aria-hidden="true" />
           <span className="cur">settings</span>
         </div>
 
@@ -773,7 +772,6 @@ export function CollectiveSettingsView() {
           <div className="cmg-d-hero-row">
             <div>
               <h2 className="cmg-title">collective settings</h2>
-              <p className="cmg-deck">edit how this collective accepts contributions and shares data.</p>
             </div>
             <Tag>settings</Tag>
           </div>
@@ -972,12 +970,11 @@ export function ContributeView() {
     <div className="cmg-root">
       <div className="cmg-page">
         <div className="crumb cmg-crumb">
-          village <ChevronRight size={13} aria-hidden="true" /> AI Research Team <ChevronRight size={13} aria-hidden="true" /> <span className="cur">contribute</span>
+          peasant online <ChevronRight size={14} aria-hidden="true" /> AI Research Team <ChevronRight size={14} aria-hidden="true" /> <span className="cur">contribute</span>
         </div>
         <header className="cmg-head">
           <div>
             <h2 className="cmg-title">contribute to AI Research Team</h2>
-            <p className="cmg-deck">select your own transcripts to share with this collective.</p>
           </div>
         </header>
 
@@ -1001,7 +998,7 @@ export function ContributeView() {
                   <button type="button" className="cmg-proj-toggle" aria-expanded={isOpen} onClick={() => toggleOpen(p.id)}>
                     {isOpen ? <ChevronDown size={15} aria-hidden="true" /> : <ChevronRight size={15} aria-hidden="true" />}
                     <span className="cmg-proj-name mono">{p.name}</span>
-                    <span className="cmg-proj-branch mono"><GitBranch size={12} aria-hidden="true" /> {p.branch}</span>
+                    <span className="cmg-proj-branch mono"><GitBranch size={14} aria-hidden="true" /> {p.branch}</span>
                     <span className="cmg-proj-cnt mono tnum">{p.transcripts.length}</span>
                   </button>
                 </div>
@@ -1035,7 +1032,7 @@ export function ContributeView() {
         <div className="cmg-contribute-foot">
           <span className="cmg-sel-count mono">
             <span className="tnum">{selected.size}</span> selected
-            {privateCount > 0 ? <span className="cmg-sel-warn"> · <span className="tnum">{privateCount}</span> private</span> : null}
+            {privateCount > 0 ? <span className="cmg-sel-warn">, <span className="tnum">{privateCount}</span> private</span> : null}
           </span>
           <button type="button" className="btn btn-sm btn-primary" disabled={selected.size === 0} onClick={() => setConfirming(true)}>
             <Upload size={14} aria-hidden="true" /> contribute {selected.size} transcript{selected.size === 1 ? '' : 's'}

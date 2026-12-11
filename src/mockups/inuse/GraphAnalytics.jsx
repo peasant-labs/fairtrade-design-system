@@ -4,7 +4,7 @@
    @peasant-labs/fairtrade/analytics) over a deterministic demo fixture — so
    this demo and the consuming apps exercise byte-identical composition +
    metric code, not two parallel implementations. Styling comes from the
-   .gan-* rules in src/index.css (shipped to consumers as analytics.css). */
+   .gan-* rules in src/lib-analytics.css (shipped to consumers as analytics.css). */
 
 import { ProjectOverview } from '../../ui/analytics/index.js'
 import { SAMPLE_SESSIONS } from '../../ui/analytics/fixtures.js'
@@ -27,9 +27,8 @@ export function AnalyticsView({ theme }) {
     <ProjectOverview
       payload={ANALYTICS_PAYLOAD}
       title="project overview"
-      subtitle="peasant-labs/peasant · 3 contributors · 8 sessions across 3 weeks"
+      subtitle="peasant-labs/peasant, 3 contributors, 8 sessions across 3 weeks"
       contributorLimit={10}
-      footnote="every tile and every chart paints from design tokens, so the whole dashboard re-themes light/dark live. hover any bar, slice, point or area to read its value."
     />
   )
 }

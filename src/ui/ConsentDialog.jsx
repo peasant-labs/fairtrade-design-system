@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { X, ShieldCheck } from 'lucide-react'
+import { pickDataAttributes } from './data-attributes.js'
 import './ConsentDialog.css'
 
 /* ───────────────────────────────────────────────────────────────────────────
@@ -70,11 +71,12 @@ export function ConsentSummary({ axes = [], caption, className, ...rest }) {
 /**
  * ConsentDialog — a scrim + bordered modal that frames a governance decision.
  * structure: head (mono lowercase title + close) / body (intro prose, a
- * <ConsentSummary>, an optional "i understand and consent" checkbox, optional
- * extra children rendered after the summary) / foot (cancel secondary + the
- * primary confirm in amber). when `requireConsent`, the primary stays disabled
- * until the checkbox is ticked, so the irreversible action never rides on a
- * single reflexive click.
+ * <ConsentSummary>, optional extra children rendered after the summary; the
+ * only part that scrolls) / foot (the optional "i understand and consent"
+ * checkbox, then cancel secondary + the primary confirm in amber). the foot is
+ * pinned, so the gate stays on screen however tall the body grows. when
+ * `requireConsent`, the primary stays disabled until the checkbox is ticked, so
+ * the irreversible action never rides on a single reflexive click.
  *
  * controlled by `open` + `onCancel`. focus is trapped while open; Escape and a
  * scrim click cancel; focus returns to whatever was focused when it opened (or
@@ -98,6 +100,7 @@ export function ConsentSummary({ axes = [], caption, className, ...rest }) {
  * @param {boolean} [props.busy=false]               disables controls + shows the primary as busy
  * @param {string} [props.labelId='cns-title']       id wiring aria-labelledby (unique it if two can co-exist)
  * @param {React.RefObject<HTMLElement>} [props.returnFocusRef]  where to send focus on close
+ * @param {import('./data-attributes.js').DataAttributes} [props.panelProps]  consumer `data-*` attributes applied to the dialog panel element
  */
 export default function ConsentDialog({
   open,
@@ -117,6 +120,7 @@ export default function ConsentDialog({
   busy = false,
   labelId = 'cns-title',
   returnFocusRef,
+  panelProps,
 }) {
   const dialogRef = useRef(null)
   const [consented, setConsented] = useState(false)
@@ -181,6 +185,8 @@ export default function ConsentDialog({
     onConfirm?.()
   }
 
+  const panelDataProps = pickDataAttributes(panelProps)
+
   return (
     <div
       className="cns-overlay"
@@ -188,6 +194,7 @@ export default function ConsentDialog({
     >
       <div className="cns-scrim" />
       <div
+        {...panelDataProps}
         className="cns-dialog"
         ref={dialogRef}
         role="dialog"
@@ -216,7 +223,12 @@ export default function ConsentDialog({
           )}
 
           {children}
+        </div>
 
+        {/* the gate lives in the pinned foot, not the scrolling body: a tall
+            summary on a short screen must never push the one control that
+            unlocks the primary out of view. */}
+        <div className="cns-foot">
           {requireConsent && (
             <label className="cns-consent">
               <input
@@ -229,31 +241,30 @@ export default function ConsentDialog({
               <span className="cns-consent-label">{consentLabel}</span>
             </label>
           )}
-        </div>
-
-        <div className="cns-foot">
-          <button
-            type="button"
-            className="cns-btn cns-btn--ghost"
-            onClick={() => { if (!busy) onCancel?.() }}
-            disabled={busy}
-          >
-            {cancelLabel}
-          </button>
-          <button
-            type="button"
-            className={primaryClass}
-            onClick={handleConfirm}
-            disabled={primaryDisabled}
-            aria-busy={busy || undefined}
-          >
-            {busy ? (
-              <span className="cns-spin" aria-hidden="true" />
-            ) : (
-              ConfirmIcon && <ConfirmIcon size={16} aria-hidden="true" />
-            )}
-            {confirmLabel}
-          </button>
+          <div className="cns-actions">
+            <button
+              type="button"
+              className="cns-btn cns-btn--ghost"
+              onClick={() => { if (!busy) onCancel?.() }}
+              disabled={busy}
+            >
+              {cancelLabel}
+            </button>
+            <button
+              type="button"
+              className={primaryClass}
+              onClick={handleConfirm}
+              disabled={primaryDisabled}
+              aria-busy={busy || undefined}
+            >
+              {busy ? (
+                <span className="cns-spin" aria-hidden="true" />
+              ) : (
+                ConfirmIcon && <ConfirmIcon size={16} aria-hidden="true" />
+              )}
+              {confirmLabel}
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -1,0 +1,106 @@
+expected_required_contexts:
+  - {context: merge-gate, workflow: ci.yml, job: merge-gate, aggregator: true, guard_job: title-guard}
+
+expected_inherit_verdict:
+  context: merge-gate
+  full_suite_job: gates
+
+expected_ci_pull_request_types:
+  - opened
+  - edited
+  - synchronize
+  - reopened
+
+expected_needs:
+  - title-guard
+  - verdict
+  - gates
+
+expected_marker_steps:
+  - "verdict-source: full"
+  - "verdict-source: inherited"
+  - "verdict-source: unaffected"
+
+required_cases:
+  - ordinary-full-success
+  - release-inherited-success
+  - title-guard-failed
+  - title-guard-skipped
+  - verdict-failed
+  - verdict-skipped
+  - gates-failed-without-inherit
+  - gates-skipped-without-inherit
+  - gates-ran-with-inherit
+
+cases:
+  - name: ordinary-full-success
+    title_guard_result: success
+    verdict_result: success
+    inherit: "false"
+    gates_result: success
+    expected_exit: 0
+    expected_marker: full
+
+  - name: release-inherited-success
+    title_guard_result: success
+    verdict_result: success
+    inherit: "true"
+    gates_result: skipped
+    expected_exit: 0
+    expected_marker: inherited
+
+  - name: title-guard-failed
+    title_guard_result: failure
+    verdict_result: success
+    inherit: "false"
+    gates_result: success
+    expected_exit: 1
+    expected_marker: none
+
+  - name: title-guard-skipped
+    title_guard_result: skipped
+    verdict_result: success
+    inherit: "false"
+    gates_result: success
+    expected_exit: 1
+    expected_marker: none
+
+  - name: verdict-failed
+    title_guard_result: success
+    verdict_result: failure
+    inherit: ""
+    gates_result: skipped
+    expected_exit: 1
+    expected_marker: none
+
+  - name: verdict-skipped
+    title_guard_result: success
+    verdict_result: skipped
+    inherit: ""
+    gates_result: skipped
+    expected_exit: 1
+    expected_marker: none
+
+  - name: gates-failed-without-inherit
+    title_guard_result: success
+    verdict_result: success
+    inherit: "false"
+    gates_result: failure
+    expected_exit: 1
+    expected_marker: none
+
+  - name: gates-skipped-without-inherit
+    title_guard_result: success
+    verdict_result: success
+    inherit: "false"
+    gates_result: skipped
+    expected_exit: 1
+    expected_marker: none
+
+  - name: gates-ran-with-inherit
+    title_guard_result: success
+    verdict_result: success
+    inherit: "true"
+    gates_result: success
+    expected_exit: 1
+    expected_marker: none

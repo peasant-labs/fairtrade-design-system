@@ -44,9 +44,16 @@
   border-bottom: var(--bd);
   background: var(--surface-2);
 }
+@media (width < 768px) {
+  .mc-toolbar { flex-wrap: wrap; height: auto; min-height: var(--control-h); padding-block: var(--sp-2); }
+  .mc .mc-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; height: auto; }
+  .mc .mc-seg-btn { min-width: 0; min-height: var(--control-h); height: auto; flex-wrap: wrap; padding: var(--sp-1) var(--sp-2); overflow-wrap: anywhere; }
+  .mc .mc-search { min-width: 0; width: 100%; }
+  .mc .mc-results { min-width: 0; width: 100%; }
+}
 
 /* segmented control: three square cells sharing seams; the active cell sits on the
-   elevated surface with a strong rule + amber-dim left edge marker (not colour-only —
+   elevated surface with a strong rule + neutral strong-rule left edge marker (not colour-only;
    the active cell also carries a check glyph). */
 .mc-seg {
   display: inline-flex;
@@ -74,10 +81,10 @@
 .mc-seg-btn:hover { color: var(--ink); background: var(--surface-hover); }
 .mc-seg-btn[data-active='true'] {
   color: var(--ink-strong);
-  background: var(--surface-elev);
-  box-shadow: inset 2px 0 0 var(--amber-dim);
+  background: var(--surface-2);
+  box-shadow: inset var(--stroke-emphasis) 0 0 var(--rule-strong);
 }
-.mc-seg-btn .lucide { width: var(--ic-sm); height: var(--ic-sm); color: var(--amber); }
+.mc-seg-btn .lucide { width: var(--ic-sm); height: var(--ic-sm); color: var(--ink-2); }
 
 /* search combobox */
 .mc-search {
@@ -139,7 +146,7 @@
 }
 .mc-result:first-child { border-top: 0; }
 .mc-result:hover { background: var(--surface-hover); color: var(--ink); }
-.mc-result[aria-selected='true'] { box-shadow: inset 2px 0 0 var(--amber); }
+.mc-result[aria-selected='true'] { box-shadow: inset var(--stroke-emphasis) 0 0 var(--amber); }
 .mc-result .lucide { width: var(--ic-sm); height: var(--ic-sm); color: var(--ink-3); flex: none; }
 .mc-result-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -199,8 +206,8 @@
 .mc-viewport:active { cursor: grabbing; }
 /* the neuroinclusive focus ring on the canvas surface itself (keyboard entry point). */
 .mc-viewport:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: -3px;
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset-inset);
 }
 
 .mc-empty {
@@ -327,8 +334,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--control-h-sm);
-  height: var(--control-h-sm);
+  width: var(--chip-h);
+  height: var(--chip-h);
   transform: translate(-100%, -100%);
   margin: 0;
   padding: 0;
@@ -338,9 +345,10 @@
   cursor: pointer;
 }
 .mc-node-disclosure:hover { background: var(--surface-hover); }
-.mc-node-disclosure:focus-visible { outline: var(--sp-1) solid var(--focus-ring); outline-offset: var(--sp-1); }
+.mc-node-disclosure:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .mc-node-disclosure[aria-expanded='true'] svg { transform: rotate(90deg); }
-.mc-node-disclosure svg { width: var(--ic-sm); height: var(--ic-sm); transition: transform var(--dur-1) var(--ease-standard); }
+.mc-node-disclosure svg { width: var(--ic-sm); height: var(--ic-sm); }
+@media (prefers-reduced-motion: no-preference) { .mc-node-disclosure svg { transition: transform var(--dur-1) var(--ease-standard); } }
 @media (prefers-reduced-motion: reduce) { .mc-node-disclosure svg { transition: none; } }
 /* the discrete selection marker: a small amber square pinned to the top-left corner
    (a SHAPE that appears — the orthogonal "selected" channel). */
@@ -387,13 +395,13 @@
   align-items: center;
   gap: 2px;
   flex: none;
-  padding: 0 4px;
+  padding: 0 var(--sp-1);
   border: 1px solid var(--clay);
   color: var(--clay);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
   line-height: 1.4;
 }
-.mc-node-viol .lucide { width: 11px; height: 11px; color: var(--clay); }
+.mc-node-viol .lucide { width: var(--ic-sm); height: var(--ic-sm); color: var(--clay); }
 /* on the darkest fills the clay still needs to read — its own border carries it, but
    keep the ink-flip from washing the badge: pin the badge ink regardless of flip. */
 .mc-node[data-ink-flip='true'] .mc-node-viol,
@@ -401,7 +409,7 @@
 
 .mc-node-meta {
   display: block;
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
   line-height: 1.2;
   color: inherit;
   opacity: 0.72;
@@ -485,7 +493,7 @@
   border: var(--bd);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   color: var(--ink-3);
-  font-size: var(--fs-micro);
+  font-size: var(--fs-label);
   text-transform: lowercase;
   pointer-events: none;
 }

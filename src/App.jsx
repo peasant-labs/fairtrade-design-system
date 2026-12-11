@@ -125,7 +125,7 @@ function labelIconA11y() {
     if (v) b.setAttribute('aria-label', 'copy ' + v)
   })
   root.querySelectorAll('svg.lucide, svg.brand, svg.logo').forEach((s) => {
-    s.setAttribute('aria-hidden', 'true')
+    if (!(s.getAttribute('role') === 'img' && s.hasAttribute('aria-label'))) s.setAttribute('aria-hidden', 'true')
     s.setAttribute('focusable', 'false')
   })
 }
@@ -479,8 +479,7 @@ function AppShell() {
     document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'
   )
   useEffect(() => {
-    if (theme === 'light') document.documentElement.setAttribute('data-theme', 'light')
-    else document.documentElement.removeAttribute('data-theme')
+    document.documentElement.setAttribute('data-theme', theme)
   }, [theme])
 
   /* icon a11y on mount. the page now renders entirely from components with lucide-react, so
@@ -513,7 +512,7 @@ function AppShell() {
     return () => { window.removeEventListener('scroll', apply); window.removeEventListener('resize', apply) }
   }, [])
 
-  /* the in-use stage is a CSS mandatory snap target (.iu scroll-snap-align in index.css): #inuse is the
+  /* the in-use stage is a CSS mandatory snap target (.iu scroll-snap-align in src/site.css): #inuse is the
      page's last 100svh block, so scrolling near it snaps it flush to the viewport (the sticky
      app-switcher bar pins at top:0 and the stage's own scroll takes over). snapping is pure CSS now - the
      old JS wheel hijack that owned the gesture (the "everything freezes" feel) is not coming back. */

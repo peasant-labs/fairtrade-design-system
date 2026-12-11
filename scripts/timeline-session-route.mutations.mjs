@@ -50,7 +50,13 @@ try {
     const address = server.address()
     if (!address || typeof address === 'string') throw new Error(`${mutation.name}: mutant preview server did not expose a TCP address`)
 
-    browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', defaultViewport: { width: 1460, height: 1000, deviceScaleFactor: 1 } })
+    browser = await puppeteer.launch({
+      executablePath: CHROME,
+      headless: 'new',
+      defaultViewport: { width: 1460, height: 1000, deviceScaleFactor: 1 },
+      // Same root-container sandbox note as timeline-rendered-probe.mjs.
+      args: typeof process.getuid === 'function' && process.getuid() === 0 ? ['--no-sandbox'] : [],
+    })
     const page = await browser.newPage()
     try {
       const routeError = await captureRouteFailure(page, `http://127.0.0.1:${address.port}`, fixture.routeCase)
@@ -84,14 +90,15 @@ function inMemoryGraphAppMutation(mutatedSource) {
 
 async function captureRouteFailure(page, origin, routeCase) {
   try {
-    await page.goto(`${origin}/?fb=off&app=graph`, { waitUntil: 'networkidle0' })
+    // The changes section is reached by route only: the local app's section
+    // navigation lists home and settings.
+    await page.goto(`${origin}/?fb=off&app=graph&section=changes`, { waitUntil: 'networkidle0' })
     await page.waitForSelector('#inuse-stage .iu-subnav')
     const openedChanges = await page.evaluate(() => {
-      const button = [...document.querySelectorAll('#inuse-stage .iu-subnav-item')].find((candidate) => candidate.textContent.trim() === 'changes')
-      button?.click()
-      return Boolean(button)
+      const history = document.querySelector('[aria-label="default-branch commit history"]')
+      return Boolean(history) && !history.closest('[hidden]')
     })
-    assert.equal(openedChanges, true, 'session return route: changes navigation')
+    assert.equal(openedChanges, true, 'session return route: changes section opens by route')
     await page.waitForSelector(`.cg-history-row[data-commit-hash="${routeCase.commitHash}"] .tlp-overflow-toggle`)
     const openedDestination = await page.evaluate(async ({ commitHash, toggleLabel, thirdSessionTitle }) => {
       const row = document.querySelector(`.cg-history-row[data-commit-hash="${CSS.escape(commitHash)}"]`)

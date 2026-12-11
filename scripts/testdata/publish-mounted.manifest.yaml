@@ -1,0 +1,9 @@
+requiredCaseNames:
+  - desktop dark
+  - desktop light
+  - phone dark
+  - phone light
+  - narrow dark
+  - narrow light
+requiredPendingNames:
+  - host-held-publication-keeps-dismissal-and-duplicates-blocked

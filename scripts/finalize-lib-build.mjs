@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { SURFACE_BUNDLES, findForeignNamespaces } from './surface-namespaces.mjs'
+import { checkLibIsolation, readEmitted } from './css-guards.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = join(ROOT, 'dist', 'lib')
@@ -18,6 +19,16 @@ const copies = [
 ]
 for (const [from, to] of copies) {
   copyFileSync(join(TOKENS, from), join(OUT, to))
+}
+
+// The share card's faces ride under the "./share/fonts/*" export: the four static TTFs a renderer
+// needs and the SIL OFL text for each family. Copied whole from src/share/fonts, so a face added
+// there ships with no list to keep in step (the pack guard names the required four).
+const SHARE_FONTS_SRC = join(ROOT, 'src', 'share', 'fonts')
+const SHARE_FONTS_OUT = join(OUT, 'share-fonts')
+mkdirSync(SHARE_FONTS_OUT, { recursive: true })
+for (const name of readdirSync(SHARE_FONTS_SRC)) {
+  if (/\.(ttf|txt)$/.test(name)) copyFileSync(join(SHARE_FONTS_SRC, name), join(SHARE_FONTS_OUT, name))
 }
 
 // Emit-then-delete: the lib CSS build (vite.lib-css.config.js) is a two-config
@@ -50,10 +61,17 @@ writeFileSync(join(TYPES, 'icons.d.ts'), "export * from 'lucide-react'\n")
 const required = [
   'ui.js',
   'icons.js',
+  // ./closed-value: the shared closed-set factory, a dependency-free entry.
+  'closed-value.js',
   // per-surface JS entries (HYBRID boundary)
   'graph.js',
   'commons.js',
   'analytics.js',
+  'share.js',
+  'share-fonts/AtkinsonHyperlegible-Regular.ttf',
+  'share-fonts/AtkinsonHyperlegible-Bold.ttf',
+  'share-fonts/AtkinsonHyperlegibleMono-Regular.ttf',
+  'share-fonts/AtkinsonHyperlegibleMono-Bold.ttf',
   'tokens.css',
   'base.css',
   'components.css',
@@ -71,6 +89,21 @@ if (missing.length) {
   )
 }
 
+// The shared transcript library table is the one export Peasant and Village adopt from ./ui.
+// It rides the existing barrel entry, so a dropped re-export would leave every file present while
+// every consumer's import fails. Assert the emitted bundle carries the table and both helpers.
+const uiEntry = readFileSync(join(OUT, 'ui.js'), 'utf8')
+const uiExports = ['TranscriptLibraryTable', 'groupPageRows', 'groupKeysFor']
+const absentExports = uiExports.filter((name) => !uiEntry.includes(name))
+if (absentExports.length) {
+  throw new Error(
+    `fairtrade lib build failed in scripts/finalize-lib-build.mjs: dist/lib/ui.js does not carry ${absentExports.join(', ')}. ` +
+      'What went wrong: src/ui/index.js no longer re-exports the shared transcript library table, so the /ui entry builds without it. ' +
+      'Why it matters: Peasant and Village import the table from ./ui; a missing export fails at their build, not here. ' +
+      'How to fix: restore the TranscriptLibraryTable, groupPageRows, and groupKeysFor re-export in src/ui/index.js and rebuild.',
+  )
+}
+
 // Content assertions on the shipped CSS. existsSync alone cannot catch a CSS
 // MISBUILD (an empty/stub components.css from a vite.lib-css regression) — that
 // would still pass existsSync + the JS-only smoke (renderToStaticMarkup ignores
@@ -82,7 +115,7 @@ const cssChecks = [
   {
     file: 'components.css',
     minBytes: 100_000, // healthy build is ~337KB; a stub sheet would be a few KB
-    markers: ['@layer', 'cg-', 'dv-', 'rr-', 'ir-'], // @layer block + CommitGraph/DiffView/RoleRoster/Intensity colocated selectors
+    markers: ['@layer', 'cg-', 'dv-', 'rr-', 'ir-', '.fbk-launch', '.fbk-pop'], // shared component and feedback-overlay selectors
   },
   { file: 'base.css', minBytes: 200, markers: ['html', 'body'] },
 ]
@@ -212,6 +245,28 @@ if (cssIsoProblems.length) {
       'ships the other app\'s surface selectors; a leaked namespace breaks that intra-package isolation.',
       'How to fix: ensure each surface @import-s ONLY its own colocated CSS into src/lib-<surface>.css',
       '(graph: .gmp-/.gan-; commons: .cex-/.cmg-; shared .iu- is allowed in both).',
+    ].join('\n'),
+  )
+}
+
+// ── Shared-sheet isolation (tokens.css / base.css / components.css) ───────────
+// The shared sheets every consumer imports must carry the library only: no presentation-site
+// selector (src/site.css), no bare `section` content column, no namespace owned by a surface
+// sheet (those rules have one source: graph.css / analytics.css), and no remote font @import.
+// Data and required names: scripts/testdata/css-guards.yaml (+ .manifest.yaml); the named
+// mutations in scripts/css-guards.test.mjs prove each check fails for its reason.
+const sharedIsoProblems = checkLibIsolation(readEmitted())
+if (sharedIsoProblems.length) {
+  throw new Error(
+    [
+      'fairtrade lib build failed in scripts/finalize-lib-build.mjs: shared-sheet isolation FAILED.',
+      'What went wrong (asserted on the emitted dist/lib bytes):',
+      ...sharedIsoProblems.map((p) => `  - ${p}`),
+      'Why it matters: every consumer imports tokens.css + base.css + components.css; a presentation rule or a',
+      'bare section cap changes their layout, and a second copy of a surface rule makes the winner depend on',
+      'their import order.',
+      'How to fix: keep presentation rules in src/site.css (never imported by src/lib-components.css), keep each',
+      'surface rule in its src/lib-<surface>.css only, and load fonts with a <link> in the app head.',
     ].join('\n'),
   )
 }

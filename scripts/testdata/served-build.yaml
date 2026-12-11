@@ -1,0 +1,301 @@
+# Cases for the served-build check (scripts/journey/served-build.mjs), run without a browser by
+# scripts/journey/served-build.test.mjs.
+#
+# A case lists the assets a page loaded: each one's path, its kind (stylesheet or module), the text
+# the server sent (`served`) and the text in the build root (`built`, null when the build root has
+# no such file). `markers` names, per kind, text some served asset of that kind must carry.
+# `failures` is the exact list servedBuildFailures must report: the clean case reports none, and
+# every other case breaks one thing and must report exactly that.
+#
+# A refusal passes a bad option and must throw `error` (a regular expression) before it compares.
+#
+# A copy is one source line and `steps`, exactly the copy-guard steps it must trip (in the
+# guard's order: hash, requestGet, fetch, responseListener, body). Lines in the shape of the hand
+# copies the shared check replaced trip at least one; lines a journey may carry trip none. Every
+# step is tripped by some line.
+#
+# A caller case is a journey source, parsed as JavaScript. `imports` and `calls` say whether the
+# guard must find the import of assertServedBuild from ./served-build.mjs and a call to it, by its
+# own name or the name it is imported as; a comment or a string counts as neither.
+#
+# A journey case is a whole journey source and the guard's verdict on it, named journey.mjs:
+# `failures`, the exact list it must report, and `caller`, whether it imports and calls the check.
+cases:
+  - name: every asset is the build's bytes
+    root: dist
+    files:
+      - {asset: /assets/index-a.css, kind: stylesheet, served: '.txn-title-row{}', built: '.txn-title-row{}'}
+      - {asset: /assets/index-a.js, kind: module, served: 'render("last loaded")', built: 'render("last loaded")'}
+    markers: {stylesheet: [txn-title-row], module: [last loaded]}
+    failures: []
+  - name: storybook assets are the storybook build's bytes
+    root: storybook-static
+    files:
+      - {asset: /assets/iframe-a.css, kind: stylesheet, served: '.btn{}', built: '.btn{}'}
+      - {asset: /assets/iframe-a.js, kind: module, served: 'story()', built: 'story()'}
+    markers: {}
+    failures: []
+  - name: a stale stylesheet
+    root: dist
+    files:
+      - {asset: /assets/index-a.css, kind: stylesheet, served: '.btn{opacity:.42}', built: '.btn{}'}
+      - {asset: /assets/index-a.js, kind: module, served: 'render()', built: 'render()'}
+    markers: {}
+    failures: ['/assets/index-a.css is not the bytes in dist/']
+  - name: a stale module
+    root: dist
+    files:
+      - {asset: /assets/index-a.css, kind: stylesheet, served: '.btn{}', built: '.btn{}'}
+      - {asset: /assets/index-a.js, kind: module, served: 'render(1)', built: 'render(2)'}
+    markers: {}
+    failures: ['/assets/index-a.js is not the bytes in dist/']
+  - name: an asset the build root does not have
+    root: dist
+    files:
+      - {asset: /assets/index-a.css, kind: stylesheet, served: '.btn{}', built: '.btn{}'}
+      - {asset: /assets/index-b.js, kind: module, served: 'render()', built: null}
+    markers: {}
+    failures: ['/assets/index-b.js is not in dist/']
+  - name: no stylesheet loaded
+    root: dist
+    files:
+      - {asset: /assets/index-a.js, kind: module, served: 'render()', built: 'render()'}
+    markers: {}
+    failures: ['the page loaded no stylesheet from /assets/']
+  - name: no module loaded
+    root: dist
+    files:
+      - {asset: /assets/index-a.css, kind: stylesheet, served: '.btn{}', built: '.btn{}'}
+    markers: {}
+    failures: ['the page loaded no module from /assets/']
+  - name: a stylesheet marker the build lacks
+    root: dist
+    files:
+      - {asset: /assets/index-a.css, kind: stylesheet, served: '.btn{}', built: '.btn{}'}
+      - {asset: /assets/index-a.js, kind: module, served: 'render()', built: 'render()'}
+    markers: {stylesheet: [txn-segboundary]}
+    failures: ['no served stylesheet carries "txn-segboundary"']
+  - name: a module marker the build lacks
+    root: dist
+    files:
+      - {asset: /assets/index-a.css, kind: stylesheet, served: '.btn{}', built: '.btn{}'}
+      - {asset: /assets/index-a.js, kind: module, served: 'render()', built: 'render()'}
+    markers: {module: [revealRequest]}
+    failures: ['no served module carries "revealRequest"']
+  - name: a marker carried only by the other kind
+    root: dist
+    files:
+      - {asset: /assets/index-a.css, kind: stylesheet, served: '.btn{}', built: '.btn{}'}
+      - {asset: /assets/index-a.js, kind: module, served: 'el.className = "txn-integrity-badge"', built: 'el.className = "txn-integrity-badge"'}
+    markers: {stylesheet: [txn-integrity-badge]}
+    failures: ['no served stylesheet carries "txn-integrity-badge"']
+refusals:
+  - name: an unknown build root
+    root: build
+    markers: {}
+    error: unknown build root "build"
+  - name: a misspelt marker kind
+    root: dist
+    markers: {modules: [last loaded]}
+    error: markers name unknown asset kinds modules
+copies:
+  - name: hashing an asset's bytes
+    steps: [hash]
+    line: "provenance.push({ asset, sha256: createHash('sha256').update(bytes).digest('hex') })"
+  - name: fetching an asset through the page's request context
+    steps: [requestGet, body]
+    line: "const bytes = await (await page.request.get(new URL(asset, origin).href)).body()"
+  - name: fetching an asset by its /assets/ path
+    steps: [requestGet]
+    line: "const response = await page.request.get(`${appURL}/assets/${asset}`)"
+  - name: fetching an asset through the request fixture
+    steps: [requestGet, body]
+    line: "for (const asset of assets) expect(digest(await (await request.get(origin + asset)).body())).toBe(digest(await readFile(`dist${asset}`)))"
+  - name: capturing the page's responses
+    steps: [responseListener]
+    line: "page.on('response', (response) => { if (/\\.js(\\?|$)/.test(response.url()) && response.url().startsWith(origin)) servedScripts.push(response) })"
+  - name: capturing responses with a double-quoted event
+    steps: [responseListener]
+    line: 'page.on("response", (response) => captured.push(response))'
+  - name: capturing one response
+    steps: [responseListener]
+    line: "page.once('response', (response) => captured.push(response))"
+  - name: waiting for a response event
+    steps: [responseListener]
+    line: "const response = await page.waitForEvent('response', (r) => r.url().includes('/assets/'))"
+  - name: fetching assets from the browser
+    steps: [fetch]
+    line: "const texts = await Promise.all(hrefs.map((href) => fetch(href).then((response) => response.text())))"
+  - name: reading a captured response body
+    steps: [body]
+    line: "const body = await response.body()"
+  - name: a call to the shared check
+    steps: []
+    line: "const provenance = await assertServedBuild(page, { markers: { [AssetKind.Module]: ['last loaded'] } })"
+  - name: reading the storybook index
+    steps: []
+    line: "const idx = JSON.parse(await readFile('storybook-static/index.json', 'utf8'))"
+  - name: reading the build's file times
+    steps: []
+    line: "const distNewest = Math.max(...readdirSync(`${ROOT}/dist/assets`).map((name) => statSync(`${ROOT}/dist/assets/${name}`).mtimeMs))"
+  - name: a locator on the page body
+    steps: []
+    line: "await expect(page.locator('body')).toBeVisible()"
+  - name: waiting on an api response
+    steps: []
+    line: "const saved = await page.waitForResponse((r) => r.url().endsWith('/api/publish'))"
+  - name: a console message's text
+    steps: []
+    line: "page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })"
+callers:
+  - name: an awaited call counts
+    imports: true
+    calls: true
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      const provenance = await assertServedBuild(page)
+  - name: a returned call with options counts
+    imports: true
+    calls: true
+    source: |
+      import { BuildRoot, assertServedBuild } from './served-build.mjs'
+      return assertServedBuild(page, { root: BuildRoot.Storybook })
+  - name: a call on a page with another name counts
+    imports: true
+    calls: true
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await assertServedBuild(storyPage)
+  - name: a double-quoted import counts
+    imports: true
+    calls: true
+    source: |
+      import { assertServedBuild } from "./served-build.mjs"
+      await assertServedBuild(page)
+  - name: an aliased import and call counts
+    imports: true
+    calls: true
+    source: |
+      import { assertServedBuild as checkBuild } from './served-build.mjs'
+      await checkBuild(page)
+  - name: a route glob before the call is not a comment
+    imports: true
+    calls: true
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await page.route('**/api/*', (route) => route.fulfill({ json: {} }))
+      await assertServedBuild(page)
+      /** a later note */
+  - name: a url before the call is not a comment
+    imports: true
+    calls: true
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await page.goto('http://localhost:5180/'); await assertServedBuild(page)
+  - name: a call commented out on its own line does not count
+    imports: true
+    calls: false
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+        // await assertServedBuild(page)
+  - name: a call commented out after code does not count
+    imports: true
+    calls: false
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await page.waitForTimeout(0) // await assertServedBuild(page)
+  - name: a call in a block comment after code does not count
+    imports: true
+    calls: false
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await page.goto(url) /* await assertServedBuild(page) */
+  - name: a call named in a string does not count
+    imports: true
+    calls: false
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      throw new Error('call assertServedBuild(page) first')
+  - name: a call inside a block comment does not count
+    imports: true
+    calls: false
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      /* the check:
+         await assertServedBuild(page, { markers }) */
+  - name: an import from another module does not count
+    imports: false
+    calls: true
+    source: |
+      import { assertServedBuild } from './other.mjs'
+      await assertServedBuild(page)
+  - name: calling another function does not count
+    imports: true
+    calls: false
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await openDemo(page)
+  - name: importing only another name does not count
+    imports: false
+    calls: true
+    source: |
+      import { BuildRoot } from './served-build.mjs'
+      await assertServedBuild(page, { root: BuildRoot.App })
+  - name: an import from the parent folder does not count
+    imports: false
+    calls: true
+    source: |
+      import { assertServedBuild } from '../served-build.mjs'
+      await assertServedBuild(page)
+  - name: a commented-out import does not count
+    imports: false
+    calls: true
+    source: |
+      // import { assertServedBuild } from './served-build.mjs'
+      await assertServedBuild(page)
+journeys:
+  - name: a caller passes
+    caller: true
+    failures: []
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      test('renders', async ({ page }) => {
+        await page.goto(url)
+        await assertServedBuild(page)
+      })
+  - name: a journey that does not check the build passes
+    caller: false
+    failures: []
+    source: |
+      test('saves', async ({ page }) => {
+        await page.goto(url)
+        await page.waitForResponse((r) => r.url().endsWith('/api/publish'))
+      })
+  - name: a hand copy fails on each line that takes a step
+    caller: false
+    failures:
+      - "journey.mjs:2 carries its own served-build step (responseListener); call assertServedBuild from ./served-build.mjs instead"
+      - "journey.mjs:6 carries its own served-build step (body); call assertServedBuild from ./served-build.mjs instead"
+    source: |
+      const servedScripts = []
+      page.on('response', (response) => { if (/\.js(\?|$)/.test(response.url())) servedScripts.push(response) })
+      await page.goto(url)
+      for (const response of servedScripts) {
+        const file = `${ROOT}/dist${new URL(response.url()).pathname}`
+        const body = await response.body()
+        expect(body.equals(readFileSync(file))).toBe(true)
+      }
+  - name: an import without a call fails
+    caller: false
+    failures:
+      - journey.mjs imports assertServedBuild and never calls it
+    source: |
+      import { assertServedBuild } from './served-build.mjs'
+      await page.goto(url)
+  - name: a local assertServedBuild fails
+    caller: false
+    failures:
+      - journey.mjs calls assertServedBuild without importing it from ./served-build.mjs
+    source: |
+      async function assertServedBuild(page) { return [] }
+      await assertServedBuild(page)

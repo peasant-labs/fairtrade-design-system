@@ -119,10 +119,15 @@ const PAIRS = [
   { fg: 'ink-4', bg: 'canvas', kind: 'text', note: 'meta/counts/line-numbers (text-safe)' },
   { fg: 'ink-4', bg: 'surface', kind: 'text', note: 'meta/counts/line-numbers (text-safe)' },
   { fg: 'ink-4', bg: 'surface-2', kind: 'text', note: 'meta/counts/line-numbers (text-safe)' },
+  // muted, never faint: every text ink holds 6.3:1 on the one flat ground (canvas = surface).
+  { fg: 'ink-3', bg: 'canvas', kind: 'text', min: 6.3, note: 'muted ink floor on the ground' },
+  { fg: 'ink-4', bg: 'canvas', kind: 'text', min: 6.3, note: 'muted ink floor on the ground' },
   // primary button label
   { fg: 'on-amber', bg: 'amber', kind: 'text', note: 'primary button label' },
+  { fg: 'on-amber', bg: 'amber-bright', kind: 'text', note: 'selected control hover label' },
   // selected/toggled control label + unread count on the golden amber fill (both themes)
-  { fg: 'amber-fill-ink', bg: 'amber-fill', kind: 'text', note: 'toggle/selected chip + unread count label' },
+  { fg: 'amber-fill-ink', bg: 'amber-fill', kind: 'text', note: 'primary button, toggle/selected chip + unread count label' },
+  { fg: 'amber-fill-ink', bg: 'amber-fill-hover', kind: 'text', note: 'primary button hover label' },
   // diff body text: required because add/del tokens are used directly as readable diff rows.
   { fg: 'add-text', bg: 'add-bg', bgBase: 'surface', kind: 'text', note: 'diff added line text' },
   { fg: 'del-text', bg: 'del-bg', bgBase: 'surface', kind: 'text', note: 'diff deleted line text' },
@@ -134,10 +139,14 @@ const PAIRS = [
   { fg: 'rule-strong', bg: 'surface', kind: 'nontext', note: 'control border on panels' },
   { fg: 'rule-strong', bg: 'surface-2', kind: 'nontext', note: 'control border on elevated bars' },
   { fg: 'rule-strong', bg: 'surface-hover', kind: 'nontext', note: 'control border on hover surface' },
+  // panel edges, inputs and buttons hold 4:1 on the ground, so an edge (not a grey fill) separates panels.
+  { fg: 'rule-strong', bg: 'canvas', kind: 'nontext', min: 4, note: 'panel edge floor on the ground' },
   // --rule is a DECORATIVE structural divider between same-tone surfaces (owner decision
   // 2026-06-16): raised for visibility but intentionally NOT held to 1.4.11's 3:1, which only
   // governs borders that identify a component/state (those use --rule-strong, required above).
   { fg: 'rule', bg: 'canvas', kind: 'nontext', required: false, note: 'divider (decorative, report)' },
+  // a divider is decorative but never invisible: 2:1 on the ground is the floor.
+  { fg: 'rule', bg: 'canvas', kind: 'nontext', min: 1.5, note: 'decorative divider visibility floor on the ground' },
   { fg: 'rule', bg: 'surface', kind: 'nontext', required: false, note: 'divider (decorative, report)' },
   { fg: 'rule', bg: 'surface-2', kind: 'nontext', required: false, note: 'divider (decorative, report)' },
   { fg: 'rule', bg: 'surface-hover', kind: 'nontext', required: false, note: 'divider (decorative, report)' },
@@ -150,14 +159,27 @@ const PAIRS = [
   // accent-as-text — role/status accents are readable labels and must clear small-text AA.
   { fg: 'amber', bg: 'canvas', kind: 'text', note: 'links/accent text' },
   { fg: 'amber', bg: 'surface', kind: 'text', note: 'links/accent text' },
+  // the integrity flag: the badge edge, glyph and flagged-turn outline are --warning on the ground
+  { fg: 'warning', bg: 'canvas', kind: 'text', note: 'integrity flag glyph and mark' },
+  { fg: 'warning', bg: 'canvas', kind: 'nontext', note: 'integrity flag edge and dashed turn outline' },
+  { fg: 'warning', bg: 'surface', kind: 'nontext', note: 'integrity dashed turn outline on the surface' },
+  { fg: 'warning', bg: 'surface-2', kind: 'nontext', note: 'integrity badge edge and glyph while its panel is open' },
+  { fg: 'warning', bg: 'surface-hover', kind: 'nontext', note: 'integrity badge edge and glyph on hover' },
   { fg: 'amber-bright', bg: 'surface', kind: 'text', required: false, note: 'hover/highlight (large/bold)', large: true },
   { fg: 'teal', bg: 'surface', kind: 'text', note: 'user role text' },
   { fg: 'olive', bg: 'surface', kind: 'text', note: 'success/add text' },
   { fg: 'clay', bg: 'surface', kind: 'text', note: 'danger/del text' },
   { fg: 'mauve', bg: 'surface', kind: 'text', note: 'system/subagent text' },
+  // the ledger minimap's ticks are functional position marks (1.4.11), not decoration: each kind
+  // clears 3:1 on the pinned header's --surface and on the --surface-2 bar the component ships in.
+  { fg: 'teal', bg: 'surface-2', kind: 'nontext', note: 'minimap user tick on the elevated bar' },
+  { fg: 'amber', bg: 'surface-2', kind: 'nontext', note: 'minimap agent tick on the elevated bar' },
+  { fg: 'ink-4', bg: 'surface', kind: 'nontext', note: 'minimap tool tick on the pinned header' },
+  { fg: 'ink-4', bg: 'surface-2', kind: 'nontext', note: 'minimap tool tick on the elevated bar' },
 ]
 
 function minFor(p) {
+  if (p.min != null) return p.min
   if (p.kind === 'nontext') return 3
   return p.large ? 3 : 4.5
 }

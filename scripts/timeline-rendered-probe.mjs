@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import puppeteer from 'puppeteer-core'
 import { preview } from 'vite'
+import { FAIRTRADE_VITE_CACHE_DIR } from './vite-cache-dir.mjs'
 import YAML from 'yaml'
 import { SurfaceGate } from './surface-gate.mjs'
 
@@ -42,6 +43,7 @@ if (!builtJavaScript.includes(fixture.buildMarker)) {
 
 const server = await preview({
   root: ROOT,
+  cacheDir: FAIRTRADE_VITE_CACHE_DIR,
   configFile: false,
   logLevel: 'silent',
   preview: { host: '127.0.0.1', port: 0, strictPort: true },
@@ -57,23 +59,31 @@ try {
       executablePath: CHROME,
       headless: 'new',
       defaultViewport: VIEWPORTS[testCase.viewport],
+      // The pool's job container runs as root, where Chromium cannot use its
+      // sandbox; Playwright's own runner launches unsandboxed by default, so
+      // match it there. Local runs (non-root) keep the sandbox.
+      args: typeof process.getuid === 'function' && process.getuid() === 0 ? ['--no-sandbox'] : [],
     })
     const page = await browser.newPage()
     const errors = []
     page.on('console', (message) => { if (message.type() === 'error' && !/favicon/.test(message.text())) errors.push(message.text()) })
     page.on('pageerror', (error) => errors.push(error.message))
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: testCase.motion }])
-    const query = new URLSearchParams({ fb: 'off', app: 'graph' })
-    if (testCase.theme === 'light') query.set('theme', 'light')
-    await page.goto(`${origin}/?${query}`, { waitUntil: 'networkidle0' })
+    // The code map and changes sections are reached by route only: the local
+    // app's section navigation lists home and settings, so each section opens
+    // through its `section` query and returns home through the back control.
+    const sectionUrl = (section) => {
+      const query = new URLSearchParams({ fb: 'off', app: 'graph', section })
+      if (testCase.theme === 'light') query.set('theme', 'light')
+      return `${origin}/?${query}`
+    }
+    await page.goto(sectionUrl('map'), { waitUntil: 'networkidle0' })
     await page.evaluate(() => document.getElementById('inuse-stage')?.scrollIntoView({ block: 'start' }))
     await page.waitForSelector('#inuse-stage .iu-subnav')
-    const openedMap = await page.evaluate(() => {
-      const button = [...document.querySelectorAll('#inuse-stage .iu-subnav-item')].find((candidate) => candidate.textContent.trim() === 'code map')
-      button?.click()
-      return Boolean(button)
-    })
-    assert.equal(openedMap, true, `${testCase.name}: code map navigation`)
+    const openedMap = await page.evaluate(() => Boolean(document.querySelector('[aria-label="peasant timeline demo"]'))
+      && Boolean(document.querySelector('#inuse-stage .iu-subnav-back'))
+      && ![...document.querySelectorAll('#inuse-stage .iu-subnav-item')].some((candidate) => candidate.getAttribute('aria-current') === 'page'))
+    assert.equal(openedMap, true, `${testCase.name}: code map section opens by route with a back control and no listed section current`)
     await page.waitForSelector('.tlp-session-lane')
     const selectedSession = await page.evaluate(() => {
       const lane = [...document.querySelectorAll('.tlp-session-lane')].find((candidate) => candidate.textContent.includes('Add DOI ranking to the code map'))
@@ -161,12 +171,14 @@ try {
       await new SurfaceGate(page).assert(testCase.name, shotPath, { sel: '[aria-label="peasant timeline demo"]', where: 'timeline-rendered-probe.mjs' })
     }
 
+    await page.goto(sectionUrl('changes'), { waitUntil: 'networkidle0' })
+    await page.evaluate(() => document.getElementById('inuse-stage')?.scrollIntoView({ block: 'start' }))
+    await page.waitForSelector('#inuse-stage .iu-subnav')
     const openedChanges = await page.evaluate(() => {
-      const button = [...document.querySelectorAll('#inuse-stage .iu-subnav-item')].find((candidate) => candidate.textContent.trim() === 'changes')
-      button?.click()
-      return Boolean(button)
+      const history = document.querySelector('[aria-label="default-branch commit history"]')
+      return Boolean(history) && !history.closest('[hidden]') && Boolean(document.querySelector('#inuse-stage .iu-subnav-back'))
     })
-    assert.equal(openedChanges, true, `${testCase.name}: changes navigation`)
+    assert.equal(openedChanges, true, `${testCase.name}: changes section opens by route, visible, with a back control`)
     await page.waitForSelector(`.cg-history-row[data-commit-hash="${fixture.changesOverflow.commitHash}"] .tlp-overflow-toggle`)
 
     const initialOverflow = await page.evaluate(({ commitHash, toggleLabel, thirdSessionTitle }) => {

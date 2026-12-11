@@ -17,6 +17,7 @@ import {
   Layers,
 } from 'lucide-react'
 import { RailSection, TimeStrip, ConnectionPill, DataState, TeachingEmptyState, CommitGraph, ProviderName } from '../../ui'
+import OutcomeChip from '../../ui/transcript/OutcomeChip.jsx'
 import {
   Changes, ChangeDetail, CodeMap, CodeMapComposition, CodeMapNavigator, createCodeMapState, reduceCodeMapState,
   deriveTimelineHighlight, resolveEscapeAction, rankMapNodesIntrinsic, deriveRankedRows, gateRankedRows, RankedRow, InsightPanel,
@@ -255,16 +256,7 @@ const SPARK_BUCKETS = SPARK.map((lvl, i) => ({
 }))
 
 function OutcomeDot({ outcome }) {
-  const tone =
-    outcome === 'resolved' ? 'var(--olive)' : outcome === 'partial' ? 'var(--amber)' : 'var(--clay)'
-  return (
-    <span
-      className="gmp-odot"
-      style={{ background: tone }}
-      aria-label={outcome}
-      title={outcome}
-    />
-  )
+  return <OutcomeChip outcome={outcome} className="gmp-outcome" />
 }
 
 export function MapView({ theme }) {
@@ -311,7 +303,7 @@ export function MapView({ theme }) {
         onClick={() => setConn(nextConn)}
         title={`simulate connection: ${nextConn}`}
       >
-        <RotateCw size={13} aria-hidden="true" /> simulate {nextConn}
+        <RotateCw size={14} aria-hidden="true" /> simulate {nextConn}
       </button>
     </>
   )
@@ -644,13 +636,14 @@ export function TimelineView({ theme }) {
         </div>
         <div id="timeline-ranked-files" role="list" aria-label="ranked files">
           {gated.visible.map((row) => (
-            <RankedRow
-              key={row.id}
-              row={row}
-              loc={200}
-              selected={state.selectedId === row.id}
-              onSelect={(id) => dispatch({ type: 'select', id })}
-            />
+            <div role="listitem" key={row.id}>
+              <RankedRow
+                row={row}
+                loc={200}
+                selected={state.selectedId === row.id}
+                onSelect={(id) => dispatch({ type: 'select', id })}
+              />
+            </div>
           ))}
         </div>
         {(gated.overflowCount > 0 || rankExpanded) && (
@@ -662,7 +655,6 @@ export function TimelineView({ theme }) {
             onClick={() => dispatch({ type: 'set-rank-expanded', expanded: !rankExpanded })}
           >
             {rankExpanded ? 'collapse ranked files' : `show all ${gated.total} files (+${gated.overflowCount})`}
-            <span className="tlp-sr" role="status" aria-live="polite">{rankExpanded ? `all ${gated.total} ranked files shown` : ''}</span>
           </button>
         )}
       </RailSection>
@@ -692,7 +684,7 @@ function ProjectRail({ tasks, total, showAll, onShowAll, filter, onFilter }) {
   return (
     <div className="sidebar gmp-rail-inner">
       <div className="sb-sec">
-        <div className="sb-head">project · peasant-labs/peasant</div>
+        <div className="sb-head">project, peasant-labs/peasant</div>
         <div className="gmp-rail-pad">
           <div className="gmp-coverage">
             <div className="gmp-coverage-top">
@@ -739,7 +731,7 @@ function ProjectRail({ tasks, total, showAll, onShowAll, filter, onFilter }) {
         </div>
         {!showAll && (
           <button type="button" className="gmp-showall" onClick={onShowAll}>
-            show all {total} conversations <ArrowRight size={13} aria-hidden="true" />
+            show all {total} conversations <ArrowRight size={14} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -778,7 +770,7 @@ function NodeRail({ node, detail, onSelectNode }) {
             <div className="chips gmp-connect-chips">
               {detail.depends.map((d) => (
                 <button key={d} type="button" className="chip gmp-connect-chip" onClick={() => onSelectNode(d)}>
-                  <ArrowRight size={12} aria-hidden="true" /> <span className="mono">{d}</span>
+                  <ArrowRight size={14} aria-hidden="true" /> <span className="mono">{d}</span>
                 </button>
               ))}
             </div>
@@ -788,7 +780,7 @@ function NodeRail({ node, detail, onSelectNode }) {
             <div className="chips gmp-connect-chips">
               {detail.used.map((u) => (
                 <button key={u} type="button" className="chip gmp-connect-chip" onClick={() => onSelectNode(u)}>
-                  <Link2 size={12} aria-hidden="true" /> <span className="mono">{u}</span>
+                  <Link2 size={14} aria-hidden="true" /> <span className="mono">{u}</span>
                 </button>
               ))}
             </div>
@@ -810,7 +802,7 @@ function NodeRail({ node, detail, onSelectNode }) {
               <span style={{ width: Math.round(cov * 100) + '%' }} />
             </div>
             <div className="gmp-coverage-sub mono">
-              {detail.sessions} conversations · {detail.convos.filter((c) => c.kind === 'task').reduce((s, c) => s + c.requests, 0)} requests · last touch 5h ago
+              {detail.sessions} conversations, {detail.convos.filter((c) => c.kind === 'task').reduce((s, c) => s + c.requests, 0)} requests, last touch 5h ago
             </div>
           </div>
         </div>
@@ -834,18 +826,18 @@ function NodeRail({ node, detail, onSelectNode }) {
                     <span className="gmp-convo-task-title">{c.title}</span>
                     {c.retries && (
                       <span className="gmp-retry" title="took several attempts">
-                        <RotateCw size={12} aria-hidden="true" />
+                        <RotateCw size={14} aria-hidden="true" />
                       </span>
                     )}
                   </span>
                   <span className="gmp-convo-task-sub mono">
-                    {c.mods.join(', ')} · {c.requests} requests
+                    {c.mods.join(', ')}, {c.requests} requests
                   </span>
                   {c.labels.length > 0 && (
                     <span className="gmp-label-chips">
                       {c.labels.map((l) => (
                         <span key={l} className="gmp-label-chip">
-                          <Tag size={11} aria-hidden="true" /> {l}
+                          <Tag size={14} aria-hidden="true" /> {l}
                         </span>
                       ))}
                     </span>
@@ -863,7 +855,7 @@ function NodeRail({ node, detail, onSelectNode }) {
           {detail.coupling.map((c) => (
             <li key={c.id}>
               <button type="button" className="gmp-coupling-row" onClick={() => onSelectNode(c.id)}>
-                <CornerDownRight size={13} aria-hidden="true" />
+                <CornerDownRight size={14} aria-hidden="true" />
                 <span className="mono gmp-coupling-id">{c.id}</span>
                 <span className="tnum gmp-coupling-shared">{c.shared} shared tasks</span>
               </button>
@@ -902,7 +894,7 @@ function NodeRail({ node, detail, onSelectNode }) {
         </div>
         <button type="button" className="gmp-contribute">
           <Share2 size={14} aria-hidden="true" /> contribute these {detail.sessions} sessions
-          <ArrowRight size={13} aria-hidden="true" />
+          <ArrowRight size={14} aria-hidden="true" />
         </button>
       </div>
     </div>

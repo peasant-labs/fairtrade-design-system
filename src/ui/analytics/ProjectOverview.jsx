@@ -158,43 +158,44 @@ export default function ProjectOverview({
           <div className="gan-kpis" role="list" aria-label="headline metrics">
             <StatTile
               icon={Activity}
-              label="sessions"
+              label="new sessions"
               value={formatNumber(data.totalSessions)}
               hint="recorded"
+              detail={data.sessionsPerWeek.map(row => `${row.week}: ${formatNumber(row.count)} sessions`).join('\n') || 'no recorded weeks'}
             />
             <StatTile
               icon={Users}
               label="contributors"
               value={formatNumber(data.totalContributors)}
               hint={contributorHint(data.perContributorBreakdown)}
+              detail={data.perContributorBreakdown.map(row => `${row.contributorId}: ${formatNumber(row.sessions)} sessions`).join('\n') || 'no recorded contributors'}
             />
             <StatTile
               icon={TrendingUp}
-              label="returning rate"
+              label="contributors in multiple weeks"
               value={formatRate(data.returningContributorRate.rate)}
               hint={`${formatNumber(data.returningContributorRate.returning)} of ${formatNumber(data.returningContributorRate.total)}`}
+              detail={`${formatNumber(data.returningContributorRate.returning)} returning contributors active in two or more weeks; ${formatNumber(data.returningContributorRate.total)} contributors with dated sessions.`}
             />
             <StatTile
               icon={GitCommitHorizontal}
-              label="session → commit"
+              label="sessions linked to commits"
               value={formatRate(data.sessionToCommitRate.rate)}
               hint={`${formatNumber(data.sessionToCommitRate.withCommit)} of ${formatNumber(data.sessionToCommitRate.total)}`}
+              detail={`${formatNumber(data.sessionToCommitRate.withCommit)} sessions linked to a commit; ${formatNumber(data.sessionToCommitRate.total - data.sessionToCommitRate.withCommit)} without a linked commit.`}
             />
             <StatTile
               icon={CircleCheck}
-              label="longest streak"
-              value={`${formatNumber(data.longestStreak.weeks)} wk`}
-              hint={
-                data.longestStreak.startWeek == null
-                  ? undefined
-                  : `from ${data.longestStreak.startWeek}`
-              }
+              label="weeks with sessions"
+              detail={data.sessionsPerWeek.filter(row => row.count > 0).map(row => row.week).join('\n') || 'no weeks with sessions'}
+              value={`${formatNumber(data.sessionsPerWeek.filter(row => row.count > 0).length)} wk`}
             />
             <StatTile
               icon={Hash}
               label="projects"
               value={formatNumber(data.totalProjects)}
               hint={projectHint(inputSessions, data.totalProjects)}
+              detail={[...new Set(inputSessions.map(session => session.project).filter(Boolean))].join('\n') || `${formatNumber(data.totalProjects)} projects in the supplied summary.`}
             />
           </div>
         ) : null}
@@ -204,7 +205,6 @@ export default function ProjectOverview({
             <ChartCard
               icon={BarChart3}
               title="sessions per week"
-              subtitle="agent sessions bucketed by iso week"
               aside={`${formatNumber(data.totalSessions)} total`}
             >
               <ChartBar
@@ -223,8 +223,8 @@ export default function ProjectOverview({
               title="weekly active contributors"
               subtitle={
                 effectiveWeeklyView === 'new'
-                  ? `new contributors per week · ${formatNumber(sumValues(weekPoints(data.newContributorVelocity, 'newContributors')))} new`
-                  : `distinct contributors active each week · ${formatNumber(sumValues(weekPoints(data.weeklyActiveContributors, 'contributors')))} active`
+                  ? `${formatNumber(sumValues(weekPoints(data.newContributorVelocity, 'newContributors')))} new`
+                  : `${formatNumber(sumValues(weekPoints(data.weeklyActiveContributors, 'contributors')))} active`
               }
               aside={
                 <WeeklyMetricToggle
@@ -258,7 +258,6 @@ export default function ProjectOverview({
             <ChartCard
               icon={UserPlus}
               title="new contributors per week"
-              subtitle="acquisition signal · first appearance"
               aside={`${formatNumber(sumValues(weekPoints(data.newContributorVelocity, 'newContributors')))} new`}
             >
               <ChartBar
@@ -292,7 +291,6 @@ export default function ProjectOverview({
             <ChartCard
               icon={PieChart}
               title="outcome distribution"
-              subtitle="share of session outcomes"
               aside={`${formatNumber(outcomeTotal)} total`}
             >
               <OutcomeDonut data={data.outcomeDistribution} />
@@ -300,7 +298,7 @@ export default function ProjectOverview({
           ) : null}
 
           {show.sessionStats ? (
-            <ChartCard icon={Activity} title="typical vs. tail" subtitle="median · p90" aside="per session">
+            <ChartCard icon={Activity} title="typical vs. tail" subtitle="median, p90" aside="per session">
               <TypicalStats data={data.sessionStats} />
             </ChartCard>
           ) : null}
@@ -310,8 +308,7 @@ export default function ProjectOverview({
           <ChartCard
             icon={Users}
             title="contributors"
-            subtitle="rolled up · sorted by session volume"
-            aside={`${formatNumber(data.perContributorBreakdown.length)} people`}
+            aside={`${formatNumber(data.perContributorBreakdown.length)} ${plural(data.perContributorBreakdown.length, 'person', 'people')}`}
             className="gan-tablecard"
           >
             <ContributorTable
@@ -350,7 +347,7 @@ function SectionToggle({ baseSections, sections, userSections, onToggle }) {
           {visible}/{PROJECT_OVERVIEW_SECTION_DEFS.length}
         </b>
       </span>
-      <div className="gan-toggle-chips">
+      <div className="gan-toggle-chips gan-section-chips">
         {PROJECT_OVERVIEW_SECTION_DEFS.map((section) => {
           const hostEnabled = baseSections[section.key]
           const pressed = hostEnabled && userSections[section.key]
@@ -414,14 +411,19 @@ function WeeklyMetricToggle({ view, canShowNew, onChange }) {
   )
 }
 
-function StatTile({ icon: Icon, label, value, hint }) {
+function StatTile({ icon: Icon, label, value, hint, detail }) {
   return (
     <div className="gan-tile" role="listitem">
-      <span className="gan-tile-lab">
-        <Icon className="lucide" aria-hidden="true" /> {label}
-      </span>
-      <span className="gan-tile-val tnum">{value}</span>
-      {hint != null ? <span className="gan-tile-hint">{hint}</span> : null}
+      <details>
+        <summary>
+          <span className="gan-tile-lab">
+            <Icon className="lucide" aria-hidden="true" /> {label}
+          </span>
+          <span className="gan-tile-val tnum">{value}</span>
+          {hint != null ? <span className="gan-tile-hint">{hint}</span> : null}
+        </summary>
+        <p className="gan-tile-detail">{detail}</p>
+      </details>
     </div>
   )
 }
@@ -527,7 +529,7 @@ function OutcomeDonut({ data }) {
 
 function TypicalStats({ data }) {
   // Numeric pairs render with MATCHED precision (identical-precision rule:
-  // "8.0 · 19.2", never "8 · 19.2"); token pairs also share one unit.
+  // "8.0, 19.2", never "8, 19.2"); token pairs also share one unit.
   const [tokensMedian, tokensP90] = formatTokenPair(data.totalTokens.median, data.totalTokens.p90)
   const [turnsMedian, turnsP90] = formatNumberPair(data.turnCount.median, data.turnCount.p90)
   const [toolsMedian, toolsP90] = formatNumberPair(data.toolCallCount.median, data.toolCallCount.p90)
@@ -550,8 +552,7 @@ function StatRow({ label, median, p90 }) {
     <div className="gan-typrow">
       <span className="gan-typlab">{label}</span>
       <span className="gan-typvals">
-        <span className="gan-typmed tnum">{median}</span>
-        <span className="gan-typsep" aria-hidden="true">·</span>
+        <span className="gan-typmed tnum">{median}<span className="gan-typsep">,</span></span>
         <span className="gan-typp90 tnum">{p90}</span>
       </span>
     </div>
@@ -563,7 +564,7 @@ function overviewSubtitle(sessions, data) {
     projectHint(sessions, data.totalProjects),
     `${formatNumber(data.totalContributors)} ${plural(data.totalContributors, 'contributor', 'contributors')}`,
     `${formatNumber(data.totalSessions)} ${plural(data.totalSessions, 'session', 'sessions')} across ${formatNumber(data.sessionsPerWeek.length)} ${plural(data.sessionsPerWeek.length, 'week', 'weeks')}`,
-  ].join(' · ')
+  ].join(', ')
 }
 
 function projectHint(sessions, totalProjects) {

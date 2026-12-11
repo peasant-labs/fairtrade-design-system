@@ -1,0 +1,161 @@
+/* Settings styles — namespaced srow-, tokens only, radius 0. Every row is one grid: the left
+   column holds the label and at most one help line on one left edge, the right column holds the
+   value or control, ending at the right padding. A long value (a description) stacks under its
+   label in the left column, at the same left edge, never in a column of its own. On a phone the
+   row stays on one line where it fits; a select drops to its own line, at the right padding. Labels and states are mono
+   chrome; help and errors are body prose at the 16px floor. The save status sits before the
+   control, so "saving" and "saved" grow leftward and the control never moves; an idle status
+   takes no room. Motion only under no-preference. */
+/* a row: the card padding on the left and the right (equal, so the label starts and the control
+   ends the same distance from the card's edges), a steady minimum height, centred content */
+.srow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-5);
+  min-height: var(--row-h-comfortable);
+  padding: var(--sp-3) var(--card-pad);
+}
+/* the divider spans the card's inner width, row to row */
+.srow + .srow { border-top: var(--bd); }
+.srow > :first-child { grid-column: 1; }
+.srow > :not(:first-child) { grid-column: 2; justify-self: end; }
+/* a long value: under the label, at the label's left edge */
+.srow-stacked > .srow-control { grid-column: 1; justify-self: start; justify-content: flex-start; }
+.srow-text-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.srow-label-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.srow-label {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  line-height: var(--lh-mono);
+  letter-spacing: 0;
+  /* no case transform: a label can be user content (a folder glob, a login), and chrome labels
+     are written lowercase at the source */
+  color: var(--ink);
+}
+.srow-help {
+  letter-spacing: var(--tracking-prose);
+  word-spacing: var(--word-spacing-prose);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink-3);
+  max-width: var(--measure-prose);
+}
+.srow-error {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  padding-inline-start: var(--sp-2);
+  border-left: var(--bd-strong);
+}
+.srow-control { display: inline-flex; align-items: center; justify-content: flex-end; flex: none; min-width: 0; }
+.srow-control .sw-field { margin: 0; }
+/* the switch's state word takes the width of the longer word, so "on" and "off" rows line their
+   tracks up */
+.srow-control .sw-state { min-width: calc(3ch + var(--ic-sm) + var(--sp-1)); }
+.srow-select .select { min-width: 12rem; }
+.srow-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  order: -1;
+  gap: var(--sp-1);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--ink-3);
+}
+.srow-status-icon { width: var(--ic-sm); height: var(--ic-sm); flex: none; }
+.srow-announcement { position: absolute; width: var(--stroke-hairline); height: var(--stroke-hairline); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.srow-status-settled .srow-status-icon { color: var(--olive); }
+.srow-status-failed { color: var(--ink); }
+.srow-status-failed .srow-status-icon { color: var(--clay); }
+@media (prefers-reduced-motion: no-preference) {
+  .srow-spin { animation: busy-spin 1.1s linear infinite; }
+}
+
+.srow-text { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-2); min-width: 0; }
+/* wrapped beside its label, a value and its edit button keep to the right padding; stacked under
+   the label, they keep to its left edge */
+.srow-stacked .srow-text { justify-content: flex-start; }
+/* a text value is recorded content: body face, its own case */
+.srow-text-value { font-family: var(--font-body); font-size: var(--fs-body); color: var(--ink); overflow-wrap: anywhere; }
+.srow-input { width: min(24rem, 100%); }
+.srow-edit .lucide { width: var(--ic-sm); height: var(--ic-sm); }
+.srow-tag { text-transform: lowercase; }
+
+/* ── the group: a native details element ───────────────────────────────── */
+.srow-group { border: var(--bd); background: var(--surface); }
+/* the summary: caret and name on the left, the count at the right padding. on a narrow card the
+   count wraps to its own line, still at the right padding, rather than pushing past it */
+.srow-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+  min-height: var(--target-comfortable);
+  padding: var(--sp-3) var(--card-pad);
+  cursor: pointer;
+  list-style: none;
+}
+.srow-summary::-webkit-details-marker { display: none; }
+.srow-caret { width: var(--ic-sm); height: var(--ic-sm); flex: none; align-self: center; color: var(--ink-3); }
+.srow-group[open] > .srow-summary .srow-caret { transform: rotate(90deg); }
+.srow-group[open] > .srow-summary { border-bottom: var(--bd); }
+.srow-summary-label {
+  flex: 1 1 auto;
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  line-height: var(--lh-body);
+  font-weight: 700;
+  color: var(--ink-strong);
+  text-transform: lowercase;
+}
+/* the count keeps to one line at the summary's end; the group's name wraps instead */
+.srow-summary-count { flex: none; margin-left: auto; white-space: nowrap; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); }
+.srow-group-description {
+  margin: 0;
+  padding: var(--sp-3) var(--card-pad) 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink-2);
+}
+
+/* a status with something to say keeps a gap from the control; an idle one takes no room */
+.srow-status:not(:empty) { margin-inline-end: var(--sp-3); }
+@media (width < 768px) {
+  /* a phone keeps the row on one line where it fits: the label on the left, the control at the
+     right padding. a select, which runs long, drops to its own line, still at the right padding */
+  .srow:has(.srow-select) > .srow-control { grid-column: 1 / -1; }
+  /* a text value and its edit button read under the label, at its left edge, so the label keeps
+     the row's width instead of being squeezed beside a path */
+  .srow-text-row > .srow-control { grid-column: 1 / -1; justify-self: start; justify-content: flex-start; }
+  .srow-text-row .srow-text { justify-content: flex-start; }
+  /* an action row (a host's words and a button beside them: sign out, delete the account, manage on
+     github) gives its action a line of its own under the words, at the right padding, as a select */
+  .srow:not(:has(> .srow-control)) > :not(:first-child) { grid-column: 1 / -1; }
+  .srow-control { flex-wrap: wrap; max-width: 100%; }
+  .srow-text { max-width: 100%; }
+  .srow-select { min-width: 0; max-width: 100%; }
+  .srow-select .select { min-width: 0; max-width: 100%; }
+}
+.srow-note {
+  margin: 0;
+  padding: var(--sp-3) var(--card-pad);
+  border-top: var(--bd);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink-3);
+}

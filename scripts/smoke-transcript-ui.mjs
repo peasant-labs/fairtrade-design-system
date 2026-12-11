@@ -64,6 +64,7 @@ const trimHunks = [{ lines: [{ sign: 'add', newNo: '1', text: 'a' }, { sign: 'ad
 /* ── Markdown ────────────────────────────────────────────────────────────────── */
 {
   const out = html(ui.TranscriptMarkdown, { text: 'a **bold** and `code` here' })
+  assert('MD-callable', 'built TranscriptMarkdown remains a callable function', typeof ui.TranscriptMarkdown === 'function' && React.isValidElement(ui.TranscriptMarkdown({ text: 'callable' })))
   assert('MD-bold', 'Markdown renders **bold** as semantic <strong>', /<strong>bold<\/strong>/.test(out))
   assert('MD-code', 'Markdown renders `code` as txn-inlinecode', /<code[^>]*txn-inlinecode[^>]*>code<\/code>/.test(out))
 }
@@ -71,11 +72,12 @@ const trimHunks = [{ lines: [{ sign: 'add', newNo: '1', text: 'a' }, { sign: 'ad
 /* ── Thinking ────────────────────────────────────────────────────────────────── */
 {
   const out = html(ui.TranscriptThinking, { block: { text: 'reasoning', words: 7 } })
-  assert('TH-badge', 'Thinking renders the cooked word-count badge (7w)', out.includes('7w') && out.includes('txn-thinking'))
+  assert('TH-badge', 'Thinking renders the cooked word count (7 words)', out.replace(/<[^>]+>/g, '').includes('7 words') && out.includes('txn-thinking'))
 }
 
 /* ── ToolBody: the six renderers + catch-all (dispatch on cooked ToolCallVM.group) */
 {
+  assert('TOOLBODY-callable', 'built TranscriptToolBody remains a callable function', typeof ui.TranscriptToolBody === 'function' && React.isValidElement(ui.TranscriptToolBody({ tool: readTool })))
   assert('TOOLBODY-read', 'read body emits the code path header', html(ui.TranscriptToolBody, { tool: readTool }).includes('txn-code-path'))
   assert('TOOLBODY-edit', 'edit body emits the diff head + churn', html(ui.TranscriptToolBody, { tool: editTool }).includes('txn-diff-head'))
   const bash = html(ui.TranscriptToolBody, { tool: bashTool })
@@ -109,7 +111,7 @@ const trimHunks = [{ lines: [{ sign: 'add', newNo: '1', text: 'a' }, { sign: 'ad
   const out = html(ui.TranscriptTurnCard, { turn: assistantTurn, expandAll: true })
   assert('TURN-num', 'TurnCard renders the turn number', out.includes('#2'))
   assert('TURN-md', 'TurnCard renders the cooked content via Markdown', /<strong>renderer<\/strong>/.test(out))
-  assert('TURN-thinking', 'TurnCard renders thinking from the cooked turn', out.includes('txn-thinking') && out.includes('7w'))
+  assert('TURN-thinking', 'TurnCard renders thinking from the cooked turn', out.includes('txn-thinking') && out.replace(/<[^>]+>/g, '').includes('7 words'))
   assert('TURN-tool', 'TurnCard composes the tool call (open via expandAll)', out.includes('txn-toolcall') && out.includes('txn-tcbody'))
 }
 
@@ -240,14 +242,14 @@ const streamPreludeFixture = YAML.parse(
    disclosure open (shareOpen/moreOpen are controllable view-state) — that is how the static markup
    observes them; each menu item carries its label in a `menu-text` span. */
 {
-  const withLabel = composite({ viewModel: vm, capabilities: { ...allCaps, canLabel: true } })
-  const noLabel = composite({ viewModel: vm, capabilities: { ...allCaps, canLabel: false } })
+  const withLabel = composite({ viewModel: vm, presentation: 'classic', capabilities: { ...allCaps, canLabel: true } })
+  const noLabel = composite({ viewModel: vm, presentation: 'classic', capabilities: { ...allCaps, canLabel: false } })
   assert('CAP-label-on', 'canLabel:true wires the per-turn label affordance', withLabel.includes('txn-labelbtn'))
   assert('CAP-label-off', 'canLabel:false removes the label affordance, so onLabel can never fire', !noLabel.includes('txn-labelbtn'))
 
   // render the relevant action menu OPEN, with the cap on vs off, and check the gated menu item.
-  const share = (cap) => composite({ viewModel: vm, capabilities: { ...allCaps, ...cap }, shareOpen: true })
-  const more = (cap) => composite({ viewModel: vm, capabilities: { ...allCaps, ...cap }, moreOpen: true })
+  const share = (cap) => composite({ viewModel: vm, showTail: true, capabilities: { ...allCaps, ...cap }, shareOpen: true })
+  const more = (cap) => composite({ viewModel: vm, showTail: true, capabilities: { ...allCaps, ...cap }, moreOpen: true })
 
   assert('CAP-contribute-on', 'canContribute:true shows the contribute action in the open share menu', share({ canContribute: true }).includes('menu-text">contribute<'))
   assert('CAP-contribute-off', 'canContribute:false removes the contribute action, so onContribute can never fire', !share({ canContribute: false }).includes('menu-text">contribute<'))
@@ -267,7 +269,7 @@ const streamPreludeFixture = YAML.parse(
   const ol = html(ui.TranscriptOutlineRail, { viewModel: vm, tab: 'highlights' })
   assert('RAIL-outline-hl', 'OutlineRail highlights tab lists vm.highlights', ol.includes('initial request'))
   const fr = html(ui.TranscriptFiltersRail, { tab: 'trace', counts: { categories: { prompts: 1, responses: 1, thinking: 1, toolcalls: 1 }, toolGroups: vm.filterIndex.toolGroupCounts } })
-  assert('RAIL-filters-groups', 'FiltersRail renders the cooked tool-call group rows', fr.includes('file edits') && fr.includes('bash'))
+  assert('RAIL-filters-groups', 'FiltersRail initially collapses secondary tool-call groups behind a disclosure', fr.includes('txn-toolcat-toggle') && fr.includes('aria-expanded="false"') && !fr.includes('txn-toolgroups'))
   const scrub = html(ui.TranscriptScrubber, { turns: vm.turns, active: 0 })
   const ticks = (scrub.match(/txn-scrub-tick/g) || []).length
   assert('RAIL-scrubber-ticks', 'Scrubber renders one tick per turn in turn-index space', ticks === vm.turns.length)
@@ -304,7 +306,7 @@ const streamPreludeFixture = YAML.parse(
 /* ── structural widening: TaskBoundary renders the cooked per-task churn/files stat ──── */
 {
   const vmTaskStat = { ...vm, tasks: [{ id: 't0', index: 1, prompt: 'Port the transcript canvas.', turnIndices: [0], durationMs: 300000, tools: 1, stat: '2 files · +316 −25' }] }
-  const out = composite({ viewModel: vmTaskStat, capabilities: allCaps })
+  const out = composite({ viewModel: vmTaskStat, capabilities: allCaps, presentation: 'classic' })
   assert('VIEWER-taskboundary-stat', 'TaskBoundary renders the cooked per-task churn/files stat in .txn-tb-meta', out.includes('txn-tb-meta') && out.includes('+316') && out.includes('2 files'))
 }
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
-import { basename, join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import YAML from 'yaml'
 import { applyProviderMutationStrategy } from './provider-harnesses.mutation-strategies.mjs'
@@ -20,41 +20,62 @@ for (const [index, mutation] of manifest.mutations.entries()) {
 
 const libraryPath = resolve('dist/lib')
 const entryPath = resolve(libraryPath, 'ui.js')
-const entrySource = readFileSync(entryPath, 'utf8')
-const providerCandidates = readdirSync(libraryPath)
-  .filter((name) => name.endsWith('.js'))
-  .map((name) => resolve(libraryPath, name))
-  .filter((path) => readFileSync(path, 'utf8').includes('Google Antigravity'))
-if (providerCandidates.length !== 1) throw new Error(`provider harness mutations require one production provider chunk, received ${providerCandidates.length}`)
-const entryImports = [...entrySource.matchAll(/from "\.\/([^"]+\.js)"/g)].map((match) => match[1])
+
 /**
- * Resolve the single entry-reachable chunk that carries a source region. Rollup
- * decides chunking, and a module imported by more than one library entry (the
- * graph node visuals are reachable from BOTH ./ui and ./graph) gets split into
- * its own shared chunk. So each mutation target is located by the region marker
- * it needs rather than assumed to sit in one big UI chunk.
+ * Every built module reachable from `dist/lib/ui.js`, followed transitively across
+ * preserved subdirectories.
+ * @returns {string[]} absolute file paths
+ */
+function resolveUiClosure() {
+  const seen = new Set()
+  const queue = [entryPath]
+  const importRe = /(?:from\s*|import\s*\(?\s*)["'](\.\.?\/[^"']+\.js)["']/g
+  while (queue.length) {
+    const file = queue.shift()
+    if (seen.has(file) || !existsSync(file)) continue
+    seen.add(file)
+    const text = readFileSync(file, 'utf8')
+    const baseDir = dirname(file)
+    for (const match of text.matchAll(importRe)) {
+      const next = resolve(baseDir, match[1])
+      if (next.startsWith(libraryPath)) queue.push(next)
+    }
+  }
+  return [...seen]
+}
+
+const uiClosure = resolveUiClosure()
+const uiClosureSet = new Set(uiClosure)
+
+/**
+ * Resolve the single entry-reachable module that carries a source region. With
+ * output.preserveModules each source file ships as its own module under dist/lib,
+ * so each mutation target is located across ui.js's transitive closure by its
+ * `//#region <sourceName>` marker.
  *
  * @param {string} label      the target name used in the manifest
  * @param {string} sourceName the `//#region <sourceName>` marker to locate
- * @returns {string} absolute path to the chunk holding that region
+ * @returns {string} absolute path to the module holding that region
  */
 function resolveChunkForRegion(label, sourceName) {
-  const candidates = entryImports
-    .map((name) => resolve(libraryPath, name))
-    .filter((path) => readFileSync(path, 'utf8').includes(`//#region ${sourceName}`))
+  const candidates = uiClosure.filter((path) => readFileSync(path, 'utf8').includes(`//#region ${sourceName}`))
   if (candidates.length !== 1) {
     throw new Error(
-      `provider harness mutations require exactly one production chunk carrying ${sourceName} for target "${label}", received ${candidates.length}; ` +
-        'rollup chunking changed — update the target resolution in scripts/provider-harnesses.mutations.mjs.',
+      `provider harness mutations require exactly one production module carrying ${sourceName} for target "${label}", received ${candidates.length}; ` +
+        'update the target resolution in scripts/provider-harnesses.mutations.mjs.',
     )
   }
   return candidates[0]
 }
 const sourcePaths = {
-  'provider-policy': providerCandidates[0],
+  'provider-policy': resolveChunkForRegion('provider-policy', 'src/ui/provider-policy.js'),
+  'brand-geometry': resolveChunkForRegion('brand-geometry', 'src/ui/brand-geometry.js'),
   ui: resolveChunkForRegion('ui', 'src/ui/transcript/TurnCard.jsx'),
   'graph-visuals': resolveChunkForRegion('graph-visuals', 'src/ui/transcript/graph/GraphTurnNode.jsx'),
 }
+const STRATEGY_TARGET_OVERRIDE = Object.freeze({
+  'mutate-strike-mark': 'brand-geometry',
+})
 const librarySnapshot = snapshotLibrary(libraryPath)
 
 const REPORT_LINE = /^PROVIDER_HARNESS_REPORT=(.+)$/m
@@ -104,12 +125,12 @@ try {
   }
 
   for (const [index, mutation] of manifest.mutations.entries()) {
-    if (!mutation || typeof mutation !== 'object' || !Object.hasOwn(sourcePaths, mutation.target)) throw new Error(`mutation ${index} has an unsupported target`)
-    const sourcePath = sourcePaths[mutation.target]
+    const resolvedTarget = (mutation?.strategy && STRATEGY_TARGET_OVERRIDE[mutation.strategy]) || mutation?.target
+    if (!mutation || typeof mutation !== 'object' || !Object.hasOwn(sourcePaths, resolvedTarget)) throw new Error(`mutation ${index} has an unsupported target`)
+    const sourcePath = sourcePaths[resolvedTarget]
     const source = readFileSync(sourcePath, 'utf8')
     const mutatedSource = applyMutation(source, mutation)
-    const sourceBasename = basename(sourcePath)
-    if (!entrySource.includes(sourceBasename)) throw new Error(`${mutation.name}: production UI entry does not import ${sourceBasename}`)
+    if (!uiClosureSet.has(sourcePath)) throw new Error(`${mutation.name}: production UI entry does not transitively import ${relative(libraryPath, sourcePath)}`)
     const isolatedRoot = createIsolatedBundle()
     try {
       const isolatedLibraryPath = resolve(isolatedRoot, 'lib')
@@ -212,7 +233,14 @@ function collectProviderMutationDirectories(directory, matches) {
 
 function mutateRegion(source, mutation, sourceName, pattern, replacement) {
   const marker = `//#region ${sourceName}`
-  const start = source.indexOf(marker)
+  let start = source.indexOf(marker)
+  if (start < 0) {
+    // When a module shares a chunk with a neighbour the bundler can fold its region into that
+    // neighbour's, leaving no marker of its own. The module's validation message names its source
+    // path, so the region that holds that message is the module's.
+    const named = source.indexOf(`at ${sourceName} during`)
+    if (named >= 0) start = source.lastIndexOf('//#region', named)
+  }
   const end = source.indexOf('//#endregion', start)
   if (start < 0 || end < 0) throw new Error(`${mutation.name}: production bundle is missing the ${sourceName} region marker`)
   const region = source.slice(start, end)

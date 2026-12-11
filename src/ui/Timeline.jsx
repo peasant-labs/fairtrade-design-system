@@ -1,3 +1,4 @@
+import { formatCount } from './format.js'
 import { useState } from 'react'
 import BrandMark from './BrandMark.jsx'
 import {
@@ -50,7 +51,6 @@ const TOOL_ICON = {
   default: Wrench,
 }
 
-const fmtTokens = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n))
 
 /**
  * @typedef {Object} Thinking
@@ -66,10 +66,10 @@ const fmtTokens = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') 
  * @property {string} preview       one-line summary shown while collapsed
  * @property {string} [duration]    e.g. '4.1s' (tabular)
  * @property {number} [exit]        bash exit code; !== 0 surfaces an error pill + tints the dot
- *   kind-specific payload: read{path,lines,excerpt} · grep{pattern,scope,glob,matches,results}
- *   · edit{path,adds,dels,hunk[]} · bash{command,description,stdout,exit,duration}
- *   · webfetch{url,prompt,result} · task{agent,status,task,owner,promptBody,result}
- *   · default{args,result}
+ *   kind-specific payload: read{path,lines,excerpt}, grep{pattern,scope,glob,matches,results}
+ *   edit{path,adds,dels,hunk[]}, bash{command,description,stdout,exit,duration}
+ *   webfetch{url,prompt,result}, task{agent,status,task,owner,promptBody,result}
+ *   default{args,result}
  */
 
 /**
@@ -92,7 +92,7 @@ const fmtTokens = (n) => (n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') 
  *
  * @property {string} [phaseLabel]   (kind: phase) e.g. 'debugging'
  * @property {React.ComponentType<any>} [icon]  lucide phase icon
- * @property {string} [range]        'turns 3–4 · 1 error'
+ * @property {string} [range]        'turns 3–4, 1 error'
  *
  * @property {string} [hash]         (kind: checkpoint) commit hash
  * @property {string} [msg]          commit message
@@ -418,8 +418,8 @@ export function TimelineItem({ item, renderTool, renderBody }) {
             </span>
           )}
           {tokens && (
-            <span className="tl-tokens tnum" title={fmtTokens(tokens.in) + ' in, ' + fmtTokens(tokens.out) + ' out'}>
-              <Coins className="lucide" aria-hidden="true" /> {fmtTokens(tokens.in + tokens.out)}
+            <span className="tl-tokens tnum" title={formatCount(tokens.in) + ' in, ' + formatCount(tokens.out) + ' out'}>
+              <Coins className="lucide" aria-hidden="true" /> {formatCount(tokens.in + tokens.out)}
             </span>
           )}
         </div>

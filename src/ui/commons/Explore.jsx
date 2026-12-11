@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Compass, FileText, LayoutGrid, List, SearchX, User } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { headingTag, pageHeadingLevel } from '../heading.js'
+import { formatCount, formatDate } from '../format.js'
+import { Compass, FileText, LayoutGrid, List, Search, SearchX, SlidersHorizontal, User } from 'lucide-react'
 import FacetRail from '../FacetRail.jsx'
 import { StatGrid } from '../StatTiles.jsx'
 import Pagination from '../Pagination.jsx'
-import { ProviderTag } from '../ProviderIcon.jsx'
+import { ProviderName, ProviderTag } from '../ProviderIcon.jsx'
 import { VisibilityEye } from '../VisibilityControl.jsx'
 
 const PAGE_SIZE = 4
@@ -128,17 +130,12 @@ const FALLBACK_EXPLORE_DATA = Object.freeze({
   ],
 })
 
-const fmtTokens = (n) => n.toLocaleString('en-US')
+const fmtTokens = formatCount
 const fmtDur = (ms) => {
   const mins = Math.max(0, Math.round(ms / 60000))
   return mins >= 60 ? `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, '0')}m` : `${mins}min`
 }
-const fmtDate = (iso) => {
-  const date = new Date(iso)
-  return Number.isNaN(date.getTime())
-    ? ''
-    : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-}
+const fmtDate = formatDate
 const initials = (name = '') =>
   name
     .split(/[\s-]+/)
@@ -186,7 +183,7 @@ function seedInitialPage(payloadPage) {
   return Number.isInteger(payloadPage) && payloadPage >= 1 ? payloadPage : 1
 }
 
-function TranscriptPreviewCard({ transcript, href, onOpen }) {
+function TranscriptPreviewCard({ transcript, href, onOpen, cardHeading: CardHeading = 'h3' }) {
   const card = (
     <>
       <div className="card-head">
@@ -196,7 +193,7 @@ function TranscriptPreviewCard({ transcript, href, onOpen }) {
         </span>
         <VisibilityEye visibility={transcript.visibility} />
       </div>
-      <h3 className="cex-title">{titleize(transcript.title || 'untitled transcript')}</h3>
+      <CardHeading className="cex-title">{titleize(transcript.title || 'untitled transcript')}</CardHeading>
       {transcript.projectName && <p className="cex-proj">{transcript.projectName}</p>}
       <p className="cex-desc">{transcript.tags.map((tag) => `#${tag.name}`).join(' ')}</p>
       <div className="cex-foot row">
@@ -227,18 +224,22 @@ function TranscriptPreviewCard({ transcript, href, onOpen }) {
 function TranscriptRow({ transcript, href, onOpen }) {
   const row = (
     <>
-      <span className="cex-trow-model">
-        <ProviderTag harness={transcript.modelProvider} />
-        <b>{transcript.modelName || transcript.modelProvider}</b>
+      <span className="cex-trow-main">
+        <span className="cex-trow-title">{transcript.title || 'untitled transcript'}</span>
+        <span className="cex-trow-model">
+          <ProviderName harness={transcript.modelProvider} />
+          {transcript.modelName && <span>{transcript.modelName}</span>}
+        </span>
       </span>
-      <span className="cex-trow-title">{titleize(transcript.title || 'untitled transcript')}</span>
       <span className="cex-trow-stats mono tnum">
-        {transcript.durationMs != null && <span>{fmtDur(transcript.durationMs)}</span>}
-        {transcript.turnCount != null && <span>{transcript.turnCount} turns</span>}
-        {transcript.toolCallCount != null && <span>{transcript.toolCallCount} tools</span>}
+        <span>{transcript.durationMs != null ? fmtDur(transcript.durationMs) : ''}</span>
+        <span>{transcript.turnCount != null ? `${formatCount(transcript.turnCount)} ${transcript.turnCount === 1 ? 'turn' : 'turns'}` : ''}</span>
+        <span>{transcript.toolCallCount != null ? `${formatCount(transcript.toolCallCount)} ${transcript.toolCallCount === 1 ? 'tool' : 'tools'}` : ''}</span>
       </span>
-      <span className="cex-trow-date mono tnum">{fmtDate(transcript.sessionStart || transcript.sessionEnd || '')}</span>
-      <VisibilityEye visibility={transcript.visibility} />
+      <span className="cex-trow-end">
+        <span className="cex-trow-date mono tnum">{fmtDate(transcript.sessionStart || transcript.sessionEnd || '')}</span>
+        <VisibilityEye visibility={transcript.visibility} />
+      </span>
     </>
   )
   if (href) {
@@ -264,7 +265,7 @@ function CollectiveCard({ collective, href, onOpen }) {
       </div>
       {collective.description && <p className="cex-desc">{collective.description}</p>}
       <div className="cex-cfoot mono tnum">
-        {collective.memberCount} members · {collective.transcriptCount} transcripts
+        {collective.memberCount} members, {collective.transcriptCount} transcripts
       </div>
     </>
   )
@@ -290,6 +291,9 @@ function CollectiveCard({ collective, href, onOpen }) {
 export default function Explore({
   data,
   className = '',
+  title = 'explore transcripts',
+  resultsFooter,
+  defaultLayout = 'grid',
   onFiltersChange,
   onOpenTranscript,
   onOpenProfile,
@@ -297,7 +301,13 @@ export default function Explore({
   transcriptHref,
   profileHref,
   collectiveHref,
+  headingLevel,
 }) {
+  // the page's own title is its h1 when the host mounts Explore as the whole page
+  const level = pageHeadingLevel(headingLevel, 'Explore')
+  const H0 = headingTag(level, 0)
+  const H1 = headingTag(level, 1)
+  const H2 = headingTag(level, 2)
   const payload = pickFallbackData(data)
   const transcriptRows = payload.transcripts.transcripts
 
@@ -306,7 +316,9 @@ export default function Explore({
   const [order, setOrder] = useState('recent')
   const [provider, setProvider] = useState('all')
   const [topics, setTopics] = useState(() => new Set())
-  const [layout, setLayout] = useState('grid')
+  const [layout, setLayout] = useState(defaultLayout)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const filterPanelId = useId()
   const [page, setPage] = useState(() => seedInitialPage(payload.transcripts.page))
   const [selectedId, setSelectedId] = useState(null)
   const [mode, setMode] = useState('browse')
@@ -430,19 +442,14 @@ export default function Explore({
     setPage(1)
   }
 
-  const profileProjects = useMemo(() => {
-    if (!selectedOwner) return []
-    return [...groupedBy(ownerTranscripts, (t) => t.projectName || 'untitled project').entries()].map(([project, items]) => ({ project, items }))
-  }, [ownerTranscripts, selectedOwner])
-
-  const profileStats = useMemo(() => {
-    const tokens = ownerTranscripts.reduce((sum, t) => sum + (t.tokenCount || 0), 0)
-    return {
-      transcripts: ownerTranscripts.length,
-      projects: profileProjects.length,
-      tokens,
-    }
-  }, [ownerTranscripts, profileProjects.length])
+  const profileProjects = selectedOwner
+    ? [...groupedBy(ownerTranscripts, (t) => t.projectName || 'untitled project').entries()].map(([project, items]) => ({ project, items }))
+    : []
+  const profileStats = {
+    transcripts: ownerTranscripts.length,
+    projects: profileProjects.length,
+    tokens: ownerTranscripts.reduce((sum, t) => sum + (t.tokenCount || 0), 0),
+  }
 
   if (mode === 'detail' && selectedTranscript) {
     return (
@@ -464,11 +471,11 @@ export default function Explore({
               </div>
             </div>
             <div className="cex-hero-title">
-              <h2 className="win-title cex-vtitle">{titleize(selectedTranscript.title || 'untitled transcript')}</h2>
+              <H0 className="win-title cex-vtitle">{titleize(selectedTranscript.title || 'untitled transcript')}</H0>
               <VisibilityEye visibility={selectedTranscript.visibility} />
             </div>
             <p className="cex-vdesc">
-              {selectedTranscript.projectName || 'shared transcript'} · {selectedTranscript.owner.displayName || selectedTranscript.owner.githubUsername}
+              {selectedTranscript.projectName || 'shared transcript'}, {selectedTranscript.owner.displayName || selectedTranscript.owner.githubUsername}
             </p>
             <div className="cex-vmeta win-meta">
               <span className="metaitem">
@@ -513,13 +520,13 @@ export default function Explore({
             </div>
 
             <aside className="cex-psec" aria-label="owner snapshot">
-              <h3 className="cex-psec-title">owner snapshot</h3>
+              <H1 className="cex-psec-title">owner snapshot</H1>
               <div className="cex-phero">
                 <div className="cex-phero-av" aria-hidden="true">
                   {initials(selectedTranscript.owner.displayName || selectedTranscript.owner.githubUsername)}
                 </div>
                 <div className="cex-phero-id">
-                  <h2 className="cex-h2 cex-pname">{selectedTranscript.owner.displayName || selectedTranscript.owner.githubUsername}</h2>
+                  <H2 className="cex-h2 cex-pname">{selectedTranscript.owner.displayName || selectedTranscript.owner.githubUsername}</H2>
                   <span className="cex-phandle mono">@{selectedTranscript.owner.githubUsername}</span>
                 </div>
               </div>
@@ -558,7 +565,7 @@ export default function Explore({
             {initials(selectedOwner.displayName || selectedOwner.githubUsername)}
           </div>
           <div className="cex-phero-id">
-            <h2 className="cex-h2 cex-pname">{selectedOwner.displayName || selectedOwner.githubUsername}</h2>
+            <H0 className="cex-h2 cex-pname">{selectedOwner.displayName || selectedOwner.githubUsername}</H0>
             <span className="cex-phandle mono">@{selectedOwner.githubUsername}</span>
           </div>
         </header>
@@ -572,13 +579,13 @@ export default function Explore({
         />
 
         <section className="cex-psec" aria-label="published library">
-          <h3 className="cex-psec-title">published library</h3>
+          <H1 className="cex-psec-title">published library</H1>
           {profileProjects.length === 0 ? (
             <div className="empty cex-empty">
               <div className="ring">
                 <Compass size={20} aria-hidden="true" />
               </div>
-              <h3>no transcripts yet</h3>
+              <H1>no transcripts yet</H1>
               <p>this profile has not shared any transcripts in the commons.</p>
             </div>
           ) : (
@@ -614,15 +621,15 @@ export default function Explore({
   return (
     <div className={`cex-root ${className}`.trim()}>
       <header className="cex-explore-head">
-        <h2 className="cex-h2">explore transcripts</h2>
-        <p className="cex-deck">search redacted ai agent transcripts shared by the community.</p>
+        {title != null && <H0 className="cex-h2">{title}</H0>}
         <div className="input-ico cex-searchbar">
+          <Search aria-hidden="true" />
           <input
             className="input"
             type="text"
             value={rawQuery}
             onChange={(event) => setRawQuery(event.target.value)}
-            placeholder="search transcripts, collectives, projects, models..."
+            placeholder="search transcripts"
             aria-label="search transcripts, collectives, projects, models"
           />
           {rawQuery && (
@@ -634,6 +641,11 @@ export default function Explore({
       </header>
 
       <div className="cex-explore-body">
+        <button type="button" className="btn btn-secondary cex-filter-toggle" aria-expanded={filtersOpen} aria-controls={filterPanelId} onClick={() => setFiltersOpen((open) => !open)}>
+          <SlidersHorizontal size={14} aria-hidden="true" /> filters
+          {(provider !== 'all' || topics.size > 0) && <span className="tnum">{(provider !== 'all' ? 1 : 0) + topics.size} active</span>}
+        </button>
+        <div id={filterPanelId} className={`cex-filter-panel${filtersOpen ? ' is-open' : ''}`}>
         <FacetRail
           order={order}
           onOrder={(next) => setOrder(next)}
@@ -653,6 +665,7 @@ export default function Explore({
           onClear={reset}
           className="cex-rail"
         />
+        </div>
 
         <div className="cex-results">
           {collectiveHits && (
@@ -690,9 +703,6 @@ export default function Explore({
               <button type="button" className="bs-seg-opt" aria-pressed={layout === 'list'} aria-label="list view" onClick={() => setLayout('list')}>
                 <List size={14} /> list
               </button>
-              <button type="button" className="bs-seg-opt" aria-pressed={mode === 'profile'} aria-label="profile view" onClick={openProfile} disabled={!pageRows.length}>
-                <User size={14} /> profile
-              </button>
             </div>
           </div>
 
@@ -702,7 +712,7 @@ export default function Explore({
                 <div className="ring">
                   <SearchX size={20} aria-hidden="true" />
                 </div>
-                <h3>no matches</h3>
+                <H1>no matches</H1>
                 <p>no transcripts match your search and filters. broaden the query or clear the filters.</p>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={reset}>
                   clear filters
@@ -713,7 +723,7 @@ export default function Explore({
                 <div className="ring">
                   <Compass size={20} aria-hidden="true" />
                 </div>
-                <h3>the commons is empty</h3>
+                <H1>the commons is empty</H1>
                 <p>no transcripts have been shared yet. once contributors publish, they show up here.</p>
               </div>
             )
@@ -725,6 +735,7 @@ export default function Explore({
                   transcript={transcript}
                   href={transcriptHref?.(transcript)}
                   onOpen={openTranscript}
+                  cardHeading={H1}
                 />
               ))}
             </div>
@@ -744,6 +755,7 @@ export default function Explore({
           {totalItems > currentLimit && (
             <Pagination page={currentPage} totalItems={totalItems} pageSize={currentLimit} onChange={setPage} className="cex-pgn" />
           )}
+          {resultsFooter}
         </div>
       </div>
     </div>

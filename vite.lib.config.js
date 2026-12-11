@@ -1,50 +1,54 @@
+import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { globSync } from 'node:fs'
 import { LIB_EXTERNALS } from './scripts/lib-externals.mjs'
 
-/* react-markdown's character-reference helper publishes a browser-only DOM entry. Keep the
-   published library importable in SSR/package smokes by selecting its environment-neutral entry;
-   app and Storybook builds retain Vite's normal browser resolution. */
-const decodeNamedCharacterReference = globSync('node_modules/.pnpm/decode-named-character-reference@*/node_modules/decode-named-character-reference/index.js', { absolute: true })[0]
+const LIB_ENTRIES = {
+  ui: 'src/ui/index.js',
+  // ./icons passthrough — re-exports lucide-react (kept external below),
+  // so consumers tree-shake named icons from the shared fairtrade copy.
+  icons: 'src/icons.js',
+  // ./closed-value: the shared closed-set factory every surface set (and a
+  // host's own set) is built from. Dependency-free, so it stays a tiny entry.
+  'closed-value': 'src/ui/closed-value.js',
+  // Per-surface entry points (HYBRID boundary): each app imports only its
+  // own surface bundle, so a peasant app importing ./graph never pulls in
+  // the village ./commons surfaces (intra-package bundle isolation). As
+  // separate entries these code-split cleanly; the isolation guard
+  // (scripts/assert-pack-contents.mjs) asserts the split holds across each
+  // entry's transitive module closure.
+  graph: 'src/ui/graph/index.js',
+  commons: 'src/ui/commons/index.js',
+  analytics: 'src/ui/analytics/index.js',
+  // ./share: the transcript share card, drawn by satori on a server and by React DOM on a
+  // page. Hook-free and react-dom-free; scripts/assert-pack-contents.mjs asserts it stays so.
+  share: 'src/share/index.js',
+}
+
+const ENTRY_OUTPUT_BY_ID = new Map(
+  Object.entries(LIB_ENTRIES).map(([name, rel]) => [resolve(rel), `${name}.js`]),
+)
 
 export default defineConfig({
   publicDir: false,
-  plugins: [
-    react(),
-    {
-      name: 'fairtrade-node-safe-character-reference',
-      enforce: 'pre',
-      resolveId(source) {
-        if (source !== 'decode-named-character-reference') return null
-        return decodeNamedCharacterReference ?? null
-      },
-    },
-  ],
+  plugins: [react()],
   build: {
     outDir: 'dist/lib',
     emptyOutDir: true,
     lib: {
-      entry: {
-        ui: 'src/ui/index.js',
-        // ./icons passthrough — re-exports lucide-react (kept external below),
-        // so consumers tree-shake named icons from the shared fairtrade copy.
-        icons: 'src/icons.js',
-        // Per-surface entry points (HYBRID boundary): each app imports only its
-        // own surface bundle, so a peasant app importing ./graph never pulls in
-        // the village ./commons surfaces (intra-package bundle isolation). As
-        // separate Rollup entries these code-split cleanly; the isolation guard
-        // (scripts/assert-pack-contents.mjs) asserts the split holds.
-        graph: 'src/ui/graph/index.js',
-        commons: 'src/ui/commons/index.js',
-        analytics: 'src/ui/analytics/index.js',
-      },
+      entry: LIB_ENTRIES,
       formats: ['es'],
-      fileName: (_format, entryName) => `${entryName}.js`,
       cssFileName: 'ui-imports',
     },
     rollupOptions: {
       external: [...LIB_EXTERNALS],
+      output: {
+        preserveModules: true,
+        preserveModulesRoot: 'src',
+        entryFileNames: (chunkInfo) =>
+          (chunkInfo.facadeModuleId && ENTRY_OUTPUT_BY_ID.get(chunkInfo.facadeModuleId)) ||
+          '[name].js',
+      },
     },
   },
 })

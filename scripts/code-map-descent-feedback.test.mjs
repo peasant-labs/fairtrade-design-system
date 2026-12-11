@@ -8,9 +8,8 @@
 //     top level;
 //   - clicking a crumb collapses back to exactly that level (removes every
 //     id nested past it from expandedIds);
-//   - a dedicated aria-live region announces each open/close, distinct
-//     from the roving-focus live region (so a discrete "what changed"
-//     event is never swallowed by ambient "what's focused" updates);
+//   - one aria-live region retains both open/close feedback and roving-focus
+//     feedback in separate spans;
 //   - opening a folder re-frames the viewport to that folder's OWN
 //     subtree bounding box, not a whole-graph fit (proven by checking the
 //     scale/pan differ from what a whole-graph fit would have produced).
@@ -20,6 +19,7 @@ import { createRoot } from 'react-dom/client'
 import { JSDOM } from 'jsdom'
 import react from '@vitejs/plugin-react'
 import { createServer } from 'vite'
+import { FAIRTRADE_VITE_CACHE_DIR } from './vite-cache-dir.mjs'
 
 const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', { url: 'https://fairtrade.invalid/map' })
 const previousGlobals = new Map()
@@ -102,11 +102,9 @@ function crumbs(container) {
   return [...container.querySelectorAll('.mc-breadcrumb-crumb')]
 }
 function descentAnnounceText(container) {
-  // The SECOND .mc-sr region is the descent live region (the first is the
-  // pre-existing roving-focus announcement) -- assert on ordinal position,
-  // not a class-only guess, so a future reorder cannot silently break this.
-  const regions = [...container.querySelectorAll('.mc-sr')]
-  return regions[1]?.textContent ?? ''
+  const regions = container.querySelectorAll('[role="status"][aria-live="polite"]')
+  if (regions.length !== 1) throw new Error('folder feedback must share the one map live region')
+  return regions[0].querySelector('[data-descent-announcement]')?.textContent ?? ''
 }
 
 async function runBreadcrumbGrowsAndShrinksScenario(MapCanvas) {
@@ -225,6 +223,7 @@ async function runCanonicalCollapseReframesScenario(MapCanvas) {
 }
 
 const server = await createServer({
+  cacheDir: FAIRTRADE_VITE_CACHE_DIR,
   appType: 'custom', configFile: false, logLevel: 'silent', plugins: [react()],
   root: process.cwd(), server: { middlewareMode: true },
 })

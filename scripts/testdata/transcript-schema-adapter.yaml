@@ -1,5 +1,5 @@
 expectedAdapterCaseCount: 6
-expectedHarnessCount: 7
+expectedHarnessCount: 16
 expectedStopReasonCount: 5
 expectedInvalidStopReasonCount: 2
 mountedViewerCase: canonical-flat
@@ -11,6 +11,15 @@ harnessValues:
   - cursor
   - antigravity
   - strike
+  - pi
+  - grok-build
+  - devin-desktop
+  - cline
+  - kiro
+  - kiro-cli
+  - kiro-crew
+  - antigravity-cli
+  - antigravity-ide
 stopReasonValues:
   - end_turn
   - cancelled

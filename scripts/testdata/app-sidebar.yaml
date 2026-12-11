@@ -1,0 +1,250 @@
+# Cases for AppSidebar (src/ui/AppSidebar.jsx). scripts/app-sidebar.test.mjs mounts the REAL
+# component for each case and checks what a user reaches: links and buttons with aria-current on the
+# current item, an icon or a swatch, the external marker with its spoken suffix, the group labels,
+# the app switcher, the collapse toggle, the remembered state, the keyboard resize, the account row
+# and the narrow-viewport menu. Every case mounts `groups` below unless it says otherwise.
+#
+# `icon` names a lucide-react export; `onSelect: true` gives the item a recording handler.
+groups:
+  - id: main
+    ariaLabel: peasant sections
+    items:
+      - {id: home, label: home, href: /home, icon: House}
+      - {id: discover, label: discover, onSelect: true, icon: Compass}
+      - {id: eval-crowd, label: eval-crowd, href: /c/eval-crowd, swatch: 'var(--olive)', depth: 1}
+      - {id: collectives, label: collectives, href: 'https://online.invalid/collectives', icon: Users, external: true}
+  - id: help
+    label: help
+    items:
+      - {id: docs, label: docs, href: /docs, icon: BookOpen}
+apps:
+  - {id: online, label: online, href: 'https://online.invalid/'}
+  - {id: local, label: local, href: 'http://localhost:8686/'}
+  - {id: docs, label: docs, href: 'https://docs.invalid/'}
+  - {id: blog, label: blog}
+
+cases:
+  # Items: tag, aria-current, the leading glyph, the external marker and the accessible text
+  # (textContent without aria-hidden nodes: the label plus any spoken suffix).
+  - name: items render as links and buttons
+    kind: items
+    props: {app: online, currentId: home}
+    expected:
+      - {id: home, tag: A, current: page, leading: icon, external: false, text: home, depth: 0}
+      - {id: discover, tag: BUTTON, current: null, leading: icon, external: false, text: discover, depth: 0}
+      - {id: eval-crowd, tag: A, current: null, leading: swatch, external: false, text: eval-crowd, depth: 1}
+      - {id: collectives, tag: A, current: null, leading: icon, external: true, text: 'collectives, opens outside this app', depth: 0}
+      - {id: docs, tag: A, current: null, leading: icon, external: false, text: docs, depth: 0}
+  - name: a button item reports its id
+    kind: select
+    props: {app: online, currentId: home}
+    click: discover
+    expectedSelected: [discover]
+  # Groups: every nav landmark and its name, and which group labels show while expanded.
+  - name: group labels and landmarks
+    kind: groups
+    props: {app: online}
+    expected:
+      navNames: [peasant sections, help, shortcuts]
+      visibleLabels: [help]
+      asideName: peasant
+  # One order for every app: the brand row (outside the scrolling nav), the shortcuts (search, the
+  # docs and community, then the app's links that leave it, lifted out of its groups), the app's
+  # pages, then the footer row (outside the scrolling nav too): the account on the left, the icon
+  # buttons on the right.
+  - name: the sidebar keeps one order
+    kind: structure
+    props: {app: online, theme: light, account: {handle: mira}}
+    search: {label: search, shortcut: '⌘K', keyShortcuts: Meta+K}
+    expected: [top, 'nav:peasant sections', 'nav:help', 'shortcuts:search+docs+collectives', 'foot:account+theme']
+  # The same slots in the same order in every app, whatever the app passes: each config below is
+  # one app's data (its own groups, search, theme and account); the slot order must not differ.
+  - name: every app gets the same slot order
+    kind: slot-order
+    configs:
+      - {app: online, groups: [home, discover], search: true, account: mira, settingsHref: /settings}
+      - {app: local, groups: [home, settings, collectives], external: [collectives], search: true, account: mira}
+      - {app: docs, groups: [overview, install, cli], search: true, account: mira, settingsHref: /settings}
+    expected: [top, pages, shortcuts, 'foot:account+settings+theme']
+    lastApp: {online: docs, local: docs, docs: null}
+  # Settings is never a page: a settings item in the groups becomes the footer's gear, current on
+  # the settings page.
+  - name: a settings page becomes the footer gear
+    kind: gear
+    props: {app: local, currentId: settings}
+    settingsHref: /settings
+    expected: {inPages: false, href: /settings, name: settings, current: page}
+  # The theme toggle names the theme it switches to, with that theme's icon, and reports it.
+  - name: the theme toggle names the theme it switches to
+    kind: theme
+    props: {app: online, theme: light}
+    expected:
+      first: {name: switch to dark mode, tip: switch to dark mode, label: null, icon: lucide-moon}
+      calls: [dark]
+      after: {name: switch to light mode, tip: switch to light mode, label: null, icon: lucide-sun}
+  # Search: one item after the nav groups, its key hint beside the label, opening the app's search.
+  - name: search opens the app's search
+    kind: search
+    props: {app: online}
+    search: {label: search, shortcut: '⌘K', keyShortcuts: Meta+K}
+    expected:
+      button: {name: search, title: null, keys: Meta+K, hint: ⌘K}
+  # The brand: the wheat mark alone in the top bar and in the column, its name kept as the
+  # accessible name and the tooltip. The full logo with the wordmark belongs to the landing page.
+  - name: the brand is the mark alone
+    kind: brand
+    props: {app: online, homeHref: /}
+    expected:
+      - {tag: A, name: peasant, title: peasant, mark: true, visibleText: ''}
+      - {tag: A, name: peasant, title: peasant, mark: true, visibleText: ''}
+  # The switcher: the docs and community. The app the reader is in is left out (it is not a
+  # destination), online and local never appear in any app, and an entry with no href is left out;
+  # every listed app is a link that opens in a new tab unless its entry names a target.
+  - name: the switcher leaves out the current app
+    kind: switcher
+    props: {app: docs}
+    expected: []
+  - name: online and local never appear in a switcher
+    kind: switcher
+    props: {app: online}
+    expected:
+      - {label: docs, tag: A, current: null, target: _blank, rel: noopener noreferrer, text: 'docs, opens in a new tab'}
+  - name: a tagged entry with no address is text
+    kind: switcher
+    props:
+      app: online
+      apps:
+        - {id: docs, label: docs, href: 'https://docs.invalid/'}
+        - {id: future, label: future, tag: soon}
+    expected:
+      - {label: docs, tag: A, current: null, target: _blank, rel: noopener noreferrer, text: 'docs, opens in a new tab'}
+      - {label: future, tag: SPAN, current: null, target: null, rel: null, text: future soon}
+  # Optional future destinations: every switcher ends with it as a place that does not exist yet, text with a 'soon'
+  # note, aria-disabled, not a link; an app that names its own community entry gets that instead.
+  - name: a future entry can be marked soon
+    kind: soon
+    props: {app: online, apps: [{id: future, label: future, soon: true}]}
+    expected: {tag: SPAN, disabled: 'true', href: null, title: null, text: future soon, last: true}
+  - name: community stays hidden even when the app supplies a link
+    kind: switcher
+    props:
+      app: online
+      apps:
+        - {id: community, label: community, href: 'https://community.invalid/'}
+    expected: []
+  - name: an entry's own target is kept
+    kind: switcher
+    props:
+      app: online
+      apps:
+        - {id: docs, label: docs, href: 'https://docs.invalid/', target: _self}
+    expected:
+      - {label: docs, tag: A, current: null, target: _self, rel: null, text: 'docs, opens outside this app'}
+  # Collapse: the toggle flips aria-expanded and its name, the root is marked collapsed, the labels
+  # stay in the DOM as accessible names, items carry title tooltips, and the separator leaves.
+  - name: the toggle collapses to a rail
+    kind: collapse
+    props: {app: online, storageKey: null}
+    expected:
+      before: {expanded: 'true', name: collapse the sidebar, collapsed: 'false', separator: true, inBrandRow: true}
+      after: {expanded: 'false', name: expand the sidebar, collapsed: 'true', separator: false, inBrandRow: true}
+      titles: [home, discover, eval-crowd, docs, collectives]
+      callbacks: [true]
+  # Persistence: a toggle and a key resize write storage; a remount reads them back.
+  - name: collapsed state and width persist
+    kind: persist
+    props: {app: online, storageKey: test.sidebar}
+    keys: [ArrowRight]
+    expected:
+      storage: {test.sidebar.width: '264', test.sidebar.collapsed: 'true'}
+      remount: {collapsed: 'true', width: 264px}
+  - name: stored values are restored and clamped
+    kind: restore
+    props: {app: online, storageKey: test.sidebar}
+    storage: {test.sidebar.collapsed: 'true', test.sidebar.width: '999'}
+    expected: {collapsed: 'true', width: 360px}
+  - name: a throwing localStorage still renders
+    kind: throwing-storage
+    props: {app: online}
+    expected: {items: 5, collapsedAfterToggle: 'true'}
+  - name: a null storage key writes nothing
+    kind: no-storage
+    props: {app: online, storageKey: null}
+    keys: [ArrowRight]
+    expected: {writes: 0}
+  # Keyboard resize: each key's resulting aria-valuenow, clamped to min and max.
+  - name: keyboard resize clamps to the bounds
+    kind: resize
+    props: {app: online, storageKey: null, defaultWidth: 248, minWidth: 200, maxWidth: 360}
+    steps:
+      - {key: ArrowRight, value: 264}
+      - {key: ArrowLeft, value: 248}
+      - {key: End, value: 360}
+      - {key: ArrowRight, value: 360}
+      - {key: Home, value: 200}
+      - {key: ArrowLeft, value: 200}
+    expected: {min: '200', max: '360', width: 200px}
+  # Account row: the avatar initial, the @handle, and a link only when an href is given.
+  - name: the account row links to the account
+    kind: account
+    props: {app: online, account: {handle: mira, href: /settings/account}}
+    expected: {tag: A, initial: M, handle: '@mira', href: /settings/account}
+  - name: the account row without an href is text
+    kind: account
+    props: {app: online, account: {handle: Bo}}
+    expected: {tag: SPAN, initial: B, handle: '@Bo', href: null}
+  # An account with items is its own menu: the same flat row (avatar, @handle, no caret, so the handle
+  # keeps the default row's width), a menu button named by the handle, opening above the footer.
+  - name: an account with items is its own menu
+    kind: account-menu
+    props: {app: online, account: {handle: alicedev, href: /settings/account, items: [{label: profile}, {label: settings}, {label: sign out}]}}
+    expected: {tag: BUTTON, initial: A, handle: '@alicedev', name: '@alicedev', popup: menu, caret: false, side: top, items: [profile, settings, sign out]}
+  # A picture fills the avatar square, decorative beside the handle (empty alt); a missing or broken
+  # picture falls back to the initial.
+  - name: an account picture fills the avatar
+    kind: account-avatar
+    props: {app: online, account: {handle: alicedev, href: /settings/account, avatarUrl: 'https://example.com/alicedev.png'}}
+    breaks: false
+    expected: {img: true, src: 'https://example.com/alicedev.png', alt: '', initial: null}
+  - name: a picture that fails to load shows the initial
+    kind: account-avatar
+    props: {app: online, account: {handle: alicedev, href: /settings/account, avatarUrl: 'https://example.com/missing.png'}}
+    breaks: true
+    expected: {img: false, src: null, alt: null, initial: A}
+  - name: an account slot replaces the row
+    kind: account-slot
+    props: {app: online, account: {handle: mira}}
+    slot: signed out
+    expected: {text: signed out, handle: false}
+  # The narrow-viewport menu: the button opens the drawer and then is its one close control; the
+  # listed items carry their stagger order; the button, Escape and a nav link each close it.
+  - name: the menu opens and closes the drawer
+    kind: drawer
+    props: {app: online, currentId: home}
+    expected: {name: open the menu, closeName: close the menu, listed: 6}
+  # One indicator marks the current item: placed without sliding at first, sliding to a new
+  # current item, hidden when no item is current.
+  - name: one indicator slides between current items
+    kind: indicator
+    props: {app: online, currentId: home}
+    next: discover
+    missing: nowhere
+    expected:
+      first: {count: 1, hidden: 'true', placed: 'true', slides: 'false', ready: ready}
+      moved: {count: 1, hidden: 'true', placed: 'true', slides: 'true', ready: ready}
+      none: {count: 1, hidden: 'true', placed: 'false', slides: 'false', ready: null}
+  # The column scrolls up and down only: a sideways scroll (a focus or scrollIntoView on anything a
+  # few pixels too wide) goes straight back, so labels are never cut at the left edge.
+  - name: the column never stays scrolled sideways
+    kind: sideways
+    props: {app: docs, currentId: home}
+    shift: 11
+    expected: {scrollLeft: 0}
+  # A router link receives the same props an anchor would.
+  - name: a link component receives the item props
+    kind: link-component
+    props: {app: online, currentId: home, homeHref: /}
+    expected: {hrefs: [/, /, /home, /c/eval-crowd, /docs, 'https://docs.invalid/', 'https://online.invalid/collectives'], current: /home}
+  - name: viewport frame budgets host slots
+    kind: viewport-frame
+    expected: {mainId: transcript-main, topBar: top bar, notice: notice, body: transcript body}

@@ -21,8 +21,49 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { findForeignNamespaces, GRAPH_NAMESPACES, COMMONS_NAMESPACES, ANALYTICS_NAMESPACES } from './surface-namespaces.mjs'
 import { lintCssText } from './css-token-lint.mjs'
+import { LIB_EXTERNALS } from './lib-externals.mjs'
+import { loadStrictYaml, assertExactNames } from './css-source.mjs'
+import { turnAtReadingLine } from '../src/ui/transcript/scroll-position.js'
+import { rewriteTranscriptImports } from './transcript-module-artifact.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const ARTIFACT_FIXTURE = 'scripts/testdata/transcript-module-artifact.yaml'
+
+/** @type {{requiredNames: string[], cases: {name: string, count: number, stride: number, line: number, expected: number}[], mutations: {name: string, lineDelta: number, case: string}[], readMutation: {name: string, case: string, find: string, replace: string}}} */
+const scrollSpec = loadStrictYaml('scripts/testdata/transcript-scroll.yaml')
+assertExactNames(scrollSpec.cases.map(row => row.name), scrollSpec.requiredNames, 'transcript scroll')
+const checkScroll = (row, line = row.line, findTurn = turnAtReadingLine) => {
+  const turns = Array.from({length: row.count}, (_, i) => ({index: i * row.stride}))
+  let reads = 0
+  const active = findTurn(turns, index => { reads++; return index / row.stride * 100 }, line)
+  assert.equal(active, row.expected, `${row.name}: active turn`)
+  assert.ok(reads <= Math.ceil(Math.log2(row.count + 1)), `${row.name}: logarithmic offset reads`)
+}
+for (const row of scrollSpec.cases) checkScroll(row)
+for (const mutation of scrollSpec.mutations) {
+  const row = scrollSpec.cases.find(row => row.name === mutation.case)
+  assert.ok(row, `${mutation.name}: fixture case missing`)
+  assert.throws(() => checkScroll(row, row.line + mutation.lineDelta), /active turn/, mutation.name)
+}
+const linearRow = scrollSpec.cases.find(row => row.name === scrollSpec.readMutation.case)
+const scrollSource = readFileSync(join(ROOT, 'src/ui/transcript/scroll-position.js'), 'utf8')
+assert.equal(scrollSource.split(scrollSpec.readMutation.find).length - 1, 1, 'scroll mutation anchor')
+const linearMutant = await import(`data:text/javascript,${encodeURIComponent(scrollSource.replace(scrollSpec.readMutation.find, scrollSpec.readMutation.replace))}`)
+assert.throws(() => checkScroll(linearRow, linearRow.line, linearMutant.turnAtReadingLine), /logarithmic offset reads/, scrollSpec.readMutation.name)
+
+/** @type {{requiredNames: string[], externals: {name: string, package: string, external?: string, mutation: string, dependencyMutation: string}[]}} */
+const externalSpec = loadStrictYaml('scripts/testdata/library-externals.yaml')
+assertExactNames(externalSpec.externals.map(row => row.name), externalSpec.requiredNames, 'library externals')
+const packageManifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+for (const row of externalSpec.externals) {
+  const external = row.external ?? row.package
+  const assertExternal = (externals) => assert.ok(externals.includes(external), `${row.name} must remain external`)
+  assertExternal(LIB_EXTERNALS)
+  const assertDependency = dependencies => assert.ok(dependencies[row.package], `${row.name} must be installable by consumers`)
+  assertDependency(packageManifest.dependencies)
+  assert.throws(() => assertDependency({...packageManifest.dependencies, [row.package]: undefined}), /must be installable/, row.dependencyMutation)
+  assert.throws(() => assertExternal(LIB_EXTERNALS.filter(name => name !== external)), /must remain external/, row.mutation)
+}
 
 let failed = 0
 const check = (name, fn) => {
@@ -143,7 +184,7 @@ check('css-lint: tokens + hairline + theme-safe keywords PASS clean', () => {
 
 check('css-lint: a one-off dimension (width/min-width/box-shadow) is NOT spacing-linted', () => {
   // width/min-width/box-shadow legitimately carry raw lengths (matching the DS convention).
-  assert.deepEqual(lintCssText('.gmp-x{min-width:180px;width:240px;box-shadow:inset 2px 0 0 var(--amber)}', 't.css'), [])
+  assert.deepEqual(lintCssText('.gmp-x{min-width:180px;width:240px;box-shadow:inset var(--stroke-emphasis) 0 0 var(--amber)}', 't.css'), [])
 })
 
 /* ── vendored png-diff.mjs logic sync (no drift across the 3 copies) ──────────── */
@@ -184,6 +225,22 @@ check('png-diff: vendored harness copies match the canonical diff logic (no drif
   }
   console.log(`  compared ${compared}/${VENDORED.length} vendored png-diff copies against the canonical`)
 })
+
+/** @type {{requiredNames: string[], cases: {name: string, file: string, source: string, expectError: string | null}[]}} */
+const artifactSpec = loadStrictYaml(ARTIFACT_FIXTURE)
+assertExactNames(artifactSpec.cases.map((row) => row.name), artifactSpec.requiredNames, 'transcript module artifact')
+const schemaUrl = new URL('../node_modules/@peasant-labs/schema/dist/index.js', import.meta.url).href
+for (const row of artifactSpec.cases) {
+  check(`transcript-module-artifact: ${row.name}`, () => {
+    if (row.expectError === null) {
+      const out = rewriteTranscriptImports(row.source, row.file)
+      assert.ok(out.includes(schemaUrl), `${row.name}: schema import must resolve relative to helper location`)
+      assert.ok(!out.includes("'./helper.js'") && !out.includes("'@peasant-labs/schema'"), `${row.name}: relative and schema specifiers must be rewritten`)
+    } else {
+      assert.throws(() => rewriteTranscriptImports(row.source, row.file), (err) => err instanceof Error && err.message.includes(row.expectError), `${row.name}: expected error naming ${row.expectError}`)
+    }
+  })
+}
 
 if (failed) {
   console.error(`\ntest:gates — ${failed} gate teeth-test(s) FAILED`)

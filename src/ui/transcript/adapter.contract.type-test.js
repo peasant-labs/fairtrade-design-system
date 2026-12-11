@@ -26,6 +26,7 @@
 import {
   adaptTranscript,
   prefilterTurns,
+  previewSourceBytes,
   computeTasks,
   computeTurnLabels,
   buildTaskWaterfall,
@@ -88,6 +89,18 @@ void readCanonicalTurnModel
 /* ── (1) adaptTranscript(payload) → TranscriptViewModel ─────────────────────── */
 /** @type {TranscriptViewModel} */
 const vm1 = adaptTranscript(wire)
+adaptTranscript(wire, undefined, undefined, { payloadMode: 'published' })
+// @ts-expect-error unsupported payload modes fail at the public boundary
+adaptTranscript(wire, undefined, undefined, { payloadMode: 'unknown' })
+/** @type {import('@peasant-labs/schema').UsageDetail | undefined} */
+const detailedUsage = vm1.turns[0]?.usage
+/** @type {string | undefined} */
+const recordedEstimate = detailedUsage?.cost?.total ?? undefined
+/** @type {import('@peasant-labs/schema').NativeMetadataRecord[] | undefined} */
+const nativeMetadata = vm1.nativeMetadata
+/** @type {string | undefined} */
+const knownScopeSum = vm1.usageScopes?.[0]?.tokens[0]?.value
+void [recordedEstimate, nativeMetadata, knownScopeSum]
 /** @type {string | undefined} */
 const effectiveModel = vm1.turns[1].effectiveModel
 void effectiveModel
@@ -150,6 +163,19 @@ void vm3
 /** @type {TranscriptViewModel} */
 const projected = adaptTranscript(wire, annotations, precomputed, { visibleTurnIndices: [1] })
 void projected
+
+/** @type {TranscriptWireInput} */
+const wireWithNumbers = {
+  ...wire,
+  turns: [
+    { index: 17, role: 'assistant', content: 'reply', timestamp: '2026-06-24T00:00:00Z', depth: 0, displayNumber: '9a' },
+    { index: 18, role: 'user', content: 'next', timestamp: '2026-06-24T00:01:00Z', depth: 0, displayNumber: '10' },
+  ],
+}
+const numberedVm = adaptTranscript(wireWithNumbers)
+void numberedVm.turns[0].label
+const byteProgress = previewSourceBytes({ sourceBytesLoaded: 512, sourceBytesTotal: 1024 })
+void byteProgress?.loaded
 
 /* ── (4) back-compat analytics signatures (re-exported by the browser migration) ── */
 /** @type {TaskGroup[]} */

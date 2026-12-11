@@ -27,16 +27,25 @@ import BrandMark from './BrandMark.jsx'
  * Menu - a dropdown menu controlled by a single trigger button.
  *
  * @param {Object} props
- * @param {React.ReactNode} props.label             trigger label (lowercase chrome by default)
+ * @param {React.ReactNode} [props.label]           trigger label (lowercase chrome by default); omit it with `icon`
  * @param {MenuItem[]} [props.items=[]]             menu rows
  * @param {'start'|'end'} [props.align='start']     which edge of the trigger the popout aligns to
  * @param {React.ReactNode} [props.caption]         optional .menu-cap caption rendered inside the popout before the list
  * @param {boolean} [props.defaultOpen=false]       render with the popout already open (specimen / screenshot state)
+ * @param {React.ComponentType<any>} [props.icon]   icon-only trigger: the glyph replaces the label and the caret
+ * @param {string} [props.ariaLabel]               the trigger's accessible name; required with `icon`, and the menu's name
+ * @param {'sm'|'md'} [props.size='md']             `sm` uses the compact control height (header rows)
+ * @param {'bottom'|'top'} [props.side='bottom']    which side of the trigger the popout opens on; `top` for a
+ *        trigger at the foot of a column (a sidebar's account row)
+ * @param {string} [props.triggerClassName]         a host-drawn trigger: these classes replace the button's own,
+ *        and the caret is left out, so a row can be its own menu trigger
  */
-export default function Menu({ label, items = [], align = 'start', caption, defaultOpen = false }) {
+export default function Menu({ label, items = [], align = 'start', caption, defaultOpen = false, icon: TriggerIcon, ariaLabel, size = 'md', side = 'bottom', triggerClassName }) {
   const [open, setOpen] = useState(defaultOpen)
   const triggerRef = useRef(null)
   const menuRef = useRef(null)
+  const focusFrame = useRef(null)
+  const openRef = useRef(defaultOpen)
   const menuId = useId()
 
   // index of each item that is selectable (skips aria-disabled rows AND role="separator" rows),
@@ -53,14 +62,26 @@ export default function Menu({ label, items = [], align = 'start', caption, defa
   const lastEnabled = () => enabledIndexes[enabledIndexes.length - 1]
 
   const openMenu = (which) => {
+    openRef.current = true
     setOpen(true)
     // wait for the popout to render, then place focus on the first / last enabled item
-    requestAnimationFrame(() => focusItem(which === 'last' ? lastEnabled() : firstEnabled()))
+    if (focusFrame.current != null) cancelAnimationFrame(focusFrame.current)
+    focusFrame.current = requestAnimationFrame(() => {
+      focusFrame.current = null
+      if (openRef.current) focusItem(which === 'last' ? lastEnabled() : firstEnabled())
+    })
   }
   const close = (returnFocus) => {
+    openRef.current = false
+    if (focusFrame.current != null) cancelAnimationFrame(focusFrame.current)
+    focusFrame.current = null
     setOpen(false)
-    if (returnFocus) requestAnimationFrame(() => triggerRef.current?.focus())
+    if (returnFocus) triggerRef.current?.focus()
   }
+
+  useEffect(() => () => {
+    if (focusFrame.current != null) cancelAnimationFrame(focusFrame.current)
+  }, [])
 
   // outside-click + Tab-out dismissal (Esc is handled on the menu so it can return focus)
   useEffect(() => {
@@ -79,6 +100,7 @@ export default function Menu({ label, items = [], align = 'start', caption, defa
   const onTriggerKey = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); openMenu('first') }
     else if (e.key === 'ArrowUp') { e.preventDefault(); openMenu('last') }
+    else if (e.key === 'Escape' && openRef.current) { e.preventDefault(); close(true) }
   }
 
   const onMenuKey = (e) => {
@@ -112,14 +134,17 @@ export default function Menu({ label, items = [], align = 'start', caption, defa
       <button
         ref={triggerRef}
         type="button"
-        className="btn btn-secondary menu-trigger"
+        className={triggerClassName ? 'menu-trigger ' + triggerClassName : 'btn btn-secondary menu-trigger' + (size === 'sm' ? ' btn-sm' : '') + (TriggerIcon ? ' btn-icon' : '')}
         aria-haspopup="menu"
         aria-expanded={open ? 'true' : 'false'}
         aria-controls={menuId}
+        aria-label={ariaLabel}
         onClick={onTriggerClick}
         onKeyDown={onTriggerKey}
       >
-        {label} <ChevronDown className="menu-caret" aria-hidden="true" />
+        {TriggerIcon
+          ? <TriggerIcon size={14} aria-hidden="true" />
+          : triggerClassName ? label : <>{label} <ChevronDown className="menu-caret" aria-hidden="true" /></>}
       </button>
       <div
         ref={menuRef}
@@ -127,9 +152,10 @@ export default function Menu({ label, items = [], align = 'start', caption, defa
         id={menuId}
         hidden={!open}
         data-align={align}
+        data-side={side}
       >
         {caption != null && <p className="menu-cap">{caption}</p>}
-        <ul className="menu-list" role="menu" aria-label={typeof label === 'string' ? label : undefined} onKeyDown={onMenuKey}>
+        <ul className="menu-list" role="menu" aria-label={ariaLabel ?? (typeof label === 'string' ? label : undefined)} onKeyDown={onMenuKey}>
           {items.map((item, i) => {
             if (item.separator) return <li key={i} role="separator" className="menu-sep" />
             const Icon = item.icon

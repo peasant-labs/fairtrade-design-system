@@ -1,0 +1,37 @@
+requiredGroupNames:
+  - the first prose turn owns only its own work
+  - the second prose turn owns the wordless work that follows it
+  - second request keeps its own distinct work
+  - third request anchors its wordless work
+requiredDisclosureNames:
+  - parent hiding retains two tools and Think
+  - compact hiding retains two tools and Think
+  - explicit parent hiding wins over expand all
+requiredFilterNames:
+  - hidden prompts retain original action ownership
+  - hidden responses project work without leaking prose
+  - tag-hidden boundaries retain original action ownership
+requiredNavigationNames:
+  - later prose tool search reaches the rendered tool
+  - wordless tool search reaches the rendered tool
+  - thinking search reaches the rendered thinking
+  - ordinary prose search stays at the prose source
+requiredInitialNames:
+  - wordless initial position reveals its relocated tool
+  - wordless initial position reveals its relocated thinking
+  - prose initial position preserves independent selection
+requiredKeyboardNames:
+  - wordless tool search steps forward and reverses at the last card
+  - wordless tool search steps backward and reverses
+  - first group wordless tool steps to the next request
+  - Think search steps backward through the first card and reverses
+  - Think search steps forward to the next request
+  - filtered prompts remain excluded from action search stepping
+requiredLeadingWordlessNames:
+  - a leading wordless run stays before the first prose turn
+requiredHiddenSourceProseNames:
+  - a hidden source-prose anchor hands its run to its first visible work turn
+requiredSystemRunNames:
+  - a content-bearing system turn neither joins nor splits a run
+requiredDistributionNames:
+  - the 91-tool session keeps ten runs

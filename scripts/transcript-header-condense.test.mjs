@@ -12,6 +12,7 @@ import { createRoot } from 'react-dom/client'
 import { JSDOM } from 'jsdom'
 import react from '@vitejs/plugin-react'
 import { createServer } from 'vite'
+import { FAIRTRADE_VITE_CACHE_DIR } from './vite-cache-dir.mjs'
 import YAML from 'yaml'
 
 const manifestSource = readFileSync(resolve('scripts/testdata/transcript-header-condense.manifest.yaml'), 'utf8')
@@ -133,7 +134,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
 
-const server = await createServer({ appType: 'custom', configFile: false, logLevel: 'silent', plugins: [mutationPlugin, react()], root: process.cwd(), server: { middlewareMode: true } })
+const server = await createServer({ cacheDir: FAIRTRADE_VITE_CACHE_DIR, appType: 'custom', configFile: false, logLevel: 'silent', plugins: [mutationPlugin, react()], root: process.cwd(), server: { middlewareMode: true } })
 try {
   let loaded
   try { loaded = await server.ssrLoadModule('/src/ui/transcript/TranscriptViewer.jsx') } catch (error) {
@@ -151,10 +152,19 @@ try {
     // fixture geometry synchronously (prototype getters, so a freshly remounted stream
     // already has its box when effects run), and let scrollTo land on scrollTop and fire
     // a scroll event the way a browser does when the position changes.
+    const STICKY_HEIGHT = 40
     const proto = dom.window.HTMLElement.prototype
     Object.defineProperty(proto, 'scrollHeight', { configurable: true, get() { return this.classList.contains('txn-stream') ? fixture.scrollHeight : 0 } })
-    Object.defineProperty(proto, 'clientHeight', { configurable: true, get() { return this.classList.contains('txn-stream') ? fixture.clientHeight : 0 } })
+    Object.defineProperty(proto, 'clientHeight', { configurable: true, get() {
+      if (!this.classList.contains('txn-stream')) return 0
+      const condensed = !!this.closest('.txn-app-condensed')
+      const stickyOpen = !!this.closest?.('.txn-trace')?.querySelector('.txn-sticky-disclosure:not([hidden])')
+      const headerRelease = condensed ? fixture.headerHeight - fixture.condensedHeaderHeight : 0
+      const stickyCost = stickyOpen ? STICKY_HEIGHT : 0
+      return fixture.clientHeight + headerRelease - stickyCost
+    } })
     Object.defineProperty(proto, 'offsetHeight', { configurable: true, get() {
+      if (this.classList.contains('txn-sticky-disclosure')) return this.hasAttribute('hidden') ? 0 : STICKY_HEIGHT
       if (!this.classList.contains('txn-header')) return 0
       // The condensed header keeps its breadcrumb + actions row, so it still
       // reports a (smaller) height - the measurement guard must not adopt it.
@@ -214,6 +224,8 @@ try {
         stickyTrail.push(!!container.querySelector('.txn-trace-pinned') || !!container.querySelector('.txn-sticky'))
         const condensedHeader = container.querySelector('.txn-app-condensed > .txn-header')
         const header = container.querySelector('.txn-header')
+        const details = header?.querySelector('.txn-header-details')
+        if (!details || details.getAttribute('aria-hidden') !== String(condensedTrail.at(-1)) || details.hasAttribute('inert') !== condensedTrail.at(-1)) throw new Error(`${fixture.name}: condensed invariant failed: header disclosure must hide its contents and remove them from keyboard focus while condensed`)
         if (!header) throw new Error(`${fixture.name}: session header must stay mounted after ${step}`)
         if (condensedTrail.at(-1) && !condensedHeader) throw new Error(`${fixture.name}: condensed invariant failed after ${step}; the condensed header must be the root's direct child`)
         if (condensedTrail.at(-1) && !container.querySelector('.txn-app-condensed > .txn-header .txn-header-top')) throw new Error(`${fixture.name}: condensed invariant failed after ${step}; the breadcrumb + actions row must stay mounted in the condensed header`)

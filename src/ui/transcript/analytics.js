@@ -23,6 +23,7 @@
    (`adapter.parse.js`) — never the adapter — so there is no import cycle.
    ─────────────────────────────────────────────────────────────────────────── */
 
+import { Role, SessionOutcome, isConversationTurn } from '@peasant-labs/schema'
 import { extractPath, countDiff } from './adapter.parse.js'
 
 /** @typedef {import('./wire-types.js').TurnDetail} TurnDetail */
@@ -72,7 +73,7 @@ export function computeTasks(turns) {
   const boundaries = []
   for (let i = 0; i < turns.length; i++) {
     const t = turns[i]
-    if (t.role === 'user' && (t.depth ?? 0) === 0 && t.content?.trim()) boundaries.push(i)
+    if (t.role === Role.User && (t.depth ?? 0) === 0 && t.content?.trim()) boundaries.push(i)
   }
   if (boundaries.length === 0 || boundaries[0] !== 0) boundaries.unshift(0)
 
@@ -106,7 +107,7 @@ function summarizeTask(turns, start, end) {
   for (let i = start; i <= end; i++) {
     const t = turns[i]
     tokens += (t.tokensIn ?? 0) + (t.tokensOut ?? 0)
-    if (t.role === 'assistant' && (t.depth ?? 0) === 0) finalEntryIndex = t.index
+    if (t.role === Role.Assistant && (t.depth ?? 0) === 0) finalEntryIndex = t.index
     for (const c of t.toolCalls ?? []) {
       toolCallCount++
       if (c.isError) hasErrors = true
@@ -369,7 +370,7 @@ function extractFailedAttempts(turns) {
 
   for (let i = 0; i < turns.length; i++) {
     const turn = turns[i]
-    if (turn.role === 'user') {
+    if (turn.role === Role.User) {
       if (currentTools.length > 0 && startIdx >= 0) {
         currentTools = []
         startIdx = -1
@@ -436,7 +437,7 @@ function classifyTurn(turn, displayIndex, prevPhase, recentErrorCount, retryRang
   for (const [start, end] of retryRanges) {
     if (displayIndex >= start && displayIndex <= end) return 'retry-loop'
   }
-  if (turn.role === 'user') {
+  if (turn.role === Role.User) {
     if (CORRECTION_SIGNALS.some((p) => p.test(turn.content))) return 'user-correction'
     return prevPhase ?? 'planning'
   }
@@ -448,7 +449,7 @@ function classifyTurn(turn, displayIndex, prevPhase, recentErrorCount, retryRang
     return 'implementation'
   }
   if (hasOnlyTools(turn, READ_TOOLS) && recentErrorCount === 0) return 'exploration'
-  if (turn.role === 'assistant' && !turn.toolCalls?.length && turn.content.length > 100) return 'planning'
+  if (turn.role === Role.Assistant && !turn.toolCalls?.length && turn.content.length > 100) return 'planning'
   return prevPhase ?? 'planning'
 }
 
@@ -521,8 +522,8 @@ function detectPhaseSegments(turns) {
   if (segments.length > 0) {
     const lastTurn = turns[turns.length - 1]
     const lastSegment = segments[segments.length - 1]
-    const hasEndError = turnHasError(lastTurn) && lastTurn.role === 'assistant'
-    const hasTaskSwitch = lastTurn.role === 'user' && TASK_SWITCH.test(lastTurn.content)
+    const hasEndError = turnHasError(lastTurn) && lastTurn.role === Role.Assistant
+    const hasTaskSwitch = lastTurn.role === Role.User && TASK_SWITCH.test(lastTurn.content)
     const lastQuarter = turns.slice(Math.floor(turns.length * 0.8))
     const noWritesLate = !lastQuarter.some((t) => hasTools(t, WRITE_TOOLS))
     if (hasEndError || hasTaskSwitch || (noWritesLate && lastSegment.type !== 'planning')) {
@@ -554,6 +555,7 @@ export function detectPhases(turns) {
       label: phaseLabel(seg.type),
       from: turns[seg.startTurn]?.index ?? seg.startTurn,
       to: turns[seg.endTurn]?.index ?? seg.endTurn,
+      turnCount: turns.slice(seg.startTurn, seg.endTurn + 1).filter(isConversationTurn).length,
       icon: seg.type,
     }
     if (errors > 0) vm.errors = errors
@@ -680,7 +682,7 @@ export function assessScorecard(sc, medians = {}) {
       if (v < OUTPUT_SURVIVAL_RISK) flags.push(`Only ${Math.round(v)}% of output survived`)
     }
     if (
-      sc.outcome === 'failed' && present(sc.costTotalUsd) && share !== undefined &&
+      sc.outcome === SessionOutcome.Failed && present(sc.costTotalUsd) && share !== undefined &&
       medians.retryShare !== undefined && share > medians.retryShare
     ) {
       bands.push('bad')
@@ -767,7 +769,7 @@ function makeBand(id, label, value, band, flags) {
   const out = { id, label, band, value, icon: id }
   if (flags.length) {
     out.flags = flags
-    out.detail = flags.join(' · ')
+    out.detail = flags.join(', ')
   }
   return out
 }
@@ -807,13 +809,13 @@ function taskToVM(tg, i, turns) {
   const vm = { id: `task-${i + 1}`, index: i + 1, prompt: tg.prompt, turnIndices, outcome: tg.hasErrors ? 'error' : 'ok' }
   if (tg.durationMs) vm.durationMs = tg.durationMs
   if (tg.toolCallCount) vm.tools = tg.toolCallCount
-  // cooked churn/files summary for the task boundary chip, e.g. "2 files · +316 −25"
+  // cooked churn/files summary for the task boundary chip, e.g. "2 files, +316 −25"
   // (render-when-present: omitted for a read-only task with no files touched).
   const fileCount = tg.filesTouched.length
   const stat = []
   if (fileCount > 0) stat.push(`${fileCount} ${fileCount === 1 ? 'file' : 'files'}`)
   if (tg.insertions > 0 || tg.deletions > 0) stat.push(`+${tg.insertions} −${tg.deletions}`)
-  if (stat.length) vm.stat = stat.join(' · ')
+  if (stat.length) vm.stat = stat.join(', ')
   return vm
 }
 
@@ -821,11 +823,20 @@ function taskToVM(tg, i, turns) {
  * The cooked task groups for a turn list (`computeTasks` mapped onto
  * `TaskGroupVM`). Exported so the adapter can populate the always-present
  * `vm.tasks` from the same single computation `computeAnalytics` uses.
+ *
+ * The list is the user turns: a session that opens with harness bookkeeping gets a
+ * leading span that starts on a system entry and has no prompt. That entry is not a
+ * user turn, so it never becomes a task card; the spans that survive keep their
+ * ORIGINAL ordinal so a card's `#` and the classic turn-boundary chip still agree
+ * with the turn labels they were cooked beside.
  * @param {TurnDetail[]} turns
  * @returns {TaskGroupVM[]}
  */
 export function computeTaskGroups(turns) {
-  return computeTasks(turns).map((tg, i) => taskToVM(tg, i, turns))
+  return computeTasks(turns)
+    .map((tg, i) => ({ tg, i }))
+    .filter(({ tg }) => turns[tg.startIndex]?.role !== Role.System)
+    .map(({ tg, i }) => taskToVM(tg, i, turns))
 }
 
 /**

@@ -41,11 +41,34 @@
 /** The optional theme; defaults to `dark` when unset. @typedef {'dark' | 'light'} Theme */
 
 /**
+ * How the composite presents: `classic` (the bordered-turn reading surface) or
+ * `ledger` (the default reading-first surface: role-led turns with one grouped work panel,
+ * system turns as single rows, and the ledger chrome).
+ */
+export const Presentation = Object.freeze({ Classic: 'classic', Ledger: 'ledger' })
+/** @typedef {(typeof Presentation)[keyof typeof Presentation]} Presentation */
+
+/**
  * A per-turn saved label (the LabelPopover's output). `outcome` is the verdict
- * band; `flag` is an optional friction tag. Keyed by turn index in `savedLabels`.
+ * band; `flag` is an optional friction tag. Keyed by the turn's recorded index in `savedLabels`:
+ * a positioned row's served position can move between revisions, so it is never the key.
  * @typedef {object} SavedLabel
  * @property {'good' | 'neutral' | 'bad'} outcome
  * @property {string} [flag]
+ */
+
+/**
+ * The expanded/collapsed configuration of the viewer's surroundings: the left user-turns
+ * outline, the right filters rail, and the host-owned sidebar (which the viewer never
+ * renders, but which the host hides and restores from this same object). The host may
+ * persist it; the viewer reports every explicit change through `onSidebarLayoutChange`.
+ * Reading width never changes it. Zen collapses it and restores the exact snapshot.
+ * `host` defaults to `true` when neither the prop nor an explicit action supplies it; the
+ * viewer never renders that sidebar, so the value only relays the host's own state.
+ * @typedef {object} TranscriptSidebarLayout
+ * @property {boolean} outline  the left user-turns rail
+ * @property {boolean} filters  the right filters rail
+ * @property {boolean} host     the host-owned sidebar
  */
 
 /**
@@ -54,7 +77,7 @@
  * `tags` gate semantic friction tags; `views` are display toggles; `checkpoint`
  * scopes the trace to a commit (`'all'` = unscoped).
  * @typedef {object} TranscriptFilters
- * @property {{ prompts: boolean, responses: boolean, thinking: boolean, toolcalls: boolean }} categories
+ * @property {{ prompts: boolean, responses: boolean, thinking: boolean, toolcalls: boolean, system?: boolean }} categories  `system` is absent in a state saved before the category existed, and absent means HIDDEN (the documented default); only an explicit `true` reveals the entries
  * @property {Partial<Record<import('./view-model.js').ToolGroup, boolean>>} toolGroups
  * @property {{ errors: boolean, retries: boolean, revert: boolean }} tags
  * @property {{ hidden: boolean, expandAll: boolean, compact: boolean }} views
@@ -85,14 +108,18 @@
  * capability is true (see ViewerCapabilities). `onLabel` carries the popover's
  * cooked result; `onExport` carries the requested format. The viewer never
  * mutates the host's data — it reports intent through these.
+ * Relationship navigation is gated by authorized read evidence rather than a
+ * mutation capability; no usable target or no callback means no active control.
  *
  * @typedef {object} ViewerCallbacks
  * @property {() => void} [onEdit]
- * @property {(turnIndex: number, label: SavedLabel) => void} [onLabel]
+ * @property {(turnIndex: number, label: SavedLabel) => void} [onLabel]  `turnIndex` is the turn's recorded index
  * @property {() => void} [onContribute]
  * @property {() => void} [onCopyLink]
  * @property {() => void} [onChangeVisibility]
  * @property {(format: 'json' | 'jsonl' | 'markdown') => void} [onExport]
+ * @property {(navigation: import('@peasant-labs/schema').SessionRelationshipNavigation) => void} [onNavigateRelationship] authorized read target only; host owns current route and Back restoration
+ * @property {(turnIndex: number) => void} [onLoadFullTurn] the reader asked for a bounded turn in full; the host performs the existing continuation read and replaces that turn
  */
 
 /* ── graph slot (render-prop; the graph-engine seam) ─────────────────────────── */
@@ -117,18 +144,19 @@
  * This is deliberately separate from `activeTurn`, which represents ongoing
  * selection while the user reads or navigates the transcript.
  *
- * @typedef {{kind: 'top', requestKey?: string} | {kind: 'turn', turnIndex: number, requestKey?: string}} TranscriptInitialPosition
+ * @typedef {{kind: 'top', requestKey?: string} | {kind: 'turn', turnIndex: number, requestKey?: string} | {kind: 'tool-call', turnIndex: number, toolCallIndex: number, toolCallId?: string, requestKey?: string}} TranscriptInitialPosition
  */
 
 /**
- * Every TranscriptViewer prop. `viewModel` + `capabilities` are the only required
+ * TranscriptViewer's base props. The full type also carries image resolver props.
+ * `viewModel` + `capabilities` are the only required
  * props; everything else is optional with a sane internal default, so
  * `<TranscriptViewer viewModel={vm} capabilities={caps} />` renders the whole
  * surface unmanaged. Each view-state prop is the `value?` half of a controllable
  * pair whose `onChange?` half sits beside it (React's controlled-component
  * convention): pass neither ⇒ internal default; pass both ⇒ fully controlled.
  *
- * @typedef {object} TranscriptViewerProps
+ * @typedef {object} TranscriptViewerBaseProps
  * @property {import('./view-model.js').TranscriptViewModel} viewModel   the cooked VM (the adapter's output)
  * @property {ViewerCapabilities} capabilities                          REQUIRED — no default
  * @property {ViewerCallbacks} [callbacks]
@@ -138,12 +166,20 @@
  * @property {(tab: TranscriptTab) => void} [onTabChange]
  * @property {ViewMode} [viewMode]
  * @property {(mode: ViewMode) => void} [onViewModeChange]
- * @property {boolean} [leftRailOpen]
+ * @property {TranscriptSidebarLayout} [sidebarLayout]                 the single rail + host-sidebar view model; supplied, it is the source of truth for `outline`, `filters` and `host`
+ * @property {(layout: TranscriptSidebarLayout) => void} [onSidebarLayoutChange]  fires the FULL layout object on every explicit rail action and on zen entry and exit
+ * @property {boolean} [zen]                                           ledger only: reading mode collapses both viewer rails to nothing (their strips leave too) and `host` reports false; ignored in classic; defaults false
+ * @property {(zen: boolean) => void} [onZenChange]
+ * @property {number | 'full'} [readerWidth]                            ledger only: the reader column width in CSS pixels, or `'full'` (exported as `READER_FULL`), the stream's whole measured content width, which follows the space as it changes. There are no snaps: a supplied number renders clamped to 600..full, so the column and `aria-valuenow` always report a width the column can draw; defaults 840
+ * @property {(width: number | 'full') => void} [onReaderWidthChange]      a drag or a key reports pixel widths, and `'full'` once the column reaches the end
+ * @property {boolean} [leftRailOpen]                                  alias for `sidebarLayout.outline`; when supplied it wins for that rail and still calls `onLeftRailOpenChange`
  * @property {(open: boolean) => void} [onLeftRailOpenChange]
- * @property {boolean} [rightRailOpen]
+ * @property {boolean} [rightRailOpen]                                 alias for `sidebarLayout.filters`; when supplied it wins for that rail and still calls `onRightRailOpenChange`
  * @property {(open: boolean) => void} [onRightRailOpenChange]
  * @property {Record<string, boolean>} [openTools]                     tool id → open?
  * @property {(openTools: Record<string, boolean>) => void} [onOpenToolsChange]
+ * @property {Record<string, boolean>} [earlierHistoryOpen] section id to disclosure state, default closed
+ * @property {(open: Record<string, boolean>) => void} [onEarlierHistoryOpenChange] persist with host route state for Back
  * @property {TranscriptInitialPosition | null} [initialPosition]     one-time position; null clears, and session/target/requestKey changes rearm
  * @property {number} [activeTurn]
  * @property {(turnIndex: number) => void} [onActiveTurnChange]
@@ -151,19 +187,47 @@
  * @property {(query: string) => void} [onSearchChange]
  * @property {TranscriptFilters} [filters]
  * @property {(filters: TranscriptFilters) => void} [onFiltersChange]
- * @property {Record<number, SavedLabel>} [savedLabels]                turn index → saved label
+ * @property {Record<number, SavedLabel>} [savedLabels]                recorded index → saved label
  * @property {(savedLabels: Record<number, SavedLabel>) => void} [onSavedLabelsChange]
  * @property {boolean} [shareOpen]                                     share action-menu disclosure (default closed)
  * @property {(open: boolean) => void} [onShareOpenChange]
  * @property {boolean} [moreOpen]                                      more action-menu disclosure (default closed)
  * @property {(open: boolean) => void} [onMoreOpenChange]
- * @property {BreadcrumbItem[]} [breadcrumb]                           host-routable trail; omit for the demo's static crumb
  * @property {import('react').ElementType} [LinkComponent]            router link for crumb items (e.g. next/link); defaults to 'a'
+ * @property {import('react').ReactNode} [beforeHeader]                in-flow content before the session header
  * @property {(turn: import('./view-model.js').TurnVM) => unknown} [renderTurnPanel]  host per-turn extension rendered under each turn card
  * @property {(turn: import('./view-model.js').TurnVM) => unknown} [renderTurnActions]  host-owned per-turn actions; replaces the built-in label affordance (hosts with typed label models keep their own popovers)
  * @property {(turnIndex: number) => string} [anchorHref]              host permalink for a turn's copy-anchor action; a root-relative return is absolutized against the page origin. Omitted, the demo copies its bare '#turn-N' placeholder
  * @property {unknown} [headerActions]                                 host session-level actions rendered at the head of the hero action row (attest etc.); the composite's own actions stay the shared tail
+ * @property {import('react').ReactNode} [utilityActions]                host secondary actions, in the header on desktop and the bottom bar on phones
  * @property {unknown} [streamPrelude]                                 host controls or context rendered at the start of the list-mode transcript scroller; omitted in graph mode
+ * @property {boolean} [showTail]                                      default false: hosts opt in with true to retain the legacy share/contribute and more menus after `headerActions`
+ * @property {boolean} [showOutcome]                                   default true: render the session outcome chip in the meta row when the session carries an outcome
+ * @property {boolean} [showSearchTrigger]                             default false: render a `search transcript` button at the end of the session views in the bottom bar that opens search exactly as ⌘F does; independent of `showTail`
+ * @property {{ hints?: boolean, progress?: boolean }} [footer]      default omitted: both stay off. `hints` renders the shortcut line, `progress` the visible-turn position counter, in the bottom bar beside the session views. A host opts in per part, so a reading surface can stay quiet without losing the views. The shortcut hint is keyboard-only, so it leaves a coarse pointer below the phone breakpoint; the counter exists only on the trace view in list mode with a visible turn. The session views themselves live in the bottom bar, after the panel in DOM order, which is why the viewer opens with a `skip to session views` control
+ * @property {1|2|3|4} [headingLevel]                                  default 2: the title's level, with phase and turn headings nested below it. A host embedding the viewer passes the level immediately below its own heading.
+ * @property {boolean} [allowMarkdownImages]                          default true. Pass false for a local-only preview: Markdown images become text placeholders and make no image request. This does not change host-supplied image attachment resolvers.
+ * @property {boolean} [allowClipboard] default true. False hides app-initiated copy controls without affecting native selection.
+ * @property {{state: 'more' | 'loading' | 'end' | 'cut' | 'failed', notice?: import('react').ReactNode, onLoadMore?: () => void}} [continuation] segment-mode manual continuation; only activation requests more.
+ * @property {{ status: import('./positioned-read.js').PositionedReadStatusValue, failure: import('./positioned-read.js').PositionedReadFailure | null, retry: () => unknown }} [positionedRead] a positioned read's state, from `usePositionedTranscript`: the loading line, and each failure kind's notice with its retry or reload
+ * @property {ReadonlyMap<string, import('./view-model.js').SubagentChildDetailVM> | Record<string, import('./view-model.js').SubagentChildDetailVM>} [childDetailsBySessionId] optional map of child session ids to later-arriving summaries for subagent cards and outline shells
+ * @property {Presentation} [presentation]                            chrome presentation; defaults to 'ledger'. `classic` retains the report-style surface. An unrecognized runtime value fails closed to classic.
+ * @property {import('react').ReactNode} [subtitle]                    optional deck under the session title; rendered in either presentation when supplied
+ * @property {unknown} [pullRequests]                                  host-owned node rendered under the meta row (a pull request list and its own "show all" control); omitted renders nothing
+ * @property {import('@peasant-labs/schema').VillageTranscriptIntegrity | null} [integrity]  the served integrity value, passed through untouched. Present and well formed means flagged: the header shows the badge in every presentation and width. Absent, null or malformed renders nothing
+ * @property {string | null} [transcriptContentHash]                   the detail response's `transcript.content_hash`, the content `integrity.flagged_turns` refer to
+ * @property {string | null} [contentHash]                             the bare hash of the content `viewModel` was cooked from (the content route's `Village-Content-Hash` header). Turns are marked only when it equals `transcriptContentHash` and both are non-empty
+ * @property {import('./segments.js').SegmentDirectoryVM | null} [directory] the transcript's only global index (segment refs, totals, revision). Supplied with `segments`, the viewer renders loaded regions instead of a whole-session turn list
+ * @property {import('./segments.js').SegmentVM[] | Map<number, import('./segments.js').SegmentVM> | Record<number, import('./segments.js').SegmentVM>} [segments] the segments the host has loaded, already cooked to `TurnVM`s; the viewer never mounts a turn it was not given
+ * @property {import('./segments.js').SegmentWindowVM | null} [window] a jump descriptor: where the window is and which covering segments to load. It carries no turn content. If a void covering load fails, the host reports the error and clears this prop to null; clearing restores held turns and offers the window request again
+ * @property {(segmentIndex: number) => void | Promise<unknown>} [onLoadSegment] load one segment; the boundary, the scrubber and a window all request through this one path. Return a promise that settles on success or failure to disable the boundary while pending; rejection re-enables it. A void return leaves the boundary enabled so the host can retry. The host owns error reporting
+ * @property {(anchorTurn: number, span?: number) => void | Promise<unknown>} [onLoadWindow] resolve a jump's window descriptor from a turn identity
+ * @property {import('react').Ref<import('./scroll-restore.js').TranscriptScrollHandle>} [ref] imperative scroll-restore handle for reading, checking, restoring, and observing main-row scroll offsets by served position without querying viewer DOM
+ */
+
+/**
+ * The full legacy trail and the ancestor-only context are alternative contracts.
+ * @typedef {TranscriptViewerBaseProps & import('./image-url.js').ImageUrlProps & ({breadcrumb?: BreadcrumbItem[], breadcrumbContext?: never} | {breadcrumb?: never, breadcrumbContext?: BreadcrumbItem[]})} TranscriptViewerProps
  */
 
 /**

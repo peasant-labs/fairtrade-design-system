@@ -26,6 +26,12 @@ import {
 /** @typedef {import('@peasant-labs/schema').CommitInfo} CommitInfo */
 /** @typedef {import('@peasant-labs/schema').AnnotationSummary} AnnotationSummary */
 /** @typedef {import('@peasant-labs/schema').SessionDetailPayload} SessionDetailPayload */
+/** @typedef {import('@peasant-labs/schema').TranscriptSegmentDirectory} TranscriptSegmentDirectory */
+/** @typedef {import('@peasant-labs/schema').TranscriptSegmentRef} TranscriptSegmentRef */
+/** @typedef {import('@peasant-labs/schema').TranscriptSegment} TranscriptSegment */
+/** @typedef {import('@peasant-labs/schema').TranscriptTurn} TranscriptTurn */
+/** @typedef {import('@peasant-labs/schema').TranscriptWindow} TranscriptWindow */
+/** @typedef {import('@peasant-labs/schema').SessionDetailHeaderPayload} SessionDetailHeaderPayload */
 
 /** Canonical schema values exposed for compatibility with existing consumers. @type {readonly Role[]} */
 export const ROLES = Object.freeze(Object.values(SchemaRole))
@@ -75,9 +81,16 @@ export const HARNESSES = Object.freeze(Object.values(SchemaHarness))
  */
 
 /**
+ * A wire turn accepted by `adaptTranscript`: either a canonical `TurnDetail` or
+ * a `TranscriptTurn` carrying segment read facts (`truncated`, `byteLength`, and
+ * optional producer-assigned `displayNumber`).
+ * @typedef {TurnDetail & { truncated?: boolean, byteLength?: number, displayNumber?: string }} TranscriptTurnInput
+ */
+
+/**
  * The one compatibility seam. Canonical flat fields always win when both
  * shapes are present; the adapter normalizes legacy workingDirectory here too.
- * @typedef {SessionDetailPayload & { gitContext?: LegacyGitContext }} TranscriptWireInput
+ * @typedef {Omit<SessionDetailPayload, 'turns'> & { turns?: TranscriptTurnInput[] | null, gitContext?: LegacyGitContext }} TranscriptWireInput
  */
 
 export {}

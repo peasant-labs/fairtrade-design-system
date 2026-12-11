@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Box, GitMerge } from 'lucide-react'
+import { Box, GitMerge, Star } from 'lucide-react'
 import CommitGraph from '../CommitGraph.jsx'
 import { ProviderName } from '../ProviderIcon.jsx'
 import { buildChangesGraph } from './changeGraph.js'
@@ -26,6 +26,7 @@ import { buildChangesGraph } from './changeGraph.js'
  * @param {() => void} [props.onShowOlder]  deprecated legacy pagination callback; use onNavigate.
  * @param {(sessionId: string) => void} [props.onOpenSession] deprecated legacy session callback; use onNavigate.
  * @param {number} [props.nowMs]  pins relative-time humanisation (default Date.now()); the harness fixes it for byte-stable captures
+ * @param {import('react').ReactNode} [props.headerActions]  the host's own controls for the head row, beside "open the map" (a docs link, say)
  */
 export default function Changes({
   payload,
@@ -38,6 +39,7 @@ export default function Changes({
   onShowOlder,
   onOpenSession,
   nowMs,
+  headerActions,
 }) {
   const now = nowMs ?? Date.now()
   const graph = useMemo(() => buildChangesGraph(payload, { nowMs: now }), [payload, now])
@@ -70,22 +72,25 @@ export default function Changes({
     <div className="gmp-root gmp-changes-root">
       <div className="gmp-changes-head">
         <div>
-          {projectLabel && <span className="label">lines of work · {projectLabel}</span>}
+          {projectLabel && <span className="label">lines of work, {projectLabel}</span>}
           <div className="gmp-changes-sub mono">
-            {defaultBranch ? `default branch ${defaultBranch} · ` : ''}
-            {openCount} open · {mergedCount} merged
+            {defaultBranch ? `default branch ${defaultBranch}, ` : ''}
+            {openCount} open, {mergedCount} merged
           </div>
         </div>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => {
-            if (onNavigate) onNavigate({ type: 'open-map' })
-            else onOpenMap?.()
-          }}
-        >
-          <Box size={14} aria-hidden="true" /> open the map
-        </button>
+        <div className="gmp-head-actions">
+          {headerActions}
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              if (onNavigate) onNavigate({ type: 'open-map' })
+              else onOpenMap?.()
+            }}
+          >
+            <Box size={14} aria-hidden="true" /> open the map
+          </button>
+        </div>
       </div>
 
       <div className="gmp-changes-body">
@@ -180,24 +185,25 @@ export default function Changes({
                     } else onSelectChange?.(change)
                   }}
                 >
-                  <GitMerge size={13} aria-hidden="true" /> reverted · {r.branch} · then undone · {r.when}
+                  <GitMerge size={14} aria-hidden="true" /> reverted, {r.branch}, then undone, {r.when}
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        {/* legend — the kit's filled = has-session semantics. the .cg-dot marker is sized inline
-            (the kit sizes it via absolute lane geometry, which doesn't apply here); its
-            position/centering is reset in lib-graph.css (.gmp-changes-legend .cg-dot). */}
+        {/* legend: the kit's filled = has-session semantics, drawn with the same markers as the
+            graph. the hollow dot is sized inline (the kit sizes it via its lane geometry); the
+            filled marker sizes itself and carries the star; position/centering is reset in
+            lib-graph.css (.gmp-changes-legend .cg-dot). */}
         <div className="gmp-changes-legend">
           <span className="gmp-legend-item">
-            <span className="cg-dot cg-dot-filled" style={{ width: 9, height: 9 }} aria-hidden="true" /> commit with a recorded session
+            <span className="cg-dot cg-dot-filled" aria-hidden="true"><Star className="cg-spark" aria-hidden="true" /></span> commit with a recorded session
           </span>
           <span className="gmp-legend-item">
             <span className="cg-dot cg-dot-hollow" style={{ width: 9, height: 9 }} aria-hidden="true" /> no session captured
           </span>
-          <span className="gmp-legend-item gmp-legend-dim">a filled dot also flies a sparkle · select a commit to open it</span>
+          <span className="gmp-legend-item gmp-legend-dim">a star marks a recorded session, select a commit to open it</span>
         </div>
       </div>
     </div>

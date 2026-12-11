@@ -5,7 +5,7 @@ import {
   ArrowUpToLine, ArrowDownToLine,
 } from 'lucide-react'
 import { TOOL_GROUPS } from './view-model.js'
-import { setToolCalls, toggleToolGroup, toolGroupsState } from './filters.js'
+import { DEFAULT_TRANSCRIPT_FILTERS, setToolCalls, toggleToolGroup, toolGroupsState } from './filters.js'
 import FilterSection from './FilterSection.jsx'
 import CheckRow from './CheckRow.jsx'
 import ViewSwitch from './ViewSwitch.jsx'
@@ -41,22 +41,17 @@ const TOOL_GROUP_META = {
  * @param {import('./state-capabilities.js').TranscriptTab} props.tab
  * @param {TranscriptFilters} props.filters
  * @param {(next: TranscriptFilters) => void} [props.onFiltersChange]
- * @param {{ categories: { prompts: number, responses: number, thinking: number, toolcalls: number }, toolGroups: Partial<Record<ToolGroup, number>> }} [props.counts]
+ * @param {{ categories: { prompts: number, responses: number, thinking: number, toolcalls: number, system?: number }, toolGroups: Partial<Record<ToolGroup, number>> }} [props.counts]
  * @param {CommitVM[]} [props.checkpoints]    cooked session commits → the checkpoint selector (render-when-present)
  * @param {number} [props.filtersActive]
  * @param {Function} [props.onClear]
  * @param {Function} [props.onJumpStart]
  * @param {Function} [props.onJumpLatest]
  */
-/* a self-sufficient default so the rail renders standalone (the composite always passes a
-   cooked TranscriptFilters; this is the unmanaged fallback). */
-const DEFAULT_FILTERS = {
-  categories: { prompts: true, responses: true, thinking: true, toolcalls: true },
-  toolGroups: {},
-  tags: { errors: false, retries: false, revert: false },
-  views: { hidden: true, expandAll: false, compact: false },
-  checkpoint: 'all',
-}
+/* The canonical default, imported from filters.js so the rail's standalone fallback and the
+   viewer's unmanaged state can never disagree (the composite always passes a cooked
+   TranscriptFilters; this is the unmanaged fallback). */
+const DEFAULT_FILTERS = DEFAULT_TRANSCRIPT_FILTERS
 
 export default function FiltersRail({
   tab,
@@ -69,7 +64,16 @@ export default function FiltersRail({
   onJumpStart = () => {},
   onJumpLatest = () => {},
 }) {
-  const [toolGroupsOpen, setToolGroupsOpen] = useState(true)
+  const [toolGroupsOpen, setToolGroupsOpen] = useState(() => {
+    try { return globalThis.localStorage?.getItem('fairtrade.transcript.tool-groups-open') === 'true' }
+    catch { return false }
+  })
+  const toggleToolGroups = () => {
+    const next = !toolGroupsOpen
+    setToolGroupsOpen(next)
+    try { globalThis.localStorage?.setItem('fairtrade.transcript.tool-groups-open', String(next)) }
+    catch { /* Storage may be denied; disclosure remains usable in memory. */ }
+  }
   const [checkpointOpen, setCheckpointOpen] = useState(false)
 
   const { categories, toolGroups, tags, views, checkpoint } = filters
@@ -86,9 +90,8 @@ export default function FiltersRail({
   const umbrella = toolGroupsState(toolGroups, counts.toolGroups)
   const setCheckpoint = (cp) => onFiltersChange({ ...filters, checkpoint: cp })
 
-  if (tab !== 'trace' && tab !== 'highlights') {
-    return <div className="txn-filter-ph">filters are not available for this view yet.</div>
-  }
+  // only the trace and the highlights have filters; the viewer leaves this rail out elsewhere
+  if (tab !== 'trace' && tab !== 'highlights') return null
 
   if (tab === 'highlights') {
     return (
@@ -117,8 +120,8 @@ export default function FiltersRail({
         <CheckRow checked={categories.thinking} onChange={() => patchCategories({ thinking: !categories.thinking })} count={counts.categories.thinking}>thinking</CheckRow>
         <div className="txn-toolcat">
           <CheckRow checked={categories.toolcalls} indeterminate={categories.toolcalls && umbrella === 'mixed'} onChange={() => patchToolCalls(!categories.toolcalls)} count={counts.categories.toolcalls}>
-            <button type="button" className="txn-toolcat-toggle" aria-expanded={toolGroupsOpen} onClick={(e) => { e.preventDefault(); setToolGroupsOpen((o) => !o) }}>
-              tool calls {toolGroupsOpen ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
+            <button type="button" className="txn-toolcat-toggle" aria-expanded={toolGroupsOpen} onClick={(e) => { e.preventDefault(); toggleToolGroups() }}>
+              tool calls {toolGroupsOpen ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
             </button>
           </CheckRow>
           {toolGroupsOpen && (
@@ -130,7 +133,7 @@ export default function FiltersRail({
                 return (
                   <label key={id} className="txn-checkrow txn-subcheck">
                     <input type="checkbox" className="check-box" checked={categories.toolcalls && toolGroups[id] !== false} disabled={count === 0} onChange={() => patchToolGroup(id)} />
-                    <span className="txn-cr-label"><Icon size={13} aria-hidden="true" /> {meta.label}</span>
+                    <span className="txn-cr-label"><Icon size={14} aria-hidden="true" /> {meta.label}</span>
                     <span className="txn-cr-count tnum">{count}</span>
                   </label>
                 )
@@ -138,19 +141,20 @@ export default function FiltersRail({
             </div>
           )}
         </div>
+        <CheckRow checked={categories.system === true} onChange={() => patchCategories({ system: categories.system !== true })} count={counts.categories.system ?? 0}>system</CheckRow>
       </div>
 
       <div className="txn-filter-divider" />
       <span className="txn-filters-cap">semantic tags</span>
       <div className="txn-catlist">
         <CheckRow checked={tags.errors} onChange={() => patchTags({ errors: !tags.errors })}>
-          <AlertTriangle size={13} aria-hidden="true" className="txn-tag-err" /> errors
+          <AlertTriangle size={14} aria-hidden="true" className="txn-tag-err" /> errors
         </CheckRow>
         <CheckRow checked={tags.retries} onChange={() => patchTags({ retries: !tags.retries })}>
-          <RefreshCw size={13} aria-hidden="true" /> retries
+          <RefreshCw size={14} aria-hidden="true" /> retries
         </CheckRow>
         <CheckRow checked={tags.revert} onChange={() => patchTags({ revert: !tags.revert })}>
-          <RotateCcw size={13} aria-hidden="true" /> re-edit
+          <RotateCcw size={14} aria-hidden="true" /> re-edit
         </CheckRow>
       </div>
 
@@ -165,10 +169,10 @@ export default function FiltersRail({
                   ? `all checkpoints (${checkpoints.length})`
                   : (() => {
                       const sel = checkpoints.find((c) => c.hash === checkpoint || c.shortHash === checkpoint)
-                      return sel ? `${sel.shortHash} · ${sel.message}` : checkpoint
+                      return sel ? `${sel.shortHash}, ${sel.message}` : checkpoint
                     })()}
               </span>
-              <ChevronDown size={13} aria-hidden="true" />
+              <ChevronDown size={14} aria-hidden="true" />
             </button>
             {checkpointOpen && (
               <div className="menu-pop txn-cp-pop" role="listbox">

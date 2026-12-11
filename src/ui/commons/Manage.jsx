@@ -64,7 +64,7 @@ function formatDate(iso) {
   if (!iso) return 'unknown'
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return 'unknown'
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(date).toLowerCase()
 }
 
 export function Manage({
@@ -129,18 +129,16 @@ export function Manage({
       <div className="cmg-detail">
         <header className="cmg-d-hero">
           <div className="crumb cmg-crumb">
-            village <ChevronRight size={13} aria-hidden="true" /> collectives{' '}
-            <ChevronRight size={13} aria-hidden="true" />
+            online <ChevronRight size={14} aria-hidden="true" /> collectives{' '}
+            <ChevronRight size={14} aria-hidden="true" />
             <span className="cur">{collective.name || 'collective'}</span>
           </div>
           <div className="cmg-d-hero-row">
             <div>
               <h2 className="cmg-title">{collective.name || 'collective'}</h2>
-              <p className="cmg-deck">
-                {collective.description || 'shared collective governance'}
-              </p>
+              {collective.description ? <p className="cmg-deck">{collective.description}</p> : null}
               <span className="cmg-orgpill mono">
-                <FolderGit2 size={13} aria-hidden="true" />{' '}
+                <FolderGit2 size={14} aria-hidden="true" />{' '}
                 {collective.linkedGithubOrg || 'not linked'}
               </span>
             </div>
@@ -336,7 +334,7 @@ export function Manage({
                               passes the raw slug through both fields, so trusting `row.provider`
                               directly showed "claude-code"/"gemini-cli" verbatim in this table even
                               though the provider-share box above it was already humanized. */}
-                          <FolderGit2 size={12} aria-hidden="true" /> {row.providerId ? providerLabel(row.providerId) : formatProvider(row.provider)}
+                          <FolderGit2 size={14} aria-hidden="true" /> {row.providerId ? providerLabel(row.providerId) : formatProvider(row.provider)}
                         </td>
                         <td className="cmg-num tnum">{row.turns || '0'}</td>
                         <td className="cmg-num tnum">{row.tokens || '0'}</td>
@@ -382,8 +380,12 @@ export function Manage({
 
 export {
   PublishView,
+  ContributeView,
+} from '../../mockups/inuse/CommonsManage.jsx'
+/* the collectives list, a collective and its settings: the simpler village pages, shipped under
+   their existing names. The in-use demo renders these with its own data. */
+export {
   CollectivesView,
   CollectiveDetailView,
   CollectiveSettingsView,
-  ContributeView,
-} from '../../mockups/inuse/CommonsManage.jsx'
+} from './Collectives.jsx'

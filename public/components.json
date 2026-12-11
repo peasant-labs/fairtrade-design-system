@@ -1,7 +1,7 @@
 {
   "$description": "fairtrade component manifest, generated from src/ui. import from the barrel: import { Button } from \"src/ui\". every component is token-styled (classes in src/index.css) and works in both themes. props shows the Storybook-controllable props; full prop docs are the JSDoc in each file.",
   "import": "src/ui (barrel: src/ui/index.js)",
-  "count": 51,
+  "count": 65,
   "components": [
     {
       "name": "Accordion",
@@ -34,6 +34,31 @@
         "Empty",
         "HeadingLevelTwo",
         "InteractiveContent"
+      ]
+    },
+    {
+      "name": "AppSidebar",
+      "category": "in use",
+      "title": "in use/AppSidebar",
+      "file": "src/ui/AppSidebar.jsx",
+      "exports": [
+        "AppSidebar",
+        "AppSidebarLayout",
+        "AppPage",
+        "APP_SIDEBAR_APPS"
+      ],
+      "doc": "@property {boolean} [soon] a place that does not exist yet: shown as text, aria-disabled, with a 'soon' note",
+      "props": {},
+      "stories": [
+        "TranscriptViewport",
+        "AccountMenu",
+        "AccountPicture",
+        "Online",
+        "AccountSettings",
+        "Local",
+        "Docs",
+        "Collapsed",
+        "Mobile"
       ]
     },
     {
@@ -97,7 +122,7 @@
         "BrandMark",
         "resolveBrand"
       ],
-      "doc": "",
+      "doc": "BrandMark - a single-color, currentColor-tinted company/provider logo.",
       "props": {
         "name": {
           "control": "select",
@@ -132,7 +157,7 @@
         "Breadcrumb",
         "Steps"
       ],
-      "doc": "@property {string} label - the crumb text",
+      "doc": "@property {string} label - the crumb text, preserving source capitalization",
       "props": {
         "label": {
           "control": "text"
@@ -149,7 +174,8 @@
         "LongLabel",
         "StepsWizard",
         "StepsFirst",
-        "StepsComplete"
+        "StepsComplete",
+        "RoutedContent"
       ]
     },
     {
@@ -270,7 +296,7 @@
         "Radio",
         "RadioGroup"
       ],
-      "doc": "",
+      "doc": "A single checkbox - checked, unchecked, or mixed (indeterminate).",
       "props": {
         "defaultChecked": {
           "control": "boolean"
@@ -376,6 +402,7 @@
       "stories": [
         "Steps",
         "Command",
+        "WrappedCompact",
         "GettingStartedCard"
       ]
     },
@@ -429,7 +456,8 @@
       "exports": [
         "ConnectionPill",
         "DataState",
-        "TeachingEmptyState"
+        "TeachingEmptyState",
+        "LocalOfflineBanner"
       ],
       "doc": "a tiny inline copy button — navigator.clipboard with a guard for environments where it is",
       "props": {
@@ -452,7 +480,15 @@
         "TeachingEmpty",
         "TeachingStandalone",
         "Loading",
-        "LightTheme"
+        "LightTheme",
+        "OfflineBanner",
+        "OfflineBannerInteraction",
+        "OfflineBannerDefault",
+        "OfflineBannerChecked",
+        "OfflineBannerRetrying",
+        "OfflineBannerCommand",
+        "OfflineBannerNoRetry",
+        "OfflineBannerNoClipboard"
       ]
     },
     {
@@ -472,7 +508,24 @@
         "Leave",
         "Summary",
         "JoinStatic",
+        "JoinBusyStatic",
         "LeaveStatic"
+      ]
+    },
+    {
+      "name": "CopyIconButton",
+      "category": "components",
+      "title": "components/CopyIconButton",
+      "file": "src/ui/CopyIconButton.jsx",
+      "exports": [
+        "CopyIconButton"
+      ],
+      "doc": "@param {string} props.value - the exact text written to the clipboard.",
+      "props": {},
+      "stories": [
+        "Idle",
+        "Copied",
+        "NoClipboard"
       ]
     },
     {
@@ -510,10 +563,39 @@
           "control": "false"
         },
         "onSortChange": {},
-        "onSelectionChange": {}
+        "onSelectionChange": {},
+        "search": {
+          "control": "text"
+        },
+        "defaultSearch": {
+          "control": "text"
+        },
+        "onSearchChange": {},
+        "columnFilters": {
+          "control": "false"
+        },
+        "defaultColumnFilters": {
+          "control": "false"
+        },
+        "onColumnFiltersChange": {},
+        "pagination": {
+          "control": "false"
+        },
+        "defaultPagination": {
+          "control": "false"
+        },
+        "onPaginationChange": {},
+        "rowCount": {
+          "control": "number"
+        }
       },
       "stories": [
         "Playground",
+        "LegacyDefaults",
+        "BoundedScrolling",
+        "ViewDefaults",
+        "HostSliced",
+        "UncontrolledView",
         "ReadOnly",
         "SortedAscending",
         "SomeSelected",
@@ -604,7 +686,7 @@
       "exports": [
         "Dialog"
       ],
-      "doc": "",
+      "doc": "Dialog - a real, accessible modal dialog.",
       "props": {
         "title": {
           "control": "text"
@@ -630,7 +712,8 @@
         "OpenStatic",
         "LongBodyStatic",
         "DestructiveStatic",
-        "CustomLabelId"
+        "CustomLabelId",
+        "InsideTransformedPage"
       ]
     },
     {
@@ -664,6 +747,7 @@
         "Default",
         "Redaction",
         "Empty",
+        "RedactionUnknownCategory",
         "RedactionEmpty",
         "LightTheme"
       ]
@@ -816,7 +900,43 @@
       "stories": [
         "Default",
         "Collapsed",
-        "TogglesCascade"
+        "TogglesCascade",
+        "Searchable"
+      ]
+    },
+    {
+      "name": "HelperGroup",
+      "category": "lists",
+      "title": "lists/helper groups",
+      "file": "src/ui/HelperGroup.jsx",
+      "exports": [
+        "HelperGroup",
+        "HelperGroupListItem",
+        "HelperThreadRow",
+        "useHelperSelection",
+        "helperOwnerState",
+        "helperSelectionIds",
+        "helperOwnerToggle",
+        "helperMemberToggle",
+        "HELPER_OWNER_STATE"
+      ],
+      "doc": "HelperGroup - a count chip inside one owner-anchored tree of saved threads.",
+      "props": {},
+      "stories": [
+        "OwnerRetained",
+        "HelperOnlySearch",
+        "UnknownOwners",
+        "IdenticalHelpers",
+        "TrunkAppend",
+        "TrunkReplacement",
+        "UnavailableOwner",
+        "ExpiredQuery",
+        "NestedOwner",
+        "OwnerCascade",
+        "UnknownInputs",
+        "OrdinaryChildExit",
+        "TwoLivePagingStates",
+        "DisplayOnly"
       ]
     },
     {
@@ -1004,6 +1124,7 @@
       "stories": [
         "Playground",
         "Aligned",
+        "IconOnly",
         "Providers",
         "WithDangerItem",
         "Empty",
@@ -1027,6 +1148,23 @@
         "PendingShares",
         "ApprovalBarSticky",
         "Empty"
+      ]
+    },
+    {
+      "name": "OverflowList",
+      "category": "components",
+      "title": "components/OverflowList",
+      "file": "src/ui/OverflowList.jsx",
+      "exports": [
+        "OverflowList"
+      ],
+      "doc": "@param {import('react').ReactNode[]} props.items - the host's item nodes, in order.",
+      "props": {},
+      "stories": [
+        "OverTheLimit",
+        "AtTheLimit",
+        "One",
+        "None"
       ]
     },
     {
@@ -1149,6 +1287,42 @@
       ]
     },
     {
+      "name": "PromptDigest",
+      "category": "components",
+      "title": "components/PromptDigest",
+      "file": "src/ui/PromptDigest.jsx",
+      "exports": [
+        "PromptDigest"
+      ],
+      "doc": "@typedef {import('@peasant-labs/schema').PromptDigest} PromptDigestPayload",
+      "props": {
+        "digest": {
+          "control": "object"
+        },
+        "className": {
+          "control": "text"
+        }
+      },
+      "stories": [
+        "Playground",
+        "Chain",
+        "CollapsedBoundaries",
+        "WithoutCommits",
+        "SessionBoundary",
+        "Prompt",
+        "ExpandedWithSkill",
+        "ExpandedWithCommit",
+        "Expanded",
+        "WithoutLinks",
+        "ManyCommitsAndSkills",
+        "Split",
+        "SplitCollapsed",
+        "SplitBeforeFirstBoundary",
+        "SplitEmpty",
+        "SplitControlled"
+      ]
+    },
+    {
       "name": "ProviderIcon",
       "category": "in use",
       "title": "in use/ProviderIcon",
@@ -1168,6 +1342,50 @@
         "Names",
         "AccentLegendStory",
         "StrikeMountedSurfaces"
+      ]
+    },
+    {
+      "name": "Publish",
+      "category": "in use",
+      "title": "in use/Publish",
+      "file": "src/ui/Publish.jsx",
+      "exports": [
+        "PublishStateLabel",
+        "PublishBar",
+        "AccessList",
+        "CollectivePicker",
+        "PublishDialog",
+        "PUBLISH_STATES",
+        "PUBLISH_DIALOG_STATES"
+      ],
+      "doc": "PublishStateLabel — the transcript's publish state: an icon and its words.",
+      "props": {},
+      "stories": [
+        "BarStates",
+        "Label",
+        "PopupConnect",
+        "PopupWaitingGithub",
+        "PopupChecking",
+        "PopupScanFailed",
+        "PopupCheckingStage",
+        "PopupScanFailedDetail",
+        "PopupNoCollective",
+        "PopupReady",
+        "PopupKept",
+        "PopupUnscanned",
+        "PopupPublishing",
+        "PopupStopped",
+        "PopupStoppedDetail",
+        "PopupCollectivesFailed",
+        "PopupScanNote",
+        "PopupLongTitle",
+        "PopupDone",
+        "PopupWaitsApproval",
+        "PopupUpdate",
+        "Access",
+        "Picker",
+        "KeyboardWalk",
+        "HeldCompletion"
       ]
     },
     {
@@ -1238,7 +1456,24 @@
         "KeptOriginalLight",
         "NarrowReview",
         "Transparency",
-        "LightTheme"
+        "LightTheme",
+        "ReadOnly"
+      ]
+    },
+    {
+      "name": "RepoPicker",
+      "category": "in use",
+      "title": "in use/RepoPicker",
+      "file": "src/ui/RepoPicker.jsx",
+      "exports": [
+        "RepoPicker"
+      ],
+      "doc": "@property {string} login - the owner's GitHub login.",
+      "props": {},
+      "stories": [
+        "Default",
+        "EmptySearch",
+        "InPage"
       ]
     },
     {
@@ -1260,6 +1495,110 @@
       ]
     },
     {
+      "name": "SelectionTree",
+      "category": "in use",
+      "title": "in use/SelectionTree",
+      "file": "src/ui/SelectionTree.jsx",
+      "exports": [
+        "SelectionTree"
+      ],
+      "doc": "One server-grouped node. Grouping has already happened. This component does",
+      "props": {},
+      "stories": [
+        "Forest",
+        "KeyboardToggle",
+        "Preview"
+      ]
+    },
+    {
+      "name": "SessionGroupDisclosure",
+      "category": "components",
+      "title": "components/SessionGroupDisclosure",
+      "file": "src/ui/SessionGroupDisclosure.jsx",
+      "exports": [
+        "SessionGroupDisclosure"
+      ],
+      "doc": "SessionGroupDisclosure - the one collapsed count control for a session list.",
+      "props": {
+        "expanded": {
+          "control": "boolean"
+        },
+        "bare": {
+          "control": "boolean"
+        },
+        "indent": {
+          "control": "boolean"
+        },
+        "showActionHint": {
+          "control": "boolean"
+        },
+        "label": {
+          "control": "text"
+        },
+        "collapsedLabel": {
+          "control": "text"
+        },
+        "rowsID": {
+          "control": "false"
+        },
+        "onToggle": {
+          "control": "false"
+        },
+        "children": {
+          "control": "false"
+        }
+      },
+      "stories": [
+        "Playground",
+        "ExpandsAndCollapses",
+        "Indented",
+        "WithoutActionHint"
+      ]
+    },
+    {
+      "name": "Settings",
+      "category": "in use",
+      "title": "in use/Settings",
+      "file": "src/ui/Settings.jsx",
+      "exports": [
+        "SettingRow",
+        "SettingGroup",
+        "SettingStatus",
+        "SETTING_ROW_STATES"
+      ],
+      "doc": "",
+      "props": {},
+      "stories": [
+        "Idle",
+        "Pending",
+        "Settled",
+        "Failed",
+        "Select",
+        "Checkbox",
+        "TextEdit",
+        "TextCancel",
+        "Tagged",
+        "Groups"
+      ]
+    },
+    {
+      "name": "SettingsNav",
+      "category": "in use",
+      "title": "in use/SettingsNav",
+      "file": "src/ui/SettingsNav.jsx",
+      "exports": [
+        "SettingsNav",
+        "SettingsLayout"
+      ],
+      "doc": "@property {string} [href] a route or an in-page anchor (`#id`); renders a link.",
+      "props": {},
+      "stories": [
+        "Sections",
+        "Anchors",
+        "Phone"
+      ]
+    },
+    {
       "name": "SignIn",
       "category": "in use",
       "title": "in use/SignIn",
@@ -1273,6 +1612,7 @@
       "props": {},
       "stories": [
         "SplitButton",
+        "GitHubOnly",
         "HandleClaimStory",
         "States",
         "Combined"
@@ -1299,19 +1639,40 @@
       ]
     },
     {
+      "name": "StatsStrip",
+      "category": "components",
+      "title": "components/StatsStrip",
+      "file": "src/ui/StatsStrip.jsx",
+      "exports": [
+        "StatsStrip"
+      ],
+      "doc": "@property {string} label - lowercase chrome naming the value (\"sessions\", \"longest streak\").",
+      "props": {},
+      "stories": [
+        "ManyPairs",
+        "OnePair",
+        "Empty"
+      ]
+    },
+    {
       "name": "StepWizard",
       "category": "in use",
       "title": "in use/StepWizard",
       "file": "src/ui/StepWizard.jsx",
       "exports": [
         "StepWizard",
-        "StepIndicator"
+        "StepIndicator",
+        "StepWizardFrame"
       ],
-      "doc": "",
+      "doc": "StepWizard - a step indicator and controlled wizard frame.",
       "props": {},
       "stories": [
         "Default",
-        "Indicator"
+        "Indicator",
+        "Controlled",
+        "LabelsInsideFrame",
+        "LoneStep",
+        "TenStops"
       ]
     },
     {
@@ -1322,7 +1683,7 @@
       "exports": [
         "StepsWaterfall"
       ],
-      "doc": "Human-readable ms duration: \"4.2s\", \"42s\", \"2m 14s\", \"1.5h\". Tabular-friendly, no leading zeros.",
+      "doc": "Human-readable ms duration in the one transcript format: \"820ms\", \"4.2s\", \"2m 14s\", \"1h 12m\"; zero or unknown reads as nothing.",
       "props": {},
       "stories": [
         "Default",
@@ -1339,7 +1700,7 @@
       "exports": [
         "Switch"
       ],
-      "doc": "@property {boolean} [busy=false] sets aria-busy; pairs with an aria-live marker.",
+      "doc": "@property {boolean} [busy=false] sets aria-busy and shows progress without moving the label.",
       "props": {
         "checked": {
           "control": "boolean"
@@ -1586,6 +1947,47 @@
       ]
     },
     {
+      "name": "TranscriptLibraryTable",
+      "category": "misc",
+      "title": "refactoring the ledger",
+      "file": "src/ui/TranscriptLibraryTable.jsx",
+      "exports": [
+        "TranscriptLibraryTable",
+        "groupPageRows",
+        "groupKeysFor"
+      ],
+      "doc": "TranscriptLibraryTable - the one shared transcript library table: a real table",
+      "props": {
+        "caption": {
+          "control": "text"
+        },
+        "page": {
+          "control": "object"
+        },
+        "rows": {
+          "control": "object"
+        },
+        "nextGroupKeys": {
+          "control": "object"
+        },
+        "continuedGroupKeys": {
+          "control": "object"
+        }
+      },
+      "stories": [
+        "ContinuingGroupPageTwo",
+        "FullHeaderOnPage",
+        "ContinuesOnNextPage",
+        "ExactPageBoundary",
+        "FirstPage",
+        "CompleteList",
+        "SavedView",
+        "SavedViewCollapsed",
+        "Empty",
+        "Narrow"
+      ]
+    },
+    {
       "name": "TranscriptMarkers",
       "category": "in use",
       "title": "in use/TranscriptMarkers",
@@ -1634,6 +2036,26 @@
         "Dense",
         "SingleTile",
         "Light"
+      ]
+    },
+    {
+      "name": "VillageObservations",
+      "category": "in use",
+      "title": "in use/Village observations",
+      "file": "src/ui/VillageObservations.jsx",
+      "exports": [
+        "VillageObservations"
+      ],
+      "doc": "",
+      "props": {},
+      "stories": [
+        "IndependentResults",
+        "NeverFetched",
+        "HiddenEvidence",
+        "LongContent",
+        "PagingConflict",
+        "HostContract",
+        "BoundedFlexHost"
       ]
     },
     {

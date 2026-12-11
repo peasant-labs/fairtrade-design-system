@@ -1,9 +1,28 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  isConversationTurn,
+  Role,
+  EntryType,
+  ContentOrigin,
+  ActorOrigin,
+  DeliveryOrigin,
+  ContentOwnership,
+  EvidenceKind,
+  InputModality,
+  NativeMetadataKind,
+  NativeMetadataSourceType,
+  ClaudeCodeCompactionTrigger,
+} from '@peasant-labs/schema'
+import separatorsRaw from '../../../scripts/testdata/transcript-ledger-turns-separators.yaml?raw'
+const separators = JSON.parse(separatorsRaw)
+import mermaidGlyphsRaw from '../../../scripts/testdata/transcript-mermaid-glyphs.yaml?raw'
+const mermaidGlyphs = JSON.parse(mermaidGlyphsRaw)
 // the only lucide glyphs the demo itself draws are the rewired trajectory-graph zoom controls;
 // every transcript glyph now lives inside the lifted /ui components.
 import { Plus, Minus, Maximize, RefreshCw } from 'lucide-react'
 import {
   TranscriptViewer,
+  DEFAULT_TRANSCRIPT_FILTERS,
   adaptTranscript,
   GraphTurnNode,
   GraphToolNode,
@@ -30,7 +49,7 @@ const HARNESS = 'claude-code'
 const ROOT_MODEL = 'anthropic/claude-fable-5'
 const CHANGED_MODEL = 'anthropic/claude-opus-4-8'
 
-/* ---- the recorded session, baked in (sess_demo_0001 / transcript-browser) ---- */
+/* ---- the recorded session, baked in (sess_demo_0001 / fairtrade) ---- */
 const TURNS = [
   {
     id: 0,
@@ -38,7 +57,7 @@ const TURNS = [
     label: '1',
     userTurn: 1,
     time: '8m ago',
-    longTime: 'jun 17, 2026 · 09:12',
+    longTime: 'jun 17, 2026, 09:12',
     tokens: { in: 280, out: 0 },
     body:
       'Port the transcript canvas into the shared package. Start by reading the existing renderer before extracting it.',
@@ -49,7 +68,7 @@ const TURNS = [
     label: '1a',
     observedModel: ROOT_MODEL,
     time: '8m ago',
-    longTime: 'jun 17, 2026 · 09:12',
+    longTime: 'jun 17, 2026, 09:12',
     tokens: { in: 1840, out: 920 },
     thinking: {
       words: 84,
@@ -88,7 +107,7 @@ return renderer(tool)
     role: 'assistant',
     label: '1b',
     time: '8m ago',
-    longTime: 'jun 17, 2026 · 09:13',
+    longTime: 'jun 17, 2026, 09:13',
     tokens: { in: 2100, out: 640 },
     body: 'Now locate every call site of `rendererFor` so the dispatch table comes across intact.',
     tools: [
@@ -96,7 +115,7 @@ return renderer(tool)
         id: 't2a',
         kind: 'grep',
         name: 'Grep',
-        preview: "rendererFor  ·  web/src  ·  4 matches",
+        preview: "rendererFor, web/src, 4 matches",
         pattern: 'rendererFor',
         scope: 'web/src',
         glob: '*.ts',
@@ -112,7 +131,7 @@ return renderer(tool)
     label: '2',
     userTurn: 2,
     time: '6m ago',
-    longTime: 'jun 17, 2026 · 09:15',
+    longTime: 'jun 17, 2026, 09:15',
     tokens: { in: 90, out: 0 },
     body: 'Looks right. Run a typecheck across the workspace before you start moving files.',
   },
@@ -122,7 +141,7 @@ return renderer(tool)
     label: '2a',
     observedModel: CHANGED_MODEL,
     time: '6m ago',
-    longTime: 'jun 17, 2026 · 09:15',
+    longTime: 'jun 17, 2026, 09:15',
     error: true,
     tokens: { in: 2400, out: 1180 },
     body: 'Running the workspace typecheck first. It surfaces a strict-mode error in the tasks helper.',
@@ -147,7 +166,7 @@ return renderer(tool)
     label: '2b',
     observedModel: CHANGED_MODEL,
     time: '5m ago',
-    longTime: 'jun 17, 2026 · 09:16',
+    longTime: 'jun 17, 2026, 09:16',
     tokens: { in: 2600, out: 1320 },
     thinking: {
       words: 41,
@@ -180,7 +199,7 @@ return renderer(tool)
     role: 'assistant',
     label: '2c',
     time: '4m ago',
-    longTime: 'jun 17, 2026 · 09:17',
+    longTime: 'jun 17, 2026, 09:17',
     tokens: { in: 1900, out: 980 },
     body: 'Verifying the fix: the workspace typechecks clean now, so I will commit the canvas port.',
     tools: [
@@ -212,7 +231,7 @@ return renderer(tool)
     observedModel: CHANGED_MODEL,
     subagent: 'docs-writer',
     time: '3m ago',
-    longTime: 'jun 17, 2026 · 09:18',
+    longTime: 'jun 17, 2026, 09:18',
     tokens: { in: 1700, out: 1140 },
     body: 'Spawned a subagent to document the props/callback/capability contract for the extracted package.',
     tools: [
@@ -220,7 +239,7 @@ return renderer(tool)
         id: 't7a',
         kind: 'task',
         name: 'Task',
-        preview: 'docs-writer · document the props/callback contract',
+        preview: 'docs-writer, document the props/callback contract',
         agent: 'docs-writer',
         status: 'completed',
         task: 'Document the props/callback/capability contract',
@@ -236,7 +255,7 @@ return renderer(tool)
     role: 'assistant',
     label: '2e',
     time: 'just now',
-    longTime: 'jun 17, 2026 · 09:19',
+    longTime: 'jun 17, 2026, 09:19',
     final: true,
     tokens: { in: 980, out: 720 },
     body:
@@ -292,17 +311,17 @@ const FILES = [
 
 /* auto-detected annotations (errors / retries / reverts / subagents) */
 const ANNOTATIONS = [
-  { id: 'a1', turn: 4, role: 'assistant', type: 'error', label: 'pnpm -r typecheck · exit 2', preview: "src/lib/tasks.ts(48,9): error TS2532: Object is possibly 'undefined'." },
+  { id: 'a1', turn: 4, role: 'assistant', type: 'error', label: 'pnpm -r typecheck, exit 2', preview: "src/lib/tasks.ts(48,9): error TS2532: Object is possibly 'undefined'." },
   { id: 'a2', turn: 5, role: 'assistant', type: 'revert', label: 'tasks.ts edited after a failed run', preview: 'strict-mode index guard added to the same file the typecheck flagged' },
-  { id: 'a3', turn: 7, role: 'assistant', type: 'subagent', label: 'docs-writer · depth 1', preview: 'Task spawned a subagent to document the package contract' },
+  { id: 'a3', turn: 7, role: 'assistant', type: 'subagent', label: 'docs-writer, depth 1', preview: 'Task spawned a subagent to document the package contract' },
 ]
 
 /* highlights = curated key moments */
 const HIGHLIGHTS = [
   { id: 'h1', kind: 'request', turn: 0, title: 'initial request', sub: 'Port the transcript canvas into the shared package…', time: '8m ago' },
-  { id: 'h2', kind: 'phase', turn: 3, title: 'debugging begins', sub: 'turn 2 · 1 error in this phase', tag: 'debugging' },
-  { id: 'h3', kind: 'error', turn: 4, title: 'pnpm -r typecheck failed', sub: '1 failed · exit 2', err: true },
-  { id: 'h4', kind: 'checkpoint', turn: 6, title: '9f3c1ad', sub: 'feat(canvas): port TurnRow + tool renderers', stat: '+312 −24 · 7 files' },
+  { id: 'h2', kind: 'phase', turn: 3, title: 'debugging begins', sub: 'turn 2, 1 error in this phase', tag: 'debugging' },
+  { id: 'h3', kind: 'error', turn: 4, title: 'pnpm -r typecheck failed', sub: '1 failed, exit 2', err: true },
+  { id: 'h4', kind: 'checkpoint', turn: 6, title: '9f3c1ad', sub: 'feat(canvas): port TurnRow + tool renderers', stat: '+312 −24, 7 files' },
   { id: 'h5', kind: 'final', turn: 8, title: 'final response', sub: 'All packages typecheck and build…', tokens: '1.7k' },
 ]
 
@@ -527,6 +546,9 @@ function turnToWire(t) {
     timestamp: turnTimestamp(t.id),
     depth: t.depth ?? 0,
   }
+  // The demo stands in for the producer, which types a record by what it holds: prose is
+  // text, tool calls without prose are tool_use, thinking alone is thinking.
+  if (t.role !== 'system') wire.entryType = t.body ? 'text' : t.tools ? 'tool_use' : t.thinking ? 'thinking' : 'text'
   if (t.observedModel) wire.observedModel = t.observedModel
   if (t.thinking) wire.hasThinking = true
   if (t.tools) wire.toolCalls = t.tools.map(toolToWire)
@@ -538,6 +560,7 @@ function turnToWire(t) {
 /* the canonical wire payload (folded turns + nested gitContext for the checkpoint). */
 function buildWire() {
   const checkpoint = TURNS.find((t) => t.checkpoint)?.checkpoint
+  const turns = TURNS.map(turnToWire)
   const payload = {
     id: 'sess_dem',
     harness: HARNESS,
@@ -547,12 +570,13 @@ function buildWire() {
     totalTokens: 18400,
     tokensIn: 12200,
     tokensOut: 6200,
-    turnCount: 8,
+    turnCount: TURNS.length,
+    conversationTurnCount: turns.filter(isConversationTurn).length,
     toolCallCount: 5,
-    project: 'transcript-browser',
+    project: 'fairtrade-design-system',
     model: ROOT_MODEL,
     outcome: 'resolved',
-    turns: TURNS.map(turnToWire),
+    turns,
     scorecard: { outcome: 'resolved' },
   }
   if (checkpoint) {
@@ -581,7 +605,7 @@ function buildWire() {
    adapter embeds a precomputed analytics block as-is when supplied. */
 function buildAnalytics() {
   const phases = PHASES.map((p, i) => {
-    const vm = { id: `phase-${i + 1}`, label: p.label, from: p.from, to: p.to, icon: p.id }
+    const vm = { id: `phase-${i + 1}`, label: p.label, from: p.from, to: p.to, icon: p.id, turnCount: TURNS.filter((turn) => turn.id >= p.from && turn.id <= p.to).map(turnToWire).filter(isConversationTurn).length }
     if (p.errors) vm.errors = p.errors
     return vm
   })
@@ -621,7 +645,7 @@ function buildAnalytics() {
       tools: t.tools,
       outcome: t.outcome,
       // the editorial per-task churn/file summary the task boundary chip shows
-      stat: t.index === 1 ? '5 files' : '2 files · +316 −25',
+      stat: t.index === 1 ? '5 files' : '2 files, +316 −25',
     }
     if (t.error) vm.error = t.error
     return vm
@@ -645,7 +669,7 @@ function mkDiffLine(d) {
      • title         — no wire title field (the composite derives a fallback from the first prompt).
      • turn time     — "Nm ago" is non-deterministic; the demo pins a stable label (TurnCard derives
                        it from the timestamp for a real app).
-     • task preview  — a curated shortening of the wire description (makePreview derives "agent · description").
+     • task preview  — a curated shortening of the wire description (makePreview derives "agent, description").
      • diff hunk     — the demo draws the rewritten line as del+add; the adapter's LCS (run on the real
                        reconstructed args) renders it as context, so a real app shows the LCS hunk.
      • files         — the demo's index includes grep-result + attributed files NO tool call carries a
@@ -725,13 +749,24 @@ function buildMockupVM() {
 
   return {
     ...base,
-    session: { ...base.session, title: 'Port the transcript canvas into the shared package' },
+    // the recorded prompt count the header's meta row names (the fixture's two user turns)
+    session: { ...base.session, title: 'Port the transcript canvas into the shared package', inputSubmissionCount: base.turns.filter((turn) => turn.role === 'user').length },
     turns,
     files,
     diffs,
     highlights,
   }
 }
+
+import { piPayload } from './pi-fixture.js'
+import { readingPayload } from './reading-fixture.js'
+import { buildLargeRunModel, buildSegmentsModel } from './segments-fixture.js'
+import { buildPositionedDemo, POSITIONED_DEMO_SCENARIOS } from './positioned-fixture.js'
+import { usePositionedTranscript, PositionedLanding } from '../../ui/transcript/positioned-read.js'
+import nestingSource from '../../../scripts/testdata/transcript-nesting.yaml?raw'
+import { integrityBoundProps } from './integrity-fixture.js'
+import { usePublishFlow } from './PublishFlowDemo.jsx'
+import ContextTranscriptDemo from './ContextTranscriptDemo.jsx'
 
 /* the permission surface the demo grants (REQUIRED by the composite, no default). */
 const CAPABILITIES = {
@@ -743,19 +778,405 @@ const CAPABILITIES = {
 }
 
 export default function TranscriptApp({ theme = 'dark' }) {
-  const vm = useMemo(buildMockupVM, [])
-  // seed the same three tool calls expanded as the canonical demo (the rest default closed).
-  const [openTools, setOpenTools] = useState({ t1a: true, t4a: true, t5a: true })
+  if (new URLSearchParams(window.location.search).get('transcript') === 'context') return <ContextTranscriptDemo theme={theme} />
+  if (new URLSearchParams(window.location.search).get('transcript') === 'segments') return <SegmentsTranscriptDemo theme={theme} />
+  if (new URLSearchParams(window.location.search).get('transcript') === 'positioned') return <PositionedTranscriptDemo theme={theme} />
+  return <DefaultTranscriptApp theme={theme} />
+}
+
+/* The segmented demo: a directory, the segments the host has loaded, and a window
+   descriptor when the reader jumps. The viewer itself asks for the adjacent segment
+   on load-more, the scrubber sample, or a window's covering run. */
+function SegmentsTranscriptDemo({ theme }) {
+  const { large, initialTurn, held } = useMemo(() => {
+    const params = new URLSearchParams(window.location.search)
+    const raw = params.get('turn')
+    return {
+      large: params.get('large') === '1',
+      initialTurn: raw != null && /^\d+$/.test(raw) ? Number(raw) : null,
+      held: params.get('held') === '1',
+    }
+  }, [])
+  const model = useMemo(() => (large ? buildLargeRunModel({ jump: initialTurn != null }) : buildSegmentsModel()), [large, initialTurn])
+  const [loaded, setLoaded] = useState(() => {
+    /* Keep one window segment and a later run while the other reads remain pending. */
+    if (held && large && initialTurn === 16) return [model.segments[2], model.segments[10]]
+    if (initialTurn != null) return []
+    /* the large-run paging model opens on its short middle segment, so both dotted
+       boundaries and both load-more controls are in the first screen */
+    return [large ? model.segments[1] : model.segments[0]].filter(Boolean)
+  })
+  const [windowDescriptor, setWindowDescriptor] = useState(null)
+  useEffect(() => {
+    if (initialTurn != null) setWindowDescriptor(model.windowFor(initialTurn))
+  }, [initialTurn, model])
+  const loadSegment = (index) => {
+    if (held && large && initialTurn === 16) return
+    setLoaded((previous) => (
+      previous.some((segment) => segment.index === index)
+        ? previous
+        : [...previous, model.segments[index]].filter((segment) => segment != null).sort((a, b) => a.index - b.index)
+    ))
+  }
   return (
     <TranscriptViewer
-      viewModel={vm}
+      viewModel={model.vm}
       theme={theme}
       capabilities={CAPABILITIES}
-      openTools={openTools}
-      onOpenToolsChange={setOpenTools}
-      graphSlot={({ viewModel: gvm, activeTurn, onSelectTurn }) => (
-        <TrajectoryGraph viewModel={gvm} activeTurn={activeTurn} onSelectTurn={onSelectTurn} />
-      )}
+      directory={model.directory}
+      segments={loaded}
+      window={windowDescriptor}
+      onLoadSegment={loadSegment}
+      onLoadWindow={(anchor) => setWindowDescriptor(model.windowFor(anchor))}
+      initialPosition={initialTurn != null ? { kind: 'turn', turnIndex: initialTurn } : undefined}
+      showOutcome={false}
     />
+  )
+}
+
+/* The positioned demo: the real reader and the real segment adapter over a mock transport whose
+   every body passes Schema's parsers. `?transcript=positioned&read=<scenario>` picks the state:
+   open, far (a deep link far from the opening run), history (the earlier section open), nonumber
+   (a row the server sent no number for), and busy, stale, denied, unavailable, failed, malformed
+   and network. The host-owned landing line is drawn the way a host does it, in the prelude. */
+function PositionedTranscriptDemo({ theme }) {
+  const scenario = useMemo(() => {
+    const read = new URLSearchParams(window.location.search).get('read') ?? 'open'
+    return POSITIONED_DEMO_SCENARIOS.includes(read) ? read : 'open'
+  }, [])
+  const demo = useMemo(() => buildPositionedDemo(scenario), [scenario])
+  const { viewerProps, controls } = usePositionedTranscript({ transport: demo.transport, target: demo.target, landing: PositionedLanding.Exact })
+  const { openSection, landing } = controls
+  useEffect(() => { if (demo.openHistory) openSection(0) }, [demo.openHistory]) // eslint-disable-line react-hooks/exhaustive-deps -- open once on mount
+  const prelude = landing?.snapped && landing.requestedAnchor !== undefined
+    ? <p role="status">turn {landing.requestedAnchor} is not in this transcript's served view, so the viewer opened turn {landing.anchorTurn}.</p>
+    : undefined
+  return (
+    <TranscriptViewer
+      {...viewerProps}
+      theme={theme}
+      capabilities={CAPABILITIES}
+      streamPrelude={prelude}
+      showOutcome={false}
+    />
+  )
+}
+
+/** the canonical demo session as a cooked view model; the village transcript page reuses it. */
+export function demoTranscriptViewModel() {
+  return buildMockupVM()
+}
+
+function DefaultTranscriptApp({ theme }) {
+  const search = new URLSearchParams(window.location.search).get('transcript')
+  // `?transcript=ledger` reads the same demo session through the ledger presentation.
+  // `?transcript=ledger-system` keeps that canonical session and appends two adjacent system
+  // entries — one producer-classified control record and one ordinary multi-line system message —
+  // so the built app renders one folded group with a control row and a system row.
+  // `?transcript=ledger-compaction` appends the producer's context-compaction notice, so the
+  // built app renders one boundary action with its trigger, token delta and duration.
+  // `?transcript=flagged` and `?transcript=flagged-classic` read the reading session with a served
+  // integrity flag on two of its turns, in the ledger and the classic presentation.
+  const flagged = search === 'flagged' || search === 'flagged-classic'
+  const ledger = search !== 'classic' && search !== 'flagged-classic'
+  const vm = useMemo(() => {
+    if (search === 'ledger-separators') return adaptTranscript(separators.payload, undefined, separators.analytics)
+    if (search === 'ledger-nesting') return adaptTranscript(JSON.parse(nestingSource).payload)
+    if (search === 'ledger-reading' || search === 'ledger-reading-short' || search === 'ledger-disclosure') return adaptTranscript(readingPayload({ short: search === 'ledger-reading-short', disclosure: search === 'ledger-disclosure' }))
+    if (flagged) return adaptTranscript(readingPayload())
+    if (search === 'pi') return adaptTranscript(piPayload)
+    const base = buildMockupVM()
+    if (search === 'mermaid-reading') {
+      const source = `Mermaid chart examples.
+
+\`\`\`mermaid
+flowchart LR
+A[Source Case] --> B[Destination]
+\`\`\`
+
+\`\`\`mermaid
+sequenceDiagram
+participant A as Alice
+participant B as Bob
+A->>B: Hello Bob
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+A --> B
+click A "https://evil.example"
+\`\`\`
+
+\`\`\`mermaid
+pie
+"Cats" : 2
+"Dogs" : 3
+\`\`\`
+
+\`\`\`mermaid
+classDiagram
+Animal <|-- Cat
+\`\`\`
+
+\`\`\`mermaid
+stateDiagram-v2
+[*] --> Idle
+Idle --> [*]
+\`\`\`
+
+\`\`\`mermaid
+gantt
+title Plan
+dateFormat YYYY-MM-DD
+section Work
+Task :a, 2024-01-01, 1d
+\`\`\`
+
+\`\`\`mermaid
+mindmap
+  root((Hello))
+    child
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+A@{ img: "/mermaid-probe-image.png", label: "image" }
+\`\`\`
+
+\`\`\`mermaid
+journey
+  title Day
+  section Morning
+  Wake: 5: Me
+\`\`\`
+
+\`\`\`mermaid
+erDiagram
+  CUSTOMER ||--o{ ORDER : places
+\`\`\`
+
+\`\`\`mermaid
+xychart-beta
+  x-axis [A, B]
+  y-axis 0 --> 10
+  bar [1, 2]
+\`\`\`
+
+\`\`\`mermaid
+journey
+  section <img src=/mermaid-probe-image.png onerror=malicious()>
+  Wake: 5: Me
+\`\`\`
+
+\`\`\`mermaid
+journey
+  section &#x3c;img src=/mermaid-probe-image.png&#x3e;
+  Wake: 5: Me
+\`\`\`
+
+\`\`\`mermaid
+sequenceDiagram
+participant A
+properties A: {"icon":"/mermaid-probe-image.png"}
+A->>A: Hi
+\`\`\`
+
+\`\`\`mermaid
+flowchart LR
+A["First<br/>Second"] --> B["Third<br>Fourth"]
+\`\`\`
+
+\`\`\`mermaid
+flowchart TD
+    A["Color panel: CMYK sliders<br/>apply_values(v)"] --> B["set_color(rgb)<br/>tools.foreground = sRGB"]
+    B --> C{"remember_cmyk?"}
+    C -->|"no (before #9037)"| D["sRGB only"]
+    C -->|"yes (after #9037)"| E["cmyk_picks: rgb to C,M,Y,K"]
+    D --> F["edit.fill: color_source"]
+    E --> F
+    F --> G{"picked_cmyk(rgb)?"}
+    G -->|"hit"| H["Source::Cmyk<br/>rgba + inks"]
+    G -->|"miss"| I["Source::Color<br/>rgba only"]
+    H --> J["encode_color<br/>CMYK target: write inks"]
+    I --> K["from_rgba_into<br/>rgb_to_cmyk(doc profile)"]
+    J --> L["exact C0 M0 Y0 K100"]
+    K --> M["rich black, profile-dependent<br/>(report: 60/51/53/59)"]
+\`\`\`
+
+\`\`\`mermaid
+${mermaidGlyphs.source}
+\`\`\``
+      return { ...base, turns: base.turns.map((turn, index) => index === 1 ? { ...turn, content: source } : turn) }
+    }
+    if (search === 'ledger-actions') {
+      // two wordless agent turns in a row, so the built app shows the one model-actions block
+      // a run of thinking and tool work collapses into.
+      const n = base.turns.length
+      const tool = base.turns.flatMap((turn) => turn.toolCalls ?? []).find(Boolean)
+      const turns = [
+        ...base.turns,
+        {
+          index: n,
+          role: 'assistant',
+          label: String(n + 1),
+          time: '1m ago',
+          content: '',
+          thinking: { text: 'The before GIF needs the fix absent, so record it from the worktree on main.\nKeep the same script and the same frame range.', words: 28 },
+          toolCalls: [],
+        },
+        {
+          index: n + 1,
+          role: 'assistant',
+          label: String(n + 2),
+          time: '30s ago',
+          content: '',
+          toolCalls: tool
+            ? [{
+                ...tool,
+                id: `${tool.id}-demo-actions`,
+                name: 'Bash',
+                group: 'bash',
+                preview: 'git diff --stat main...HEAD',
+                args: { command: 'git diff --stat main...HEAD' },
+                durationMs: 1200,
+                output: ' 3 files changed, 41 insertions(+), 12 deletions(-)',
+                exitCode: 0,
+                isError: false,
+              }]
+            : [],
+        },
+      ]
+      return { ...base, turns, session: { ...base.session, turnCount: turns.length } }
+    }
+    if (search === 'ledger-compaction') {
+      // One producer notice near the end of the conversation, cooked by the real adapter, then a
+      // closing assistant turn so the boundary is not the last row (the floating zen toggle is
+      // viewer chrome and would otherwise cover the boundary's right end in a capture). The built
+      // app must render the notice as a boundary action, not as an ordinary system row, with the
+      // trigger, both token sides and the duration.
+      const wire = buildWire()
+      const boundaryIndex = wire.turns.length
+      const closingIndex = boundaryIndex + 1
+      const boundaryRef = 'entry-compaction-boundary'
+      const turns = [
+        ...wire.turns,
+        {
+          index: boundaryIndex,
+          role: Role.System,
+          entryType: EntryType.System,
+          sourceEntryRef: boundaryRef,
+          content: 'Context compacted (auto): 168104 -> 24000 tokens in 4200ms',
+          timestamp: turnTimestamp(boundaryIndex),
+          provenance: {
+            origin: ContentOrigin.SystemControl,
+            actor: ActorOrigin.Harness,
+            delivery: DeliveryOrigin.SystemLifecycle,
+            ownership: ContentOwnership.Local,
+            evidence: EvidenceKind.NativeTyped,
+            inputModality: InputModality.None,
+          },
+          depth: 0,
+        },
+        {
+          index: closingIndex,
+          role: Role.Assistant,
+          entryType: EntryType.Text,
+          content: 'the migration is complete: the ingest test and the schema fixture both pass.',
+          timestamp: turnTimestamp(closingIndex),
+          depth: 0,
+        },
+      ]
+      const nativeMetadata = [
+        {
+          id: 'meta-compaction-boundary',
+          kind: NativeMetadataKind.ClaudeCodeCompactionDetails,
+          source: { entryRef: boundaryRef, sourceType: NativeMetadataSourceType.ClaudeCodeCompaction },
+          attachment: { turnIndex: boundaryIndex },
+          data: {
+            trigger: ClaudeCodeCompactionTrigger.Auto,
+            preTokens: 168104,
+            postTokens: 24000,
+            durationMs: 4200,
+          },
+        },
+      ]
+      const vm = adaptTranscript({ ...wire, turns, nativeMetadata, turnCount: turns.length, conversationTurnCount: turns.filter(isConversationTurn).length }, [], buildAnalytics())
+      // The synthetic turns carry no curated time on the wire. The demo overlays its editorial
+      // "Nm ago" labels after adaptation, the documented residual, so the mounted row shows its
+      // full set of facts and the closing turn does not read as a stale real date.
+      const editorialTime = { [boundaryIndex]: '1m ago', [closingIndex]: 'just now' }
+      return { ...vm, turns: vm.turns.map((turn) => editorialTime[turn.index] ? { ...turn, time: editorialTime[turn.index] } : turn) }
+    }
+    if (search !== 'ledger-system') return base
+    // Two ADJACENT system entries: the first is a control record the producer classified, the
+    // second an ordinary multi-line system message. The ledger folds the run into one group, and
+    // opening it must show one control row and one system row.
+    const turns = [
+      ...base.turns,
+      {
+        index: base.turns.length,
+        role: 'system',
+        label: String(base.turns.length + 1),
+        time: '1m ago',
+        content: 'mode: normal',
+        controlKind: 'mode',
+        toolCalls: [],
+      },
+      {
+        index: base.turns.length + 1,
+        role: 'system',
+        label: String(base.turns.length + 2),
+        time: '1m ago',
+        content: 'the workspace check completed.\nthe session resumed with the worktree changed on disk.',
+        toolCalls: [],
+      },
+    ]
+    return {
+      ...base,
+      turns,
+      // system entries are not conversation: the hero counts the conversation turns only
+      session: { ...base.session, turnCount: turns.length, conversationTurnCount: turns.filter(isConversationTurn).length },
+    }
+  }, [search])
+  // Tool details start collapsed; the reader opens them on demand.
+  const [openTools, setOpenTools] = useState({})
+  // The compaction route starts with system entries visible, so the boundary action is on screen
+  // without the reader hunting for the system toggle.
+  const [compactionFilters, setCompactionFilters] = useState(() => ({
+    ...DEFAULT_TRANSCRIPT_FILTERS,
+    categories: { ...DEFAULT_TRANSCRIPT_FILTERS.categories, system: true },
+  }))
+  // The ledger reading layout: the viewer reports every rail/zen change as one layout
+  // object. The demo has no host sidebar, so `host` is carried but renders nothing here.
+  const [sidebarLayout, setSidebarLayout] = useState({ outline: true, filters: true, host: true })
+  // the local app owns the header row: the publish bar (status, one action, more) and its popup.
+  const publish = usePublishFlow(vm)
+  return (
+    <>
+      <TranscriptViewer
+        viewModel={vm}
+        theme={theme}
+        capabilities={CAPABILITIES}
+        showTail={false}
+        showOutcome={false}
+        showSearchTrigger
+        presentation={ledger ? 'ledger' : 'classic'}
+        {...(search === 'ledger-compaction' ? { filters: compactionFilters, onFiltersChange: setCompactionFilters } : {})}
+        {...(flagged ? integrityBoundProps : {})}
+        initialPosition={search === 'ledger-reading' && /^\d+$/.test(new URLSearchParams(window.location.search).get('turn') ?? '') ? { kind: 'turn', turnIndex: Number(new URLSearchParams(window.location.search).get('turn')) } : undefined}
+        sidebarLayout={ledger ? sidebarLayout : undefined}
+        onSidebarLayoutChange={ledger ? setSidebarLayout : undefined}
+        onZenChange={ledger ? () => {} : undefined}
+        headerActions={publish.bar}
+        utilityActions={publish.utility}
+        openTools={openTools}
+        onOpenToolsChange={setOpenTools}
+        graphSlot={({ viewModel: gvm, activeTurn, onSelectTurn }) => (
+          <TrajectoryGraph viewModel={gvm} activeTurn={activeTurn} onSelectTurn={onSelectTurn} />
+        )}
+      />
+      {publish.dialog}
+      {publish.toast}
+    </>
   )
 }

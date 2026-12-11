@@ -1,0 +1,228 @@
+# Required-NAME manifest for publish-states.yaml: deletion protection, one list per family.
+requiredLabelNames:
+  - not published
+  - publishing
+  - published to collectives
+  - published to one collective
+  - new turns
+  - published without a count
+  - published privately
+  - published publicly
+  - auto-publish on
+  - outside your saved lists
+requiredPopupNames:
+  - full scan count with representative examples
+  - connect to village first
+  - waiting for github
+  - checking for sensitive content
+  - the scan failed
+  - the scan failed with a detail
+  - not in a collective yet
+  - ready to publish
+  - ready with a match kept un-redacted
+  - ready before any scan
+  - publishing
+  - stopped at a named step
+  - done
+  - waits for approval
+  - stopped without an automatic recovery
+  - update done without collective readers
+  - done awaiting its only collective
+  - first publish cannot remove its only collective
+  - stopped with a detail
+  - collectives cannot load
+  - a note on the scanned copy
+requiredUpdateNames:
+  - update adds one collective
+  - update removes one collective
+
+  - update revokes its final collective
+  - update without readers or removals remains off
+
+  - revoke final collective still requires a successful scan
+requiredTransitionNames:
+  - keyboard focus remains inside during publish and success
+  - keyboard focus remains inside during publish and pending approval
+
+requiredMutationNames:
+  - a missing visibility reads as private
+  - the scan note holds publishing back
+  - the scan note is dropped
+  - the scan note becomes an alert
+  - the stopped box repeats the review line
+  - a collectives failure leaves publishing on
+  - the stopped detail is dropped
+  - the collectives retry is dropped
+  - the title loses its tooltip
+  - publishing invokes the publication callback again
+  - published action reverts to manage
+  - representative examples replace the full match count
+  - final collective removal never invokes the update
+  - a failed scan leaves publish on
+  - a failed scan turns re-scan off
+  - the remove button loses the collective's name
+  - auto-publish claims how it was published
+  - a kept match reads as all redacted
+  - a missing scan leaves publish on
+  - remove stays offered while publishing
+  - publishing lets the popup close
+  - re-scan calls nothing
+  - a read-only card keeps its first decision
+  - final collective removal stays blocked
+  - re-scan stays live while publishing
+  - a stopped publish claims no village changes
+  - finished focus falls outside the popup
+  - recovery ignores explicit review refusal
+  - ambiguous recovery remains enabled
+  - recovery retains an obsolete callback
+mutations:
+  - name: publishing invokes the publication callback again
+    file: src/ui/Publish.jsx
+    find: "if (latest?.open && latest.state === 'ready' && !latest.blocked) latest.onPublish?.()"
+    replace: 'if (latest?.open) latest.onPublish?.()'
+    expectedDiagnostic: 'publishing: publish to 2 collectives must call []'
+  - name: recovery ignores explicit review refusal
+    file: src/ui/Publish.jsx
+    find: "const recoveryBlocked = reviewRefused(scan) || ambiguousRetry"
+    replace: "const recoveryBlocked = ambiguousRetry"
+    expectedDiagnostic: "recover explicit failure: actual recovery/retry button readiness"
+  - name: ambiguous recovery remains enabled
+    file: src/ui/Publish.jsx
+    find: "const ambiguousRetry = !!onRecover && !!onRetry"
+    replace: "const ambiguousRetry = false"
+    expectedDiagnostic: "both callbacks before prerequisites: actual recovery/retry button readiness"
+  - name: recovery retains an obsolete callback
+    file: src/ui/Publish.jsx
+    find: "if (latest?.open && latest.state === 'stopped' && !latest.recoveryBlocked) latest.onRecover?.()"
+    replace: "if (latest?.open && latest.state === 'stopped' && !latest.recoveryBlocked) onRecover?.()"
+    expectedDiagnostic: "stale recovery uses latest callback: old callback is never invoked"
+  - name: published action reverts to manage
+    file: src/ui/Publish.jsx
+    find: "'published, private' : 'published', action: 'publish'"
+    replace: "'published, private' : 'published', action: 'manage'"
+    expectedDiagnostic: "published to collectives: the bar's action must be"
+  - name: a failed scan leaves publish on
+    file: src/ui/Publish.jsx
+    find: "const blocked = state === 'checking' || state === 'scan-failed' || "
+    replace: "const blocked = state === 'checking' || "
+    expectedDiagnostic: "the scan failed: the primary button must be disabled"
+  - name: a failed scan turns re-scan off
+    file: src/ui/Publish.jsx
+    find: "onClick={onRescan} disabled={checking || state === 'publishing'}"
+    replace: "onClick={onRescan} disabled={checking || failed || state === 'publishing'}"
+    expectedDiagnostic: "the scan failed: re-scan must be enabled"
+  - name: the remove button loses the collective's name
+    file: src/ui/Publish.jsx
+    find: "aria-label={`remove ${item.name}`}"
+    replace: "aria-label=\"remove\""
+    expectedDiagnostic: "every access row's remove button is named remove <collective>"
+  - name: auto-publish claims how it was published
+    file: src/ui/Publish.jsx
+    find: "`auto-publish on, ${collective}`"
+    replace: "`auto-published on git push, ${collective}`"
+    expectedDiagnostic: "auto-publish on: the label must read"
+  - name: a kept match reads as all redacted
+    file: src/ui/Publish.jsx
+    find: "const kept = matches.filter((match) => match?.kept).length"
+    replace: "const kept = 0"
+    expectedDiagnostic: "ready with a match kept un-redacted: the popup must read"
+  - name: a missing scan leaves publish on
+    file: src/ui/Publish.jsx
+    find: "|| (readers.length === 0 && !(mode === 'update' && removes > 0)) || scan === undefined || reviewRefused(scan)"
+    replace: "|| (readers.length === 0 && !(mode === 'update' && removes > 0))"
+    expectedDiagnostic: "ready before any scan: the primary button must be disabled"
+  - name: remove stays offered while publishing
+    file: src/ui/Publish.jsx
+    find: "onRemove={state === 'publishing' ? undefined : onRemove}"
+    replace: "onRemove={onRemove}"
+    expectedDiagnostic: "publishing: every access row's remove button is named remove <collective>"
+  - name: publishing lets the popup close
+    file: src/ui/Publish.jsx
+    find: "const dismissible = state !== 'publishing'"
+    replace: "const dismissible = true"
+    expectedDiagnostic: "publishing: close dialog must call []"
+  - name: re-scan calls nothing
+    file: src/ui/Publish.jsx
+    find: "onClick={onRescan} disabled={checking || state === 'publishing'}"
+    replace: "onClick={() => {}} disabled={checking || state === 'publishing'}"
+    expectedDiagnostic: "the scan failed: re-scan must call"
+  - name: a read-only card keeps its first decision
+    file: src/ui/Redaction.jsx
+    find: "const kept = isControlled || readOnly ? Boolean(keptProp) : internalKept"
+    replace: "const kept = isControlled ? Boolean(keptProp) : internalKept"
+    expectedDiagnostic: "a read-only review follows a changed decision"
+  - name: final collective removal stays blocked
+    file: src/ui/Publish.jsx
+    find: "(readers.length === 0 && !(mode === 'update' && removes > 0))"
+    replace: "readers.length === 0"
+    expectedDiagnostic: "update revokes its final collective: update primary must be enabled"
+  - name: re-scan stays live while publishing
+    file: src/ui/Publish.jsx
+    find: "onClick={onRescan} disabled={checking || state === 'publishing'}"
+    replace: "onClick={onRescan} disabled={checking}"
+    expectedDiagnostic: "publishing: re-scan must be disabled"
+  - name: a stopped publish claims no village changes
+    file: src/ui/Publish.jsx
+    find: "stopped while {stoppedAt ?? 'publishing'}."
+    replace: "stopped while {stoppedAt ?? 'publishing'}. nothing changed on village."
+    expectedDiagnostic: "stopped at a named step: the popup must not read"
+  - name: finished focus falls outside the popup
+    file: src/ui/Publish.jsx
+    find: "if (!open) return"
+    replace: "if (true) return"
+    expectedDiagnostic: "finishing keeps focus inside the popup"
+  - name: final collective removal never invokes the update
+    file: src/ui/Publish.jsx
+    find: "onClick={runPublish}"
+    replace: "onClick={() => { if (mode !== 'update' || readers.length > 0) runPublish() }}"
+    expectedDiagnostic: "update revokes its final collective: update activation must call onPublish 1 times"
+  - name: representative examples replace the full match count
+    file: src/ui/Publish.jsx
+    find: "const matchCount = scan?.matchCount ?? matches.length"
+    replace: "const matchCount = matches.length"
+    expectedDiagnostic: "full scan count with representative examples: the popup must read"
+  - name: the stopped box repeats the review line
+    file: src/ui/Publish.jsx
+    find: "stopped while {stoppedAt ?? 'publishing'}."
+    replace: "stopped while {stoppedAt ?? 'publishing'}. review who can read it."
+    expectedDiagnostic: 'stopped at a named step: the popup must not read "review who can read it."'
+  - name: a collectives failure leaves publishing on
+    file: src/ui/Publish.jsx
+    find: " || ambiguousRetry || !!accessFailure"
+    replace: " || ambiguousRetry"
+    expectedDiagnostic: "collectives cannot load: the primary button must be disabled"
+  - name: the stopped detail is dropped
+    file: src/ui/Publish.jsx
+    find: "<FailureDetail detail={stoppedDetail} />"
+    replace: ""
+    expectedDiagnostic: 'stopped with a detail: the popup must read "details"'
+  - name: the collectives retry is dropped
+    file: src/ui/Publish.jsx
+    find: "onClick={() => accessFailure.onRetry()}"
+    replace: ""
+    expectedDiagnostic: "collectives cannot load: retry loading your collectives must call"
+  - name: the title loses its tooltip
+    file: src/ui/Publish.jsx
+    find: "<span className=\"pub-title-content\" title={title}>"
+    replace: "<span className=\"pub-title-content\">"
+    expectedDiagnostic: "the full title is its tooltip"
+  - name: the scan note holds publishing back
+    file: src/ui/Publish.jsx
+    find: " || ambiguousRetry || !!accessFailure"
+    replace: " || ambiguousRetry || !!accessFailure || !!scan?.note"
+    expectedDiagnostic: "a note on the scanned copy: the primary button must be enabled"
+  - name: the scan note is dropped
+    file: src/ui/Publish.jsx
+    find: "{typeof scan?.note?.line === 'string' && scan.note.line ? ("
+    replace: "{false ? ("
+    expectedDiagnostic: "a note on the scanned copy: the popup must read"
+  - name: the scan note becomes an alert
+    file: src/ui/Publish.jsx
+    find: "<div className=\"pub-line pub-line-note\">"
+    replace: "<div className=\"pub-line pub-line-note\" role=\"alert\">"
+    expectedDiagnostic: "a note on the scanned copy: the note is not an alert"
+  - name: a missing visibility reads as private
+    file: src/ui/Publish.jsx
+    find: "visibilityWord(visibility) === 'private' ? 'published, private' : 'published'"
+    replace: "'published, private'"
+    expectedDiagnostic: "published without a count: the label must read"

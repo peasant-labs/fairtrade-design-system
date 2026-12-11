@@ -76,6 +76,8 @@
  *
  * @typedef {object} SessionVM
  * @property {string} id
+ * @property {number} [sourceIndex] original index in the source turn's tool calls
+ * @property {boolean} [sourceIdUnique] whether a nonempty ID is unambiguous in its partition
  * @property {import('./wire-types.js').Harness} harness
  * @property {string} startTime
  * @property {string} endTime
@@ -83,7 +85,12 @@
  * @property {number} totalTokens
  * @property {number} tokensIn
  * @property {number} tokensOut
- * @property {number} turnCount
+ * @property {number} turnCount             folded turns of the main partition, system and tool rows included; not the count a reader is shown
+ * @property {number} [conversationTurnCount] the count a reader is shown; absent means unmeasured, and the hero then prints `turnCount`
+ * @property {number} [inputSubmissionCount] absent means unmeasured, never inferred from turns
+ * @property {boolean} [hasNormalizedEvidence] prevents legacy prompt-derived title inference
+ * @property {import('@peasant-labs/schema').SessionPurpose} [purpose]
+ * @property {string} [rootSessionId]
  * @property {number} toolCallCount
  * @property {string} [title]               editorial session title/summary (render-when-present; else the consumer derives one from the first prompt). Not a wire field — supplied by a curated consumer.
  * @property {string} [project]
@@ -114,6 +121,12 @@ export const TOOL_GROUPS = Object.freeze([
   'other',
 ])
 
+/** Content hydration state for a turn card: outline shell ('loading') vs hydrated segment ('ready'). Closed. */
+export const TurnContentState = Object.freeze({
+  Loading: 'loading',
+  Ready: 'ready',
+})
+
 /**
  * One line of a rendered diff hunk (cooked from a parsed edit/write result).
  * @typedef {object} DiffLineVM
@@ -131,6 +144,19 @@ export const TOOL_GROUPS = Object.freeze([
  */
 
 /**
+ * Optional, later-arriving summary of the child session a subagent card or outline stub
+ * refers to. Every field is render-when-present so a host can populate them after first
+ * paint without building its own subagent UI.
+ * @typedef {object} SubagentChildDetailVM
+ * @property {string} [sessionId]
+ * @property {string} [title]
+ * @property {number} [turnCount]
+ * @property {string} [status]
+ * @property {string} [href]
+ * @property {() => void} [onOpen]
+ */
+
+/**
  * A fully cooked tool call. The adapter has ALREADY parsed the wire
  * `arguments`/`result` JSON strings into `args`/`output`, derived a one-line
  * `preview`, classified the `kind`/`group`, and (for edit/write) computed
@@ -139,6 +165,12 @@ export const TOOL_GROUPS = Object.freeze([
  * @typedef {object} ToolCallVM
  * @property {string} id
  * @property {string} name                  display name (e.g. "Read", "Bash")
+ * @property {string} [callEntryRef]
+ * @property {string} [resultEntryRef]
+ * @property {import('@peasant-labs/schema').ContentProvenance} [callProvenance]
+ * @property {import('@peasant-labs/schema').ContentProvenance} [resultProvenance]
+ * @property {string} [partition] main or earlier-N, never a native coordinate
+ * @property {string} [namespace]           separately recorded namespace; empty string remains present evidence
  * @property {import('./wire-types.js').ToolCallKind} kind
  * @property {ToolGroup} group              filters-rail grouping
  * @property {string} preview               the one-line summary shown collapsed
@@ -148,9 +180,13 @@ export const TOOL_GROUPS = Object.freeze([
  * @property {number} [durationMs]
  * @property {number} [exitCode]
  * @property {boolean} [isError]
+ * @property {import('@peasant-labs/schema').UsageDetail} [usage] validated owner evidence; cost strings remain verbatim
+ * @property {import('@peasant-labs/schema').NativeMetadataRecord[]} [nativeMetadata] attached structured details, excluded from conversation/search
+ * @property {boolean} [pending] no recorded result; never a fabricated success
  * @property {DiffHunkVM[]} [diff]          present for edit/write kinds
  * @property {number} [adds]                churn for edit/write
  * @property {number} [dels]
+ * @property {SubagentChildDetailVM} [childDetail] optional later-arriving child-session summary for Task/subagent tool calls
  */
 
 /* ── Turns ─────────────────────────────────────────────────────────────────── */
@@ -161,6 +197,49 @@ export const TOOL_GROUPS = Object.freeze([
  * @typedef {object} ThinkingVM
  * @property {string} text
  * @property {number} [words]               precomputed word count for the toggle badge
+ * @property {number} [durationMs]          time spent thinking, derived from the turn timestamps
+ *                                          (absent when it cannot be derived)
+ */
+
+/**
+ * One cooked text block of a turn, in source order. The renderer draws it as Markdown.
+ * @typedef {object} TextPartVM
+ * @property {'text'} type
+ * @property {string} text
+ */
+
+/**
+ * One cooked image block of a turn, in source order. `image` is the producer's recorded part:
+ * a content reference plus metadata, or an omission reason that explains the missing bytes.
+ * The host resolves `image.ref` to a URL through the viewer's `imageUrl` prop.
+ * @typedef {object} ImagePartVM
+ * @property {'image'} type
+ * @property {import('@peasant-labs/schema').ImagePart} image
+ */
+
+/**
+ * One ordered block of a turn: the text and image blocks the producer recorded, in the order
+ * it recorded them.
+ * @typedef {TextPartVM | ImagePartVM} ContentPartVM
+ */
+
+/**
+ * A producer context-compaction boundary, cooked once at the adapter boundary from
+ * typed wire fields: provenance (`ContentOrigin.GeneratedSummary`) and/or attached
+ * compaction native metadata (`claude-code.compaction.details` or `pi.compaction.details`).
+ *
+ * `label` is display copy, the lowercase chrome form of the boundary; `trigger`
+ * keeps the recorded value verbatim. Counts and the duration are numbers so the
+ * renderer formats them through the shared formatters. `text` is the recorded
+ * content (the notice text or the generated summary's Markdown), preserved verbatim.
+ *
+ * @typedef {object} CompactionVM
+ * @property {string} label                 display copy, lowercase chrome: `context compacted`
+ * @property {string} [trigger]             the recorded trigger, printed as recorded
+ * @property {number} [preTokens]           context size before compaction, when recorded
+ * @property {number} [postTokens]          context size after compaction, when recorded
+ * @property {number} [durationMs]          compaction duration, when recorded
+ * @property {string} text                  recorded content
  */
 
 /**
@@ -169,15 +248,37 @@ export const TOOL_GROUPS = Object.freeze([
  *
  * @typedef {object} TurnVM
  * @property {number} index
+ * @property {boolean} [sourceIndexUnique] whether this index is unambiguous in its partition
+ * @property {number} [sourcePosition]  position in payload.turns, the value VillageTranscriptIntegrity.flagged_turns refers to; main turns only
+ * @property {string} [identity] partition-scoped stable rendering key
+ * @property {string} [partition] main or earlier-N; main index navigation stays unchanged
+ * @property {string} [sourceEntryRef]
+ * @property {import('@peasant-labs/schema').ContentProvenance} [provenance]
  * @property {import('./wire-types.js').Role} role
  * @property {string} label                 display label, e.g. "1a" / "2"
- * @property {string} content               markdown body (thinking already extracted)
+ * @property {string} content               markdown body (thinking already extracted), as recorded
+ * @property {string} [displayContent]      the text the turn shows instead of `content`, present only
+ *                                          when they differ (a cursor prompt's `<user_query>` wrapper
+ *                                          removed); views render `displayContent ?? content`
+ * @property {ContentPartVM[]} [contentParts] the producer's ordered text/image blocks, exactly as
+ *                                          recorded. Absent on every payload before content_parts_v1,
+ *                                          and `content` remains the text fallback: a renderer draws
+ *                                          the parts in source order when present and the text otherwise
  * @property {number} depth                 subagent nesting depth (0 = top level)
  * @property {string} [effectiveModel]       sticky model effective for this assistant turn; resolved over the complete ordered wire before projection
  * @property {string} [modelChangedFrom]     prior root model when this turn carries the observation that changed it
  * @property {import('@peasant-labs/schema').Harness} [provider] canonical provider identity for a top-level assistant turn
  * @property {string} [agentName]           subagent name when depth > 0
+ * @property {number} [replyIndex]          the index of the top-level reply this nested turn is one block of
+ * @property {string} [controlKind]         the producer's control-record kind for this turn, when the
+ *                                          server classified it (mode / permission-mode / attachment /
+ *                                          agent-name / custom-title); never inferred from any other field
+ * @property {boolean} [isControl]          true exactly when `controlKind` is present
+ * @property {CompactionVM} [compaction]    present exactly when this depth-0 system turn is a
+ *                                          compaction boundary (provenance `generated_summary` or
+ *                                          attached compaction native metadata)
  * @property {ThinkingVM} [thinking]
+ * @property {import('@peasant-labs/schema').UsageDetail} [usage]
  * @property {ToolCallVM[]} toolCalls
  * @property {import('./wire-types.js').EntryType} [entryType]
  * @property {import('./wire-types.js').StopReason | null} [stopReason]
@@ -188,6 +289,25 @@ export const TOOL_GROUPS = Object.freeze([
  * @property {string} [time]                 editorial display time, e.g. "8m ago" (render-when-present; else `timestamp`). Not derivable from the wire (relative to now) — a curated consumer supplies it.
  * @property {string} [timeTitle]            editorial absolute time for the hover title (render-when-present; else `timestamp`)
  * @property {AnnotationVM[]} annotations    annotations targeting this turn (may be empty)
+ * @property {number} [segmentIndex]        the segment this turn arrived in, when read as part of loaded regions
+ * @property {boolean} [truncated]          this turn's own text was bounded by the served-text bound
+ * @property {number} [byteLength]          pre-bound JSON size of content + arguments + result; the truncation notice's size
+ * @property {number} [position]            positioned reads only: the row's place in its partition's served order;
+ *                                          a positioned turn's `index` is this position, its row identity
+ * @property {number} [recordedIndex]       positioned reads only: the turn's own recorded index, when recorded; the
+ *                                          copy link and saved labels address it
+ * @property {import('@peasant-labs/schema').TranscriptRecordedIndexState} [recordedIndexState] positioned reads only
+ * @property {boolean} [numberAbsent]       positioned reads only: the server sent no display number for this row, so
+ *                                          the reader prints none (`label` is empty)
+ * @property {'loading' | 'ready'} [contentState] outline shell (`'loading'`) vs hydrated segment row (`'ready'`); omitted means `'ready'`
+ * @property {import('./earlier-history-state.js').ParsedEarlierHistoryState | true} [resumeBoundary] inline resume provenance boundary rendered before this row; `true` on an outline shell before the segment supplies the exact EarlierHistoryState
+ * @property {import('@peasant-labs/schema').TurnOutlineSubagentStub[]} [subagentStubs] outline-only subagent stubs rendered as subagent shells before segment content arrives
+ * @property {string} [subagentSessionId] child session id for a subagent turn card, used to look up later-arriving detail in `childDetailsBySessionId`
+ * @property {SubagentChildDetailVM} [childDetail] optional later-arriving child-session summary for a subagent card
+ * @property {boolean} [hasProse]           outline hint: row carries prose
+ * @property {boolean} [hasThinking]        outline hint: row carries thinking
+ * @property {boolean} [hasToolUse]         outline hint: row carries tool use
+ * @property {string[]} [toolNames]         outline hint: tool names recorded on this row
  */
 
 /* ── Annotations (cooked, per-turn) ──────────────────────────────────────────── */
@@ -260,12 +380,13 @@ export const TOOL_GROUPS = Object.freeze([
  * @property {string} id
  * @property {number} index                 1-based task number
  * @property {string} prompt                user content for the task (case preserved)
+ * @property {string} [displayPrompt]       the prompt as its turn shows it, present only when it differs
  * @property {number[]} turnIndices         turns belonging to this task
  * @property {number} [durationMs]
  * @property {number} [tools]               tool-call count in the task
  * @property {'ok' | 'error'} [outcome]
  * @property {string} [error]               short error label when outcome === 'error'
- * @property {string} [stat]                cooked churn/files summary, e.g. "2 files · +316 −25" (render-when-present)
+ * @property {string} [stat]                cooked churn/files summary, e.g. "2 files, +316 −25" (render-when-present)
  */
 
 /* ── Highlights (the HIGHLIGHTS tab) ─────────────────────────────────────────── */
@@ -280,7 +401,7 @@ export const TOOL_GROUPS = Object.freeze([
  * @property {string} title
  * @property {string} [sub]
  * @property {string} [icon]                semantic icon key (consumer maps to a glyph)
- * @property {string} [stat]                e.g. "+312 −24 · 7 files"
+ * @property {string} [stat]                e.g. "+312 −24, 7 files"
  * @property {string} [time]
  * @property {string} [tokens]
  * @property {boolean} [err]                error styling
@@ -325,6 +446,7 @@ export const TOOL_GROUPS = Object.freeze([
  * @property {string} label
  * @property {number} from                  first turn index (inclusive)
  * @property {number} to                    last turn index (inclusive)
+ * @property {number} [turnCount]           conversation turns in this phase, when known
  * @property {string} [icon]                semantic icon key
  * @property {number} [errors]              error count attributed to the phase
  */
@@ -351,6 +473,7 @@ export const TOOL_GROUPS = Object.freeze([
  * empty arrays) so components never branch on existence for the core surfaces.
  *
  * @typedef {object} TranscriptViewModel
+ * @property {boolean} [incompleteTail] the final response has not yet been loaded
  * @property {SessionVM} session
  * @property {TurnVM[]} turns
  * @property {Map<string, ToolCallVM>} toolCallsById   parsed once; turns reference the same objects
@@ -360,6 +483,49 @@ export const TOOL_GROUPS = Object.freeze([
  * @property {HighlightVM[]} highlights                BACKS the HIGHLIGHTS tab (non-empty when present)
  * @property {FilterIndexVM} filterIndex
  * @property {TranscriptAnalyticsVM} [analytics]       render-when-present
+ * @property {RelationshipVM[]} [relationships] authorized current-target navigation, cooked once
+ * @property {EarlierHistoryVM[]} [earlierHistory] separate index domains, collapsed by default
+ * @property {import('@peasant-labs/schema').NativeMetadataRecord[]} [nativeMetadata] non-conversational, including unattached records
+ * @property {UsageScopeVM[]} [usageScopes] complete owner universe, before visible-turn filtering
+ */
+
+/**
+ * @typedef {object} UsageFieldVM
+ * @property {string} label
+ * @property {string} value exact known sum or unknown
+ * @property {import('@peasant-labs/schema').UsageCompleteness} completeness
+ */
+
+/**
+ * @typedef {object} UsageScopeVM
+ * @property {import('@peasant-labs/schema').UsageScope} scope
+ * @property {number} ownerCount
+ * @property {UsageFieldVM[]} tokens
+ * @property {UsageFieldVM[]} cost
+ */
+
+/**
+ * @typedef {object} RelationshipVM
+ * @property {import('@peasant-labs/schema').SessionRelationshipKind} kind
+ * @property {string} label
+ * @property {string} statusLabel
+ * @property {string} [note]
+ * @property {import('@peasant-labs/schema').SessionRelationshipNavigation} [navigation] only usable, authorized targets
+ */
+
+/**
+ * @typedef {object} EarlierHistoryVM
+ * @property {string} id
+ * @property {import('./earlier-history-state.js').ParsedEarlierHistoryState} state
+ * @property {TurnVM[]} turns
+ * @property {import('@peasant-labs/schema').NativeMetadataRecord[]} [nativeMetadata]
+ * @property {UsageScopeVM[]} usageScopes
+ * @property {number} [section]    positioned reads: the history section index
+ * @property {string} [countText]  positioned reads: the toggle's count, the recorded one qualified while closed
+ *                                 and the exact served one once open; empty when the server sent none
+ * @property {'closed' | 'loading' | 'ready' | 'failed'} [status] positioned reads: the section's read state
+ * @property {{ kind: string, operation: string } | null} [failure] positioned reads: why the section did not load
+ * @property {() => unknown} [retry] positioned reads: read the failed section again
  */
 
 export {}
