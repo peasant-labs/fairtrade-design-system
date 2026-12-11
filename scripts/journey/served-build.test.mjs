@@ -126,7 +126,11 @@ test('every journey that checks the served build uses the one definition', () =>
   assertExactNames(verdicts.filter((verdict) => verdict.caller).map((verdict) => verdict.file), manifest.requiredCallers, 'served-build callers')
 })
 
-test('every mounted probe outside scripts/journey that checks the served build uses the one definition', () => {
+/** The mounted probes at the top of scripts/: *.probe.mjs, *-probe.mjs and *.browser.mjs. */
+const probeFiles = () => readdirSync(SCRIPTS).filter((name) => /(?:\.probe|-probe|\.browser)\.mjs$/.test(name))
+
+test('every mounted probe outside scripts/journey checks the served build through the one definition', () => {
+  assertExactNames(probeFiles(), manifest.requiredProbeCallers, 'mounted probes in scripts/ (a new probe calls assertServedBuild and is listed in requiredProbeCallers)')
   const verdicts = manifest.requiredProbeCallers.map((file) => ({ file, ...journeyVerdict(file, readFileSync(join(SCRIPTS, file), 'utf8'), helperFor(file)) }))
   assert.deepEqual(verdicts.flatMap((verdict) => verdict.failures), [])
   assert.deepEqual(verdicts.filter((verdict) => !verdict.caller).map((verdict) => verdict.file), [], `each probe must import ${CHECK} from served-build.mjs and call it`)

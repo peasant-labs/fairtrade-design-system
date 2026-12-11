@@ -40,9 +40,9 @@ try {
     await page.setViewport(probe.viewport)
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
     await page.goto(`${origin}/?app=transcript&transcript=pi#inuse`, { waitUntil: 'networkidle0' })
-    await page.waitForSelector('.txn-turnwrap[data-turn="2"] .txn-toolcall')
     // the served app must be this build, carrying the production fixture and usage renderer
     evidence.assets = await assertServedBuild(page, { markers: { [AssetKind.Module]: [probe.toolName, 'recorded harness estimate'] } })
+    await page.waitForSelector('.txn-turnwrap[data-turn="2"] .txn-toolcall')
     await page.evaluate(theme => {
       document.documentElement.dataset.theme = theme
       document.querySelectorAll('[data-theme]').forEach(element => { element.dataset.theme = theme })

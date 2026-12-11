@@ -1,4 +1,4 @@
-/* The served-build check: the one definition of "the page is served from this checkout's build".
+/* The served-build check: the one check that a page is served from this checkout's build.
  * A page that checks the served build runs it before it trusts what it sees: every stylesheet and
  * entry module the page links from its own /assets/ (each <link rel=stylesheet> and
  * <script type=module src>) must be the bytes in the build root, so a stale server or another
@@ -9,7 +9,7 @@
  * linked asset, not in a lazily imported chunk. The HTML document itself is not compared.
  *
  * Journeys (Playwright) and the mounted probes (Playwright or Puppeteer) call assertServedBuild.
- * Fairtest's provenance records keep only served digests, so they compare through buildMismatch,
+ * Fairtest records its own served asset set as digests, and compares each through buildMismatch,
  * the comparison servedBuildFailures makes for each asset.
  *
  * servedBuildFailures and buildMismatch are pure, so scripts/journey/served-build.test.mjs can

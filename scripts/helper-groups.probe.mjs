@@ -38,10 +38,10 @@ try {
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
     for (const fixture of fixtures.cases) {
       await page.goto(`http://127.0.0.1:${port}/?app=commons&helpers=${fixture.name}&theme=${theme}#inuse`, { waitUntil: 'networkidle2' })
-      await page.waitForSelector(`[data-helper-demo="${fixture.name}"] .sgd-trigger`)
       // Build provenance: the served app must be this build, carrying the demo marker, the
       // tree-anatomy classes only the rewritten components emit, and the host paging slot.
       if (!evidence.assets.length) evidence.assets = await assertServedBuild(page, { markers: { [AssetKind.Module]: ['data-helper-demo', 'helper-thread-facts', 'helper-tree-rail__path', 'data-helper-paging'] } })
+      await page.waitForSelector(`[data-helper-demo="${fixture.name}"] .sgd-trigger`)
       await page.$eval('#inuse', (element) => element.scrollIntoView({ behavior: 'instant' }))
       await page.evaluate(() => document.fonts.ready)
       assert.ok(await page.$eval('.iu-subnav', (el) => el.textContent.includes('home') && el.textContent.includes('collectives')), 'mounted shell and navigation')
