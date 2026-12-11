@@ -29,6 +29,8 @@ colors:
   ink-4-light: '#625c51'
   ink-5: '#615b50'
   ink-5-light: '#837d72'
+  ink-disabled: '#898377'
+  ink-disabled-light: '#716b60'
   rule: '#403d35'
   rule-light: '#b3ab96'
   rule-strong: '#767165'
@@ -168,10 +170,10 @@ components:
     padding: '0 16px'
   button-primary-disabled:
     backgroundColor: '{colors.surface-2}'
-    textColor: '{colors.ink-4}'
+    textColor: '{colors.ink-disabled}'
   button-disabled:
     backgroundColor: 'transparent'
-    textColor: '{colors.ink-4}'
+    textColor: '{colors.ink-disabled}'
   input:
     backgroundColor: '{colors.canvas}'
     textColor: '{colors.ink}'
@@ -339,6 +341,8 @@ text, rail).
   lift, never by a grey or beige slab.
 - **Inks** (`--ink-strong`, `--ink`, `--ink-2`, `--ink-3`, `--ink-4`, `--ink-5`): short emphasis,
   primary text, secondary, tertiary, the faintest text-safe ink, and decoration only.
+  `--ink-disabled`, between `--ink-4` and `--ink-5`, is the label and glyph ink of a disabled
+  button and nothing else (Buttons, Disabled).
 - **Rules** (`--rule`, `--rule-strong`): the structural hairline divider and the functional control
   border.
 
@@ -350,7 +354,9 @@ element.
 
 **The Text-Safe Ink Rule.** Text clears 4.5:1, and primary body text aims for 7:1. Every text ink,
 `--ink-3` and `--ink-4` included, holds 6.3:1 on the ground, so muted text never reads faint. `--ink-4` is the
-faintest ink that may carry text. `--ink-5` and `--rule` are decoration and structure only. `--ink-3`
+faintest ink that may carry text. The one exception is `--ink-disabled`, which carries only a
+disabled button's label and glyphs; its rule and numbers are in Buttons, Disabled. `--ink-5` and
+`--rule` are decoration and structure only. `--ink-3`
 is for secondary text, never primary body.
 
 **The Functional Border Rule.** Anything that identifies a control or its state (input outlines,
@@ -587,7 +593,20 @@ render the same system.
   Reserved for deleting things.
 - **Disabled:** built from tokens, never a faded copy of the variant. The `disabled` attribute on a
   button and `aria-disabled="true"` on an anchor or a busy button take one state: no amber, clay
-  or hover, and an `--ink-4` label and glyphs (the faintest text-safe ink, so it stays readable).
+  or hover, and an `--ink-disabled` label and glyphs. WCAG exempts inactive controls from its
+  contrast minimums; fairtrade holds a disabled button to them anyway (4.5:1 for the label, 3:1 for
+  the edge), so it stays readable. `--ink-disabled` sits between `--ink-4` and `--ink-5`, and this
+  bullet is its one rule:
+  - On the fills a disabled button shows, it measures 5.23:1 on the ground and 4.57:1 on
+    `--surface-2` in dark, and 5.06:1 and 4.56:1 in light.
+  - It is visibly fainter than every enabled label. Against the ghost's `--ink-3`, the faintest
+    neutral label of an enabled button, it measures 1.68:1 in dark and 1.66:1 in light (`--ink-4`
+    measured only 1.24:1 and 1.33:1). Against the secondary's `--ink` it measures 3.08:1 and
+    3.21:1. Against the danger's `--clay` it measures 1.41:1 and 1.18:1, and it also drops the
+    clay hue.
+  - `scripts/contrast.mjs` fails the build if it drops under 4.5:1 on either fill, or under 1.5:1
+    against `--ink-3`.
+
   The edge a variant draws stays `--rule-strong` (the Functional Border Rule); a filled variant
   (the primary, a pressed toggle) swaps its fill and edge for a neutral `--surface-2` fill and a
   `--rule-strong` edge, so a primary action is still where it was; a ghost stays edgeless.

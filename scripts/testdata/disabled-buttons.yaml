@@ -22,7 +22,7 @@ ringFloor: 3
 pointerEvents: none
 filter: none
 mixBlendMode: normal
-ink: --ink-4
+ink: --ink-disabled
 variants:
   filled: {fill: --surface-2, edge: --rule-strong}
   edged: {fill: transparent, edge: --rule-strong}
@@ -88,6 +88,12 @@ mutations:
     page: controls
     css: '.btn:is(:disabled, [aria-disabled="true"]) { color: var(--ink-5) !important; }'
     expect: 'disabled ghost: label contrast'
+  - name: a disabled label returns to the faintest text ink
+    page: controls
+    # the ink before --ink-disabled: --ink-4 sat only 1.24:1 (dark) and 1.33:1 (light) off the
+    # enabled ghost's --ink-3, so a disabled ghost looked almost the same as an enabled one
+    css: '.btn:is(:disabled, [aria-disabled="true"]) { color: var(--ink-4) !important; }'
+    expect: 'disabled ghost: label is #'
   - name: a disabled edge drops to the divider rule
     page: controls
     css: '.btn:is(:disabled, [aria-disabled="true"]) { border-color: var(--rule) !important; }'
