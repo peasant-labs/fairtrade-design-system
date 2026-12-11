@@ -1077,6 +1077,7 @@
   .menu-item[aria-disabled="true"] :is(.lucide, .brand) { color: var(--ink-disabled); }
   .menu-item[aria-disabled="true"]:hover { background: transparent; color: var(--ink-disabled); }
   .menu-item[aria-disabled="true"]:hover :is(.lucide, .brand) { color: var(--ink-disabled); }
+  .menu-item[aria-disabled="true"] .menu-kbd { color: var(--ink-disabled); }
   .menu-empty { color: var(--ink-4); cursor: default; }
 
   /* hairline separator between groups */
