@@ -783,14 +783,6 @@ function inspectTimingWorkflow(text) {
   if (artifact.if !== 'failure()' || artifact.uses !== `${UPLOAD_PIN.action}@${UPLOAD_PIN.sha}` || artifact.with?.name !== 'journey-artifacts-${{ matrix.project }}-${{ github.run_id }}-${{ github.run_attempt }}' || artifact.with?.path !== 'scripts/journey/.artifacts') workflowFail('journey artifacts', 'failure artifacts must upload the per-project Playwright directory')
 }
 
-/**
- * The aggregator guard: the required "gates" check is a thin job that needs
- * both the Fairtest job and the journey matrix, runs always, and fails when
- * either side fails. A skipped journey matrix passes only when journey-scope
- * succeeded and said skip.
- * @param {string} text workflow source
- * @returns {void}
- */
 const GATES_ENV = {
   LIB_RESULT: '${{ needs.lib.result }}',
   FAIRTEST_RESULT: '${{ needs.fairtest.result }}',
@@ -812,6 +804,14 @@ const GATES_RUN = [
   'fi',
 ].join('\n')
 
+/**
+ * The aggregator guard: the required "gates" check is a thin job that needs
+ * both the Fairtest job and the journey matrix, runs always, and fails when
+ * either side fails. A skipped journey matrix passes only when journey-scope
+ * succeeded and said skip.
+ * @param {string} text workflow source
+ * @returns {void}
+ */
 function inspectWorkflowAggregator(text) {
   const job = jobByName(text, 'gates')
   const needs = Array.isArray(job.needs) ? job.needs : [job.needs]
