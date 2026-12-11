@@ -60,7 +60,7 @@ export async function applyMutation(page, mutation) {
  * @returns {Promise<string[]>} the failures measured under the mutation
  */
 export async function assertMutationReported(page, mutation, { measure, expected, match = ReportMatch.Substring, settle = async () => {}, clean = false, shown = Infinity, pollMs = 0 }) {
-  const matches = MATCHES[match]
+  const matches = Object.hasOwn(MATCHES, match) ? MATCHES[match] : null
   if (!matches) throw new Error(`${mutation.name}: unknown match ${JSON.stringify(match)}; use one of ${Object.values(ReportMatch).join(', ')}`)
   const reported = (failures) => failures.some((line) => matches(line, expected))
   if (clean) {

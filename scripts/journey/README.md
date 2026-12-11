@@ -88,12 +88,15 @@ its inline script asserts that script's effect (village-observations asserts
 `data-theme`). It returns each asset's sha256 for evidence. Not every journey calls it
 yet; the callers are listed in `served-build.manifest.yaml`.
 
-This is the one definition in the repository. The mounted probes outside this
-folder (`requiredProbeCallers` in the manifest) call `assertServedBuild` too,
-with a Playwright or a Puppeteer page. Fairtest's provenance records keep only
-served digests, so `scripts/fairtest/fairtest-artifacts.mjs` compares each one
-through `buildMismatch`, the comparison `assertServedBuild` makes for each
-asset; breaking it fails the journeys, the probes and Fairtest together.
+Every journey and every mounted probe at the top of `scripts/` (`*.probe.mjs`,
+`*-probe.mjs`, `*.browser.mjs`, listed in `requiredProbeCallers`) calls
+`assertServedBuild`, with a Playwright or a Puppeteer page. Fairtest keeps its
+own record of which assets a page served (the HTML document and every
+`/assets/` reference it names, as digests), because its provenance record
+defines that set; `scripts/fairtest/fairtest-artifacts.mjs` compares each
+digest through `buildMismatch`, the comparison `assertServedBuild` makes for
+each asset. So there is one comparison, and breaking it fails the journeys,
+the probes and Fairtest together.
 `served-build.test.mjs` drives the comparison with the cases in
 `scripts/testdata/served-build.yaml`.
 It reads the journeys from `scripts/testdata/journey-catalog.json`, which
@@ -102,8 +105,8 @@ this folder is missing from it. It holds the callers to the manifest, and fails
 a journey line that takes a step the hand copies took: `createHash`, `request.get(`, `fetch(`, a `response`
 event listener (`on`, `once`, `waitForEvent`), or `.body()`.
 `waitForResponse` stays allowed, so a journey can still wait on an API call.
-The same guard holds the probes in `requiredProbeCallers`, and the test requires
-the Fairtest module to import and call `buildMismatch`. The guard is a line
+The same guard holds every mounted probe, and the test requires the Fairtest
+module to import and call `buildMismatch`. The guard is a line
 scan; the copy lines in the fixture are what it is proven to catch.
 
 ## Mutations
@@ -115,7 +118,9 @@ every element a selector matches), settles, measures, undoes it, and requires a
 failure line that carries the mutation's breach (`ReportMatch`: as its start,
 anywhere in it, or as the whole line). With `clean` the page must measure clean
 first; `pollMs` keeps measuring a page that can reflect the change late. Each
-journey keeps its own fixture, measure function and loop.
+journey keeps its own fixture, measure function and loop. A mutation that is
+neither a stylesheet nor an attribute (transcript-integrity moves a DOM node)
+stays in its journey.
 
 ## Run
 
