@@ -17,6 +17,7 @@ import { join } from 'node:path'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { PROJECT_THEMES, assertThemeRows, rowRunsInProject } from './theme-rows.mjs'
 import { assertServedBuild } from './served-build.mjs'
+import { ReportMatch, assertMutationReported } from './mutations.mjs'
 
 const FIXTURE = 'scripts/testdata/focus-specimen.yaml'
 const MANIFEST = 'scripts/testdata/focus-specimen.manifest.yaml'
@@ -112,29 +113,6 @@ async function pageFailures(page) {
 /** Every breach on the page: each row's, then the page's forced examples'. */
 const gateFailures = async (page) => [...(await measureAll(page)).flatMap(failuresFor), ...await pageFailures(page)]
 
-/** Apply a mutation; returns what undoes it. An `attribute` mutation sets `value` on every
-    element `selector` matches, or removes the attribute when it names no value, and the undo
-    restores those same elements. */
-async function mutate(page, mutation) {
-  if ('css' in mutation) {
-    const style = await page.addStyleTag({ content: mutation.css })
-    return () => style.evaluate((node) => node.remove())
-  }
-  const { selector, name, value = null } = mutation.attribute
-  const elements = await page.locator(selector).elementHandles()
-  expect(elements, `${mutation.name}: ${selector} matches nothing`).not.toHaveLength(0)
-  const changed = await page.evaluateHandle(([els, attribute, next]) => els.map((el) => {
-    const previous = el.getAttribute(attribute)
-    if (next === null) el.removeAttribute(attribute)
-    else el.setAttribute(attribute, next)
-    return { el, previous }
-  }), [elements, name, value])
-  return () => changed.evaluate((list, attribute) => list.forEach(({ el, previous }) => {
-    if (previous === null) el.removeAttribute(attribute)
-    else el.setAttribute(attribute, previous)
-  }), name)
-}
-
 async function open(page, run, viewport) {
   if (viewport) await page.setViewportSize({ width: viewport.width, height: viewport.height })
   await page.goto(`${origin}/${spec.page.path}&theme=${run.theme}#${spec.page.hash}`, { waitUntil: 'networkidle' })
@@ -170,14 +148,7 @@ for (const run of spec.themes) {
     test.skip(!rowRunsInProject(run, info.project.name), 'fixture theme runs in its matching project')
     await open(page, run)
     for (const mutation of spec.mutations) {
-      const clean = await gateFailures(page)
-      expect(clean, `${mutation.name}: the page must measure clean first:\n${clean.join('\n')}`).toEqual([])
-      const undo = await mutate(page, mutation)
-      await page.evaluate(settle)
-      const failures = await gateFailures(page)
-      await undo()
-      await page.evaluate(settle)
-      expect(failures.some((line) => line.startsWith(mutation.expect)), `${mutation.name}: the gate must report "${mutation.expect}", received:\n${failures.slice(0, 8).join('\n')}`).toBe(true)
+      await assertMutationReported(page, mutation, { measure: () => gateFailures(page), expected: mutation.expect, match: ReportMatch.Prefix, settle: () => page.evaluate(settle), clean: true, shown: 8 })
     }
     const after = await gateFailures(page)
     expect(after, `the page must measure clean once the last mutation is undone:\n${after.join('\n')}`).toEqual([])

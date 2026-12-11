@@ -11,6 +11,7 @@
 import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { measureTrail, trailRuleFailures, useTrailFont } from '../transcript-trail-rule.mjs'
+import { assertMutationReported } from './mutations.mjs'
 
 const FIXTURE = 'scripts/testdata/transcript-trail.yaml'
 const MANIFEST = 'scripts/testdata/transcript-trail.manifest.yaml'
@@ -65,10 +66,8 @@ for (const viewport of spec.viewports) {
       test(`mutation: ${mutation.name}`, async ({ page }, info) => {
         const row = spec.cases.find((candidate) => candidate.name === mutation.case)
         await open(page, row, info.project.name)
-        await page.addStyleTag({ content: mutation.css })
-        await page.evaluate(settle)
-        const failures = failuresFor(row, viewport.name, await page.evaluate(measureTrail, '.txn-crumb'))
-        expect(failures.some((line) => line.includes(mutation.expect)), `${mutation.name}: the gate must report "${mutation.expect}", received:\n${failures.join('\n')}`).toBe(true)
+        const measure = async () => failuresFor(row, viewport.name, await page.evaluate(measureTrail, '.txn-crumb'))
+        await assertMutationReported(page, mutation, { measure, expected: mutation.expect, settle: () => page.evaluate(settle) })
       })
     }
   })

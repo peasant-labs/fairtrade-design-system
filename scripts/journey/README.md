@@ -106,6 +106,17 @@ The same guard holds the probes in `requiredProbeCallers`, and the test requires
 the Fairtest module to import and call `buildMismatch`. The guard is a line
 scan; the copy lines in the fixture are what it is proven to catch.
 
+## Mutations
+
+A journey proves its gate fails for the intended reason with named fixture
+mutations. `assertMutationReported` in `mutations.mjs` is the step they share:
+it applies one mutation (a `css` style tag, or an `attribute` set or removed on
+every element a selector matches), settles, measures, undoes it, and requires a
+failure line that carries the mutation's breach (`ReportMatch`: as its start,
+anywhere in it, or as the whole line). With `clean` the page must measure clean
+first; `pollMs` keeps measuring a page that can reflect the change late. Each
+journey keeps its own fixture, measure function and loop.
+
 ## Run
 
 ```sh

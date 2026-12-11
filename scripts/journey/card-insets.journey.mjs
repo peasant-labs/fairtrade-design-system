@@ -17,6 +17,7 @@
  */
 import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
+import { assertMutationReported } from './mutations.mjs'
 
 const FIXTURE = 'scripts/testdata/card-insets.yaml'
 const MANIFEST = 'scripts/testdata/card-insets.manifest.yaml'
@@ -156,13 +157,11 @@ test('card insets mutations', async ({ page }, info) => {
       await open(page, screen, viewport, info.project.name)
       opened = viewport
     }
-    const style = await page.addStyleTag({ content: mutation.css })
-    await page.evaluate(settle)
-    const measured = await page.evaluate(measureRows, spec.rows)
-    const failures = failuresFor(measured, screen, viewport)
-    await style.evaluate((node) => node.remove())
-    await page.evaluate(settle)
-    expect(measured.length, `${mutation.name}: card rows must be measured`).toBeGreaterThan(0)
-    expect(failures.some((line) => line.includes(mutation.expect)), `${mutation.name}: the probe must report "${mutation.expect}", received:\n${failures.slice(0, 5).join('\n')}`).toBe(true)
+    const measure = async () => {
+      const measured = await page.evaluate(measureRows, spec.rows)
+      expect(measured.length, `${mutation.name}: card rows must be measured`).toBeGreaterThan(0)
+      return failuresFor(measured, screen, viewport)
+    }
+    await assertMutationReported(page, mutation, { measure, expected: mutation.expect, settle: () => page.evaluate(settle), shown: 5 })
   }
 })
