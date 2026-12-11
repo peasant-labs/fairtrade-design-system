@@ -147,9 +147,9 @@
   cursor: not-allowed;
 }
 
-/* a locked row's checkbox is drawn at half opacity, which would let the connector through it. an
-   opaque box of the checkbox's size sits behind it (a flex container places it where the box is),
-   so the connector stops at the box's edge, as it does at every other checkbox. */
+/* an opaque box of the checkbox's size sits behind a locked row's checkbox (a flex container places
+   it where the box is), so the connector stops at the box's edge, as it does at every other
+   checkbox, whatever the disabled box draws. */
 .st-hit .check-box {
   position: relative;
 }

@@ -426,8 +426,8 @@
 }
 .si-claim-submit:disabled {
   background: var(--surface-2);
-  border-color: var(--rule);
-  color: var(--ink-4);
+  border-color: var(--rule-strong);
+  color: var(--ink-disabled);
   cursor: not-allowed;
 }
 @media (prefers-reduced-motion: no-preference) {

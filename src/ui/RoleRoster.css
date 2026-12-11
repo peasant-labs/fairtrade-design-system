@@ -39,7 +39,10 @@
   line-height: 1;
   cursor: pointer;
 }
-.rr-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+/* disabled: the button disabled state (DESIGN.md, Buttons > Disabled), never a faded button. no
+   clay: the edge falls to --rule-strong, the filled danger to --surface-2, the label to --ink-disabled. */
+.rr-btn:disabled { color: var(--ink-disabled); border-color: var(--rule-strong); cursor: not-allowed; }
+.rr-btn--danger:disabled { background: var(--surface-2); }
 .rr-btn:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
 .rr-btn-ico {
@@ -380,7 +383,7 @@
 }
 .rr-select:focus { border-color: var(--amber-dim); }
 .rr-select:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-.rr-select:disabled { opacity: 0.6; cursor: not-allowed; }
+.rr-select:disabled { color: var(--ink-disabled); cursor: not-allowed; }
 
 /* remove action cell — shared display/alignment properties; NARROW right-aligns at its own
    natural width (justify-self:end + justify-content:flex-end, set near .rr-row above) so the

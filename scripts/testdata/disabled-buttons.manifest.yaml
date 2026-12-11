@@ -12,6 +12,9 @@ requiredPageNames:
   - consent dialog while busy
   - consent dialog to leave before consent
   - tour first step
+  - radios
+  - switches
+  - menu and palette
 requiredRowNames:
   - disabled primary
   - disabled secondary
@@ -31,6 +34,11 @@ requiredRowNames:
   - consent primary while busy
   - consent danger before consent
   - tour back on the first step
+  - disabled radio
+  - disabled switch label off
+  - disabled switch label on
+  - disabled menu row
+  - disabled palette row
 requiredMutationNames:
   - the opacity-only disabled state returns
   - a filter fades it instead
@@ -49,3 +57,7 @@ requiredMutationNames:
   - the faded consent primary returns
   - the faded consent close returns
   - the faded tour back button returns
+  - a disabled radio fades again
+  - a disabled switch label returns to a muted ink
+  - a disabled menu glyph drops to decoration ink
+  - a disabled palette row returns to the faintest text ink

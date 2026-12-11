@@ -57,7 +57,7 @@
 }
 
 .gms-selectall:disabled {
-  color: var(--ink-4);
+  color: var(--ink-disabled);
   cursor: not-allowed;
 }
 
@@ -337,6 +337,6 @@
   cursor: pointer;
 }
 .gms-clear:hover:not(:disabled) { color: var(--ink-strong); }
-.gms-clear:disabled { color: var(--ink-4); cursor: default; }
+.gms-clear:disabled { color: var(--ink-disabled); cursor: default; }
 .gms-empty { margin: 0; padding: var(--sp-3); font-family: var(--font-body); font-size: var(--fs-body); color: var(--ink-3); }
 .gms-toolbar .gms-clear { margin-inline-end: auto; }

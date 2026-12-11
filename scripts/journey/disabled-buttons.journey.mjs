@@ -1,4 +1,5 @@
-/* Journey: disabled buttons on the built demo (controls, states, the publish, consent and tour
+/* Journey: disabled buttons and the other disabled controls (a radio, the switches, a menu row and
+ * a palette row) on the built demo (controls, states, overlays, the publish, consent and tour
  * dialogs) and, for states the demo does not mount, the built Storybook, in each fixture theme.
  *
  * Reads scripts/testdata/disabled-buttons.yaml (+ .manifest.yaml), whose header lists what each
@@ -29,7 +30,7 @@ assertExactNames(spec.pages.map((p) => p.name), manifest.requiredPageNames, `${F
 assertExactNames(spec.rows.map((r) => r.name), manifest.requiredRowNames, `${FIXTURE} rows`)
 assertExactNames(spec.mutations.map((m) => m.name), manifest.requiredMutationNames, `${FIXTURE} mutations`)
 // a misspelt key would switch its check off, so a row carries only these
-const ROW_KEYS = ['name', 'page', 'selector', 'text', 'variant', 'enabled', 'ring']
+const ROW_KEYS = ['name', 'page', 'selector', 'text', 'variant', 'enabled', 'ring', 'pointerEvents']
 for (const row of spec.rows) {
   const unknown = Object.keys(row).filter((key) => !ROW_KEYS.includes(key))
   if (unknown.length) throw new Error(`${FIXTURE}: ${row.name} carries unknown keys ${unknown.join(', ')}`)
@@ -113,7 +114,8 @@ const measureRows = ({ rows, within, amber, rest }) => {
     const behind = ground(el)
     const fill = parse(style.backgroundColor)
     const label = parse(style.color)
-    const edge = parse(style.borderTopColor)
+    // an element with no border draws no edge, whatever colour its border would take
+    const edge = parseFloat(style.borderTopWidth) > 0 ? parse(style.borderTopColor) : [0, 0, 0, 0]
     // the element draws as a layer, then that layer is laid over the ground at its opacity
     const drawn = (paint) => over([...paint.slice(0, 3), opacity], behind)
     const base = fill[3] > 0 ? over(fill, behind) : behind
@@ -187,7 +189,8 @@ const failuresFor = (measured, rows) => {
     if (m.error) { fail(m.error); continue }
     if (m.opacity !== 1) fail(`is faded to opacity ${m.opacity}`)
     if (m.filters.length) fail(`is faded by ${m.filters.join(', ')}`)
-    if (m.pointerEvents !== spec.pointerEvents) fail(`pointer-events is ${m.pointerEvents}, expected ${spec.pointerEvents}`)
+    const pointerEvents = row.pointerEvents ?? spec.pointerEvents
+    if (m.pointerEvents !== pointerEvents) fail(`pointer-events is ${m.pointerEvents}, expected ${pointerEvents}`)
     if (m.amber.length) fail(`keeps the amber fill (${m.amber.join(', ')})`)
     if (!m.fillOk) fail(`fill is ${m.fill}, expected ${row.fill}`)
     if (!m.labelOk) fail(`label is ${m.label}, expected ${row.ink}`)

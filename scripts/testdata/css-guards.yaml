@@ -190,6 +190,30 @@ lintCases:
   - name: a blur where transparency is welcome
     css: "@media (prefers-reduced-transparency: no-preference){.a{backdrop-filter:blur(8px)}}"
     expect: []
+  - name: a faded disabled control
+    css: ".a:disabled{opacity:.5}"
+    expect: [disabled]
+  - name: a disabled control faded by a filter
+    css: ".a[aria-disabled=\"true\"]{filter:opacity(.5)}"
+    expect: [disabled]
+  - name: a disabled label in the faintest text ink
+    css: ".a:disabled{color:var(--ink-4)}"
+    expect: [disabled]
+  - name: a disabled glyph in decoration ink
+    css: ".a[aria-disabled='true'] .lucide{color:var(--ink-5)}"
+    expect: [disabled]
+  - name: a label beside a disabled box
+    css: ".a:has(.b:disabled) .c{color:var(--ink-3)}"
+    expect: [disabled]
+  - name: a disabled control in the disabled ink
+    css: ".a:is(:disabled, [aria-disabled=\"true\"]){color:var(--ink-disabled);border-color:var(--rule-strong);background:var(--surface-2)}"
+    expect: []
+  - name: an enabled-only rule
+    css: ".a:hover:not(:disabled, [aria-disabled=\"true\"]){color:var(--amber)}"
+    expect: []
+  - name: a disabled control under forced colours
+    css: "@media (forced-colors: active){.a[aria-disabled=\"true\"]{color:GrayText}}"
+    expect: []
 
 # Isolation cases (checkLibIsolation over one synthetic components.css). expect lists the
 # diagnostic fragments the guard must report, in order; [] means isolated.
