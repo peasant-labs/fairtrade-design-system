@@ -8,6 +8,7 @@
  */
 import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
+import { assertMutationReported } from './mutations.mjs'
 
 const FIXTURE = 'scripts/testdata/transcript-columns.yaml'
 const MANIFEST = 'scripts/testdata/transcript-columns.manifest.yaml'
@@ -57,11 +58,7 @@ test('transcript columns mutations', async ({ page }, info) => {
   const viewport = spec.viewports.find((row) => row.name === spec.mutationViewport)
   await open(page, spec.screens[0], viewport, info.project.name)
   for (const mutation of spec.mutations) {
-    const style = await page.addStyleTag({ content: mutation.css })
-    await page.evaluate(settle)
-    const failures = failuresFor(await page.evaluate(measure, spec.columns), 'mutated')
-    await style.evaluate((node) => node.remove())
-    await page.evaluate(settle)
-    expect(failures.some((line) => line.includes(mutation.expect)), `${mutation.name}: the gate must report "${mutation.expect}", received:\n${failures.join('\n')}`).toBe(true)
+    const measureColumns = async () => failuresFor(await page.evaluate(measure, spec.columns), 'mutated')
+    await assertMutationReported(page, mutation, { measure: measureColumns, expected: mutation.expect, settle: () => page.evaluate(settle) })
   }
 })

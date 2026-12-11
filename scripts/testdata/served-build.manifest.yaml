@@ -3,13 +3,17 @@
 #
 # requiredCallers is every journey that checks the served build: each must import
 # assertServedBuild from scripts/journey/served-build.mjs and call it, so breaking that one check
-# fails all of them.
+# fails all of them. requiredProbeCallers is exactly the mounted probes at the top of scripts/
+# (*.probe.mjs, *-probe.mjs, *.browser.mjs), held to the same rule, so a new probe must check the
+# served build through it too. requiredDigestCallers is the Fairtest module that compares its
+# recorded served digests with the build through buildMismatch, the same comparison.
 requiredCaseNames:
   - every asset is the build's bytes
   - storybook assets are the storybook build's bytes
   - a stale stylesheet
   - a stale module
   - an asset the build root does not have
+  - a stale module in an absolute build directory
   - no stylesheet loaded
   - no module loaded
   - a stylesheet marker the build lacks
@@ -71,3 +75,11 @@ requiredCallers:
   - transcript-integrity.journey.mjs
   - transcript-segments.journey.mjs
   - village-observations.journey.mjs
+requiredProbeCallers:
+  - helper-groups.probe.mjs
+  - kickstart-preview.browser.mjs
+  - pi-transcript.probe.mjs
+  - timeline-rendered-probe.mjs
+  - transcript-provenance-retention.probe.mjs
+requiredDigestCallers:
+  - fairtest/fairtest-artifacts.mjs

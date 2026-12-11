@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import puppeteer from 'puppeteer-core'
@@ -9,6 +9,7 @@ import { preview } from 'vite'
 import { FAIRTRADE_VITE_CACHE_DIR } from './vite-cache-dir.mjs'
 import YAML from 'yaml'
 import { SurfaceGate } from './surface-gate.mjs'
+import { AssetKind, assertServedBuild } from './journey/served-build.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -33,13 +34,8 @@ const assetDir = resolve(ROOT, 'dist/assets')
 if (!existsSync(assetDir)) {
   throw new Error('timeline rendered probe failed: what went wrong: dist/assets is absent; why: the production app has not been built; where: dist/assets; when: build provenance preflight; what it means: the probe has no production artifact to inspect; how to fix: run pnpm build before pnpm test:timeline-rendered.')
 }
-const builtJavaScript = readdirSync(assetDir)
-  .filter((name) => name.endsWith('.js'))
-  .map((name) => readFileSync(resolve(assetDir, name), 'utf8'))
-  .join('\n')
-if (!builtJavaScript.includes(fixture.buildMarker)) {
-  throw new Error(`timeline rendered probe failed: what went wrong: the production bundle lacks ${JSON.stringify(fixture.buildMarker)}; why: dist was built from stale or unrelated source; where: dist/assets; when: build provenance preflight; what it means: browser results would not verify the current timeline implementation; how to fix: rebuild this worktree with pnpm build and rerun the probe.`)
-}
+// the first mounted page proves it is served from this build and carries the build marker
+let servedBuild = null
 
 const server = await preview({
   root: ROOT,
@@ -80,6 +76,7 @@ try {
     await page.goto(sectionUrl('map'), { waitUntil: 'networkidle0' })
     await page.evaluate(() => document.getElementById('inuse-stage')?.scrollIntoView({ block: 'start' }))
     await page.waitForSelector('#inuse-stage .iu-subnav')
+    servedBuild ??= await assertServedBuild(page, { markers: { [AssetKind.Module]: [fixture.buildMarker] } })
     const openedMap = await page.evaluate(() => Boolean(document.querySelector('[aria-label="peasant timeline demo"]'))
       && Boolean(document.querySelector('#inuse-stage .iu-subnav-back'))
       && ![...document.querySelectorAll('#inuse-stage .iu-subnav-item')].some((candidate) => candidate.getAttribute('aria-current') === 'page'))

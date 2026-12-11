@@ -18,6 +18,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { importFairtestSource } from '../fairtest-source.mjs'
+import { BuildMismatch, buildMismatch } from '../journey/served-build.mjs'
 
 const resolutionContract = await importFairtestSource('src/host-contract/resolution.mjs')
 
@@ -67,7 +68,9 @@ function sha256(data) {
 /**
  * Compare the digests the row read over HTTP against the bytes the run's own
  * build tree holds on disk, so the recorded provenance is a MEASURED
- * correspondence instead of a bare list of hashes.
+ * correspondence instead of a bare list of hashes. Each digest is compared with
+ * buildMismatch, the comparison the journeys' served-build check makes, so the
+ * two cannot disagree on what "the same bytes" means.
  *
  * What this proves: every recorded digest is the digest of the same bytes the
  * run root's built tree contains, so a served origin that was not this run's
@@ -104,22 +107,26 @@ export function assertServedDigestsMatchRunRoot({ assetDigests, distRoot, label 
   }
   for (const relative of compared) {
     const onDiskPath = join(distRoot, relative)
-    let onDisk
+    /** @type {Buffer | null} */
+    let onDisk = null
+    let cause = ''
     try {
       onDisk = readFileSync(onDiskPath)
     } catch (error) {
-      const cause = error instanceof Error ? error.message : String(error)
+      cause = error instanceof Error ? error.message : String(error)
+    }
+    const mismatch = buildMismatch(assetDigests[relative], onDisk)
+    if (mismatch === BuildMismatch.Missing) {
       throw new Error(
         `${label}: served asset ${JSON.stringify(relative)} is missing from the run build tree for field "assetDigests" at path provenance.assetDigests; ` +
         `looked for ${JSON.stringify(onDiskPath)}; caused by ${cause}; ` +
         'repair: rebuild the served tree so the served origin and the built tree are the same tree.',
       )
     }
-    const onDiskDigest = sha256(onDisk)
-    if (onDiskDigest !== assetDigests[relative]) {
+    if (mismatch === BuildMismatch.Differs) {
       throw new Error(
         `${label}: served bytes differ from the run build tree for field "assetDigests" at path provenance.assetDigests; ` +
-        `${JSON.stringify(relative)} served digest ${JSON.stringify(assetDigests[relative])} but ${JSON.stringify(onDiskPath)} holds ${JSON.stringify(onDiskDigest)}; ` +
+        `${JSON.stringify(relative)} served digest ${JSON.stringify(assetDigests[relative])} but ${JSON.stringify(onDiskPath)} holds ${JSON.stringify(onDisk ? sha256(onDisk) : null)}; ` +
         'repair: serve the exact built tree (rebuild it and make sure no other server holds the loopback port).',
       )
     }
