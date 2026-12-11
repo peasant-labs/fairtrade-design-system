@@ -31,3 +31,14 @@ viewportCases:
     story: in-use-appsidebar--transcript-viewport
     viewport: {width: 1280, height: 633}
     controls: drawer
+# The page's inline padding and the notice slot's --asb-page-pad at each width. The slot sits beside
+# the page inside .asb-main and reads the same value, so a host's notice lines up with the page.
+pagePadCases:
+  - name: desktop page and notice share the page padding
+    story: in-use-appsidebar--local
+    viewport: {width: 1440, height: 900}
+    pad: 32px
+  - name: phone page and notice share the page padding
+    story: in-use-appsidebar--local
+    viewport: {width: 390, height: 844}
+    pad: 16px

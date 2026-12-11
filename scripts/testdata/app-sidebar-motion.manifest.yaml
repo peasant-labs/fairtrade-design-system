@@ -9,3 +9,6 @@ requiredMotionNames:
 requiredViewportCaseNames:
   - notice and zen stay within the viewport
   - notice and compact tools stay within the viewport
+requiredPagePadCaseNames:
+  - desktop page and notice share the page padding
+  - phone page and notice share the page padding

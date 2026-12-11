@@ -30,6 +30,11 @@
 
 /* the page frame: the sidebar column beside a main column that takes the rest */
 .asb-layout { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; align-content: start; min-height: 100dvh; }
+/* --asb-page-pad is the page's inline padding. it is declared on the main column so the notice slot
+   (.asb-notice, the page's sibling) reads the same value as the page, and a host's notice can line
+   its content up with the page under it. .asb-page declares it too, so a page outside the layout
+   keeps its padding. */
+.asb-main, .asb-page { --asb-page-pad: var(--sp-6); }
 .asb-main { min-width: 0; }
 .asb-topbar { grid-column: 1 / -1; min-width: 0; }
 .asb-layout-viewport { height: 100dvh; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; align-content: stretch; overflow: hidden; }
@@ -43,9 +48,8 @@
 /* one app page: the full width of the main column, the same padding on the left and the right.
    no max-width and no auto margins, so the gap beside the sidebar always equals the gap at the
    window's edge. --asb-page-pad is readable by the page's own parts (a sticky bar that bleeds to
-   the edge, say). */
+   the edge, say) and by the notice slot beside it. */
 .asb-page {
-  --asb-page-pad: var(--sp-6);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -428,7 +432,8 @@ button.asb-account { width: 100%; min-width: 0; margin: 0; border: 0; background
   }
   .asb-top { min-height: calc(var(--control-h) + var(--sp-4)); padding: var(--sp-4) var(--sp-3) 0; }
   .asb-scroll { padding: var(--sp-4) var(--sp-3); }
-  .asb-page { --asb-page-pad: var(--sp-4); padding-top: var(--sp-5); }
+  .asb-main, .asb-page { --asb-page-pad: var(--sp-4); }
+  .asb-page { padding-top: var(--sp-5); }
   .asb[data-drawer-open="true"] .asb-scrim { opacity: 1; visibility: visible; }
   .asb[data-drawer-open="true"] .asb-panel { visibility: visible; transform: none; }
 }
