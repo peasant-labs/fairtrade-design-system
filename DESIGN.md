@@ -342,7 +342,7 @@ text, rail).
 - **Inks** (`--ink-strong`, `--ink`, `--ink-2`, `--ink-3`, `--ink-4`, `--ink-5`): short emphasis,
   primary text, secondary, tertiary, the faintest text-safe ink, and decoration only.
   `--ink-disabled`, between `--ink-4` and `--ink-5`, is the label and glyph ink of a disabled
-  button and nothing else (Buttons, Disabled).
+  control and nothing else (Buttons, Disabled).
 - **Rules** (`--rule`, `--rule-strong`): the structural hairline divider and the functional control
   border.
 
@@ -355,7 +355,7 @@ element.
 **The Text-Safe Ink Rule.** Text clears 4.5:1, and primary body text aims for 7:1. Every text ink,
 `--ink-3` and `--ink-4` included, holds 6.3:1 on the ground, so muted text never reads faint. `--ink-4` is the
 faintest ink that may carry text. The one exception is `--ink-disabled`, which carries only a
-disabled button's label and glyphs; its rule and numbers are in Buttons, Disabled. `--ink-5` and
+disabled control's label and glyphs; its rule and numbers are in Buttons, Disabled. `--ink-5` and
 `--rule` are decoration and structure only. `--ink-3`
 is for secondary text, never primary body.
 
@@ -594,18 +594,26 @@ render the same system.
 - **Disabled:** built from tokens, never a faded copy of the variant. The `disabled` attribute on a
   button and `aria-disabled="true"` on an anchor or a busy button take one state: no amber, clay
   or hover, and an `--ink-disabled` label and glyphs. WCAG exempts inactive controls from its
-  contrast minimums; fairtrade holds a disabled button to them anyway (4.5:1 for the label, 3:1 for
-  the edge), so it stays readable. `--ink-disabled` sits between `--ink-4` and `--ink-5`, and this
-  bullet is its one rule:
-  - On the fills a disabled button shows, it measures 5.23:1 on the ground and 4.57:1 on
-    `--surface-2` in dark, and 5.06:1 and 4.56:1 in light.
+  contrast minimums; fairtrade holds a disabled control to them anyway (4.5:1 for the label, 3:1
+  for the edge), so it stays readable. `--ink-disabled` sits between `--ink-4` and `--ink-5`, and
+  this bullet is the one rule for every disabled control, buttons and the rest alike:
+  - On the fills a disabled control shows, it measures 5.23:1 on the ground (and on a floating
+    menu or option list) and 4.57:1 on `--surface-2` in dark, and 5.06:1 and 4.56:1 in light.
   - It is visibly fainter than every enabled label. Against the ghost's `--ink-3`, the faintest
     neutral label of an enabled button, it measures 1.68:1 in dark and 1.66:1 in light (`--ink-4`
     measured only 1.24:1 and 1.33:1). Against the secondary's `--ink` it measures 3.08:1 and
     3.21:1. Against the danger's `--clay` it measures 1.41:1 and 1.18:1, and it also drops the
     clay hue.
-  - `scripts/contrast.mjs` fails the build if it drops under 4.5:1 on either fill, or under 1.5:1
-    against `--ink-3`.
+  - `scripts/contrast.mjs` fails the build if it drops under 4.5:1 on any of those fills, or under
+    1.5:1 against `--ink-3`.
+  - The other controls follow the same rule. A checkbox, a radio and the consent box keep their
+    `--rule-strong` edge; a checked one swaps its amber for `--surface-2`, and the tick, the dot
+    and the label take `--ink-disabled`. A switch keeps its edge and its readable state: off keeps
+    the `--surface-2` track with an `--ink-disabled` thumb, on fills the track with
+    `--ink-disabled` in place of `--ink-strong`. Menu rows, palette rows, options, pagination,
+    roster and calendar controls take `--ink-disabled` for the label and every glyph. Nothing
+    disabled fades with opacity or a filter: the token lint (`scripts/css-token-lint.mjs`, check
+    `disabled`) fails a shipped rule for a disabled state that does, or that paints another ink.
 
   The edge a variant draws stays `--rule-strong` (the Functional Border Rule); a filled variant
   (the primary, a pressed toggle) swaps its fill and edge for a neutral `--surface-2` fill and a
@@ -668,7 +676,8 @@ render the same system.
   option list, scrollbars and pickers are drawn dark on the dark ground and light on paper; where
   the browser lets a page style the option list, it takes the overlay fill and the inks.
 - **Error / Disabled:** errors are field-adjacent, persistent and plain-language, never a transient
-  toast. Checkboxes and radios are real inputs, so focus, disabled and checked states are native.
+  toast. Checkboxes and radios are real inputs, so focus, disabled and checked states are native;
+  a disabled one draws as Buttons, Disabled says, never faded.
 
 ### Navigation
 - **Top nav:** fixed and sticky with the brand stalk, mono 14 lowercase links in `--ink-3`, the

@@ -9,7 +9,7 @@ import { loadFixturePair } from '../mounted-parts.mjs'
    the sidebar inside a landmark. region is a page-level rule, so axe scans the whole page and only
    the findings inside the sidebar count (the story's placeholder page is not a product surface).
    Cases: scripts/testdata/app-sidebar-motion.yaml (+ .manifest.yaml). */
-const { fixture } = loadFixturePair('scripts/testdata/app-sidebar-motion.yaml', 'scripts/testdata/app-sidebar-motion.manifest.yaml', { cases: 'requiredCaseNames', motions: 'requiredMotionNames', viewportCases: 'requiredViewportCaseNames' })
+const { fixture } = loadFixturePair('scripts/testdata/app-sidebar-motion.yaml', 'scripts/testdata/app-sidebar-motion.manifest.yaml', { cases: 'requiredCaseNames', motions: 'requiredMotionNames', viewportCases: 'requiredViewportCaseNames', pagePadCases: 'requiredPagePadCaseNames' })
 
 const settle = (page) => page.evaluate(async () => {
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
@@ -141,5 +141,28 @@ for (const row of fixture.viewportCases) {
     await expect(footer).toBeVisible()
     expect(await stream.evaluate((node) => Math.abs(node.scrollHeight - node.clientHeight - node.scrollTop))).toBeLessThanOrEqual(1)
     expect(await footer.evaluate((node) => { const r = node.getBoundingClientRect(); return node.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) })).toBe(true)
+  })
+}
+
+/* The page's inline padding, and the --asb-page-pad the notice slot reads beside it, at each width.
+   The slot is the div AppSidebarLayout renders before the page when a host passes `notice`. */
+for (const row of fixture.pagePadCases) {
+  test(row.name, async ({ page }, info) => {
+    await page.setViewportSize(row.viewport)
+    await page.goto(`/iframe.html?id=${row.story}&viewMode=story&globals=theme:${info.project.name}`)
+    await expect(page.locator('.asb-page')).toBeVisible()
+    const pads = await page.evaluate(() => {
+      const notice = document.createElement('div')
+      notice.className = 'asb-notice'
+      document.querySelector('.asb-main').prepend(notice)
+      const pageStyle = getComputedStyle(document.querySelector('.asb-page'))
+      return {
+        page: pageStyle.getPropertyValue('--asb-page-pad').trim(),
+        left: pageStyle.paddingLeft,
+        right: pageStyle.paddingRight,
+        notice: getComputedStyle(notice).getPropertyValue('--asb-page-pad').trim(),
+      }
+    })
+    expect(pads).toEqual({ page: row.pad, left: row.pad, right: row.pad, notice: row.pad })
   })
 }

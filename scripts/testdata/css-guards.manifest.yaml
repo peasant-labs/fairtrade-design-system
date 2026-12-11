@@ -63,6 +63,14 @@ requiredLintCaseNames:
   - the icon tokens
   - a blur by default
   - a blur where transparency is welcome
+  - a faded disabled control
+  - a disabled control faded by a filter
+  - a disabled label in the faintest text ink
+  - a disabled glyph in decoration ink
+  - a label beside a disabled box
+  - a disabled control in the disabled ink
+  - an enabled-only rule
+  - a disabled control under forced colours
 requiredIsolationCaseNames:
   - a clean component sheet
   - the sanctioned section opt-in
@@ -93,6 +101,9 @@ requiredMutationNames:
   - the app imports its fonts in CSS
   - a sticky bar blurs by default
   - a fixed literal stays on the allowlist
+  - a disabled checkbox fades again
+  - a disabled menu row returns to the faintest text ink
+  - a disabled roster button fades again
 mutations:
   - name: a presentation rule ships in components.css
     guard: isolation
@@ -196,3 +207,21 @@ mutations:
     target: scripts/testdata/css-token-lint.allowlist.yaml
     allowlistEntry: {file: src/index.css, selector: .btn-fixed, prop: padding, value: 3px, check: spacing}
     expectedDiagnostic: '  - {"file":"src/index.css","selector":".btn-fixed","prop":"padding","value":"3px","check":"spacing"}'
+  - name: a disabled checkbox fades again
+    guard: lint
+    target: src/index.css
+    find: '.check-box:disabled { cursor: not-allowed; }'
+    replace: '.check-box:disabled { opacity: .5; cursor: not-allowed; }'
+    expectedDiagnostic: '[disabled] `opacity: .5` in `.check-box:disabled`'
+  - name: a disabled menu row returns to the faintest text ink
+    guard: lint
+    target: src/index.css
+    find: '.menu-item[aria-disabled="true"] { color: var(--ink-disabled);'
+    replace: '.menu-item[aria-disabled="true"] { color: var(--ink-4);'
+    expectedDiagnostic: '[disabled] `color: var(--ink-4)` in `.menu-item[aria-disabled="true"]`'
+  - name: a disabled roster button fades again
+    guard: lint
+    target: src/ui/RoleRoster.css
+    find: '.rr-btn:disabled { color: var(--ink-disabled);'
+    replace: '.rr-btn:disabled { opacity: .5; color: var(--ink-disabled);'
+    expectedDiagnostic: '[disabled] `opacity: .5` in `.rr-btn:disabled`'

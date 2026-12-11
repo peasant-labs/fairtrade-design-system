@@ -282,6 +282,12 @@ export function CollectivePicker({ suggestions, onAdd, query: queryProp, onQuery
 /** Every state the popup reaches, in the order a first publish meets them. @type {ReadonlyArray<PublishDialogState>} */
 export const PUBLISH_DIALOG_STATES = Object.freeze(['connect', 'waiting-github', 'checking', 'scan-failed', 'no-collective', 'ready', 'publishing', 'stopped', 'done', 'waits-approval'])
 
+/** Copy the popup renders that a host or a test queries by name. */
+export const PublishDialogCopy = Object.freeze({
+  /** the link text of the privacy notice in the ready state's foot note */
+  PrivacyNotice: 'privacy notice',
+})
+
 function joinNames(names) {
   if (names.length <= 1) return names[0] ?? ''
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
@@ -428,6 +434,9 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {() => void} [props.onPublish]
  * @param {() => void} [props.onConnect] - `continue with github`.
  * @param {string} [props.joinHref] - `create or join one on peasant online`.
+ * @param {string} [props.noticeHref] - the privacy notice of the instance the host publishes to (its web base plus
+ *        `/privacy`). When set, the ready state (a first publish or an update) links it beside the publish action,
+ *        in words that restate what the notice covers and decide nothing. The popup builds no URL itself.
  * @param {string} [props.stoppedAt] - the step that failed, in words ("setting who can read it").
  * @param {string} [props.stoppedDetail] - stopped state: the host's actionable detail, pre-wrapped mono text behind a
  *        "details" disclosure in the stopped box.
@@ -459,6 +468,7 @@ export function PublishDialog({
   onPublish,
   onConnect,
   joinHref,
+  noticeHref,
   stoppedAt,
   stoppedDetail,
   accessFailure,
@@ -477,13 +487,15 @@ export function PublishDialog({
   const readers = access.filter((item) => item.pending !== 'removal')
   const finished = state === 'done' || state === 'waits-approval'
   const gate = state === 'connect' || state === 'waiting-github'
+  const publishing = state === 'publishing'
+  const ready = state === 'ready'
   const adds = access.filter((item) => item.pending === 'adding' || item.pending === 'approval').length
   const removes = access.filter((item) => item.pending === 'removal').length
   const derived = mode === 'update'
     ? ['update', adds ? `add ${plural(adds, 'collective', 'collectives')}` : null, removes ? `remove ${plural(removes, 'collective', 'collectives')}` : null].filter(Boolean).join(' and ')
     : readers.length ? `publish to ${plural(readers.length, 'collective', 'collectives')}` : 'publish'
   const ambiguousRetry = !!onRecover && !!onRetry
-  const blocked = state === 'checking' || state === 'scan-failed' || state === 'no-collective' || state === 'publishing' || (readers.length === 0 && !(mode === 'update' && removes > 0)) || scan === undefined || reviewRefused(scan) || ambiguousRetry || !!accessFailure
+  const blocked = state === 'checking' || state === 'scan-failed' || state === 'no-collective' || publishing || (readers.length === 0 && !(mode === 'update' && removes > 0)) || scan === undefined || reviewRefused(scan) || ambiguousRetry || !!accessFailure
   const recoveryBlocked = reviewRefused(scan) || ambiguousRetry
   const latestActions = useRef(null)
   useLayoutEffect(() => {
@@ -504,7 +516,7 @@ export function PublishDialog({
     if (latest?.open && latest.state === 'ready' && !latest.blocked) latest.onPublish?.()
   }
   // while publishing, cancel, the close button, Escape and the scrim all wait for the result
-  const dismissible = state !== 'publishing'
+  const dismissible = !publishing
 
   const doneReaders = done?.collectives ?? readers.map((item) => item.name)
   const pendingReaders = done?.pending ?? []
@@ -548,20 +560,27 @@ export function PublishDialog({
     footer = (
       <>
         {/* stopped: the box says what happened, and some of it may have left already, so no note */}
-        {state === 'stopped' ? null : <span className="pub-foot-note">{state === 'publishing' ? 'sending your redacted transcript to peasant online.' : `nothing leaves your machine until you ${verb}.`}</span>}
-        <button type="button" className="btn btn-secondary btn-sm" onClick={onClose} disabled={state === 'publishing'}>cancel</button>
+        {state === 'stopped' ? null : (
+          <span className="pub-foot-note">
+            {publishing ? 'sending your redacted transcript to peasant online.' : `nothing leaves your machine until you ${verb}.`}
+            {/* the dialog's own quiet link (ink, dotted underline), not the amber a.link: the amber primary beside it is
+                this region's one amber mark. the sentence starts its own line, so each line stays inside the measure. */}
+            {ready && noticeHref ? <><br />the <a className="pub-link" href={noticeHref} target="_blank" rel="noopener noreferrer">{PublishDialogCopy.PrivacyNotice}</a> says what publishing shares.</> : null}
+          </span>
+        )}
+        <button type="button" className="btn btn-secondary btn-sm" onClick={onClose} disabled={publishing}>cancel</button>
         {state === 'stopped' ? (onRecover || onRetry) && (
           <button type="button" className="btn btn-primary btn-sm" disabled={onRecover ? recoveryBlocked : blocked} onClick={onRecover ? runRecover : runRetry}><RotateCw aria-hidden="true" /> retry</button>
         ) : (
           <button
             type="button"
             className="btn btn-primary btn-sm pub-primary"
-            disabled={blocked && state !== 'publishing'}
+            disabled={blocked && !publishing}
             aria-disabled={blocked ? 'true' : undefined}
-            aria-busy={state === 'publishing' ? 'true' : undefined}
+            aria-busy={publishing ? 'true' : undefined}
             onClick={runPublish}
           >
-            {state === 'publishing' ? <Loader className="pub-spin" aria-hidden="true" /> : null}
+            {publishing ? <Loader className="pub-spin" aria-hidden="true" /> : null}
             {primaryLabel ?? derived}
           </button>
         )}
@@ -611,14 +630,14 @@ export function PublishDialog({
               </div>
             ) : (
               <>
-                <AccessList items={access} onRemove={state === 'publishing' ? undefined : onRemove} onRestore={state === 'publishing' ? undefined : onRestore} />
-                {picker && state !== 'publishing' && <CollectivePicker {...picker} />}
+                <AccessList items={access} onRemove={publishing ? undefined : onRemove} onRestore={publishing ? undefined : onRestore} />
+                {picker && !publishing && <CollectivePicker {...picker} />}
                 {mode === 'update' && <p className="pub-hint">removing a collective takes the transcript back from it.</p>}
               </>
             )}
             {autoPublish && state !== 'no-collective' && (
               <div className="pub-auto">
-                <Checkbox checked={autoPublish.checked} onChange={(checked) => autoPublish.onChange(checked)} disabled={state === 'publishing'}>
+                <Checkbox checked={autoPublish.checked} onChange={(checked) => autoPublish.onChange(checked)} disabled={publishing}>
                   publish this repo automatically on git push
                 </Checkbox>
                 {/* checked, the consent sentence is the component's own; unchecked, only the host's hint, if any */}
@@ -628,7 +647,7 @@ export function PublishDialog({
             {mode === 'update' && accessSummary && <p className="pub-line pub-delta">{accessSummary}</p>}
           </section>
 
-          {state === 'publishing' && (
+          {publishing && (
             <p className="pub-line" role="status"><Loader className="pub-spin" aria-hidden="true" /><span className="pub-line-text">{mode === 'update' ? 'updating' : `publishing to ${plural(readers.length, 'collective', 'collectives')}`}</span></p>
           )}
           {state === 'stopped' && (

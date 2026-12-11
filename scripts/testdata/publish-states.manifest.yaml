@@ -133,12 +133,12 @@ mutations:
     expectedDiagnostic: "ready before any scan: the primary button must be disabled"
   - name: remove stays offered while publishing
     file: src/ui/Publish.jsx
-    find: "onRemove={state === 'publishing' ? undefined : onRemove}"
+    find: "onRemove={publishing ? undefined : onRemove}"
     replace: "onRemove={onRemove}"
     expectedDiagnostic: "publishing: every access row's remove button is named remove <collective>"
   - name: publishing lets the popup close
     file: src/ui/Publish.jsx
-    find: "const dismissible = state !== 'publishing'"
+    find: "const dismissible = !publishing"
     replace: "const dismissible = true"
     expectedDiagnostic: "publishing: close dialog must call []"
   - name: re-scan calls nothing

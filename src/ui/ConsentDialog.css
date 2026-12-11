@@ -352,8 +352,11 @@
 .cns-consent-box:checked { background: var(--amber); border-color: var(--amber-dim); }
 .cns-consent-box:checked::after { opacity: 1; }
 .cns-consent-box:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-/* the consent box is a checkbox, so it disables as .check-box does, not as a button */
-.cns-consent-box:disabled { opacity: .5; cursor: not-allowed; }
+/* the consent box is a checkbox, so it disables as .check-box does: the edge stays, a checked box
+   swaps its amber for --surface-2, and the tick takes --ink-disabled, never a faded box */
+.cns-consent-box:disabled { cursor: not-allowed; }
+.cns-consent-box:disabled:checked { background: var(--surface-2); border-color: var(--rule-strong); }
+.cns-consent-box:disabled::after { border-color: var(--ink-disabled); }
 .cns-consent-label {
   font-family: var(--font-mono);
   font-size: var(--fs-label);
@@ -361,7 +364,7 @@
   text-transform: lowercase;
   color: var(--ink-2);
 }
-.cns-consent:has(.cns-consent-box:disabled) .cns-consent-label { color: var(--ink-4); }
+.cns-consent:has(.cns-consent-box:disabled) .cns-consent-label { color: var(--ink-disabled); }
 
 /* ── foot + buttons ──────────────────────────────────────────────────────────
    pinned under the scrolling body (flex: none): the consent gate at full width,

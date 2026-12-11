@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { RedactionCategory } from '@peasant-labs/schema'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
-import { PublishStateLabel, PublishBar, AccessList, CollectivePicker, PublishDialog, PUBLISH_STATES } from './Publish.jsx'
+import { PublishStateLabel, PublishBar, AccessList, CollectivePicker, PublishDialog, PublishDialogCopy, PUBLISH_STATES } from './Publish.jsx'
 import { frame } from './story-frame.jsx'
 import YAML from 'yaml'
 import mountedSource from '../../scripts/testdata/publish-mounted.yaml?raw'
@@ -148,6 +148,37 @@ export const PopupReady = {
     await expect(canvas.queryByRole('button', { name: 'keep' })).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: 'remove Acme Company' }))
     await waitFor(() => expect(canvas.getByRole('button', { name: 'publish to 1 collective' })).toBeEnabled())
+    // with no noticeHref from the host, the popup links no privacy notice
+    await expect(canvas.queryByRole('link', { name: PublishDialogCopy.PrivacyNotice })).toBeNull()
+  },
+}
+const PRIVACY_NOTICE = 'https://village.example/privacy'
+export const PopupReadyPrivacyNotice = {
+  name: 'popup, ready, with the privacy notice',
+  render: () => <Popup state="ready" noticeHref={PRIVACY_NOTICE} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body)
+    await canvas.findByRole('dialog')
+    await expect(canvas.getByRole('link', { name: PublishDialogCopy.PrivacyNotice })).toHaveAttribute('href', PRIVACY_NOTICE)
+  },
+}
+export const PopupUpdatePrivacyNotice = {
+  name: 'popup, update, with the privacy notice',
+  render: () => <Popup state="ready" mode="update" noticeHref={PRIVACY_NOTICE} changes={{ summary: '6 new turns since you published, 1 new match, redacted' }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body)
+    await canvas.findByRole('dialog')
+    await expect(canvas.getByRole('link', { name: PublishDialogCopy.PrivacyNotice })).toHaveAttribute('href', PRIVACY_NOTICE)
+  },
+}
+export const PopupPublishingPrivacyNotice = {
+  name: 'popup, publishing, with the privacy notice set',
+  render: () => <Popup state="publishing" noticeHref={PRIVACY_NOTICE} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body)
+    await canvas.findByRole('dialog')
+    // the link belongs to the ready state only
+    await expect(canvas.queryByRole('link', { name: PublishDialogCopy.PrivacyNotice })).toBeNull()
   },
 }
 export const PopupKept = {

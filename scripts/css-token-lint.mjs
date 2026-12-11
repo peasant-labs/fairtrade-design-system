@@ -28,6 +28,10 @@
                  the icon tokens --ic-sm / --ic-md / --ic-lg.
      blur        a backdrop-filter outside `@media (prefers-reduced-transparency:
                  no-preference)`. Bars and scrims are opaque and unblurred by default.
+     disabled    a rule for a disabled state (:disabled or [aria-disabled="true"], outside
+                 :not(…), on the control or anything it holds) that fades it with opacity or a
+                 filter, or paints a colour other than var(--ink-disabled). A disabled control
+                 is built from tokens, never faded (DESIGN.md, Buttons > Disabled).
 
    Known exceptions live in scripts/testdata/css-token-lint.allowlist.yaml, one entry
    per (file, selector, property, value, check). The list only shrinks: an entry that no
@@ -137,6 +141,28 @@ const INSET_STRIPE = /\binset\s+(-?\d*\.?\d+px|var\(--sp-\d\))\s+0\s+0\b/
 const ICON_TOKENS = /^var\(--ic-(?:sm|md|lg)\)$/
 /** The selector list targets a Lucide icon itself (the last compound carries .lucide). */
 const targetsIcon = (prelude) => prelude.split(',').some((s) => /\.lucide(?![\w-])[^\s>+~]*$/.test(s.trim()))
+/** A selector with every :not(…) group removed, so a rule for the enabled state is not read as a
+    disabled one. */
+const withoutNot = (selector) => {
+  let out = ''
+  for (let i = 0; i < selector.length;) {
+    if (!selector.startsWith(':not(', i)) { out += selector[i++]; continue }
+    let depth = 0
+    let j = i + 4
+    for (; j < selector.length; j++) {
+      if (selector[j] === '(') depth++
+      else if (selector[j] === ')' && --depth === 0) break
+    }
+    i = j + 1
+  }
+  return out
+}
+const DISABLED_STATE = /:disabled(?![\w-])|\[aria-disabled=(["'])true\1\]/
+/** The rule styles a disabled control, or something inside or beside one through :has(…). */
+const selectsDisabled = (prelude) => DISABLED_STATE.test(withoutNot(prelude))
+/** The colours a disabled rule may paint: the disabled ink, a value that keeps the ink it already
+    has, and the forced-colours system colour. */
+const DISABLED_COLOURS = new Set(['var(--ink-disabled)', 'inherit', 'currentcolor', 'transparent', 'graytext'])
 const inTransparencyAllowed = (context) => context.some((p) => /^@media\b[^{]*prefers-reduced-transparency\s*:\s*no-preference/.test(p))
 
 /**
@@ -164,6 +190,7 @@ export function lintCssDecls(rawText, file) {
     if (!isStyleRule(block)) continue
     const tokenBlock = isTokenBlock(block)
     const focus = isFocusRule(block.prelude)
+    const disabled = selectsDisabled(block.prelude)
     const motionOk = inMotionAllowed(block.context) || block.context.some((p) => /prefers-reduced-motion\s*:\s*reduce/.test(p))
     for (const decl of block.decls) {
       const { prop, value } = decl
@@ -211,6 +238,12 @@ export function lintCssDecls(rawText, file) {
       if (prop === 'box-shadow') {
         const stripe = value.match(INSET_STRIPE)
         if (stripe && (stripe[1].startsWith('var(') || Math.abs(parseFloat(stripe[1])) > 1)) push(block, decl, 'stroke', 'an inset stripe is var(--stroke-emphasis) wide')
+      }
+
+      if (disabled) {
+        if (prop === 'opacity' && value !== '1') push(block, decl, 'disabled', 'a disabled control is never faded; build its state from tokens (DESIGN.md, Buttons > Disabled)')
+        if (prop === 'filter' && !/^none$/.test(value)) push(block, decl, 'disabled', 'a disabled control is never faded by a filter; build its state from tokens (DESIGN.md, Buttons > Disabled)')
+        if (prop === 'color' && !DISABLED_COLOURS.has(value.toLowerCase())) push(block, decl, 'disabled', 'a disabled label and its glyphs are var(--ink-disabled) (DESIGN.md, Buttons > Disabled)')
       }
 
       if (/^(?:-webkit-)?backdrop-filter$/.test(prop) && !/^none\b/.test(value) && !inTransparencyAllowed(block.context)) {

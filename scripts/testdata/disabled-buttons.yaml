@@ -13,7 +13,10 @@
 #     keep its height, padding, border widths and label weight and differ from it in fill, label
 #     or edge.
 # `selector` and `enabled` are matched inside the page's `within`; with `text`, only the buttons
-# whose trimmed text equals it count. Each must match exactly one visible button. The consent
+# whose trimmed text equals it count. Each must match exactly one visible button. A row for a
+# control that is not a button (a radio's or a switch's label, a palette row) names the element
+# that carries its label and glyphs, and `pointerEvents` when it keeps the pointer for its
+# not-allowed cursor. The consent
 # dialog's and the tour's own buttons (.cns-btn, .cns-close, .tour-btn) take the same disabled state
 # as .btn; the consent box is a checkbox and disables as .check-box does, so it has no row.
 labelFloor: 4.5
@@ -43,6 +46,9 @@ pages:
   - {name: consent dialog while busy, story: in-use-consentdialog--join-busy-static, within: '.cns-dialog', capture: '.cns-dialog'}
   - {name: consent dialog to leave before consent, story: in-use-consentdialog--leave-static, within: '.cns-dialog', capture: '.cns-dialog'}
   - {name: tour first step, path: '?fb=off', hash: ds-onboarding, open: '#ds-onboarding button:has-text("take the tour")', within: '.tour-coach', capture: '.tour-coach'}
+  - {name: radios, path: '?fb=off', hash: states, within: '#states', capture: '#states fieldset:has(.is-radio-dot:disabled)'}
+  - {name: switches, path: '?fb=off', hash: states, within: '#states', capture: '#states .specimen:has(.sw:disabled)'}
+  - {name: menu and palette, path: '?fb=off', hash: overlays, open: '#overlays .menu-demo .menu-trigger', within: '#overlays', capture: '#overlays .menu-demo .menu-pop'}
 rows:
   - {name: disabled primary, page: controls, selector: '.btn-primary:disabled', text: primary, variant: filled, enabled: '.btn-primary:not(:disabled)'}
   - {name: disabled secondary, page: controls, selector: '.btn-secondary:disabled', text: secondary, variant: edged, enabled: '.btn-secondary:not(:disabled)'}
@@ -62,6 +68,11 @@ rows:
   - {name: consent primary while busy, page: consent dialog while busy, selector: '.cns-btn--primary[aria-busy="true"]:disabled', variant: filled, ring: .cns-spin}
   - {name: consent danger before consent, page: consent dialog to leave before consent, selector: '.cns-btn--danger:disabled', variant: filled}
   - {name: tour back on the first step, page: tour first step, selector: '.tour-btn--ghost:disabled', text: back, variant: edged}
+  - {name: disabled radio, page: radios, selector: '.is-radio:has(.is-radio-dot:disabled)', variant: edgeless, pointerEvents: auto}
+  - {name: disabled switch label off, page: switches, selector: '.sw-field:has(.sw:disabled) .sw-label', text: verified only, variant: edgeless, pointerEvents: auto}
+  - {name: disabled switch label on, page: switches, selector: '.sw-field:has(.sw:disabled) .sw-label', text: audit logging, variant: edgeless, pointerEvents: auto}
+  - {name: disabled menu row, page: menu and palette, selector: '.menu-item[aria-disabled="true"]', variant: edgeless}
+  - {name: disabled palette row, page: menu and palette, selector: '.cp-row[aria-disabled="true"]', variant: edgeless, pointerEvents: auto}
 # Mutations: each injects CSS into a page that measures clean and must make the gate report
 # `expect` (a row name on that page, then the breach), so the gate is proven to fail for the
 # intended reason. Grouped by page, so each page opens once.
@@ -147,3 +158,19 @@ mutations:
     # the tour's former rule: the ghost's own ink faded to .5
     css: '.tour-btn:disabled { opacity: .5 !important; color: var(--ink-2) !important; }'
     expect: 'tour back on the first step: is faded to opacity 0.5'
+  - name: a disabled radio fades again
+    page: radios
+    css: '.is-radio:has(.is-radio-dot:disabled) { opacity: .5 !important; }'
+    expect: 'disabled radio: is faded to opacity 0.5'
+  - name: a disabled switch label returns to a muted ink
+    page: switches
+    css: '.sw-field:has(.sw:disabled) .sw-label { color: var(--ink-3) !important; }'
+    expect: 'disabled switch label off: label is #'
+  - name: a disabled menu glyph drops to decoration ink
+    page: menu and palette
+    css: '.menu-item[aria-disabled="true"] .lucide { color: var(--ink-5) !important; }'
+    expect: 'disabled menu row: glyph is #'
+  - name: a disabled palette row returns to the faintest text ink
+    page: menu and palette
+    css: '.cp-row[aria-disabled="true"] { color: var(--ink-4) !important; }'
+    expect: 'disabled palette row: label is #'

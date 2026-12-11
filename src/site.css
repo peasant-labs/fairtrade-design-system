@@ -631,7 +631,7 @@
   .tuiw-btn { padding: var(--sp-1) var(--sp-2); background: transparent; border: 0; color: var(--ink-4); font-family: var(--font-mono); font-size: var(--fs-label); text-transform: lowercase; cursor: pointer; }
   .tuiw-btn:hover:not(:disabled) { color: var(--amber); }
   .tuiw-btn:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-  .tuiw-btn:disabled { opacity: .42; cursor: not-allowed; }
+  .tuiw-btn:disabled { color: var(--ink-disabled); cursor: not-allowed; }
   .tuiw-btn-primary { color: var(--amber); font-weight: 600; }
   .tuiw-btn-primary:hover:not(:disabled) { color: var(--amber-bright); }
   .tuiw-keys { color: var(--ink-4); font-style: italic; }

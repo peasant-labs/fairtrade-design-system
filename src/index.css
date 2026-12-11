@@ -99,7 +99,7 @@
   --canvas: #0b0b0a; --surface: #0b0b0a; --surface-2: #1c1b18; --surface-hover: #24231f; --surface-elev: #0b0b0a;
   /* every text ink clears 6.3:1 on the ground (muted, never faint); ink-5 is decoration-only
      (dividers, faint glyphs). ink-disabled, between ink-4 and ink-5, is the label and glyph ink of
-     a disabled button only: 5.23:1 on the ground, 4.57:1 on surface-2 (DESIGN.md, Buttons >
+     a disabled control only: 5.23:1 on the ground, 4.57:1 on surface-2 (DESIGN.md, Buttons >
      Disabled) */
   --ink-strong: #fbf8f1; --ink: #ece8df; --ink-2: #cdc8bb; --ink-3: #b3ad9f; --ink-4: #a19b8e; --ink-5: #615b50;
   --ink-disabled: #898377;
@@ -370,7 +370,7 @@
   .select { appearance: none; -webkit-appearance: none; padding-right: var(--sp-7); }
   /* the option list, where the browser lets a page draw it: the same flat ground and inks */
   .select option, .select optgroup { background: var(--surface-elev); color: var(--ink); }
-  .select option:disabled { color: var(--ink-4); }
+  .select option:disabled { color: var(--ink-disabled); }
   .select-wrap > .lucide { @apply absolute text-ink-3; right: var(--sp-3); top: 50%; transform: translateY(-50%); pointer-events: none; width: var(--ic-sm); height: var(--ic-sm); }
   /* a wrap that brings no chevron icon of its own still shows that it opens: a drawn chevron in the
      icon's place, in the icon's ink, so no select reads as a plain text box */
@@ -395,8 +395,13 @@
   .check-box:indeterminate { background: var(--amber-fill); border-color: var(--amber-fill); }
   .check-box:indeterminate::after { width: 9px; height: 0; border-width: 0 0 2px 0; transform: none; opacity: 1; }
   .check-box:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-  .check-box:disabled { opacity: .5; cursor: not-allowed; }
-  .check:has(.check-box:disabled) { color: var(--ink-3); cursor: not-allowed; }
+  /* disabled: the button disabled state (DESIGN.md, Buttons > Disabled), never a faded box. the
+     edge stays --rule-strong, a checked box swaps its amber fill for --surface-2, and the tick and
+     the label take --ink-disabled. */
+  .check-box:disabled { cursor: not-allowed; }
+  .check-box:disabled:is(:checked, :indeterminate) { background: var(--surface-2); border-color: var(--rule-strong); }
+  .check-box:disabled::after { border-color: var(--ink-disabled); }
+  .check:has(.check-box:disabled) { color: var(--ink-disabled); cursor: not-allowed; }
   .muted { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); }
 
   /* chips */
@@ -760,8 +765,12 @@
   .is-radio-dot:checked { border-color: var(--amber-dim); }
   .is-radio-dot:checked::after { opacity: 1; }
   .is-radio-dot:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-  .is-radio-dot:disabled { opacity: .5; cursor: not-allowed; }
-  .is-radio:has(.is-radio-dot:disabled) { color: var(--ink-3); cursor: not-allowed; }
+  /* disabled: as a disabled checkbox, the edge stays --rule-strong and the dot and the label take
+     --ink-disabled, never a faded dot */
+  .is-radio-dot:disabled { cursor: not-allowed; }
+  .is-radio-dot:disabled:checked { border-color: var(--rule-strong); }
+  .is-radio-dot:disabled::after { background: var(--ink-disabled); }
+  .is-radio:has(.is-radio-dot:disabled) { color: var(--ink-disabled); cursor: not-allowed; }
 
   .sw-field { display: contents; }
 
@@ -819,10 +828,15 @@
   .sw[aria-checked="true"] { background: var(--ink-strong); border-color: var(--ink-strong); }
   .sw[aria-checked="true"]::before { background: var(--canvas); transform: translateX(var(--sw-travel)); }
 
-  /* disabled: the real `disabled` attribute, dimmed + not-allowed */
-  .sw:disabled { opacity: .5; cursor: not-allowed; }
+  /* disabled: the real `disabled` attribute, never a faded switch. the track keeps its edge and the
+     state stays readable: off keeps the --surface-2 track with an --ink-disabled thumb, and on fills
+     the track with --ink-disabled in place of --ink-strong under the --canvas thumb. */
+  .sw:disabled { cursor: not-allowed; }
+  .sw:disabled::before { background: var(--ink-disabled); }
+  .sw[aria-checked="true"]:disabled { background: var(--ink-disabled); border-color: var(--ink-disabled); }
+  .sw[aria-checked="true"]:disabled::before { background: var(--canvas); }
   .sw:disabled:hover { border-color: var(--rule-strong); }
-  .sw[aria-checked="true"]:disabled:hover { border-color: var(--ink-strong); }
+  .sw[aria-checked="true"]:disabled:hover { border-color: var(--ink-disabled); }
 
   /* busy: a quiet ring + a spinning loader sits over the thumb under no-preference */
   .sw[aria-busy="true"] { cursor: progress; border-color: var(--amber-dim); }
@@ -850,7 +864,7 @@
   .sw-state svg, .sw-state .lucide { width: var(--ic-sm); height: var(--ic-sm); flex: none; }
   .sw-field:has(.sw[aria-checked="true"]:not(:disabled)) .sw-state { color: var(--ink); font-weight: 600; }
   .sw-field:has(.sw:disabled) .sw-label,
-  .sw-field:has(.sw:disabled) .sw-state { color: var(--ink-3); }
+  .sw-field:has(.sw:disabled) .sw-state { color: var(--ink-disabled); }
 
   /* honour reduced-motion: the slide is the only motion and it is opt-in */
   @media (prefers-reduced-motion: no-preference) {
@@ -1059,10 +1073,11 @@
   .menu-item.menu-danger:hover .lucide, .menu-item.menu-danger:focus-visible .lucide { color: var(--clay); }
 
   /* a disabled item is the real aria-disabled, not an opacity hack on a live row */
-  .menu-item[aria-disabled="true"] { color: var(--ink-4); cursor: not-allowed; pointer-events: none; }
-  .menu-item[aria-disabled="true"] .lucide { color: var(--ink-5); }
-  .menu-item[aria-disabled="true"]:hover { background: transparent; color: var(--ink-4); }
-  .menu-item[aria-disabled="true"]:hover .lucide { color: var(--ink-5); }
+  .menu-item[aria-disabled="true"] { color: var(--ink-disabled); cursor: not-allowed; pointer-events: none; }
+  .menu-item[aria-disabled="true"] :is(.lucide, .brand) { color: var(--ink-disabled); }
+  .menu-item[aria-disabled="true"]:hover { background: transparent; color: var(--ink-disabled); }
+  .menu-item[aria-disabled="true"]:hover :is(.lucide, .brand) { color: var(--ink-disabled); }
+  .menu-item[aria-disabled="true"] .menu-kbd { color: var(--ink-disabled); }
   .menu-empty { color: var(--ink-4); cursor: default; }
 
   /* hairline separator between groups */
@@ -1105,10 +1120,10 @@
   .cp-row[aria-selected="true"] .cp-meta { color: var(--ink-2); }
 
   /* unavailable command: real aria-disabled, dimmed, no pointer - pairs a lock icon (not color alone) */
-  .cp-row[aria-disabled="true"] { color: var(--ink-4); cursor: not-allowed; }
-  .cp-row[aria-disabled="true"] > .lucide { color: var(--ink-5); }
-  .cp-row[aria-disabled="true"]:hover { background: transparent; color: var(--ink-4); }
-  .cp-row[aria-disabled="true"] .cp-meta { color: var(--ink-4); }
+  .cp-row[aria-disabled="true"] { color: var(--ink-disabled); cursor: not-allowed; }
+  .cp-row[aria-disabled="true"] > .lucide { color: var(--ink-disabled); }
+  .cp-row[aria-disabled="true"]:hover { background: transparent; color: var(--ink-disabled); }
+  .cp-row[aria-disabled="true"] .cp-meta { color: var(--ink-disabled); }
 
   /* footer: result count live region + key legend */
   .cp-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) var(--sp-4); border-top: var(--bd); font-family: var(--font-mono); font-size: var(--fs-label); text-transform: lowercase; color: var(--ink-3); }
@@ -1560,8 +1575,9 @@
   .pgn-btn .lucide { width: var(--ic-sm); height: var(--ic-sm); flex: none; }
   .pgn-btn:hover { color: var(--ink); border-color: var(--amber-dim); }
   .pgn-btn:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); position: relative; z-index: 1; }
-  .pgn-btn:disabled { color: var(--ink-2); opacity: 0.5; border-color: var(--rule); background: var(--canvas); cursor: not-allowed; }
-  .pgn-btn:disabled:hover { color: var(--ink-2); border-color: var(--rule); }
+  /* disabled: the button disabled state (DESIGN.md, Buttons > Disabled), never a faded button */
+  .pgn-btn:disabled { color: var(--ink-disabled); border-color: var(--rule-strong); background: var(--canvas); cursor: not-allowed; }
+  .pgn-btn:disabled:hover { color: var(--ink-disabled); border-color: var(--rule-strong); }
 
   /* numeric page button: tabular digits so every page is the same width */
   .pgn-num { font-variant-numeric: tabular-nums; }
@@ -1950,7 +1966,7 @@
     }
   @media (prefers-reduced-motion: no-preference) { .dr-nav { transition: background var(--dur-1), color var(--dur-1); } }
   .dr-nav:hover { color: var(--ink); background: var(--surface-hover); }
-  .dr-nav:disabled { color: var(--ink-5); cursor: not-allowed; background: transparent; }
+  .dr-nav:disabled, .dr-nav:disabled:hover { color: var(--ink-disabled); cursor: not-allowed; background: transparent; }
   .dr-nav:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
   .dr-nav .lucide { width: var(--ic-sm); height: var(--ic-sm); }
 
@@ -1971,8 +1987,8 @@
   .dr-day:hover { background: var(--surface-hover); color: var(--ink); }
   .dr-day:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); z-index: 1; }
   .dr-day.dr-out { color: var(--ink-5); background: transparent; cursor: default; pointer-events: none; }
-  .dr-day[aria-disabled="true"] { color: var(--ink-5); cursor: not-allowed; background: transparent; }
-  .dr-day[aria-disabled="true"]:hover { background: transparent; color: var(--ink-5); }
+  .dr-day[aria-disabled="true"] { color: var(--ink-disabled); cursor: not-allowed; background: transparent; }
+  .dr-day[aria-disabled="true"]:hover { background: transparent; color: var(--ink-disabled); }
 
   /* today: a hairline ring, never amber fill (amber is reserved for selection). */
   .dr-day.dr-today { border-color: var(--rule-strong); }
@@ -2327,7 +2343,7 @@
   .txn-segboundary-caption { font-family: var(--font-mono); font-size: var(--fs-label); line-height: 1.5; color: var(--ink-3); }
   .txn-segboundary-load, .txn-empty-load { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--target-min); padding: var(--sp-1) var(--sp-3); border: var(--bd); border-radius: 0; background: var(--surface); color: var(--ink-2); font-family: var(--font-mono); font-size: var(--fs-label); line-height: 1.5; cursor: pointer; }
   .txn-segboundary-load:hover:not(:disabled), .txn-empty-load:hover:not(:disabled) { background: var(--surface-hover); color: var(--ink); }
-  .txn-segboundary-load:disabled, .txn-empty-load:disabled { color: var(--ink-4); cursor: default; }
+  .txn-segboundary-load:disabled, .txn-empty-load:disabled { color: var(--ink-disabled); cursor: default; }
   .txn-segboundary-load:focus-visible, .txn-empty-load:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
   .txn-action-continuation, .txn-held-window { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); color: var(--ink-4); font-family: var(--font-mono); font-size: var(--fs-label); line-height: 1.5; }
   .txn-action-continuation-rule { flex: 1; border-top: 1px dotted color-mix(in srgb, var(--ink-5) 60%, transparent); }
@@ -2731,7 +2747,7 @@
   .txn-outline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
   .txn-ol-row { display: flex; align-items: center; gap: var(--sp-2); width: 100%; background: transparent; border: 0; cursor: pointer; padding: var(--sp-2); font-family: var(--font-mono); font-size: var(--fs-label); text-transform: lowercase; color: var(--ink-2); text-align: left; }
   .txn-ol-row:hover { background: var(--surface-hover); color: var(--ink); }
-  .txn-ol-row:disabled { color: var(--ink-4); cursor: default; }
+  .txn-ol-row:disabled, .txn-ol-row:disabled .lucide { color: var(--ink-disabled); cursor: default; }
   .txn-ol-row:disabled:hover { background: transparent; }
   .txn-ol-row .lucide { width: var(--ic-sm); height: var(--ic-sm); flex: none; color: var(--ink-3); }
   .txn-ol-err { color: var(--clay) !important; }
@@ -2775,7 +2791,7 @@
   .txn-toolcat-toggle { display: inline-flex; align-items: center; gap: var(--sp-1); background: transparent; border: 0; cursor: pointer; font-family: var(--font-mono); font-size: var(--fs-label); text-transform: lowercase; color: inherit; padding: 0; }
   .txn-toolgroups { margin-left: 22px; border-left: var(--bd); padding-left: var(--sp-2); display: flex; flex-direction: column; gap: 2px; }
   .txn-subcheck { padding: 2px var(--sp-2); }
-  .txn-checkrow:has(.check-box:disabled) { color: var(--ink-4); cursor: default; }
+  .txn-checkrow:has(.check-box:disabled) { color: var(--ink-disabled); cursor: default; }
 
   /* checkpoint selector */
   .txn-cp-select { position: relative; }
@@ -2899,7 +2915,7 @@
   .txn-search-highlight.is-current { outline: var(--stroke-emphasis) solid; outline-offset: var(--stroke-hairline); }
   .txn-search-nav, .txn-search-x { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; flex: none; background: transparent; border: 1px solid transparent; color: var(--ink-3); cursor: pointer; }
   .txn-search-nav:hover, .txn-search-x:hover { color: var(--ink); border-color: var(--rule-strong); }
-  .txn-search-nav:disabled { color: var(--ink-5); cursor: not-allowed; }
+  .txn-search-nav:disabled, .txn-search-nav:disabled:hover { color: var(--ink-disabled); border-color: transparent; cursor: not-allowed; }
   .txn-search-esc { flex: none; }
 
   /* ---- bottom bar: one row — the session views, the shortcut hint, the position counter ---- */
@@ -3786,7 +3802,7 @@
 /* A paging bound control states where the host's page sits: muted and inert at
    either end of the range, never a hidden control. */
 .helper-group-action:disabled, .helper-group-action:disabled:hover {
-  color: var(--ink-4); background: transparent; cursor: default;
+  color: var(--ink-disabled); background: transparent; cursor: default;
 }
 .sgd-trigger svg, .helper-group-action svg, .helper-group-context svg {
   width: var(--ic-md); height: var(--ic-md); flex-shrink: 0;
