@@ -16,6 +16,7 @@ import { join } from 'node:path'
 import { ROOT, loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { PROJECT_THEMES, assertThemeRows, rowRunsInProject } from './theme-rows.mjs'
 import { BuildRoot, assertServedBuild } from './served-build.mjs'
+import { ReportMatch, assertMutationReported } from './mutations.mjs'
 
 const FIXTURE = 'scripts/testdata/disabled-buttons.yaml'
 const MANIFEST = 'scripts/testdata/disabled-buttons.manifest.yaml'
@@ -261,14 +262,8 @@ for (const run of spec.themes) {
         await open(page, run, target)
         opened = target
       }
-      const clean = failuresFor(await page.evaluate(measureRows, measureArgs(target)), rows)
-      expect(clean, `${mutation.name}: the page must measure clean first:\n${clean.join('\n')}`).toEqual([])
-      const style = await page.addStyleTag({ content: mutation.css })
-      await page.evaluate(settle)
-      const failures = failuresFor(await page.evaluate(measureRows, measureArgs(target)), rows)
-      await style.evaluate((node) => node.remove())
-      await page.evaluate(settle)
-      expect(failures.some((line) => line.startsWith(mutation.expect)), `${mutation.name}: the gate must report "${mutation.expect}", received:\n${failures.slice(0, 8).join('\n')}`).toBe(true)
+      const measure = async () => failuresFor(await page.evaluate(measureRows, measureArgs(target)), rows)
+      await assertMutationReported(page, mutation, { measure, expected: mutation.expect, match: ReportMatch.Prefix, settle: () => page.evaluate(settle), clean: true, shown: 8 })
     }
   })
 }

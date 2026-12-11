@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { resolve, extname } from 'node:path'
 import YAML from 'yaml'
 import puppeteer from 'puppeteer-core'
 import { SurfaceGate } from './surface-gate.mjs'
+import { AssetKind, assertServedBuild } from './journey/served-build.mjs'
 
 // Serve only this worktree's built production app. No external backend or data.
 const root = resolve('dist')
@@ -31,17 +31,8 @@ const server = createServer(async (req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 const origin = `http://127.0.0.1:${server.address().port}`
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, headless: true })
-const evidence = { revision, dirty, package: JSON.parse(await readFile('package.json', 'utf8')), origin, probes: [], assets: {} }
+const evidence = { revision, dirty, package: JSON.parse(await readFile('package.json', 'utf8')), origin, probes: [], assets: [] }
 try {
-  const index = await (await fetch(origin)).text()
-  const scripts = [...index.matchAll(/src="([^"]+\.js)"/g)].map(match => match[1])
-  assert.ok(scripts.length)
-  for (const asset of scripts) {
-    const served = Buffer.from(await (await fetch(origin + asset)).arrayBuffer())
-    assert.deepEqual(served, await readFile(resolve(root, '.' + asset)))
-    evidence.assets[asset] = createHash('sha256').update(served).digest('hex')
-  }
-  assert.ok((await Promise.all(scripts.map(async path => (await fetch(origin + path)).text()))).some(text => text.includes(probe.toolName) && text.includes('recorded harness estimate')), 'served app must include the new production fixture and usage renderer')
   for (const theme of probe.themes) {
     const page = await browser.newPage()
     const errors = []
@@ -49,6 +40,8 @@ try {
     await page.setViewport(probe.viewport)
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }])
     await page.goto(`${origin}/?app=transcript&transcript=pi#inuse`, { waitUntil: 'networkidle0' })
+    // the served app must be this build, carrying the production fixture and usage renderer
+    evidence.assets = await assertServedBuild(page, { markers: { [AssetKind.Module]: [probe.toolName, 'recorded harness estimate'] } })
     await page.waitForSelector('.txn-turnwrap[data-turn="2"] .txn-toolcall')
     await page.evaluate(theme => {
       document.documentElement.dataset.theme = theme

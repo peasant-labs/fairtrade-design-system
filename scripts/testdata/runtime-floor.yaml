@@ -1,6 +1,6 @@
 workflows:
   - path: .github/workflows/ci.yml
-    setupNodeCount: 3
+    setupNodeCount: 4
   - path: .github/workflows/npm-publish.yml
     setupNodeCount: 1
   - path: .github/workflows/release.yml

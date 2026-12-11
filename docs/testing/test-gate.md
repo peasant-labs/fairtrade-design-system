@@ -135,7 +135,8 @@ The browser-free `node scripts/journey/catalog-gate.mjs` lists the actual
 Playwright catalog without starting either server and compares exact
 project/full-title pairs with `scripts/testdata/journey-catalog.json`. Its
 fixture-driven mutations prove dropped, duplicated and renamed tests and a
-missing project fail. The catalog retains 282 named entries per project; a
+missing project fail. The catalog retains the same named entries in every
+project (`node scripts/journey/catalog-gate.mjs` prints the count per project); a
 runtime project guard eliminates duplicate fixture rows without deleting names.
 The same theme predicate is checked against both project names while listing,
 so an unknown theme or a row that runs more than once fails before browsers

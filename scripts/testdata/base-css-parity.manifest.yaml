@@ -1,0 +1,14 @@
+# Required-NAME manifest for base-css-parity.yaml: deletion protection for the mutations
+# scripts/base-css-parity.test.mjs runs.
+requiredMutationNames:
+  - a declaration changed in the source
+  - an apply resolved to another token
+  - a rule dropped from base.css
+  - a rule only base.css has
+  - an apply the fixture does not resolve
+  - a source-only rule copied into base.css
+  - a base-only rule added to the source
+  - an exception that names no rule
+  - an apply the source no longer uses
+  - a rule twice in one base layer
+  - a rule outside the base layer in base.css

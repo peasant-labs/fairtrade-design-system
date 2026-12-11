@@ -4,10 +4,10 @@
    captures the entire mounted shell. No server, build directory or browser process is shared. */
 import { chromium } from '@playwright/test'
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { assertExactNames, loadFixturePair } from './mounted-parts.mjs'
+import { AssetKind, BuildRoot, assertServedBuild } from './journey/served-build.mjs'
 
 const FIXTURE = 'scripts/testdata/kickstart-preview-browser.yaml'
 const MANIFEST = 'scripts/testdata/kickstart-preview-browser.manifest.yaml'
@@ -40,7 +40,8 @@ for (const row of fixture.cases.filter(row => 'minVisibleTrace' in row)) {
   assert.ok(Number.isFinite(row.minVisibleTrace) && row.minVisibleTrace > 0, `${row.name}: the minimum visible transcript height must be positive`)
 }
 const origin = process.env.WIZARD_PREVIEW_ORIGIN || 'http://127.0.0.1:5180'
-const build = process.env.WIZARD_BUILD_DIR || 'dist'
+// the build the preview server serves: this checkout's dist/, or the directory WIZARD_BUILD_DIR names
+const build = process.env.WIZARD_BUILD_DIR ? resolve(process.env.WIZARD_BUILD_DIR) : BuildRoot.App
 const output = process.env.WIZARD_CAPTURE_DIR
 if (output) mkdirSync(output, { recursive: true })
 const options = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}
@@ -167,23 +168,9 @@ try {
         const count = await page.locator('.iu-ks-counts-mobile').evaluate(el => ({ width: el.parentElement.clientWidth, scroll: el.parentElement.scrollWidth, height: el.parentElement.getBoundingClientRect().height, line: parseFloat(getComputedStyle(el).lineHeight) }))
         assert.ok(count.scroll <= count.width + 1 && count.height <= count.line + 1, `${row.name}: count is not a complete single line: ${JSON.stringify(count)}`)
       }
-      const assets = await page.locator('link[rel="stylesheet"][href^="/assets/"],script[type="module"][src^="/assets/"]').evaluateAll(els => els.map(el => el.getAttribute('href') || el.getAttribute('src')))
-      assert.ok(assets.length >= 2, `${row.name}: no built app assets found`)
-      const servedHtml = Buffer.from(await (await page.request.get(origin)).body())
-      assert.ok(servedHtml.equals(readFileSync(join(build, 'index.html'))), `${row.name}: served HTML is not this build`)
-      const hashes = []
-      let containsProbe = false
-      let layoutJs = false, layoutCss = false
-      for (const asset of assets) {
-        const served = Buffer.from(await (await page.request.get(new URL(asset, origin).href)).body())
-        assert.ok(served.equals(readFileSync(join(build, asset.slice(1)))), `${row.name}: served ${asset} is not this build`)
-        if (asset.endsWith('.js') && served.includes(fixture.probe.secret)) containsProbe = true
-        if (asset.endsWith('.js') && served.includes(fixture.probe.layoutMarker)) layoutJs = true
-        if (asset.endsWith('.css') && served.includes(fixture.probe.layoutMarker)) layoutCss = true
-        hashes.push({ asset, sha256: createHash('sha256').update(served).digest('hex') })
-      }
-      assert.ok(containsProbe, `${row.name}: served build does not contain the secret-bearing synthetic fixture`)
-      assert.ok(layoutJs && layoutCss, `${row.name}: served scripts and stylesheet do not contain the current footer layout`)
+      // the served app must be this build: its scripts carry the secret-bearing synthetic fixture,
+      // and its scripts and stylesheet the current footer layout
+      const hashes = await assertServedBuild(page, { root: build, markers: { [AssetKind.Module]: [fixture.probe.secret, fixture.probe.layoutMarker], [AssetKind.Stylesheet]: [fixture.probe.layoutMarker] } })
       const capture = row.capture ?? row.name
       if (output) {
         await page.mouse.move(0, 0)

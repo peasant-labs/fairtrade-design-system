@@ -1,6 +1,7 @@
 import { test, expect, storyUrl } from './lib/fixtures.mjs'
 import { loadDataTableFixtures } from '../datatable-fixtures.mjs'
 import { assertWebServerServing } from './server-liveness.mjs'
+import { ReportMatch, assertMutationReported } from './mutations.mjs'
 
 const spec = loadDataTableFixtures()
 const productUrl = (query, theme) => `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}/?fb=off&${query}&theme=${theme}#inuse`
@@ -133,10 +134,7 @@ for (const row of spec.mountedRows) {
       await page.getByRole('button', { name: 'remove title filter' }).click()
       expect(await page.evaluate(decimalProblems)).toEqual([])
       for (const mutation of spec.mutations) {
-        const style = await page.addStyleTag({ content: mutation.css })
-        const problems = await page.evaluate(decimalProblems)
-        expect(problems, mutation.name).toContain(mutation.diagnostic)
-        await style.evaluate((el) => el.remove())
+        await assertMutationReported(page, mutation, { measure: () => page.evaluate(decimalProblems), expected: mutation.diagnostic, match: ReportMatch.Line })
       }
     } else if (row.kind === 'fallback') {
       await page.getByRole('button', { name: 'remove title filter' }).click()

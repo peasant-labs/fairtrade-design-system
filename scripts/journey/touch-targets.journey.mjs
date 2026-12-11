@@ -8,6 +8,7 @@
  */
 import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
+import { assertMutationReported } from './mutations.mjs'
 
 const FIXTURE = 'scripts/testdata/touch-targets.yaml'
 const MANIFEST = 'scripts/testdata/touch-targets.manifest.yaml'
@@ -85,23 +86,17 @@ test('touch targets mutations', async ({ browser }, info) => {
   for (const mutation of spec.mutations) {
     const { context, page } = await open(browser, mutation.story, info.project.name, true, mutation.viewport)
     try {
-      await page.addStyleTag({ content: mutation.css })
-      await page.evaluate(settle)
-      // The injected style is permanent, but under worker contention the next
-      // measurement can land before the mutation is reflected. Wait for it
-      // instead of sampling once; the final assertion keeps the diagnostic.
-      let failures = []
-      try {
-        await expect.poll(async () => {
-          failures = []
-          for (const target of spec.targets.filter((row) => row.story === mutation.story && row.pointer !== 'fine')) {
-            failures.push(...failuresFor(target, await page.evaluate(measure, { name: target.name, selector: target.selector })))
-          }
-          return failures.some((line) => line.includes(mutation.expect))
-        }, { timeout: 10_000 }).toBe(true)
-      } catch {
-        expect(failures.some((line) => line.includes(mutation.expect)), `${mutation.name}: the gate must report "${mutation.expect}", received:\n${failures.join('\n')}`).toBe(true)
+      const measureStory = async () => {
+        const failures = []
+        for (const target of spec.targets.filter((row) => row.story === mutation.story && row.pointer !== 'fine')) {
+          failures.push(...failuresFor(target, await page.evaluate(measure, { name: target.name, selector: target.selector })))
+        }
+        return failures
       }
+      // Under worker contention the next measurement can land before the
+      // mutation is reflected, so keep measuring for up to 10s instead of
+      // sampling once.
+      await assertMutationReported(page, mutation, { measure: measureStory, expected: mutation.expect, settle: () => page.evaluate(settle), pollMs: 10_000 })
     } finally {
       await context.close()
     }

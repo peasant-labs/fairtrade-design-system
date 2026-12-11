@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { readFile, mkdir, writeFile } from 'node:fs/promises'
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import { resolve, extname } from 'node:path'
 import YAML from 'yaml'
 import puppeteer from 'puppeteer-core'
 import { buildContextFixture } from '../src/mockups/inuse/context-fixture.js'
+import { AssetKind, assertServedBuild } from './journey/served-build.mjs'
 
 // Serve and assert only this checkout's built production demo and mounted viewer.
 // The same YAML drives the pure adapter assertions, this demo, and these controls.
@@ -42,20 +42,9 @@ const server = createServer(async (req, res) => {
 })
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
 const origin = `http://127.0.0.1:${server.address().port}`
-const evidence = { revision, dirty, origin, package: JSON.parse(await readFile('package.json', 'utf8')), assets: {}, checks: [] }
+const evidence = { revision, dirty, origin, package: JSON.parse(await readFile('package.json', 'utf8')), assets: [], checks: [] }
 let browser
 try {
-  const index = await (await fetch(origin)).text()
-  const assets = [...index.matchAll(/src="([^"]+\.js)"/g)].map(match => match[1])
-  assert.ok(assets.length, 'Build the production app before running the context probe.')
-  const bodies = []
-  for (const asset of assets) {
-    const bytes = Buffer.from(await (await fetch(origin + asset)).arrayBuffer())
-    assert.deepEqual(bytes, await readFile(resolve(root, '.' + asset)))
-    evidence.assets[asset] = createHash('sha256').update(bytes).digest('hex')
-    bodies.push(bytes.toString())
-  }
-  assert.ok(bodies.some(text => text.includes('txn-context-source') && text.includes('context-retention-demo')), 'The served build does not contain this branch’s context renderer and fixture. Rebuild this checkout, then retry.')
   browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, headless: true })
   for (const theme of fixture.themes) {
     const page = await browser.newPage()
@@ -74,6 +63,9 @@ try {
       const params = new URLSearchParams({ app: 'transcript', transcript: 'context', ...query })
       await page.goto(`${origin}/?${params}#inuse`, { waitUntil: 'domcontentloaded' })
       await page.waitForSelector('.txn-app .txn-stream')
+      // the served app must be this build, carrying this branch's context renderer and fixture;
+      // every page is served from the same build, so the first one checks it
+      if (!evidence.assets.length) evidence.assets = await assertServedBuild(page, { markers: { [AssetKind.Module]: ['txn-context-source', 'context-retention-demo'] } })
       await page.evaluate(theme => {
         document.documentElement.dataset.theme = theme
         document.querySelectorAll('[data-theme]').forEach(node => { node.dataset.theme = theme })

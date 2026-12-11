@@ -83,7 +83,52 @@ jobs:
             echo "inherit=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # The run places four pool jobs at once (lib, fairtest, two journeys).
+  # Decides whether the journey jobs run. Fail-closed: journeys are skipped only
+  # when every changed path is on the non-UI list in scripts/journey/scope.mjs.
+  # A manual dispatch, or an event without a base commit, always runs them.
+  journey-scope:
+    needs: verdict
+    if: needs.verdict.outputs.inherit != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      journeys: ${{ steps.scope.outputs.journeys }}
+    steps:
+      # Full history for the merge base; blobless to keep the clone fast.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26
+
+      - name: Journey scope tests
+        run: node --test scripts/journey/scope.test.mjs
+
+      - name: Classify the change set
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          case "${EVENT_NAME}" in
+            pull_request) base="${PR_BASE}" ;;
+            merge_group) base="${GROUP_BASE}" ;;
+            push) base="${PUSH_BEFORE}" ;;
+            *) base="" ;;
+          esac
+          node scripts/journey/scope.mjs "${base}" "${GITHUB_SHA}" | tee -a "$GITHUB_OUTPUT"
+
+  # The run places up to four pool jobs at once (lib, fairtest, two journeys;
+  # only two when journey-scope skips the journeys).
   # required_slots 2 admits the pool when at least half can start at once
   # and the rest wait for the next free slot. Requiring all four free would
   # almost never use the four-slot pool, and a typical slot wait (1-4
@@ -310,9 +355,11 @@ jobs:
       # Every PR and push validates the same packaging path npm publication uses:
       # prepack is assert-package-provenance + build:lib + pack:check. The
       # provenance assertion reads no title, version, or environment, so the
-      # step runs unconditionally and needs no `edited` trigger. Re-targeting a
-      # PR to a new base needs a push or a re-run to re-validate against that
-      # base, since `edited` no longer triggers CI.
+      # step runs unconditionally and its result does not depend on `edited`.
+      # The workflow does trigger on `edited` (for the inline title guard), and
+      # every job runs on it: a title, body, or base edit cancels the run in
+      # progress and re-runs the whole workflow, and re-targeting a PR to a new
+      # base re-validates it against that base.
       #
       # Which PR is the release PR is decided by `release-intent classify`
       # from the PR's author and head branch against the base revision's
@@ -531,8 +578,8 @@ jobs:
           retention-days: 7
 
   journeys:
-    needs: [verdict, determine-runner]
-    if: needs.verdict.outputs.inherit != 'true'
+    needs: [verdict, determine-runner, journey-scope]
+    if: needs.verdict.outputs.inherit != 'true' && needs.journey-scope.outputs.journeys == 'run'
     permissions: {contents: read, actions: read}
     runs-on: ${{ fromJson(needs.determine-runner.outputs.runner) }}
     timeout-minutes: 40
@@ -636,7 +683,9 @@ jobs:
 
   gates:
     # Full-suite job covering lib, fairtest, and both journey shards.
-    needs: [verdict, lib, fairtest, journeys]
+    # A skipped journeys job passes only when journey-scope succeeded and said
+    # skip; a failed or missing scope never counts as a skip.
+    needs: [verdict, lib, fairtest, journey-scope, journeys]
     if: always() && needs.verdict.result == 'success' && needs.verdict.outputs.inherit != 'true'
     permissions:
       contents: read
@@ -644,10 +693,24 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Require all suite jobs
+        env:
+          LIB_RESULT: ${{ needs.lib.result }}
+          FAIRTEST_RESULT: ${{ needs.fairtest.result }}
+          SCOPE_RESULT: ${{ needs.journey-scope.result }}
+          SCOPE: ${{ needs.journey-scope.outputs.journeys }}
+          JOURNEYS_RESULT: ${{ needs.journeys.result }}
         run: |
-          test "${{ needs.lib.result }}" = "success"
-          test "${{ needs.fairtest.result }}" = "success"
-          test "${{ needs.journeys.result }}" = "success"
+          set -euo pipefail
+          test "${LIB_RESULT}" = "success"
+          test "${FAIRTEST_RESULT}" = "success"
+          test "${SCOPE_RESULT}" = "success"
+          if [ "${SCOPE}" = "skip" ]; then
+            test "${JOURNEYS_RESULT}" = "skipped"
+            echo "journeys skipped: no UI paths changed" >> "$GITHUB_STEP_SUMMARY"
+          else
+            test "${SCOPE}" = "run"
+            test "${JOURNEYS_RESULT}" = "success"
+          fi
 
   # Single aggregator for the repository. Enforces title-guard first, then
   # requires either an inherited verdict or a passing full-suite gates job,
