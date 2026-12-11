@@ -42,6 +42,7 @@ const colorRows = [
   { c: '#cdc8bb', name: '--ink-2', dark: '#cdc8bb', light: '#3d3932', role: 'secondary text', token: '--ink-2' },
   { c: '#b3ad9f', name: '--ink-3', dark: '#b3ad9f', light: '#4f4a41', role: 'tertiary, labels', token: '--ink-3' },
   { c: '#a19b8e', name: '--ink-4', dark: '#a19b8e', light: '#625c51', role: 'faint text: meta, counts, line numbers (>=4.5:1)', token: '--ink-4' },
+  { c: '#898377', name: '--ink-disabled', dark: '#898377', light: '#716b60', role: 'disabled button label and glyphs only (>=4.5:1)', token: '--ink-disabled' },
   { c: '#615b50', name: '--ink-5', dark: '#615b50', light: '#837d72', role: 'decoration only: bullets, separators, faint glyphs', token: '--ink-5' },
   { c: '#4f4a40', name: '--rule', dark: '#4f4a40', light: '#b3ab96', role: 'structural divider, clears 2:1', token: '--rule' },
   { c: '#857f72', name: '--rule-strong', dark: '#857f72', light: '#7f7762', role: 'panel edge, control and input border, clears 4:1', token: '--rule-strong' },

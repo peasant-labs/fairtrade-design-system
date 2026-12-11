@@ -72,6 +72,7 @@ In sections 1 to 7 each line names the `DESIGN.md` rule it explains; the rule it
 
 - **The Warm Paper Rule** - `#fff` dazzles and a `#000`-on-`#fff` edge triggers pattern glare, while pure white on black halates for about one in three adults with astigmatism; never "fix" either to pure black or white. *(BDA 2023; Rello & Bigham ASSETS 2017; NN/g Dark Mode; COGA)*
 - **The Text-Safe Ink Rule** - thin mono glyphs anti-alias darker, so captions and labels were landing near the AA floor and read weak beside the light theme; text clears 4.5:1 and primary body aims for 7:1. *(WCAG 1.4.3 / 1.4.6)*
+- **disabled buttons** (`Components`, Buttons) - a disabled button has to read as unavailable at a glance and still be readable, so its label takes `--ink-disabled`: visibly fainter than every enabled label, yet 4.5:1 on its fill, even though WCAG exempts inactive controls from both minimums. *(WCAG 1.4.3 / 1.4.11 inactive-component exception)*
 - **The Functional Border Rule** - in a dense table the structure is the information, so a control's boundary and the markers that carry its state have to be perceivable. *(WCAG 1.4.11)*
 - **The Never Color Alone Rule** - meaning has to survive every colour vision; each status, diff, log level, role and required field pairs colour with an icon, a label or a shape. *(WCAG 1.4.1; COGA)*
 - **The Scarce Amber Rule** - saturated amber is a loud, cheap register; it marks at most one focal point per region and large fills stay low-chroma earth. *(GOV.UK; APCA)*
@@ -147,8 +148,9 @@ The automated gates that cover these rules (CI runs them in `.github/workflows/c
 
 - **contrast gate** (`scripts/contrast.mjs`, run via `pnpm build` before `vite build`): pure-JS WCAG
   2.x ratios in both themes - every required text/surface pair ≥4.5:1; control borders and the focus
-  ring ≥3:1; the toggle fill, the `--amber-dim` focus tint and the structural dividers are reported,
-  not failed. It has no icon or chart-series pairs. No APCA today.
+  ring ≥3:1; the disabled-button ink at least 1.5:1 off the ghost label; the toggle fill, the
+  `--amber-dim` focus tint and the structural dividers are reported, not failed. It has no icon or
+  chart-series pairs. No APCA today.
 - **built-app validation** (`scripts/journey/app-validate.journey.mjs`, run by `pnpm journey:ci`): the
   twenty interaction checks, ported from the older `scripts/validate.mjs` onto Playwright (icons
   painted, one h1, heading outline, copy-token labels, decorative icons aria-hidden, scroll-spy, ZONE

@@ -122,6 +122,13 @@ const PAIRS = [
   // muted, never faint: every text ink holds 6.3:1 on the one flat ground (canvas = surface).
   { fg: 'ink-3', bg: 'canvas', kind: 'text', min: 6.3, note: 'muted ink floor on the ground' },
   { fg: 'ink-4', bg: 'canvas', kind: 'text', min: 6.3, note: 'muted ink floor on the ground' },
+  // a disabled button's label and glyphs (DESIGN.md, Buttons > Disabled): fainter than every text
+  // ink, still AA on each fill a disabled button shows (the ground, and --surface-2 under a filled
+  // variant), and a visible step below the enabled ghost's --ink-3, the faintest neutral label.
+  { fg: 'ink-disabled', bg: 'canvas', kind: 'text', note: 'disabled label and glyphs on the ground' },
+  { fg: 'ink-disabled', bg: 'surface', kind: 'text', note: 'disabled label and glyphs on a panel' },
+  { fg: 'ink-disabled', bg: 'surface-2', kind: 'text', note: 'disabled label on the filled variant' },
+  { fg: 'ink-3', bg: 'ink-disabled', kind: 'nontext', min: 1.5, note: 'enabled ghost label steps off the disabled label' },
   // primary button label
   { fg: 'on-amber', bg: 'amber', kind: 'text', note: 'primary button label' },
   { fg: 'on-amber', bg: 'amber-bright', kind: 'text', note: 'selected control hover label' },

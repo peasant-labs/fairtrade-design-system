@@ -98,8 +98,11 @@
      overlay lift, never by a grey slab. */
   --canvas: #0b0b0a; --surface: #0b0b0a; --surface-2: #1c1b18; --surface-hover: #24231f; --surface-elev: #0b0b0a;
   /* every text ink clears 6.3:1 on the ground (muted, never faint); ink-5 is decoration-only
-     (dividers, faint glyphs, disabled glyphs) */
+     (dividers, faint glyphs). ink-disabled, between ink-4 and ink-5, is the label and glyph ink of
+     a disabled button only: 5.23:1 on the ground, 4.57:1 on surface-2 (DESIGN.md, Buttons >
+     Disabled) */
   --ink-strong: #fbf8f1; --ink: #ece8df; --ink-2: #cdc8bb; --ink-3: #b3ad9f; --ink-4: #a19b8e; --ink-5: #615b50;
+  --ink-disabled: #898377;
   /* rule-strong is the panel edge and the control/input border (>=4:1 on the ground); rule is the
      decorative structural divider (>=1.5:1 on the ground, quieter than controls) */
   --rule: #403d35; --rule-strong: #767165; --focus-ring: #d6ae66;
@@ -142,6 +145,7 @@
 [data-theme="light"] {
   --canvas: #fbfaf7; --surface: #fbfaf7; --surface-2: #f1eee6; --surface-hover: #ebe7dd; --surface-elev: #fbfaf7;
   --ink-strong: #0d0c09; --ink: #1f1c17; --ink-2: #3d3932; --ink-3: #4f4a41; --ink-4: #625c51; --ink-5: #837d72;
+  --ink-disabled: #716b60;
   --rule: #b3ab96; --rule-strong: #7f7762; --focus-ring: #0d0c09;
   --amber: #8a5f1f; --amber-bright: #6e4c16; --amber-dim: #b09a63;
   /* golden honey-amber fill for the primary action and selected/toggled controls: reads as "amber"
