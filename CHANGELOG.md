@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.8.1
+
+- re-pin schema 0.71.2 for its zod memory fix (#394)
+
 ## 0.8.0
 
 - build every disabled control from the disabled ink, share the page padding with the notice slot, link the privacy notice from the publish popup (#391)
