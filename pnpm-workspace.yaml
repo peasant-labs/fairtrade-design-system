@@ -37,3 +37,14 @@ minimumReleaseAgeExclude:
 # settings from pnpm-workspace.yaml, not from .npmrc.
 # https://pnpm.io/settings/cli#enginestrict
 engineStrict: true
+
+# Security overrides: a parent's range pins a vulnerable version that no
+# in-range update fixes. Drop each entry once its parent's own range admits
+# the patched release.
+# - glob 13 (GHSA-c6wh-w8c3-cv3g, GHSA-qxr8-q827-836c) and its minimatch 10
+#   come only through Storybook's react-vite docgen plugin (0.7.x asks for
+#   ^13.0.1). The plugin calls globSync with absolute, cwd, ignore and nodir,
+#   which glob 14 keeps. Drop when @storybook/react-vite moves to a docgen
+#   plugin release that no longer depends on glob 13.
+overrides:
+  '@joshwooding/vite-plugin-react-docgen-typescript>glob': ^14.0.6
