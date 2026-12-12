@@ -48,17 +48,21 @@ const uiClosure = resolveUiClosure()
 const uiClosureSet = new Set(uiClosure)
 
 /**
- * Resolve the single entry-reachable module that carries a source region. With
- * output.preserveModules each source file ships as its own module under dist/lib,
- * so each mutation target is located across ui.js's transitive closure by its
- * `//#region <sourceName>` marker.
+ * Resolve the single entry-reachable module that carries a source file. With
+ * output.preserveModules (root `src`) each source file ships as its own module
+ * under dist/lib at the same relative path, with a `.js` extension, so each
+ * mutation target is located across ui.js's transitive closure by that path.
+ * Older bundler releases also marked the module with `//#region <sourceName>`;
+ * a module carrying that marker counts too, so the guard below still sees a
+ * source that was folded into another module.
  *
  * @param {string} label      the target name used in the manifest
- * @param {string} sourceName the `//#region <sourceName>` marker to locate
- * @returns {string} absolute path to the module holding that region
+ * @param {string} sourceName the source file to locate, relative to the repository
+ * @returns {string} absolute path to the module holding that source
  */
 function resolveChunkForRegion(label, sourceName) {
-  const candidates = uiClosure.filter((path) => readFileSync(path, 'utf8').includes(`//#region ${sourceName}`))
+  const preserved = resolve(libraryPath, sourceName.replace(/^src\//, '').replace(/\.jsx?$/, '.js'))
+  const candidates = uiClosure.filter((path) => path === preserved || readFileSync(path, 'utf8').includes(`//#region ${sourceName}`))
   if (candidates.length !== 1) {
     throw new Error(
       `provider harness mutations require exactly one production module carrying ${sourceName} for target "${label}", received ${candidates.length}; ` +
@@ -241,7 +245,14 @@ function mutateRegion(source, mutation, sourceName, pattern, replacement) {
     const named = source.indexOf(`at ${sourceName} during`)
     if (named >= 0) start = source.lastIndexOf('//#region', named)
   }
-  const end = source.indexOf('//#endregion', start)
+  let end = start < 0 ? -1 : source.indexOf('//#endregion', start)
+  if (start < 0 && !source.includes('//#region')) {
+    // A bundler release that marks no regions ships each preserved module as its own file, and
+    // resolveChunkForRegion picked this file by the source's preserved path, so the whole file is
+    // the module's region.
+    start = 0
+    end = source.length
+  }
   if (start < 0 || end < 0) throw new Error(`${mutation.name}: production bundle is missing the ${sourceName} region marker`)
   const region = source.slice(start, end)
   const matches = [...region.matchAll(new RegExp(pattern.source, 'g'))]
