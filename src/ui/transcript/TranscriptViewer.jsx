@@ -1507,7 +1507,9 @@ export default function TranscriptViewer({
      a loaded segment held back by an incomplete window waits for the window; otherwise the
      segment is requested once through the boundary's own load path, so its in-stream control
      shows the same loading state. A request in flight, or a seek already waiting on this
-     segment, asks for nothing. A rejected load clears the waiting seek so a second press retries. */
+     segment, asks for nothing. A rejected load clears the waiting seek so a second press retries;
+     a load that resolves without the segment rendering marks the seek settled, so a second press
+     asks again instead of waiting forever. */
   function seekSegment(ordinal) {
     if (!Number.isInteger(ordinal) || ordinal < 0) return
     if (renderedIndexes.has(ordinal)) {
@@ -1520,10 +1522,16 @@ export default function TranscriptViewer({
       return
     }
     if (typeof onLoadSegment !== 'function') return
-    if (loadingSegment === ordinal || pendingSeekRef.current?.index === ordinal) return
+    const waiting = pendingSeekRef.current
+    if (loadingSegment === ordinal || (waiting?.index === ordinal && !waiting.settled)) return
     pendingSeekRef.current = { index: ordinal, held: false }
     loadSegmentAt(ordinal, {
-      onSettle: (ok) => { if (!ok && pendingSeekRef.current?.index === ordinal) pendingSeekRef.current = null },
+      onSettle: (ok) => {
+        const current = pendingSeekRef.current
+        if (current?.index !== ordinal) return
+        if (ok) current.settled = true
+        else pendingSeekRef.current = null
+      },
     })
   }
   useEffect(() => {

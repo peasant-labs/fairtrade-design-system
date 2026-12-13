@@ -1,6 +1,7 @@
 # Required-NAME manifest for transcript-timeline.yaml: deletion protection. The gate
 # (scripts/transcript-timeline.test.mjs) asserts each family's names equal these lists exactly.
 # Membership is asserted, never a bare count; a name keeps its meaning.
+# Exit condition: delete a mutation only when a mounted journey kills the same break in the built app.
 requiredSpanCases:
   - complete-all-rendered
   - gap-middle
@@ -38,6 +39,7 @@ requiredCoverages:
   - one-turn
   - wordless-segment
   - wordless-gap
+  - wordless-lead
   - closed-gaps-turns
 requiredMatrixCases:
   - ledger-whole
@@ -69,6 +71,7 @@ requiredMountedCases:
   - gap-press-requests-ordinal
   - gap-press-sets-loading-state
   - gap-press-after-reject-requests-again
+  - gap-press-retries-after-unrendered-resolve
   - gap-press-without-host-sets-nothing
   - held-gap-press-requests-nothing
   - held-gap-press-cleared-on-window-failure
@@ -78,6 +81,7 @@ requiredMountedCases:
   - drag-ends-over-gap
   - tail-press-clamps
   - clamp-tie-earlier-turn
+  - wordless-lead-press-rounds-over-drawn-bars
   - filtered-press-clamps
   - valuetext-no-gaps
   - valuetext-closed-gaps-conversation
@@ -114,6 +118,7 @@ requiredMutationNames:
   - bars drawn from slider stops only
   - value text prints the display label
   - a wordless active turn reads the first stop
+  - a resolved unrendered seek blocks the gap
 mutations:
   - name: coverage selects the control
     file: src/ui/transcript/TranscriptViewer.jsx
@@ -172,8 +177,8 @@ mutations:
     expectedDiagnostic: "mixed-span-presence: spans"
   - name: pending seek kept after reject
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "      onSettle: (ok) => { if (!ok && pendingSeekRef.current?.index === ordinal) pendingSeekRef.current = null },"
-    replace: "      onSettle: () => {},"
+    find: "        else pendingSeekRef.current = null\n"
+    replace: ""
     expectedDiagnostic: "gap-press-after-reject-requests-again: requests"
   - name: gap press calls the host directly
     file: src/ui/transcript/TranscriptViewer.jsx
@@ -215,3 +220,8 @@ mutations:
     find: ": byTurn.get(activeTurn)?.stop?.index"
     replace: ": undefined"
     expectedDiagnostic: "valuetext-wordless-active-reads-its-card: value text"
+  - name: a resolved unrendered seek blocks the gap
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "        if (ok) current.settled = true\n"
+    replace: "        if (ok) void current\n"
+    expectedDiagnostic: "gap-press-retries-after-unrendered-resolve: requests"

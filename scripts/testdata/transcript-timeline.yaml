@@ -213,6 +213,10 @@ coverages:
     directory: {segments: [4, 4, 4], wordless: [1], letterLabels: true}
     loaded: [0, 2]
     expect: {spans: 3, gaps: 1, tails: 0, bars: 8}
+  - name: wordless-lead
+    directory: {segments: [4, 4], wordless: [0]}
+    loaded: [0, 1]
+    expect: {spans: 2, gaps: 0, tails: 0, bars: 8}
   - name: closed-gaps-turns
     directory: {segments: [4, 4, 4], spans: false}
     loaded: [0]
@@ -264,6 +268,8 @@ mountedCases:
   - {name: gap-press-requests-ordinal, coverage: segment-partial, host: promise, gap: 1, presses: 2, calls: [1], landsOn: 4}
   - {name: gap-press-sets-loading-state, coverage: segment-partial, host: promise, gap: 1}
   - {name: gap-press-after-reject-requests-again, coverage: segment-partial, host: reject, gap: 1, calls: [1, 1]}
+  # the load resolves but the host never renders the segment: a second press asks again.
+  - {name: gap-press-retries-after-unrendered-resolve, coverage: segment-partial, host: promise, gap: 1, calls: [1, 1]}
   - {name: gap-press-without-host-sets-nothing, coverage: segment-partial, host: none, gap: 1, calls: [1]}
   - {name: held-gap-press-requests-nothing, coverage: held-window, host: record, gap: 2, landsOn: 8}
   - {name: held-gap-press-cleared-on-window-failure, coverage: held-window, host: reject, gap: 2}
@@ -273,6 +279,9 @@ mountedCases:
   - {name: drag-ends-over-gap, coverage: segment-partial, host: record, from: 0.05, endAt: 0.5, after: 0.95, landsOn: 3}
   - {name: tail-press-clamps, coverage: preview, host: record, at: 0.9, landsOn: 7}
   - {name: clamp-tie-earlier-turn, coverage: tie, host: record, from: 0.05, through: [0.5], landsOn: 1}
+  # a span that opens with wordless turns rounds over every bar it draws; each maps to the first
+  # card after it when no card comes before.
+  - {name: wordless-lead-press-rounds-over-drawn-bars, coverage: wordless-lead, host: record, at: 0.2, landsOn: 4}
   - {name: filtered-press-clamps, coverage: filtered-segment, host: record, at: 0.5, landsOn: 3}
   # the slider's value text and position.
   - {name: valuetext-no-gaps, coverage: segment-complete, text: turn 1 of 12}

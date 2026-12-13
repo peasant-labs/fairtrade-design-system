@@ -366,6 +366,14 @@ await withMountedSource(async ({ load, mount, window, React }) => {
           report.check(firstDuring && firstAfter && secondDuring && secondAfter, `${row.name}: the boundary control shows loading during each request and not after (${[firstDuring, firstAfter, secondDuring, secondAfter]})`)
           break
         }
+        case 'gap-press-retries-after-unrendered-resolve': {
+          await press()
+          for (const settle of host.pending.splice(0)) settle()
+          await mounted.settle()
+          await press()
+          report.check(JSON.stringify(host.calls) === JSON.stringify(row.calls), `${row.name}: requests ${JSON.stringify(host.calls)} must equal ${JSON.stringify(row.calls)}`)
+          break
+        }
         case 'gap-press-without-host-sets-nothing': {
           await press()
           const withHost = makeHost(HostMode.Promise)
