@@ -1,27 +1,34 @@
 import { useMemo, useRef } from 'react'
 import { formatInteger } from '../format.js'
-import { TimelineSpanKind, timelineSpans, turnUnit } from './segments.js'
+import { TimelineSpanKind, timelineSpans, turnUnit, validPreviewBytes } from './segments.js'
 
-/* TranscriptMinimap — the one timeline in the pinned trace header, for every presentation and
-   every read (whole payload, segmented, preview). DUMB: it reads the cooked `TurnVM` list the
-   reader can currently see (the viewer passes its navigable turns), reports a chosen turn as a
-   turn index through `onJump`, a pressed hollow segment through `onSeekSegment`, and holds no
-   view state.
+/* TranscriptMinimap: the one timeline in the pinned trace header, for every presentation and
+   every read (whole payload, segmented, preview).
 
-   It is ONE focusable slider control (role=slider), not one control per turn: the tab-stop
-   count and the hit target stay constant however long the trace grows. The track is a row of
-   spans, one per segment of the transcript (one span for a whole payload), then an optional
-   preview tail. A loaded span draws its turns as decorative bars: a kind is encoded by colour
-   AND by a three-step shape ladder (a user turn fills the 6px bar, an agent turn is a shorter
-   centred band, and a tool turn is the shortest centred band), never by hue alone. A segment the
-   reader does not have on screen is a hollow span, the same look as the preview tail, so hollow
-   versus filled is a shape difference. A rendered segment whose turns are all filtered out draws
-   a thin solid line. An ink-strong cursor marks the active position.
+   DUMB: it reads the cooked turns the reader can see (the viewer passes its navigable cards as
+   slider stops and every visible turn as bars), reports a chosen turn through `onJump` and a
+   pressed hollow segment through `onSeekSegment`, and holds no view state.
 
-   Arrow keys step one loaded turn, Home/End jump to the first/last loaded turn, PageUp/PageDown
-   step ten; the keyboard never loads. A pointer press on a loaded span picks its nearest turn (a
-   half step rounds up) and starts a drag; a drag, and a press on the tail or a filtered line,
-   clamp to the nearest loaded turn (the earlier one on a tie) and never load. A press on a hollow span asks the host for that segment.
+   ONE focusable slider (role=slider), not one control per turn, so the tab-stop count and the hit
+   target stay constant however long the trace grows.
+
+   The track is a row of spans, one per transcript segment (one for a whole payload), then an
+   optional preview tail:
+   - a loaded span draws its turns as decorative bars; a kind is colour AND a three-step height
+     ladder (user fills the 6px bar, agent is a shorter centred band, tool the shortest);
+   - a segment not on screen is a hollow span, the preview tail's look, so loaded versus not
+     loaded is a shape difference;
+   - a rendered segment whose turns are all filtered out draws a thin solid line;
+   - an ink-strong cursor marks the active position.
+
+   Input:
+   - arrows step one loaded card, Home/End go to the first/last, PageUp/PageDown step ten; the
+     keyboard never loads;
+   - a press on a loaded span picks the nearer drawn bar (a half step rounds up), moves to the
+     card that bar rides on, and starts a drag;
+   - a drag, and a press on the tail or a filtered line, clamp to the nearest loaded bar (the
+     earlier one on a tie) and never load;
+   - a press on a hollow span asks the host for that segment.
    Exported as `TranscriptMinimap`. */
 
 /** @typedef {import('./view-model.js').TurnVM} TurnVM */
@@ -43,15 +50,6 @@ export const TranscriptMinimapLabels = Object.freeze({
 
 /* the keyboard step for each handled key; Home/End are handled beside this map. */
 const KEY_STEP = { ArrowLeft: -1, ArrowRight: 1, PageUp: -10, PageDown: 10 }
-
-/** Fail-closed validation of optional preview source-byte progress. */
-function validSourceBytes(sourceBytes) {
-  if (sourceBytes == null || typeof sourceBytes !== 'object') return null
-  const { loaded, total } = sourceBytes
-  if (!Number.isSafeInteger(loaded) || !Number.isSafeInteger(total)) return null
-  if (loaded < 0 || total < 0 || loaded > total) return null
-  return { loaded, total }
-}
 
 /** The x fraction of bar `j` of `n` in a span. A one-bar span puts its bar at the centre. */
 const barX = (span, j, n) => span.start + span.share * (n === 1 ? 0.5 : j / (n - 1))
@@ -138,7 +136,7 @@ export default function TranscriptMinimap({
 }) {
   const controlRef = useRef(null)
   const dragging = useRef(false)
-  const validBytes = validSourceBytes(sourceBytes)
+  const validBytes = validPreviewBytes(sourceBytes)
   const spans = useMemo(() => spansProp ?? timelineSpans(null, null, validBytes), [spansProp, validBytes?.loaded, validBytes?.total]) // eslint-disable-line react-hooks/exhaustive-deps -- the byte pair is compared by value
   const { perSpan, flat, bars, byTurn } = useMemo(() => layoutBars(spans, turns, barTurns ?? turns), [spans, turns, barTurns])
   const last = flat.length - 1
@@ -206,15 +204,18 @@ export default function TranscriptMinimap({
       onSeekSegment(span.segment)
       return
     }
+    /* round over every bar the span draws, each mapped to its card */
     const own = span ? bars.filter((bar) => bar.span === span.key) : []
-    if (!own.length) {
+    if (!(perSpan.get(span?.key)?.length) || !own.length) {
       /* the tail or a filtered line: clamp to the nearest loaded turn, never a load */
       jumpToBar(nearestBar(bars, x))
       return
     }
     /* inside a loaded span the press keeps the slider's rounding: the nearer bar, a half step up */
     const local = span.share > 0 ? Math.max(0, Math.min(1, (x - span.start) / span.share)) : 0
-    jumpToBar(own[own.length > 1 ? Math.round(local * (own.length - 1)) : 0])
+    const drawn = perSpan.get(span.key)
+    const picked = drawn[drawn.length > 1 ? Math.round(local * (drawn.length - 1)) : 0]
+    jumpToBar(byTurn.get(picked.index) ?? own[0])
     dragging.current = true
     if (typeof event.currentTarget.setPointerCapture === 'function') {
       try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* synthetic pointer ids cannot be captured */ }
@@ -273,15 +274,15 @@ export default function TranscriptMinimap({
               />
             )
           }
-          const bars = perSpan.get(span.key) ?? []
+          const spanBars = perSpan.get(span.key) ?? []
           const afterGap = spans[i - 1]?.kind === TimelineSpanKind.Unloaded ? ' txn-minimap-after-gap' : ''
-          if (bars.length === 0) {
+          if (spanBars.length === 0) {
             return <span key={span.key} className={'txn-minimap-span txn-minimap-filtered' + afterGap} data-segment-index={span.segment ?? undefined} style={style} />
           }
           return (
             <span key={span.key} className={'txn-minimap-span txn-minimap-span-loaded' + afterGap} data-segment-index={span.segment ?? undefined} style={style}>
               <span className="txn-minimap-span-bars">
-                {bars.map((t) => (
+                {spanBars.map((t) => (
                   <span key={t.identity ?? t.index} className={'txn-minimap-seg txn-minimap-' + segmentKind(t)} />
                 ))}
               </span>

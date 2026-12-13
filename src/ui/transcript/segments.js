@@ -492,7 +492,8 @@ export const TimelineSpanKind = Object.freeze({ Loaded: 'loaded', Unloaded: 'unl
  * @property {string} key
  * @property {TimelineSpanKindValue} kind
  * @property {number | null} segment   the segment ordinal; null for the whole payload and the tail
- * @property {number} weight
+ * @property {number} weight   the directory weight the share was computed from (0 for the tail);
+ *   diagnostic only: it lets a reader or a test see which unit rule produced the shares
  * @property {number} start
  * @property {number} share
  */
@@ -522,8 +523,7 @@ function segmentWeights(ordinals, byIndex) {
  * @returns {TimelineSpanVM[]}
  */
 export function timelineSpans(directory, renderedIndexes, sourceBytes) {
-  const bytes = sourceBytes && Number.isSafeInteger(sourceBytes.loaded) && Number.isSafeInteger(sourceBytes.total)
-    && sourceBytes.loaded >= 0 && sourceBytes.loaded <= sourceBytes.total ? sourceBytes : null
+  const bytes = validPreviewBytes(sourceBytes)
   const hasTail = bytes != null && bytes.total > 0 && bytes.loaded < bytes.total
   const segmentShare = hasTail ? bytes.loaded / bytes.total : 1
   /** @type {TimelineSpanVM[]} */
@@ -643,9 +643,19 @@ export function isWordlessAssistant(turn) {
  */
 export function previewSourceBytes(directory) {
   if (!directory || typeof directory !== 'object') return null
-  const loaded = directory.sourceBytesLoaded
-  const total = directory.sourceBytesTotal
-  if (loaded === undefined && total === undefined) return null
+  return validPreviewBytes({ loaded: directory.sourceBytesLoaded, total: directory.sourceBytesTotal })
+}
+
+/**
+ * The one rule for preview source-byte progress: both counts safe non-negative integers with
+ * `loaded <= total`. Anything else is null, so no surface invents progress or a hollow tail.
+ * The timeline spans, the slider's percent and `previewSourceBytes` all read this rule.
+ * @param {unknown} value
+ * @returns {PreviewSourceBytes | null}
+ */
+export function validPreviewBytes(value) {
+  if (value == null || typeof value !== 'object') return null
+  const { loaded, total } = /** @type {{ loaded?: unknown, total?: unknown }} */ (value)
   if (!Number.isSafeInteger(loaded) || !Number.isSafeInteger(total)) return null
   if (loaded < 0 || total < 0 || loaded > total) return null
   return { loaded, total }
