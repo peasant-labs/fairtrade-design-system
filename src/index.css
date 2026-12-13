@@ -2248,7 +2248,7 @@
   /* once the full trace is scrolled past the sticky threshold the session header condenses
      to its breadcrumb + actions row: the title and the meta chips leave, while orientation
      (the trail) and the session actions stay reachable, joined by the pinned tab strip, the
-     condensed scrubber header (.txn-sticky) and the turns bar. the viewer toggles
+     condensed timeline header (.txn-sticky) and the turns bar. the viewer toggles
      .txn-app-condensed from the stream's own scroll position and restores the full header at
      the top of the trace. (user-ratified: the row stays; a full hide was rejected.) */
   .txn-app-condensed > .txn-header { padding-block: var(--sp-2); }
@@ -2300,7 +2300,7 @@
   .txn-pill { min-height: var(--target-min); height: auto; padding: 0 var(--sp-2); font-size: var(--fs-label); gap: var(--sp-1); }
   .txn-pill .lucide { width: var(--ic-sm); height: var(--ic-sm); }
 
-  /* ---- condensed scrubber header (revealed on scroll) ----
+  /* ---- condensed timeline header (revealed on scroll) ----
      The timeline occupies its own space above the turns bar. Its disclosure grows with
      the same timing as the session details shrink: inserting a full-height spacer first
      would push the stream down before pulling it back up. Both rows sit outside the
@@ -2447,7 +2447,7 @@
   .txn-stream-prelude { margin-bottom: var(--sp-4); }
 
   /* phase divider (tier 3) sticks to the top of the scroller. the scroller already
-     starts below tiers 1+2 (scrubber header + turns bar, both above .txn-streamwrap),
+     starts below tiers 1+2 (timeline header + turns bar, both above .txn-streamwrap),
      so the only offset needed is to cancel the stream's own top padding (--sp-3):
      sticky `top` is measured from the content box, so a negative top pins the phase
      flush at the scroller's BORDER-box top — i.e. flush against the turns-bar bottom,
@@ -4043,8 +4043,8 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
    ledger presentation — the opt-in reading surface behind
    `presentation="ledger"` on TranscriptViewer (the default presentation).
    The root swaps to `.txn-ledger`; the pinned trace header shows the
-   session title plus a visible-turns minimap in place of the
-   provider/model + scrubber, and the left rail's trace tab lists one card
+   timeline alone (classic leads it with the provider/model), and the
+   left rail's trace tab lists one card
    per user-turn task. `.txn-sub` is the one shared selector: it renders
    in either presentation when the host supplies a subtitle.
    Square, tokens only, both themes free.
@@ -4125,7 +4125,7 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
   width: 100%;
   height: 100%;
 }
-.txn-minimap-seg { flex: 1 1 0; min-width: 0; height: 100%; background: var(--ink-4); }
+.txn-minimap-seg { flex: 1 1 0; min-width: 0; height: 100%; }
 .txn-minimap-user { height: calc(var(--sp-1) + var(--stroke-emphasis)); background: var(--teal); }
 .txn-minimap-agent { height: var(--sp-1); align-self: center; background: var(--amber); }
 .txn-minimap-tool { height: var(--stroke-emphasis); align-self: center; background: var(--ink-4); }
