@@ -46,7 +46,7 @@ isolationProbes:
   - name: selector literal cannot enter core
     snippet: "#inuse.iu"
   - name: product threshold name cannot enter core
-    snippet: "txn-scrubber"
+    snippet: "txn-timeline"
   - name: theme attribute literal cannot enter core
     snippet: "data-theme"
   - name: runner global cannot enter core

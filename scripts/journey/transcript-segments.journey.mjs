@@ -6,12 +6,12 @@ import { AssetKind, assertServedBuild } from './served-build.mjs'
 /* The segmented transcript journey. It drives the built app (vite preview on dist)
    in both themes and proves the reader-visible contract:
      • one faded dotted boundary per unloaded edge, each with exactly one load-more;
-     • every boundary, scrubber tick and the slider name conversation turns against the
-       session total, and none names a turn past the total the header states;
+     • every boundary names conversation turns against the session total, none names a
+       turn past the total the header states, and the timeline slider states that total;
      • a jump into an unloaded middle segment renders only after its covering run is
        in hand, with a boundary before and after;
      • the mounted turn cards never exceed the loaded segments' turns;
-     • the scrubber mounts the bounded segment sample, never one node per turn;
+     • the timeline draws one span per segment, hollow where a segment is not loaded;
      • the served build is this worktree's dist, not a stale artifact.
 
    Run: pnpm build && pnpm journey:ci (or target this file directly).
@@ -42,10 +42,14 @@ async function expectPositions(page, label) {
   for (const caption of captions) {
     expect(RANGE.test(caption) || NO_TURNS.test(caption), `${label}: boundary caption ${JSON.stringify(caption)} names conversation turns`).toBe(true)
   }
-  const titles = await root.locator('.txn-scrub-segment-tick').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('title') ?? ''))
-  const valueText = await root.locator('.txn-scrub').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-valuetext') ?? ''))
+  /* the timeline counts loaded visible turns, then states the session total it reads against */
+  const valueText = await root.locator('.txn-sticky .txn-minimap').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-valuetext') ?? ''))
+  for (const text of valueText) {
+    const stated = /, (\d[\d,]*) (?:conversation )?turns? in all$/.exec(text)
+    if (stated) expect(integer(stated[1]), `${label}: the timeline ${JSON.stringify(text)} states a total other than the header total ${total}`).toBe(total)
+  }
   const labels = await root.locator('.txn-segboundary-load').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label') ?? ''))
-  const copies = [...captions, ...titles, ...valueText, ...labels]
+  const copies = [...captions, ...labels]
   for (const copy of copies) {
     for (const match of copy.matchAll(/\bturns? (\d[\d,]*)(?:–(\d[\d,]*))?/g)) {
       const upper = integer(match[2] ?? match[1])
@@ -55,7 +59,7 @@ async function expectPositions(page, label) {
       expect(integer(match[1]), `${label}: ${JSON.stringify(copy)} states a total other than the header total ${total}`).toBe(total)
     }
   }
-  return { header, captions, titles, valueText }
+  return { header, captions, valueText }
 }
 
 async function captureCopy(page, theme, name) {
@@ -116,14 +120,15 @@ for (const anchor of [60]) {
       expect(dot.color).not.toBe('rgba(0, 0, 0, 0)')
     }
 
-    /* the scrubber samples segments; the transcript only has thirteen */
+    /* the timeline draws one span per segment; the transcript has thirteen, and the ones
+       outside the window are hollow */
     await stream.evaluate((node) => { node.scrollTop = node.scrollHeight })
-    await expect(page.locator('#inuse .txn-scrub-segment-tick')).toHaveCount(13)
-    expect(await page.locator('#inuse .txn-scrub').getAttribute('aria-valuemax')).toBe('13')
+    await expect(page.locator('#inuse .txn-sticky .txn-minimap')).toHaveCount(1)
+    await expect(page.locator('#inuse .txn-sticky .txn-minimap-span')).toHaveCount(13)
+    expect(await page.locator('#inuse .txn-sticky .txn-minimap-gap').count()).toBeGreaterThan(0)
     const positions = await expectPositions(page, `segments jump ${anchor} ${theme}`)
-    expect(positions.titles).toHaveLength(13)
-    for (const title of positions.titles) expect(title).toMatch(/^turns? \d[\d,]*(?:–\d[\d,]*)?$/)
-    expect(positions.valueText[0]).toMatch(RANGE)
+    expect(positions.valueText).toHaveLength(1)
+    expect(positions.valueText[0]).toMatch(/^turn .+ of \d+ loaded, \d[\d,]* (?:conversation )?turns? in all$/)
 
     mkdirSync(captureDir, { recursive: true })
     await captureCopy(page, theme, 'jump')

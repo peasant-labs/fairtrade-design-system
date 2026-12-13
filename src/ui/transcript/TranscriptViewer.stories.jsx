@@ -24,7 +24,7 @@ export const Pi = {
 
 /* TranscriptViewer story — the composite single-transcript surface. CSF3, title
    'in use/transcript/TranscriptViewer'. It renders EVERY surface from one cooked
-   TranscriptViewModel: chrome + tabs + rails + scrubber + scorecard + the trace canvas
+   TranscriptViewModel: chrome + tabs + rails + timeline + scorecard + the trace canvas
    (turn cards + phase/task/checkpoint markers) + the highlights/diffs/files/annotations tabs.
    The play functions document the two contractually-required behaviours:
      • state DEFAULTS — unmanaged, the viewer opens on the trace tab in dark theme;
@@ -165,7 +165,7 @@ const hollowTailArgs = {
 const hollowTailPlay = async ({ canvasElement }) => {
   await pinPreview(canvasElement)
   const slider = within(canvasElement).getByRole('slider', { name: TranscriptMinimapLabels.Timeline })
-  expect(slider.querySelector('.txn-minimap-loaded')).not.toBeNull()
+  expect(slider.querySelector('.txn-minimap-span-loaded')).not.toBeNull()
   expect(slider.querySelector('.txn-minimap-tail')).not.toBeNull()
   expect(slider.getAttribute('aria-valuetext')).toContain('50% of source loaded')
   const rect = slider.getBoundingClientRect()
@@ -319,7 +319,7 @@ export const LightTheme = { args: { viewModel, capabilities: fullCaps, theme: 'l
 
 /* ── ledger presentation ──────────────────────────────────────────────────────
    The opt-in reading surface: a subtitle under the title, the pinned header's title +
-   visible-turns minimap in place of the provider/model + scrubber, and one card per
+   visible-turns timeline without the provider/model, and one card per
    user-turn task in the left rail (its #turn, duration, prompt) in place of the duration
    waterfall. Two tasks and seven turns here so both cards and both rail states are real. */
 const ledgerTurns = [
@@ -408,7 +408,7 @@ export const Ledger = {
     expect(within(slider).queryAllByRole('button')).toHaveLength(0)
     expect(slider).toHaveAttribute('aria-valuemax', String(ledgerTurns.length - 1))
     expect(slider.getAttribute('aria-valuetext')).toMatch(new RegExp(`^turn .+ of ${ledgerTurns.length}$`))
-    expect(canvasElement.querySelector('.txn-sticky .txn-scrub')).toBeNull()
+    expect(canvasElement.querySelectorAll('.txn-sticky .txn-minimap')).toHaveLength(1)
   },
 }
 

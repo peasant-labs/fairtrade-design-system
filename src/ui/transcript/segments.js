@@ -9,7 +9,7 @@
      • one boundary per unloaded edge, naming the conversation turns it stands in
        front of when the directory carries positions, and its segments and bytes
        when it does not;
-     • a bounded scrubber sample of `min(200, totalSegments)` ticks;
+     • the timeline spans: one per directory segment, loaded or hollow;
      • the scope sentence the filters rail and the Files tab state;
      • the covering-segment set a window descriptor still needs.
 
@@ -29,9 +29,6 @@ import { hasImageParts } from './image-parts.js'
 
 /** Which unloaded edge a boundary stands at. */
 const BOUNDARY_SIDE = Object.freeze({ Older: 'older', Newer: 'newer', Between: 'between', All: 'all' })
-
-/** The scrubber's fixed sample size; the mounted tick count is `min(this, totalSegments)`. */
-export const SEGMENT_SCRUBBER_TICKS = 200
 
 /** Extra turns a mounted region may draw beyond the turns it was given. The viewer
     never invents turn content, so the overscan budget stays zero and the bound is the
@@ -142,19 +139,6 @@ export const SEGMENT_OVERSCAN_TURNS = 0
  * @property {number} loadSegment   the segment a load-more on this edge appends/prepends
  * @property {ConversationPositionVM | null} position   the conversation turns behind this edge, or null when the directory does not carry them for every segment of the gap
  * @property {boolean} [positioned]  the edge's refs are positioned, so it is placed by segment ordinal
- */
-
-/**
- * One entry of the scrubber's segment sample.
- * @typedef {object} ScrubberTick
- * @property {string} key
- * @property {number} index
- * @property {number} firstTurn
- * @property {number} lastTurn
- * @property {string} label       the tick's title: its conversation turns, or its segment ordinal
- * @property {string} valueText   the slider's value text while this tick is active
- * @property {number} leftPct
- * @property {ConversationPositionVM | null} position
  */
 
 const isFiniteNumber = (value) => typeof value === 'number' && Number.isFinite(value)
@@ -437,13 +421,24 @@ export function placeBoundaries(boundaries, rows) {
   return { leading, trailing, after, before, count: after.size + before.size + (leading ? 1 : 0) + (trailing ? 1 : 0) }
 }
 
-/** The turn a scrubber seek lands on once its segment is in hand: the tick's first turn when the
-    tick names one, else the first loaded turn of the tick's segment ordinal. Null until loaded. */
-export function scrubberSeekTarget(tick, turns) {
-  if (!tick) return null
-  if (isFiniteNumber(tick.firstTurn)) return turns.some((turn) => turn.index === tick.firstTurn) ? tick.firstTurn : null
-  const first = turns.find((turn) => turn.segmentIndex === tick.index)
-  return first ? first.index : null
+/** The turn a timeline seek to segment `ordinal` lands on, read from the navigable turns.
+    The first navigable turn of that segment when it has one. A rendered segment whose every
+    turn is filtered out lands on the nearest navigable turn of another segment, the earlier one
+    on a tie. Null while the segment is not rendered: the seek waits for its turns. */
+export function segmentSeekTarget(ordinal, turns, rendered = false) {
+  if (!isFiniteNumber(ordinal)) return null
+  const own = turns.find((turn) => turn.segmentIndex === ordinal)
+  if (own) return own.index
+  if (!rendered) return null
+  let before = null
+  let after = null
+  for (const turn of turns) {
+    if (!isFiniteNumber(turn.segmentIndex)) continue
+    if (turn.segmentIndex < ordinal) before = turn
+    else if (after == null) after = turn
+  }
+  if (before && after) return ordinal - before.segmentIndex <= after.segmentIndex - ordinal ? before.index : after.index
+  return (before ?? after)?.index ?? null
 }
 
 /** Human byte extent: the boundary caption's size, and the truncation notice's own. */
@@ -484,49 +479,89 @@ export function windowFailureCaption(directory, failure) {
     : 'could not load that part of the transcript.'
 }
 
+/** The kind of one timeline span. A loaded span draws its turns as bars, an unloaded span is a
+    hollow segment the reader has not got on screen, and the tail is preview source not yet cut
+    into any segment. */
+export const TimelineSpanKind = Object.freeze({ Loaded: 'loaded', Unloaded: 'unloaded', Tail: 'tail' })
+
+/** @typedef {typeof TimelineSpanKind[keyof typeof TimelineSpanKind]} TimelineSpanKindValue */
+
 /**
- * The fixed scrubber sample over the directory. Never one tick per turn.
- * @param {SegmentDirectoryVM | null | undefined} directory
- * @returns {ScrubberTick[]}
+ * One span of the timeline track. `start` and `share` are fractions of the track width.
+ * @typedef {object} TimelineSpanVM
+ * @property {string} key
+ * @property {TimelineSpanKindValue} kind
+ * @property {number | null} segment   the segment ordinal; null for the whole payload and the tail
+ * @property {number} weight
+ * @property {number} start
+ * @property {number} share
  */
-export function scrubberTicks(directory) {
-  const refs = refsOf(directory, [])
-  const open = directory?.complete === false
-  const total = open ? refs.length : Math.max(refs.length, isFiniteNumber(directory?.totalSegments) ? directory.totalSegments : refs.length)
-  if (total === 0) return []
-  const sample = Math.min(SEGMENT_SCRUBBER_TICKS, total)
-  const indexes = new Set()
-  if (refs.length <= SEGMENT_SCRUBBER_TICKS) {
-    for (const ref of refs) indexes.add(ref.index)
-  } else {
-    const last = open ? refs.length - 1 : total - 1
-    for (let i = 0; i < sample; i += 1) {
-      const offset = Math.round((i / (sample - 1)) * last)
-      indexes.add(open ? refs[offset].index : offset)
-    }
+
+/** The weight rule for a directory, chosen once so units never mix: every ordinal's
+    conversation-turn count, else every ordinal's turn range, else one unit per segment. */
+function segmentWeights(ordinals, byIndex) {
+  const refs = ordinals.map((ordinal) => byIndex.get(ordinal))
+  if (refs.every(hasSpan)) return refs.map((ref) => Math.max(1, ref.conversationTurns.count))
+  if (refs.every((ref) => isFiniteNumber(refFirst(ref)) && isFiniteNumber(refLast(ref)))) {
+    return refs.map((ref) => Math.max(1, refLast(ref) - refFirst(ref) + 1))
   }
-  const conversationTurns = conversationTotal(directory)
-  const byIndex = new Map(refs.map((ref) => [ref.index, ref]))
-  /* A positioned directory never invents a tick coordinate: a sampled ordinal whose ref is on a
-     page not yet received jumps by its ordinal alone. */
-  const positioned = refs.some(isPositionedRef)
-  return [...indexes].sort((a, b) => a - b).map((index) => {
-    const ref = byIndex.get(index) ?? (positioned ? { index } : { index, firstTurn: index, lastTurn: index, byteLength: 0 })
-    const position = conversationTurns != null && hasSpan(ref) ? positionOf(conversationTurns, [ref]) : null
-    const ordinal = open ? `segment ${formatInteger(index + 1)} loaded so far` : `segment ${formatInteger(index + 1)} of ${formatInteger(total)}`
-    return {
-      key: `segment-tick-${index}`,
-      index,
-      firstTurn: refFirst(ref),
-      lastTurn: refLast(ref),
-      label: position ? positionRange(position) : ordinal,
-      valueText: position == null
-        ? ordinal
-        : position.count === 0 ? `${positionRange(position)}, ${ordinal}` : open ? `${positionRange(position)} loaded so far` : `${positionRange(position)} of ${formatInteger(position.total)}`,
-      leftPct: total > 1 ? (index / (total - 1)) * 100 : 0,
-      position,
+  return refs.map(() => 1)
+}
+
+/**
+ * The timeline track: one span per directory segment ordinal, in order, then an optional preview
+ * tail. A segment is Loaded only when the viewer renders it; every other ordinal (unloaded, or
+ * loaded but held back by an incomplete window) is Unloaded. A closed directory spans
+ * `0 .. max(totalSegments, refs received) - 1`; an open directory spans only the refs received.
+ * Without a directory the track is one Loaded span over the whole payload. The tail takes
+ * `1 - loaded / total` source bytes; the segment spans share the rest by weight. Spans with share 0
+ * are left out. Widths are approximate: weights count directory turns, not visible bars.
+ * @param {SegmentDirectoryVM | null | undefined} directory
+ * @param {Set<number> | null | undefined} renderedIndexes
+ * @param {PreviewSourceBytes | null | undefined} sourceBytes
+ * @returns {TimelineSpanVM[]}
+ */
+export function timelineSpans(directory, renderedIndexes, sourceBytes) {
+  const bytes = sourceBytes && Number.isSafeInteger(sourceBytes.loaded) && Number.isSafeInteger(sourceBytes.total)
+    && sourceBytes.loaded >= 0 && sourceBytes.loaded <= sourceBytes.total ? sourceBytes : null
+  const hasTail = bytes != null && bytes.total > 0 && bytes.loaded < bytes.total
+  const segmentShare = hasTail ? bytes.loaded / bytes.total : 1
+  /** @type {TimelineSpanVM[]} */
+  const spans = []
+  if (directory == null) {
+    spans.push({ key: 'timeline-all', kind: TimelineSpanKind.Loaded, segment: null, weight: 1, start: 0, share: segmentShare })
+  } else {
+    const rendered = renderedIndexes ?? new Set()
+    const byIndex = new Map()
+    for (const ref of directory.segments ?? []) {
+      if (ref != null && isFiniteNumber(ref.index) && ref.index >= 0) byIndex.set(ref.index, ref)
     }
-  })
+    const ordinalSet = new Set(byIndex.keys())
+    if (directory.complete !== false) {
+      let count = isFiniteNumber(directory.totalSegments) ? directory.totalSegments : 0
+      for (const index of byIndex.keys()) count = Math.max(count, index + 1)
+      for (let index = 0; index < count; index += 1) ordinalSet.add(index)
+    }
+    for (const index of rendered) if (isFiniteNumber(index) && index >= 0) ordinalSet.add(index)
+    const ordinals = [...ordinalSet].sort((a, b) => a - b)
+    const weights = segmentWeights(ordinals, byIndex)
+    const sum = weights.reduce((total, weight) => total + weight, 0)
+    let start = 0
+    ordinals.forEach((ordinal, i) => {
+      const share = sum > 0 ? (segmentShare * weights[i]) / sum : 0
+      spans.push({
+        key: `timeline-segment-${ordinal}`,
+        kind: rendered.has(ordinal) ? TimelineSpanKind.Loaded : TimelineSpanKind.Unloaded,
+        segment: ordinal,
+        weight: weights[i],
+        start,
+        share,
+      })
+      start += share
+    })
+  }
+  if (hasTail) spans.push({ key: 'timeline-tail', kind: TimelineSpanKind.Tail, segment: null, weight: 0, start: segmentShare, share: 1 - segmentShare })
+  return spans.filter((span) => span.share > 0)
 }
 
 /** What the trace count and the Files tab have actually read. */

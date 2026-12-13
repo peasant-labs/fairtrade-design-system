@@ -68,7 +68,7 @@ const txnTurn = { index: 2, role: 'assistant', label: '2', depth: 0, provider: '
 const txnUserTurn = { index: 0, role: 'user', label: '1', depth: 0, content: 'Port the transcript canvas into the shared package.', toolCalls: [], annotations: [], tokens: { in: 280, out: 0 } }
 
 // a fully-populated cooked TranscriptViewModel + a complete capability surface, so the composite
-// TranscriptViewer + the rails/scrubber/scorecard render their real production path in the smoke.
+// TranscriptViewer + the rails/timeline/scorecard render their real production path in the smoke.
 const txnViewModel = {
   session: {
     id: 'sess_demo_0001', harness: 'claude-code', startTime: '', endTime: '', durationMins: 8,
@@ -228,7 +228,6 @@ const sampleProps = {
   TranscriptFilterSection: { title: 'outcome', children: 'rows' },
   TranscriptCheckRow: { checked: true, count: 2, children: 'errors' },
   TranscriptViewSwitch: { label: 'compact mode', on: true },
-  TranscriptScrubber: { turns: txnViewModel.turns, active: 0 },
   TranscriptScorecard: { bands: txnViewModel.analytics.scorecardBands },
   TranscriptLabelPopover: { turnId: 0, current: { outcome: 'good', flag: 'clean' } },
 }
@@ -364,7 +363,6 @@ const expectedExports = [
   'RoleRoster',
   'Row',
   'SEGMENT_OVERSCAN_TURNS',
-  'SEGMENT_SCRUBBER_TICKS',
   'SESSION_OUTCOMES',
   'SETTING_ROW_STATES',
   'STOP_REASONS',
@@ -433,7 +431,6 @@ const expectedExports = [
   'TranscriptOutlineRail',
   'TranscriptScorecard',
   'TranscriptScrollCause',
-  'TranscriptScrubber',
   'TranscriptSegmentBoundary',
   'TranscriptSystemGroup',
   'TranscriptSystemRow',
@@ -527,7 +524,6 @@ const expectedExports = [
   'regionBoundaries',
   'resolveBrand',
   'resolveTranscriptInitialPosition',
-  'scrubberTicks',
   'shouldApplyTranscriptInitialPosition',
   'squarify',
   'summarizePrompt',

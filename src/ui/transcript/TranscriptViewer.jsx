@@ -31,10 +31,10 @@ import {
   normaliseSegments,
   previewSourceBytes,
   regionBoundaries,
-  scrubberTicks,
+  timelineSpans,
   turnsFromSegments,
   placeBoundaries,
-  scrubberSeekTarget,
+  segmentSeekTarget,
   turnUnit,
   windowCoverage,
   windowFailureCaption,
@@ -60,7 +60,6 @@ import { systemGroupFacetKinds, filterSystemGroupMembers, systemGroupFacetKey, s
 import { hasImageParts } from './image-parts.js'
 import { useImageUrl } from './image-url.js'
 import TranscriptMinimap from './Minimap.jsx'
-import Scrubber from './Scrubber.jsx'
 import Scorecard from './Scorecard.jsx'
 import LabelPopover from './LabelPopover.jsx'
 import TranscriptOutcomeChip from './OutcomeChip.jsx'
@@ -84,7 +83,7 @@ const runningAnimation = 'running'
    Lifted from the canonical mockup's `TranscriptApp` (src/mockups/inuse/
    TranscriptApp.jsx:880) into an EXPORTED, DUMB composite. It assembles the
    chrome + the canvas (the turn cards, or the consumer's `graphSlot` in graph
-   mode) + the rails + scrubber + scorecard + the between-turn markers, ALL from a
+   mode) + the rails + timeline + scorecard + the between-turn markers, ALL from a
    single cooked `TranscriptViewModel`. It never parses wire and never reads a git
    wire field — only `vm`.
 
@@ -106,8 +105,8 @@ const runningAnimation = 'running'
 
    PRESENTATION: `classic` is the report-style surface. `ledger` (the default) keeps
    the same state, callbacks and gating but swaps the chrome: a subtitle under the
-   title, a title + visible-turns minimap in the pinned trace header instead of the
-   provider/model + scrubber, and user-turn task cards in the left rail instead of the
+   title, the timeline alone in the pinned trace header (classic leads it with the
+   provider/model), and user-turn task cards in the left rail instead of the
    duration waterfall.
    ─────────────────────────────────────────────────────────────────────────── */
 
@@ -134,7 +133,7 @@ function useControllable(value, onChange, defaultValue) {
   return [current, set]
 }
 
-/* trace scroll offset past which the condensed scrubber header pins and the session
+/* trace scroll offset past which the condensed timeline header pins and the session
    header leaves; the slack is the extra stream overflow required before the header's
    height is released so the scroller cannot clamp back under the threshold. */
 const STICKY_SCROLL_THRESHOLD = 56
@@ -426,7 +425,13 @@ export default function TranscriptViewer({
   const regions = useMemo(() => (segmentMode ? loadedRegions(directory, loadedSegments) : []), [segmentMode, directory, loadedSegments])
   const boundaries = useMemo(() => (segmentMode ? regionBoundaries(directory, regions) : []), [segmentMode, directory, regions])
   const scope = useMemo(() => (segmentMode ? loadedScope(directory, regions) : null), [segmentMode, directory, regions])
-  const scrubTicks = useMemo(() => (segmentMode ? scrubberTicks(directory) : []), [segmentMode, directory])
+  const renderedIndexes = useMemo(() => new Set(renderedSegments.map((segment) => segment.index)), [renderedSegments])
+  /* the one timeline's track: one span per directory segment (loaded or hollow), or one span
+     over the whole payload, plus the preview tail. Presentation and coverage never change it. */
+  const spans = useMemo(
+    () => (segmentMode ? timelineSpans(directory, renderedIndexes, previewBytes) : timelineSpans(null, null, null)),
+    [segmentMode, directory, renderedIndexes, previewBytes],
+  )
   const loadedTurnBound = useMemo(() => (segmentMode ? mountedCardBound(loadedSegments) : 0), [segmentMode, loadedSegments])
   const tabsId = useId()
   /* the served integrity flag: null draws nothing; otherwise the badge draws, and the listed
@@ -435,12 +440,7 @@ export default function TranscriptViewer({
   const caps = capabilities ?? {}
   /* the ledger presentation is a CHROME switch only: same view state, same capabilities,
      same callbacks; the root class scopes the ledger CSS block. */
-  /* classic keeps segment ticks across every segment/preview read so its sticky bar retains the
-     provider/model + scrubber layout; ledger switches to the minimap for previews and complete
-     closed directories, keeping segment ticks only for partial or open-directory reads. */
   const ledger = presentation === Presentation.Ledger
-  const completeLedgerSegments = Boolean(scope?.complete)
-  const useSegmentTicks = segmentMode && (!ledger || (!previewSegments && !completeLedgerSegments))
 
   /* ── controllable view state (each works unmanaged via its default) ─────────── */
   const [theme] = useControllable(themeProp, onThemeChange, 'dark')
@@ -461,10 +461,6 @@ export default function TranscriptViewer({
   const [openTools, setOpenTools] = useControllable(openToolsProp, onOpenToolsChange, {})
   const [earlierHistoryOpen, setEarlierHistoryOpen] = useControllable(earlierHistoryOpenProp, onEarlierHistoryOpenChange, {})
   const [activeTurn, setActiveTurn] = useControllable(activeTurnProp, onActiveTurnChange, vm?.turns?.[0]?.index ?? 0)
-  const activeSegmentTick = useMemo(
-    () => (segmentMode ? (regions.find((region) => region.turns.some((turn) => turn.index === activeTurn))?.firstSegment ?? 0) : 0),
-    [segmentMode, regions, activeTurn],
-  )
   const [query, setQuery] = useControllable(searchProp, onSearchChange, '')
   const [filters, setFilters] = useControllable(filtersProp, onFiltersChange, DEFAULT_FILTERS)
   const [savedLabels, setSavedLabels] = useControllable(savedLabelsProp, onSavedLabelsChange, {})
@@ -626,7 +622,7 @@ export default function TranscriptViewer({
   const [sticky, setSticky] = useState(false)
   // The session header condenses to its breadcrumb + actions row once the trace is
   // scrolled past the sticky threshold: the title and meta chips leave, so the
-  // condensed scrubber header does not stack under the full hero. It only condenses
+  // condensed timeline header does not stack under the full hero. It only condenses
   // when the stream keeps enough overflow after the released height reaches the
   // scroller; otherwise the browser would clamp scrollTop back under the threshold
   // and the hero would flicker.
@@ -756,7 +752,6 @@ export default function TranscriptViewer({
   const headerRef = useRef(null)
   const heroHeightRef = useRef(0)
   const searchInputRef = useRef(null)
-  const draggingRef = useRef(false)
   const readerDragRef = useRef(null)
   const bodyGridRef = useRef(null)
   const [readerRoom, setReaderRoom] = useState(false)
@@ -1453,7 +1448,7 @@ export default function TranscriptViewer({
     jumpTo(target, { switchTab: false })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- adding jumpTo, recreated each render, would retry a pending jump on unrelated renders
   }, [turns])
-  /* A requested segment (boundary, scrubber, window) arrives as new props. Hold the
+  /* A requested segment (boundary, timeline, window) arrives as new props. Hold the
      reader's turn when content is prepended: remember the reading line, then correct
      the scroll offset against the same turn after layout. */
   useLayoutEffect(() => {
@@ -1480,7 +1475,7 @@ export default function TranscriptViewer({
        puts the same turn back at the same place after the prepend shifts the offsets */
     return el ? { turnIndex: anchor.index, offset: el.offsetTop - sc.scrollTop } : null
   }
-  function loadSegmentAt(index, { prepend = false } = {}) {
+  function loadSegmentAt(index, { prepend = false, onSettle } = {}) {
     if (typeof onLoadSegment !== 'function' || index == null || index < 0) return
     if (prepend) {
       const anchor = captureReadingAnchor()
@@ -1489,32 +1484,53 @@ export default function TranscriptViewer({
     const result = onLoadSegment(index)
     if (result && typeof result.then === 'function') {
       setLoadingSegment(index)
-      const clear = () => setLoadingSegment((current) => (current === index ? null : current))
-      Promise.resolve(result).then(clear, clear)
+      const settle = (ok) => () => {
+        setLoadingSegment((current) => (current === index ? null : current))
+        onSettle?.(ok)
+      }
+      Promise.resolve(result).then(settle(true), settle(false))
     }
   }
   function loadBoundary(boundary) {
     loadSegmentAt(boundary?.loadSegment, { prepend: boundary?.side === 'older' || boundary?.side === 'between' })
   }
-  function seekScrubTick(tick) {
-    if (!tick) return
-    const loaded = scrubberSeekTarget(tick, turns)
-    if (loaded != null) {
-      jumpTo(loaded, { switchTab: false })
+  /* A press on a hollow timeline segment. A rendered segment jumps to its first navigable turn;
+     a loaded segment held back by an incomplete window waits for the window; otherwise the
+     segment is requested once through the boundary's own load path, so its in-stream control
+     shows the same loading state. A request in flight, or a seek already waiting on this
+     segment, asks for nothing. A rejected load clears the waiting seek so a second press retries. */
+  function seekSegment(ordinal) {
+    if (!Number.isInteger(ordinal) || ordinal < 0) return
+    if (renderedIndexes.has(ordinal)) {
+      const target = segmentSeekTarget(ordinal, navigableTurns, true)
+      if (target != null) jumpTo(target, { switchTab: false })
       return
     }
-    pendingSeekRef.current = tick
-    onLoadSegment?.(tick.index)
+    if (loadedSegments.some((segment) => segment.index === ordinal)) {
+      pendingSeekRef.current = { index: ordinal, held: true }
+      return
+    }
+    if (typeof onLoadSegment !== 'function') return
+    if (loadingSegment === ordinal || pendingSeekRef.current?.index === ordinal) return
+    pendingSeekRef.current = { index: ordinal, held: false }
+    loadSegmentAt(ordinal, {
+      onSettle: (ok) => { if (!ok && pendingSeekRef.current?.index === ordinal) pendingSeekRef.current = null },
+    })
   }
   useEffect(() => {
     const pending = pendingSeekRef.current
     if (!pending) return
-    const target = scrubberSeekTarget(pending, turns)
-    if (target == null) return
+    /* a held seek ends when its window fails, or is released without rendering the segment */
+    if (pending.held && activeFailure) { pendingSeekRef.current = null; return }
+    if (!renderedIndexes.has(pending.index)) {
+      if (pending.held && !(windowProp?.segments ?? []).includes(pending.index)) pendingSeekRef.current = null
+      return
+    }
+    const target = segmentSeekTarget(pending.index, navigableTurns, true)
     pendingSeekRef.current = null
-    jumpTo(target, { switchTab: false })
+    if (target != null) jumpTo(target, { switchTab: false })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- adding jumpTo, recreated each render, would retry a pending seek on unrelated renders
-  }, [turns])
+  }, [navigableTurns, renderedIndexes, activeFailure, windowKey])
   function stepTurn(dir) {
     const ids = (navigableTurns.length ? navigableTurns : visibleTurns).map((t) => t.index)
     const cur = ids.indexOf(activeTurnRef.current)
@@ -1602,18 +1618,6 @@ export default function TranscriptViewer({
   function openFile(file) {
     if (file.edited) selectTab('diffs')
     else jumpTo(file.turn ?? 0)
-  }
-
-  function seekScrub(clientX, track) {
-    const rect = track.getBoundingClientRect()
-    const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width))
-    const last = turns.length - 1
-    const i = last > 0 ? Math.round(frac * last) : 0
-    const t = turns[i]
-    if (!t) return
-    const el = turnRefs.current[t.index]
-    const sc = scrollRef.current
-    if (el && sc) { sc.scrollTo({ top: turnScrollTop(sc, el), behavior: 'auto' }); setActiveTurn(t.index) }
   }
 
   /* ── reading width: the drag handle changes ONLY --txn-reader-width ───────────
@@ -2146,40 +2150,21 @@ export default function TranscriptViewer({
             <div className={'txn-trace' + (sticky && viewMode === 'list' ? ' txn-trace-pinned' : '')}>
               <Collapsible open={sticky && viewMode === 'list'} className="txn-sticky-disclosure">
                 <div className="txn-sticky">
-                  {ledger ? (
-                    useSegmentTicks ? (
-                      /* A windowed read does not hold the whole transcript. */
-                      <Scrubber
-                        ticks={scrubTicks}
-                        activeTick={activeSegmentTick}
-                        onSeekTick={seekScrubTick}
-                        draggingRef={draggingRef}
-                      />
-                    ) : (
-                      /* the pinned bar is the timeline alone: the title already sits in the
-                         breadcrumb and the page header above the trace. */
-                      <TranscriptMinimap
-                        turns={navigableTurns}
-                        activeTurn={activeTurn}
-                        sourceBytes={previewBytes}
-                        onJump={(idx) => jumpTo(idx, { switchTab: false })}
-                      />
-                    )
-                  ) : (
-                    <>
-                      {session.harness && <ProviderIcon harness={session.harness} accent />}
-                      {activeModel && <span className="txn-sticky-model mono">{activeModel}</span>}
-                      <Scrubber
-                        turns={turns}
-                        ticks={useSegmentTicks ? scrubTicks : undefined}
-                        active={activeTurn}
-                        activeTick={useSegmentTicks ? activeSegmentTick : 0}
-                        onSeek={seekScrub}
-                        onSeekTick={seekScrubTick}
-                        draggingRef={draggingRef}
-                      />
-                    </>
-                  )}
+                  {/* the pinned bar is the timeline; classic leads it with the provider and
+                      model. The title already sits in the breadcrumb and the page header. */}
+                  {!ledger && session.harness && <ProviderIcon harness={session.harness} accent />}
+                  {!ledger && activeModel && <span className="txn-sticky-model mono">{activeModel}</span>}
+                  <TranscriptMinimap
+                    turns={navigableTurns}
+                    activeTurn={activeTurn}
+                    sourceBytes={previewBytes}
+                    spans={spans}
+                    totalTurns={scope?.totalTurns ?? null}
+                    totalConversationTurns={scope?.totalConversationTurns ?? null}
+                    openDirectory={segmentMode && directory?.complete === false}
+                    onJump={(idx) => jumpTo(idx, { switchTab: false })}
+                    onSeekSegment={seekSegment}
+                  />
                 </div>
               </Collapsible>
               <div className={"txn-trace-head" + (viewMode === 'graph' ? ' txn-trace-head-graph' : '')}>

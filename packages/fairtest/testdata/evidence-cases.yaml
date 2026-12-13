@@ -267,7 +267,7 @@ forbiddenVerifierPatterns:
   - name: theme-attribute-selector
     pattern: '\[data-theme'
   - name: product-testid-selector
-    pattern: 'txn-scrubber'
+    pattern: 'txn-timeline'
   - name: component-root-selector
     pattern: '#storybook-root'
   - name: storybook-built-root

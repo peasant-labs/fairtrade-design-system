@@ -41,7 +41,7 @@ mutations:
     kind: unknown-field
     target: vendor record pins source
     field: surface
-    value: "txn-scrubber"
+    value: "txn-timeline"
     expectedField: surface
   - name: inventing a check kind breaks the closed vocabulary
     kind: bad-value

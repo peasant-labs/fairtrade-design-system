@@ -40,7 +40,6 @@ const CONTROLS = {
   'sticky-bar': (root) => root.querySelector('.txn-trace .txn-sticky'),
   'sticky-title': (root) => root.querySelector('.txn-sticky .txn-sticky-title'),
   'minimap': (root) => root.querySelector('.txn-sticky .txn-minimap'),
-  'scrubber': (root) => root.querySelector('.txn-sticky .txn-scrub'),
   'sticky-provider': (root) => root.querySelector('.txn-sticky .pv-icon'),
   'sticky-model': (root) => root.querySelector('.txn-sticky .txn-sticky-model'),
   'rail-turns': (root) => root.querySelector('.txn-rail-left .txn-rail-turns'),

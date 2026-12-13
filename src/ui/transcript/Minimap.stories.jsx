@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { expect, within, fireEvent } from 'storybook/test'
 import TranscriptMinimap, { TranscriptMinimapLabels } from './Minimap.jsx'
+import { timelineSpans } from './segments.js'
 
 /* TranscriptMinimap story (exported as TranscriptMinimap). One focusable slider over the visible
-   turns, in turn order: the decorative ticks form one filled 6px bar on a three-step shape
+   turns, in turn order: the decorative bars form one filled 6px bar on a three-step shape
    ladder — a user turn fills the 6px bar (teal), an agent turn is a 4px centred band (amber), and
    a system notice is a 2px centred band (ink-4) — with an ink-strong cursor marking the active
-   position however narrow the ticks get. Wrapped in a bar (the minimap is `flex:1` inside the
+   position however narrow the bars get. Wrapped in a bar (the minimap is `flex:1` inside the
    pinned trace header). The play function runs in a real browser, so it reads the computed
    geometry and the token paint, which jsdom cannot. */
 
@@ -49,12 +50,12 @@ export default meta
 async function play({ canvasElement }) {
   const canvas = within(canvasElement)
   const slider = canvas.getByRole('slider', { name: TranscriptMinimapLabels.Timeline })
-  // the set-position state the classic scrubber carries: one control, the active position, the total.
+  // the set-position state: one control, the active position, the total.
   expect(slider).toHaveAttribute('aria-valuemin', '0')
   expect(slider).toHaveAttribute('aria-valuemax', String(turns.length - 1))
   expect(slider).toHaveAttribute('aria-valuenow', '2')
   expect(slider).toHaveAttribute('aria-valuetext', `turn ${turns[2].label} of ${turns.length}`)
-  // the ticks are decorative: no per-turn focusable control inside the slider.
+  // the bars are decorative: no per-turn focusable control inside the slider.
   expect(within(slider).queryAllByRole('button')).toHaveLength(0)
   expect(slider.querySelectorAll('.txn-minimap-seg')).toHaveLength(turns.length)
   for (const kind of ['user', 'agent', 'tool']) {
@@ -117,7 +118,7 @@ async function hollowPlay({ canvasElement }) {
   const slider = canvas.getByRole('slider', { name: TranscriptMinimapLabels.Timeline })
   expect(slider).toHaveAttribute('aria-valuetext', `turn ${turns[2].label} of ${turns.length}, 50% of source loaded`)
   const track = slider.querySelector('.txn-minimap-track')
-  const loaded = slider.querySelector('.txn-minimap-loaded')
+  const loaded = slider.querySelector('.txn-minimap-span-loaded')
   const tail = slider.querySelector('.txn-minimap-tail')
   expect(loaded).not.toBeNull()
   expect(tail).not.toBeNull()
@@ -158,3 +159,94 @@ export const HollowTailLight = {
   render: () => <Controlled theme="light" sourceBytes={{ loaded: 512, total: 1024 }} />,
   play: hollowPlay,
 }
+
+/* SegmentGaps: a segmented transcript with segments the reader has not got on screen. Each one is
+   a hollow span between the loaded spans, sized by its share of the directory. The play function
+   runs in a real browser, so it proves the real layout: the spans fill the track exactly (the
+   width sum is within 1px of the WHOLE track, not per span), the loaded spans draw their own
+   share (same whole-track tolerance), nothing overflows, a gap draws no
+   side borders, and the hollow outline paints --rule-strong. The 500-segment arguments are the
+   long-directory cases: 3 loaded, and every 5th segment loaded (many narrow loaded spans, each
+   after a gap). */
+function segmentArgs(total, loaded) {
+  const refs = Array.from({ length: total }, (_, index) => ({ index, firstTurn: index * 4, lastTurn: index * 4 + 3, byteLength: 1024 }))
+  const rendered = new Set(loaded)
+  const segmentTurns = [...rendered].sort((a, b) => a - b).flatMap((segment) => [0, 1, 2, 3].map((offset) => ({
+    index: segment * 4 + offset,
+    role: offset === 0 ? 'user' : 'assistant',
+    label: String(segment * 4 + offset + 1),
+    segmentIndex: segment,
+    toolCalls: [],
+  })))
+  return { directory: { complete: true, totalSegments: total, totalTurns: total * 4, segments: refs }, rendered, segmentTurns }
+}
+
+function GapsBar({ theme, total, loaded }) {
+  const { directory, rendered, segmentTurns } = segmentArgs(total, loaded)
+  const [active, setActive] = useState(segmentTurns[0].index)
+  const [pressed, setPressed] = useState(null)
+  return (
+    <div
+      data-theme={theme}
+      data-pressed-segment={pressed ?? ''}
+      style={{ display: 'flex', alignItems: 'center', width: 480, padding: '6px 12px', background: 'var(--surface-2)', border: 'var(--bd)' }}
+    >
+      <TranscriptMinimap
+        turns={segmentTurns}
+        activeTurn={active}
+        spans={timelineSpans(directory, rendered, null)}
+        totalTurns={directory.totalTurns}
+        onJump={setActive}
+        onSeekSegment={setPressed}
+      />
+    </div>
+  )
+}
+
+async function gapsPlay({ canvasElement }) {
+  const canvas = within(canvasElement)
+  const slider = canvas.getByRole('slider', { name: TranscriptMinimapLabels.Timeline })
+  const track = slider.querySelector('.txn-minimap-track')
+  const spans = [...track.querySelectorAll('.txn-minimap-span')]
+  const gaps = [...track.querySelectorAll('.txn-minimap-gap')]
+  expect(gaps.length).toBeGreaterThan(0)
+  expect(slider.getAttribute('aria-valuetext')).toMatch(/^turn 1 of \d+ loaded, [\d,]+ turns in all$/)
+  // nothing overflows the track, and the spans fill it exactly: 1px tolerance for the whole track.
+  expect(track.scrollWidth).toBeLessThanOrEqual(track.clientWidth)
+  const trackWidth = track.getBoundingClientRect().width
+  const sum = spans.reduce((total, span) => total + span.getBoundingClientRect().width, 0)
+  expect(Math.abs(sum - trackWidth), `span widths sum to ${sum}px on a ${trackWidth}px track`).toBeLessThanOrEqual(1)
+  // the loaded spans keep their own share: flexbox would hide a separator that takes layout width
+  // by shrinking the gaps, so the total alone cannot see it. Same whole-track 1px tolerance.
+  const loadedSpans = spans.filter((span) => !span.classList.contains('txn-minimap-gap'))
+  const loadedWidth = loadedSpans.reduce((total, span) => total + span.getBoundingClientRect().width, 0)
+  const loadedShare = loadedSpans.reduce((total, span) => total + Number(span.style.flexGrow), 0) * trackWidth
+  expect(Math.abs(loadedWidth - loadedShare), `loaded spans draw ${loadedWidth}px for a ${loadedShare}px share`).toBeLessThanOrEqual(1)
+  // a gap draws top and bottom borders only, in --rule-strong, and no fill.
+  const probe = canvasElement.ownerDocument.createElement('span')
+  probe.style.borderColor = 'var(--rule-strong)'
+  slider.parentElement.appendChild(probe)
+  const ruleStrong = getComputedStyle(probe).borderTopColor
+  probe.remove()
+  const gapStyle = getComputedStyle(gaps[0])
+  expect(gapStyle.borderLeftWidth).toBe('0px')
+  expect(gapStyle.borderRightWidth).toBe('0px')
+  expect(gapStyle.borderTopStyle).toBe('solid')
+  expect(gapStyle.borderTopColor).toBe(ruleStrong)
+  expect(gapStyle.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  expect(gapStyle.borderTopLeftRadius).toBe('0px')
+  // a press on a gap asks for that segment and never moves the cursor.
+  const before = slider.getAttribute('aria-valuenow')
+  const box = gaps[0].getBoundingClientRect()
+  await fireEvent.pointerDown(slider, { clientX: box.left + box.width / 2 })
+  expect(canvasElement.querySelector('[data-pressed-segment]').getAttribute('data-pressed-segment')).toBe(gaps[0].getAttribute('data-segment-index'))
+  expect(slider.getAttribute('aria-valuenow')).toBe(before)
+}
+
+export const SegmentGaps = { render: () => <GapsBar total={3} loaded={[0, 2]} />, play: gapsPlay }
+export const SegmentGapsLight = { render: () => <GapsBar theme="light" total={3} loaded={[0, 2]} />, play: gapsPlay }
+export const SegmentGapsFiveHundred = { render: () => <GapsBar total={500} loaded={[0, 250, 499]} />, play: gapsPlay }
+export const SegmentGapsFiveHundredLight = { render: () => <GapsBar theme="light" total={500} loaded={[0, 250, 499]} />, play: gapsPlay }
+const everyFifth = Array.from({ length: 100 }, (_, i) => i * 5)
+export const SegmentGapsAlternating = { render: () => <GapsBar total={500} loaded={everyFifth} />, play: gapsPlay }
+export const SegmentGapsAlternatingLight = { render: () => <GapsBar theme="light" total={500} loaded={everyFifth} />, play: gapsPlay }

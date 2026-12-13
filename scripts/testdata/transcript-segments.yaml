@@ -1,5 +1,5 @@
 # Transcript segment viewer fixtures: the loaded-region model, the boundary, the
-# scrubber sample, the window descriptor and the mounted card bound.
+# timeline spans, the window descriptor and the mounted card bound.
 #
 # Large sessions are described by parameters, never by a turn list: `totalTurns`,
 # `totalSegments` and `segmentTurns` generate the same directory and segment shape
@@ -88,7 +88,7 @@ loadCases:
     expect:
       boundarySides: [newer]
       loadSegments: [1]
-      ticks: 4
+      spans: 4
       boundaryCount: 1
   - name: loading the next segment keeps one boundary and appends
     directory: sparse 55 turn session
@@ -96,7 +96,7 @@ loadCases:
     expect:
       boundarySides: [newer]
       loadSegments: [2]
-      ticks: 4
+      spans: 4
       boundaryCount: 1
   - name: loading the final segment closes the newer boundary
     directory: sparse 55 turn session
@@ -104,7 +104,7 @@ loadCases:
     expect:
       boundarySides: []
       loadSegments: []
-      ticks: 4
+      spans: 4
       boundaryCount: 0
   - name: two disjoint regions carry a gap boundary
     directory: sparse 55 turn session
@@ -112,7 +112,7 @@ loadCases:
     expect:
       boundarySides: [between]
       loadSegments: [1]
-      ticks: 4
+      spans: 4
       boundaryCount: 1
   - name: a jump into the middle carries a boundary before and after
     directory: sparse 55 turn session
@@ -120,31 +120,31 @@ loadCases:
     expect:
       boundarySides: [older, newer]
       loadSegments: [1, 3]
-      ticks: 4
+      spans: 4
       boundaryCount: 2
-  - name: a 32 segment directory samples 32 ticks
+  - name: a 32 segment directory draws 32 timeline spans
     directory: 32 mib session
     loaded: [0]
     expect:
       boundarySides: [newer]
       loadSegments: [1]
-      ticks: 32
+      spans: 32
       boundaryCount: 1
-  - name: a 200 segment directory samples 200 ticks
+  - name: a 200 segment directory draws 200 timeline spans
     directory: 10000 turn directory
     loaded: [0]
     expect:
       boundarySides: [newer]
       loadSegments: [1]
-      ticks: 200
+      spans: 200
       boundaryCount: 1
-  - name: a 400 segment directory still samples 200 ticks
+  - name: a 400 segment directory draws 400 timeline spans
     directory: 10000 turn crowd directory
     loaded: [0]
     expect:
       boundarySides: [newer]
       loadSegments: [1]
-      ticks: 200
+      spans: 400
       boundaryCount: 1
 
 windowCases:
@@ -632,7 +632,7 @@ positionDirectories:
 # than the position fields, `dropSpans` removes single spans, `dropTurns` removes turns
 # the adapter merged away, `hiddenCategories` turns filter categories off, `thenLoaded`
 # rerenders with more segments, and `jump` rejects a window request for a turn that is
-# not held. `sliderAt` states the slider's value text with a given segment active.
+# not held.
 # Every expected string is the literal copy; `absent` lists numbers that must not appear.
 positionCases:
   - name: eighty rows with three system rows
@@ -643,7 +643,6 @@ positionCases:
       captions: ['turns 20–43 of 77']
       labels: ['load more, segment, turns 20–43 of 77']
       filesScope: derived from 53 of 77 turns, 3 of 4 segments loaded
-      tickTitles: ['turns 1–19', 'turns 20–43', 'turns 44–60', 'turns 61–77']
       absent: ['55', '79']
   - name: a gap with one conversation turn
     directory: one turn middle segment
@@ -653,7 +652,6 @@ positionCases:
       captions: ['turn 20 of 77']
       labels: ['load more, segment, turn 20 of 77']
       filesScope: derived from 76 of 77 turns, 2 of 3 segments loaded
-      tickTitles: ['turns 1–19', 'turn 20', 'turns 21–77']
   - name: a gap with no conversation turns
     directory: no turn middle segment
     loaded: [0, 2]
@@ -663,7 +661,6 @@ positionCases:
       labels: ['load more, segment, no conversation turns, 1 segment, 12 KiB']
       loads: 1
       filesScope: derived from 77 of 77 turns, 2 of 3 segments loaded
-      tickTitles: ['turns 1–19', 'no conversation turns', 'turns 20–77']
   - name: a three segment gap with an empty middle
     directory: empty third of five
     loaded: [0, 4]
@@ -672,7 +669,6 @@ positionCases:
       captions: ['turns 11–22 of 30']
       labels: ['load more, 3 segments, turns 11–22 of 30']
       filesScope: derived from 18 of 30 turns, 2 of 5 segments loaded
-      tickTitles: ['turns 1–10', 'turns 11–15', 'no conversation turns', 'turns 16–22', 'turns 23–30']
   - name: a directory holding only its second page
     directory: six segments in two pages
     refs: [3, 4, 5]
@@ -701,8 +697,6 @@ positionCases:
       captions: ['1 segment, 1 MiB']
       labels: ['load more, segment, 1 segment, 1 MiB']
       filesScope: derived from 55 of 80 turns, 3 of 4 segments loaded
-      tickTitles: ['segment 1 of 4', 'segment 2 of 4', 'segment 3 of 4', 'segment 4 of 4']
-      valueText: segment 3 of 4
       failure: could not load that part of the transcript.
       silent: true
   - name: the header keeps one unit while loading and when complete
@@ -733,7 +727,7 @@ positionCases:
       captions: []
       labels: []
       filesScope: derived from all 77 loaded turns
-  - name: scrubber ticks and the jump failure name positions
+  - name: the timeline and the jump failure name positions
     directory: twelve segments of seventy seven
     loaded: [0]
     jump: {turn: 40}
@@ -742,10 +736,8 @@ positionCases:
       captions: ['turns 21–77 of 77']
       labels: ['load more, 11 segments, turns 21–77 of 77']
       filesScope: derived from 20 of 77 turns, 1 of 12 segments loaded
-      tickTitles: ['turns 1–20', 'turns 21–35', 'turns 36–60', 'turns 61–62', 'turns 63–64', 'turns 65–66', 'turns 67–68', 'turns 69–70', 'turns 71–72', 'turns 73–74', 'turns 75–76', 'turn 77']
-      valueText: turns 1–20 of 77
       failure: could not load the window around turns 36–60.
-  - name: the slider names the active position
+  - name: a later loaded run names its positions
     directory: twelve segments of seventy seven
     loaded: [2]
     expect:
@@ -753,9 +745,7 @@ positionCases:
       captions: ['turns 1–35 of 77', 'turns 61–77 of 77']
       labels: ['load more, 2 segments, turns 1–35 of 77', 'load more, 9 segments, turns 61–77 of 77']
       filesScope: derived from 25 of 77 turns, 1 of 12 segments loaded
-      valueText: turns 36–60 of 77
-      sliderAt: {segment: 11, valueText: turn 77 of 77}
-  - name: a tick without a span names its segment
+  - name: a segment without a span names its extent
     directory: twelve segments of seventy seven
     dropSpans: [2]
     loaded: [0]
@@ -765,10 +755,8 @@ positionCases:
       captions: ['11 segments, 44 KiB']
       labels: ['load more, 11 segments, 11 segments, 44 KiB']
       filesScope: derived from 20 of 77 turns, 1 of 12 segments loaded
-      tickTitles: ['turns 1–20', 'turns 21–35', 'segment 3 of 12', 'turns 61–62', 'turns 63–64', 'turns 65–66', 'turns 67–68', 'turns 69–70', 'turns 71–72', 'turns 73–74', 'turns 75–76', 'turn 77']
-      valueText: turns 1–20 of 77
       failure: could not load that part of the transcript.
-  - name: the slider on a segment with no conversation turns names the segment
+  - name: a segment with no conversation turns names its extent
     directory: no turn middle segment
     loaded: [1]
     expect:
@@ -776,7 +764,6 @@ positionCases:
       captions: ['turns 1–19 of 77', 'turns 20–77 of 77']
       labels: ['load more, segment, turns 1–19 of 77', 'load more, segment, turns 20–77 of 77']
       filesScope: derived from 0 of 77 turns, 1 of 3 segments loaded
-      sliderAt: {segment: 1, valueText: 'no conversation turns, segment 2 of 3'}
   - name: the files sentence counts conversation turns
     directory: five segments of seventy seven
     loaded: [0, 1]
@@ -794,7 +781,6 @@ positionCases:
       captions: ['turns 20–43 of 77']
       labels: ['load more, segment, turns 20–43 of 77']
       filesScope: derived from 53 of 77 turns, 3 of 4 segments loaded
-      tickTitles: ['turns 1–19', 'turns 20–43', 'turns 44–60', 'turns 61–77']
       failure: could not load the window around turns 20–43.
       absent: ['500', '520', '544', '579']
   # The unit agrees with the number beside it: the total in an "of" pair.
@@ -881,9 +867,9 @@ positionedGeometryCases:
     loaded: [0, 4, 5]
     expectAfterPosition: 3
     expectSegmentIndexes: [1, 2, 3]
-  # 400 segments sample 200 ticks over all ordinals; only the first page of 250 refs is in
-  # hand, so the last tick has no ref and jumps by its ordinal alone
-  - name: scrubber-jump-by-ordinal
+  # only the first page of 250 refs is in hand, so the last segment has no ref and the seek
+  # finds it by its ordinal alone
+  - name: segment-seek-by-ordinal
     segments: 400
     rowsPerSegment: 1
     pageRefs: 250

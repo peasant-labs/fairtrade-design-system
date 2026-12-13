@@ -1,6 +1,6 @@
 /* screenshot the in-use demos: drive the app-switcher + each app's own navigation, capture the window.
    the transcript app gets a deep walk — all 5 tabs, the graph view-mode, and every sub-surface
-   (trace canvas, scorecard, rails, scrubber, label popover) — so a screenshot set covers every
+   (trace canvas, scorecard, rails, timeline, label popover) — so a screenshot set covers every
    surface the mockup renders over its OWN fixtures, in one theme.
 
    usage: node scripts/shootdemo.mjs <theme> <outdir>
@@ -166,7 +166,7 @@ const shot = async (name, sel = '.txn-app') => {
    :false still needs every pixel on-screen). Used for the trace canvas so the single artifact shows the
    whole stream — every turn card, thinking block, per-kind tool renderer, phase/task/checkpoint marker,
    and the nested subagent turn — not just the top fold. The base viewport is restored afterwards so the
-   scroll-dependent surfaces that follow (scrubber/rails) still behave normally. Capped at 4000px (Chrome's
+   scroll-dependent surfaces that follow (timeline/rails) still behave normally. Capped at 4000px (Chrome's
    practical raster ceiling); a stream taller than that fails loud rather than silently clipping. */
 const shotTall = async (name, sel = '.txn-app', scroller = '.txn-stream') => {
   await waitFor(sel, name)
@@ -276,9 +276,9 @@ const txnViewMode = async (mode) => {
   await pause(450)
 }
 
-/* scroll the transcript stream past the sticky threshold so the condensed scrubber header reveals.
-   HARD-FAILS if the scrubber does not mount — post-lift absence would corrupt the gate. */
-const revealScrubber = async () => {
+/* scroll the transcript stream past the sticky threshold so the condensed timeline header reveals.
+   HARD-FAILS if the timeline does not mount — post-lift absence would corrupt the gate. */
+const revealTimeline = async () => {
   const scrolled = await page.evaluate(() => {
     const sc = document.querySelector('.txn-stream')
     if (!sc) return false
@@ -290,25 +290,25 @@ const revealScrubber = async () => {
   if (!scrolled) {
     await browser.close()
     throw new Error(
-      `ERROR [shootdemo.mjs] .txn-stream not found — cannot reveal scrubber.\n` +
+      `ERROR [shootdemo.mjs] .txn-stream not found — cannot reveal timeline.\n` +
       `  What failed: the trace stream container is absent from the DOM.\n` +
       `  Why: the "full trace" tab may not be active, or the list view-mode is not selected.\n` +
-      `  Where: shootdemo.mjs, revealScrubber().\n` +
-      `  Means: the txn-scrubber surface cannot be captured.\n` +
-      `  Fix: ensure txnTab("full trace") + txnViewMode("list") run before revealScrubber().`
+      `  Where: shootdemo.mjs, revealTimeline().\n` +
+      `  Means: the txn-timeline surface cannot be captured.\n` +
+      `  Fix: ensure txnTab("full trace") + txnViewMode("list") run before revealTimeline().`
     )
   }
-  /* poll until React state update renders .txn-scrub (onScroll -> setSticky -> re-render) */
-  const scrubEl = await waitFor('.txn-scrub', 'txn-scrubber', 2000).catch(() => null)
-  if (!scrubEl) {
+  /* poll until React state update renders .txn-sticky .txn-minimap (onScroll -> setSticky -> re-render) */
+  const timelineEl = await waitFor('.txn-sticky .txn-minimap', 'txn-timeline', 2000).catch(() => null)
+  if (!timelineEl) {
     await browser.close()
     throw new Error(
-      `ERROR [shootdemo.mjs] .txn-scrub did not mount after scrolling the stream.\n` +
-      `  What failed: React's sticky/scrubber state did not activate within 2 s.\n` +
+      `ERROR [shootdemo.mjs] .txn-sticky .txn-minimap did not mount after scrolling the stream.\n` +
+      `  What failed: React's sticky/timeline state did not activate within 2 s.\n` +
       `  Why: the stream may be too short to scroll past the 56px sticky threshold, or\n` +
       `       reduce-motion prevented the scroll from registering.\n` +
-      `  Where: shootdemo.mjs, revealScrubber() — .txn-scrub poll.\n` +
-      `  Means: the txn-scrubber baseline would be missing, so the post-refactor pre/post diff\n` +
+      `  Where: shootdemo.mjs, revealTimeline() — .txn-sticky .txn-minimap poll.\n` +
+      `  Means: the txn-timeline baseline would be missing, so the post-refactor pre/post diff\n` +
       `       would vacuously pass (no baseline to diff against).\n` +
       `  Fix: confirm the fixture has enough turns to fill the scroll container, or increase\n` +
       `       the scrollTop value above the sticky threshold in this script.`
@@ -424,10 +424,10 @@ await txnViewMode('list')
 await expandAllTools()
 await shotTall('txn-trace-canvas')
 
-/* scrubber: clip the .txn-scrub element directly so it's distinct from the rails whole-app shot.
+/* timeline: clip the .txn-sticky .txn-minimap element directly so it's distinct from the rails whole-app shot.
    then reset scroll to stable top before the rails capture. */
-await revealScrubber()
-await shot('txn-scrubber', '.txn-scrub')
+await revealTimeline()
+await shot('txn-timeline', '.txn-sticky .txn-minimap')
 
 await resetScroll()
 await shot('txn-rails') // full .txn-app: left outline rail + right filters rail at scroll-top

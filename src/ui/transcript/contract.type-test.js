@@ -196,7 +196,6 @@ void _pinCoreArrays
 /** @typedef {import('./index.js').ConversationTurnSpanVM} ConversationTurnSpanVM */
 /** @typedef {import('./index.js').ConversationPositionVM} ConversationPositionVM */
 /** @typedef {import('./index.js').SegmentBoundaryVM} SegmentBoundaryVM */
-/** @typedef {import('./index.js').ScrubberTick} ScrubberTick */
 {
   const servedRef = /** @type {TranscriptSegmentRef} */ (/** @type {unknown} */ (null))
   /** @type {SegmentRefVM} */
@@ -218,12 +217,8 @@ void _pinCoreArrays
   const boundary = /** @type {SegmentBoundaryVM} */ (/** @type {unknown} */ (null))
   /** @type {ConversationPositionVM | null} */
   const boundaryPosition = boundary.position
-  const tick = /** @type {ScrubberTick} */ (/** @type {unknown} */ (null))
-  /** @type {ConversationPositionVM | null} */
-  const tickPosition = tick.position
   void position
   void boundaryPosition
-  void tickPosition
   // @ts-expect-error a span is counts only: it carries no turn identity
   void span.firstTurn
 }

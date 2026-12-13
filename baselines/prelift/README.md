@@ -27,7 +27,7 @@ Files are named `<surface>-<theme>.png`. Themes: `dark` (default) and `light`
 | `txn-highlights` | `.txn-app` | highlights tab (full app frame) |
 | `txn-scorecard` | `.txn-scorecard` | the scorecard sub-region only (token efficiency / prompt quality / loop efficiency bands) — distinct clip from `txn-highlights` |
 | `txn-trace-canvas` | `.txn-app` (full stream) | the WHOLE full-trace list, captured at full stream height (via `shotTall`, which grows the viewport so every turn is in one frame) with "expand all tool calls" on — every turn card, both thinking blocks, all five exercised per-kind tool renderers (read / edit / bash / grep / task), the exploration + implementation phase markers, the user-turn task boundaries, the checkpoint divider, and the nested subagent turn |
-| `txn-scrubber` | `.txn-scrub` | the condensed scrubber tick-track element only, revealed by scrolling the trace stream — distinct clip from `txn-rails` |
+| `txn-timeline` | `.txn-sticky .txn-minimap` | the condensed timeline element only, revealed by scrolling the trace stream — distinct clip from `txn-rails`. It has no pre-lift baseline: the `txn-scrubber-*.png` files captured the retired tick scrubber and stay only as history, so the imgdiff lists below leave it out |
 | `txn-rails` | `.txn-app` | the left user-turns outline rail + the right filters rail, stream scrolled back to top |
 | `txn-label-popover` | `.txn-app` | the per-turn label popover overlay |
 | `txn-graph` | `.txn-app` | the trajectory graph view (turn nodes, tool pills, subagent lane, legend, minimap) |
@@ -44,7 +44,7 @@ canvas, no extra deps) and FAILS the run unless the capture carries real content
 
 | check | threshold | blank measures | real measures |
 |---|---|---|---|
-| byte size | `>= 16KB` (full) / `>= 400B` (scrubber) | ~5.9KB full | 35–176KB full, 0.5–0.65KB scrubber |
+| byte size | `>= 16KB` (full) / `>= 400B` (timeline) | ~5.9KB full | 35–176KB full, about 0.5KB timeline |
 | non-background-pixel ratio | `>= 1.2%` | 0.00% | 2.5–23% |
 | distinct colours | `>= 6` | 1 | 9–161 |
 | byte-uniqueness | no two distinct surfaces share an md5 | 7 identical 5,891B blanks | all 26 distinct |
@@ -138,7 +138,7 @@ must be structured as `<surface>-<theme>.png` (same naming as this baseline dir)
 BASE=baselines/prelift AFT=<path/to/after> CHROME_PATH=/path/to/chrome \
   node scripts/imgdiff.mjs dark \
   app-1-transcript-dark txn-highlights-dark txn-scorecard-dark \
-  txn-trace-canvas-dark txn-scrubber-dark txn-rails-dark \
+  txn-trace-canvas-dark txn-rails-dark \
   txn-label-popover-dark txn-graph-dark txn-diffs-dark \
   txn-files-dark txn-annotations-dark
 
@@ -146,13 +146,13 @@ BASE=baselines/prelift AFT=<path/to/after> CHROME_PATH=/path/to/chrome \
 BASE=baselines/prelift AFT=<path/to/after> CHROME_PATH=/path/to/chrome \
   node scripts/imgdiff.mjs light \
   app-1-transcript-light txn-highlights-light txn-scorecard-light \
-  txn-trace-canvas-light txn-scrubber-light txn-rails-light \
+  txn-trace-canvas-light txn-rails-light \
   txn-label-popover-light txn-graph-light txn-diffs-light \
   txn-files-light txn-annotations-light
 ```
 
 `imgdiff.mjs` exits non-zero on any SKIP (missing png in AFT), DIM (dimension mismatch),
-hard DIFF (worst > 0.5%), or zero-compared run — so a passing gate requires all 11
+hard DIFF (worst > 0.5%), or zero-compared run — so a passing gate requires all 10
 surfaces to compare cleanly in both themes.
 
 ## imgdiff TOL semantics

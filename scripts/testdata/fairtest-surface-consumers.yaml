@@ -25,11 +25,11 @@ exports:
     kind: class
 
 # caller-owned byte floors. "default" is the fallback every full surface uses;
-# "txn-scrubber" is the one tiny-surface exception. No other surface name exists.
+# "txn-timeline" is the one tiny-surface exception. No other surface name exists.
 floors:
   - name: default
     bytes: 16384
-  - name: txn-scrubber
+  - name: txn-timeline
     bytes: 400
 
 # caller-owned non-byte thresholds.
@@ -102,4 +102,4 @@ neutralPolicy:
     - surface-alpha
     - surface-beta
   forbiddenNames:
-    - txn-scrubber
+    - txn-timeline
