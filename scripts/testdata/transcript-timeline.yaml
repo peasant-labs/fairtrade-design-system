@@ -9,6 +9,9 @@
 #   systemOnly     ordinals whose turns are all system notices (hidden by the default filters, and
 #                  zero conversation turns).
 #   leadSystem     ordinals whose first turn is a system notice instead of a user prompt.
+#   wordless       ordinals whose turns are all wordless assistant tool calls: visible, but their
+#                  actions ride on the card before them, so they add no slider stop of their own.
+#   letterLabels   turns carry display labels like '1a' (not positions).
 #   complete       false for a directory that can still grow (default true).
 #   received       the ordinals whose ref the viewer has received (default all).
 #   totalSegments  the directory's segment total (default the length of `segments`).
@@ -202,6 +205,14 @@ coverages:
     directory: {segments: [1, 4, 1]}
     loaded: [0, 1, 2]
     expect: {spans: 3, gaps: 0, tails: 0, bars: 6}
+  - name: wordless-segment
+    directory: {segments: [4, 4, 4], wordless: [1]}
+    loaded: [0, 1, 2]
+    expect: {spans: 3, gaps: 0, tails: 0, bars: 12}
+  - name: wordless-gap
+    directory: {segments: [4, 4, 4], wordless: [1], letterLabels: true}
+    loaded: [0, 2]
+    expect: {spans: 3, gaps: 1, tails: 0, bars: 8}
   - name: closed-gaps-turns
     directory: {segments: [4, 4, 4], spans: false}
     loaded: [0]
@@ -272,6 +283,16 @@ mountedCases:
   - {name: classic-valuenow-zero-based, coverage: segment-complete, presentation: classic, valuenow: '0'}
   # a rendered segment whose turns are all filtered draws a thin line, never a hollow span.
   - {name: filtered-segment-draws-a-line, coverage: filtered-segment, segment: 1}
+  # a loaded segment of wordless tool turns is visible content: it draws bars, never the line.
+  - {name: wordless-segment-draws-bars, coverage: wordless-segment, segment: 1, bars: 4}
+  # loading a wordless segment from a gap draws its bars too.
+  - {name: wordless-gap-load-draws-bars, coverage: wordless-gap, host: promise, gap: 1, segment: 1, bars: 4}
+  # the value text counts positions among the loaded stops, never a display label; a wordless
+  # active turn reads as the card it rides on.
+  - {name: valuetext-position-not-label, coverage: wordless-gap, active: 8, text: 'turn 5 of 8 loaded, 8 conversation turns in all', valuenow: '4'}
+  - {name: valuetext-wordless-active-reads-its-card, coverage: wordless-segment, active: 6, text: turn 4 of 8, valuenow: '3'}
+  # an active turn the slider does not hold (inside the gap) reads as the first stop, never past N
+  - {name: valuetext-position-never-exceeds-count, coverage: wordless-gap, active: 5, text: 'turn 1 of 8 loaded, 8 conversation turns in all', valuenow: '0'}
 
 # the retired tick scrubber stays gone: these CSS selector tokens may not appear under src/ or
 # scripts/ (this fixture and the CHANGELOG are the only allowed homes).

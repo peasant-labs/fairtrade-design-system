@@ -54,7 +54,7 @@ async function play({ canvasElement }) {
   expect(slider).toHaveAttribute('aria-valuemin', '0')
   expect(slider).toHaveAttribute('aria-valuemax', String(turns.length - 1))
   expect(slider).toHaveAttribute('aria-valuenow', '2')
-  expect(slider).toHaveAttribute('aria-valuetext', `turn ${turns[2].label} of ${turns.length}`)
+  expect(slider).toHaveAttribute('aria-valuetext', `turn 3 of ${turns.length}`)
   // the bars are decorative: no per-turn focusable control inside the slider.
   expect(within(slider).queryAllByRole('button')).toHaveLength(0)
   expect(slider.querySelectorAll('.txn-minimap-seg')).toHaveLength(turns.length)
@@ -98,7 +98,7 @@ async function play({ canvasElement }) {
   // keyboard seek: one turn per arrow, Home/End to the ends.
   await fireEvent.keyDown(slider, { key: 'ArrowRight' })
   expect(slider).toHaveAttribute('aria-valuenow', '3')
-  expect(slider).toHaveAttribute('aria-valuetext', `turn ${turns[3].label} of ${turns.length}`)
+  expect(slider).toHaveAttribute('aria-valuetext', `turn 4 of ${turns.length}`)
   await fireEvent.keyDown(slider, { key: 'End' })
   expect(slider).toHaveAttribute('aria-valuenow', String(turns.length - 1))
   await fireEvent.keyDown(slider, { key: 'Home' })
@@ -116,7 +116,7 @@ export const LightTheme = { render: () => <Controlled theme="light" />, play }
 async function hollowPlay({ canvasElement }) {
   const canvas = within(canvasElement)
   const slider = canvas.getByRole('slider', { name: TranscriptMinimapLabels.Timeline })
-  expect(slider).toHaveAttribute('aria-valuetext', `turn ${turns[2].label} of ${turns.length}, 50% of source loaded`)
+  expect(slider).toHaveAttribute('aria-valuetext', `turn 3 of ${turns.length}, 50% of source loaded`)
   const track = slider.querySelector('.txn-minimap-track')
   const loaded = slider.querySelector('.txn-minimap-span-loaded')
   const tail = slider.querySelector('.txn-minimap-tail')

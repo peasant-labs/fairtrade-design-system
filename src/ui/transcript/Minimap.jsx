@@ -56,23 +56,42 @@ function validSourceBytes(sourceBytes) {
 /** The x fraction of bar `j` of `n` in a span. A one-bar span puts its bar at the centre. */
 const barX = (span, j, n) => span.start + span.share * (n === 1 ? 0.5 : j / (n - 1))
 
-/** The flat bar list: every loaded span's turns in span order, each with its x fraction. */
-function layoutBars(spans, turns) {
+/**
+ * The bars and the slider stops. Bars are every visible turn, in span order, each with its x
+ * fraction. A stop is a turn the slider can rest on (a drawn card). A bar that is not a stop (a
+ * wordless tool turn whose actions ride on the card before it) maps to that card: the last stop
+ * before it, or the first stop after it when none comes before.
+ */
+function layoutBars(spans, stops, barTurns) {
   const bySegment = new Map()
-  for (const turn of turns) {
+  for (const turn of barTurns) {
     const key = turn.segmentIndex ?? null
     if (!bySegment.has(key)) bySegment.set(key, [])
     bySegment.get(key).push(turn)
   }
+  const stopSet = new Set(stops.map((turn) => turn.index))
   const perSpan = new Map()
-  const flat = []
+  const bars = []
   for (const span of spans) {
     if (span.kind !== TimelineSpanKind.Loaded) continue
-    const bars = span.segment == null ? turns : (bySegment.get(span.segment) ?? [])
-    perSpan.set(span.key, bars)
-    bars.forEach((turn, j) => flat.push({ turn, x: barX(span, j, bars.length), span: span.key }))
+    const own = span.segment == null ? barTurns : (bySegment.get(span.segment) ?? [])
+    perSpan.set(span.key, own)
+    own.forEach((turn, j) => bars.push({ turn, x: barX(span, j, own.length), span: span.key, stop: null }))
   }
-  return { perSpan, flat }
+  const flat = []
+  let lastStop = null
+  const waiting = []
+  for (const bar of bars) {
+    if (stopSet.has(bar.turn.index)) {
+      lastStop = bar.turn
+      flat.push({ turn: bar.turn, x: bar.x })
+      for (const early of waiting.splice(0)) early.stop = bar.turn
+    }
+    if (lastStop) bar.stop = lastStop
+    else waiting.push(bar)
+  }
+  const byTurn = new Map(bars.map((bar) => [bar.turn.index, bar]))
+  return { perSpan, flat, bars: bars.filter((bar) => bar.stop != null), byTurn }
 }
 
 /* distances closer than this are a tie: shares are float fractions, so two bars the same
@@ -92,7 +111,8 @@ function nearestBar(bars, x) {
 
 /**
  * @param {object} props
- * @param {TurnVM[]} [props.turns]        the turns the reader can currently see, in turn order
+ * @param {TurnVM[]} [props.turns]        the slider stops (the drawn cards the reader can step to), in turn order
+ * @param {TurnVM[]} [props.barTurns]     every visible turn, drawn as bars; absent means `turns`. A bar that is not a stop moves the slider to the card it rides on
  * @param {number} [props.activeTurn]     the active TURN INDEX (TurnVM.index)
  * @param {import('./segments.js').PreviewSourceBytes | null} [props.sourceBytes]  optional preview byte progress; when loaded < total, draws the remaining share as a hollow tail
  * @param {TimelineSpanVM[]} [props.spans]  the track spans from `timelineSpans`; absent means one span over every turn
@@ -105,6 +125,7 @@ function nearestBar(bars, x) {
  */
 export default function TranscriptMinimap({
   turns = [],
+  barTurns,
   activeTurn,
   sourceBytes = null,
   spans: spansProp,
@@ -119,10 +140,11 @@ export default function TranscriptMinimap({
   const dragging = useRef(false)
   const validBytes = validSourceBytes(sourceBytes)
   const spans = useMemo(() => spansProp ?? timelineSpans(null, null, validBytes), [spansProp, validBytes?.loaded, validBytes?.total]) // eslint-disable-line react-hooks/exhaustive-deps -- the byte pair is compared by value
-  const { perSpan, flat } = useMemo(() => layoutBars(spans, turns), [spans, turns])
+  const { perSpan, flat, bars, byTurn } = useMemo(() => layoutBars(spans, turns, barTurns ?? turns), [spans, turns, barTurns])
   const last = flat.length - 1
-  const index = Math.max(0, flat.findIndex((bar) => bar.turn.index === activeTurn))
-  const turn = flat[index]?.turn
+  /* the active stop: the active turn itself, or the card a wordless active turn rides on */
+  const activeStop = flat.some((stop) => stop.turn.index === activeTurn) ? activeTurn : byTurn.get(activeTurn)?.stop?.index
+  const index = Math.max(0, flat.findIndex((stop) => stop.turn.index === activeStop))
   const hasTail = spans.some((span) => span.kind === TimelineSpanKind.Tail)
   const hasGaps = spans.some((span) => span.kind === TimelineSpanKind.Unloaded)
   const segmentCount = spans.filter((span) => span.segment != null).length
@@ -131,7 +153,8 @@ export default function TranscriptMinimap({
     ? (validBytes?.loaded === 0 ? 0 : Math.min(99, Math.max(1, Math.round(loadedShare * 100))))
     : 100
   const cursorPct = (flat[index]?.x ?? 0) * 100
-  const position = `turn ${turn?.label ?? index + 1} of ${flat.length}`
+  /* a 1-based position among the loaded stops, never a display label, so it never exceeds the count */
+  const position = `turn ${flat.length === 0 ? 0 : index + 1} of ${flat.length}`
   let valueText
   if (hasTail) {
     valueText = flat.length === 0 ? `${loadedPercent}% of source loaded` : `${position}, ${loadedPercent}% of source loaded`
@@ -166,7 +189,7 @@ export default function TranscriptMinimap({
   }
 
   function jumpToBar(bar) {
-    if (bar) onJump(bar.turn.index)
+    if (bar) onJump((bar.stop ?? bar.turn).index)
   }
 
   function endDrag(event) {
@@ -183,10 +206,10 @@ export default function TranscriptMinimap({
       onSeekSegment(span.segment)
       return
     }
-    const own = span ? flat.filter((bar) => bar.span === span.key) : []
+    const own = span ? bars.filter((bar) => bar.span === span.key) : []
     if (!own.length) {
       /* the tail or a filtered line: clamp to the nearest loaded turn, never a load */
-      jumpToBar(nearestBar(flat, x))
+      jumpToBar(nearestBar(bars, x))
       return
     }
     /* inside a loaded span the press keeps the slider's rounding: the nearer bar, a half step up */
@@ -201,7 +224,7 @@ export default function TranscriptMinimap({
   function onPointerMove(event) {
     if (!dragging.current) return
     const x = fractionAt(event.clientX)
-    if (x != null) jumpToBar(nearestBar(flat, x))
+    if (x != null) jumpToBar(nearestBar(bars, x))
   }
 
   function onKeyDown(event) {

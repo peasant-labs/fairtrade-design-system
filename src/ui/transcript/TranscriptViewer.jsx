@@ -1087,6 +1087,15 @@ export default function TranscriptViewer({
     })
   }, [cardTurns, systemGroups, openSystemGroups, systemFacet])
 
+  /* The timeline's bars: every visible turn, so a wordless tool turn whose actions ride on the
+     card before it still draws in its own segment, except the members of a system group the
+     navigable list folds away (a closed group stays one bar). */
+  const timelineBarTurns = useMemo(() => {
+    if (systemGroups.size === 0) return visibleTurns
+    const stops = new Set(navigableTurns.map((turn) => turn.index))
+    return visibleTurns.filter((turn) => !systemGroups.has(turn.index) || stops.has(turn.index))
+  }, [visibleTurns, navigableTurns, systemGroups])
+
   /* Turns hidden ONLY by the system category: re-project with system on and every other
      filter unchanged. Search enumerates this set so a hit can never exist that no reveal can
      show, and an initial position can reveal one of these without writing the reader's filters. */
@@ -2156,6 +2165,7 @@ export default function TranscriptViewer({
                   {!ledger && activeModel && <span className="txn-sticky-model mono">{activeModel}</span>}
                   <TranscriptMinimap
                     turns={navigableTurns}
+                    barTurns={timelineBarTurns}
                     activeTurn={activeTurn}
                     sourceBytes={previewBytes}
                     spans={spans}

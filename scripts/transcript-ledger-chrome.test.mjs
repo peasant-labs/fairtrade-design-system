@@ -189,7 +189,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       report.check(slider?.getAttribute('aria-valuemin') === '0', `${row.name}: aria-valuemin must be 0`)
       report.check(slider?.getAttribute('aria-valuemax') === String(turns.length - 1), `${row.name}: aria-valuemax must be ${turns.length - 1}`)
       report.check(slider?.getAttribute('aria-valuenow') === String(turns.findIndex((turn) => turn.index === PINNED_TURN)), `${row.name}: aria-valuenow must be the active turn's position`)
-      report.check(slider?.getAttribute('aria-valuetext') === `turn ${turns[3].label} of ${turns.length}`, `${row.name}: aria-valuetext must state the position and total`)
+      report.check(slider?.getAttribute('aria-valuetext') === `turn ${turns.findIndex((turn) => turn.index === PINNED_TURN) + 1} of ${turns.length}`, `${row.name}: aria-valuetext must state the position and total`)
       report.check(slider?.querySelectorAll('button').length === 0, `${row.name}: the control must hold no per-turn buttons`)
       const track = slider?.querySelector('.txn-minimap-track')
       report.check(track?.getAttribute('aria-hidden') === 'true', `${row.name}: the decorative track must be hidden from assistive tech`)

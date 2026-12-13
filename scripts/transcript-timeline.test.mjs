@@ -52,12 +52,17 @@ function segmentTurns(def) {
   const sizes = segmentSizes(def)
   const systemOnly = new Set(def.systemOnly ?? [])
   const leadSystem = new Set(def.leadSystem ?? [])
+  const wordless = new Set(def.wordless ?? [])
   let next = 0
   return sizes.map((size, ordinal) => Array.from({ length: size }, (_, offset) => {
     const index = next++
     const system = systemOnly.has(ordinal) || (offset === 0 && leadSystem.has(ordinal))
     const role = system ? Role.System : offset === 0 ? Role.User : Role.Assistant
-    const turn = { index, role, label: String(index + 1), depth: 0, content: system ? `system note ${index}` : role === Role.User ? `request ${index}` : `reply ${index}`, toolCalls: [], annotations: [], identity: `main:${index}`, sourceIndexUnique: true, segmentIndex: ordinal }
+    const label = def.letterLabels ? `${index + 1}a` : String(index + 1)
+    if (wordless.has(ordinal) && !system) {
+      return { index, role: Role.Assistant, label, depth: 0, content: '', entryType: 'tool_use', toolCalls: [{ id: `call-${index}`, name: 'Read', group: 'read', filePath: `/src/file-${index}.js`, sourceIndex: 0, sourceIdUnique: true }], annotations: [], identity: `main:${index}`, sourceIndexUnique: true, segmentIndex: ordinal }
+    }
+    const turn = { index, role, label, depth: 0, content: system ? `system note ${index}` : role === Role.User ? `request ${index}` : `reply ${index}`, toolCalls: [], annotations: [], identity: `main:${index}`, sourceIndexUnique: true, segmentIndex: ordinal }
     if (!system) turn.entryType = 'text'
     return turn
   }))
@@ -71,7 +76,7 @@ function buildDirectory(def) {
   const received = def.received ? new Set(def.received) : null
   let before = 0
   const refs = turns.map((list, index) => {
-    const count = list.filter((turn) => turn.role !== Role.System).length
+    const count = list.filter((turn) => turn.role !== Role.System && turn.content !== '').length
     const ref = { index, firstTurn: list[0].index, lastTurn: list[list.length - 1].index, byteLength: 1024 }
     if (withSpans && !dropSpan.has(index)) ref.conversationTurns = { before, count }
     before += count
@@ -328,6 +333,16 @@ await withMountedSource(async ({ load, mount, window, React }) => {
           report.check(active === row.landsOn, `${row.name}: after the load the active turn is ${active}, expected ${row.landsOn}`)
           break
         }
+        case 'wordless-gap-load-draws-bars': {
+          await press()
+          await loadInto()
+          for (const resolve of host.pending) resolve()
+          await mounted.settle()
+          const span = timeline(mounted)?.querySelector(`.txn-minimap-span[data-segment-index="${row.segment}"]`)
+          const bars = span?.querySelectorAll('.txn-minimap-seg').length ?? 0
+          report.check(!!span && !span.classList.contains('txn-minimap-filtered') && bars === row.bars, `${row.name}: the loaded segment ${row.segment} draws ${bars} bars (classes ${span?.className}), expected ${row.bars}`)
+          break
+        }
         case 'gap-press-sets-loading-state': {
           await press()
           const during = boundaryFor()?.disabled === true
@@ -410,11 +425,19 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     },
     async valueText(row, coverage) {
       /* the active turn is held at the first turn: pinning scrolls, and the reading line would move it */
-      const mounted = await mount(React.createElement(TranscriptViewer, { ...propsFor(coverage, { presentation: presentationOf(row.presentation), host: () => {} }), activeTurn: 0, onActiveTurnChange: () => {} }))
+      const mounted = await mount(React.createElement(TranscriptViewer, { ...propsFor(coverage, { presentation: presentationOf(row.presentation), host: () => {} }), activeTurn: row.active ?? 0, onActiveTurnChange: () => {} }))
       await pin(mounted)
       const node = timeline(mounted)
       if (row.text != null) report.check(node?.getAttribute('aria-valuetext') === row.text, `${row.name}: value text ${JSON.stringify(node?.getAttribute('aria-valuetext'))} must equal ${JSON.stringify(row.text)}`)
       if (row.valuenow != null) report.check(node?.getAttribute('aria-valuenow') === row.valuenow, `${row.name}: aria-valuenow ${node?.getAttribute('aria-valuenow')} must equal ${row.valuenow}`)
+      await mounted.unmount()
+    },
+    async 'wordless-segment-draws-bars'(row, coverage) {
+      const mounted = await mount(React.createElement(TranscriptViewer, propsFor(coverage)))
+      await pin(mounted)
+      const span = timeline(mounted)?.querySelector(`.txn-minimap-span[data-segment-index="${row.segment}"]`)
+      const bars = span?.querySelectorAll('.txn-minimap-seg').length ?? 0
+      report.check(!!span && !span.classList.contains('txn-minimap-filtered') && bars === row.bars, `${row.name}: segment ${row.segment} draws ${bars} bars (classes ${span?.className}), expected ${row.bars} and no filtered line`)
       await mounted.unmount()
     },
     async 'filtered-segment-draws-a-line'(row, coverage) {
