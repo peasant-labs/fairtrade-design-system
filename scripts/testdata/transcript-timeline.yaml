@@ -1,0 +1,279 @@
+# The one transcript timeline: fixtures for scripts/transcript-timeline.test.mjs.
+#
+# Directories are described by parameters, never by a turn list:
+#   segments       turns per segment, in order. Segment s holds its turns at consecutive indexes;
+#                  the first turn of a segment is a user prompt and the rest are assistant replies.
+#   spans          refs carry conversationTurns (default true). The directory then states
+#                  totalConversationTurns; otherwise it states totalTurns only.
+#   dropSpan       ordinals whose ref carries no conversationTurns.
+#   systemOnly     ordinals whose turns are all system notices (hidden by the default filters, and
+#                  zero conversation turns).
+#   leadSystem     ordinals whose first turn is a system notice instead of a user prompt.
+#   complete       false for a directory that can still grow (default true).
+#   received       the ordinals whose ref the viewer has received (default all).
+#   totalSegments  the directory's segment total (default the length of `segments`).
+#   bytes          preview source bytes {loaded, total}; a mounted row with bytes is a preview read.
+# A share or start is written as a fraction string ('1/3') so the expected value is exact.
+#
+# Pointer rows stub `getBoundingClientRect` on the timeline control (1000px wide at x 0). They
+# prove the ordinal, guard and clamp logic only. Real layout (spans that fill the track, no
+# overflow, hollow borders) is proved by the TranscriptMinimap SegmentGaps story play() in both
+# themes and by the mounted demo captures.
+
+# pure timelineSpans rows: every span as [kind, segment, weight, start, share].
+spanCases:
+  - name: complete-all-rendered
+    directory: {segments: [4, 4, 4]}
+    rendered: [0, 1, 2]
+    expect:
+      - [loaded, 0, 4, '0', '1/3']
+      - [loaded, 1, 4, '1/3', '1/3']
+      - [loaded, 2, 4, '2/3', '1/3']
+  - name: gap-middle
+    directory: {segments: [4, 4, 4]}
+    rendered: [0, 2]
+    expect:
+      - [loaded, 0, 4, '0', '1/3']
+      - [unloaded, 1, 4, '1/3', '1/3']
+      - [loaded, 2, 4, '2/3', '1/3']
+  - name: older-only
+    directory: {segments: [4, 4, 4]}
+    rendered: [2]
+    expect:
+      - [unloaded, 0, 4, '0', '1/3']
+      - [unloaded, 1, 4, '1/3', '1/3']
+      - [loaded, 2, 4, '2/3', '1/3']
+  - name: newer-only
+    directory: {segments: [4, 4, 4]}
+    rendered: [0]
+    expect:
+      - [loaded, 0, 4, '0', '1/3']
+      - [unloaded, 1, 4, '1/3', '1/3']
+      - [unloaded, 2, 4, '2/3', '1/3']
+  - name: none-rendered
+    directory: {segments: [4, 4, 4]}
+    rendered: []
+    expect:
+      - [unloaded, 0, 4, '0', '1/3']
+      - [unloaded, 1, 4, '1/3', '1/3']
+      - [unloaded, 2, 4, '2/3', '1/3']
+  # segments 0, 2 and 3 are loaded, but a window over 2 and 3 is still incomplete, so the viewer
+  # renders only segment 0: a held segment is drawn hollow like any segment not on screen.
+  - name: held-window
+    directory: {segments: [4, 4, 4, 4]}
+    rendered: [0]
+    expect:
+      - [loaded, 0, 4, '0', '1/4']
+      - [unloaded, 1, 4, '1/4', '1/4']
+      - [unloaded, 2, 4, '1/2', '1/4']
+      - [unloaded, 3, 4, '3/4', '1/4']
+  # an open directory spans only the refs received, and has no tail.
+  - name: open-directory
+    directory: {segments: [4, 4, 4, 4, 4], complete: false, received: [0, 1]}
+    rendered: [0]
+    expect:
+      - [loaded, 0, 4, '0', '1/2']
+      - [unloaded, 1, 4, '1/2', '1/2']
+  # a closed directory whose second page is not yet received: one unit per segment.
+  - name: paged-missing-ref
+    directory: {segments: [4, 8, 4, 4], received: [0, 1]}
+    rendered: [0]
+    expect:
+      - [loaded, 0, 1, '0', '1/4']
+      - [unloaded, 1, 1, '1/4', '1/4']
+      - [unloaded, 2, 1, '1/2', '1/4']
+      - [unloaded, 3, 1, '3/4', '1/4']
+  # one ref without conversationTurns: the rule falls to turn ranges for EVERY segment, so the
+  # system-only segment 0 weighs its 4-turn range, not its zero conversation turns.
+  - name: mixed-span-presence
+    directory: {segments: [4, 8, 4], dropSpan: [1], systemOnly: [0]}
+    rendered: [0]
+    expect:
+      - [loaded, 0, 4, '0', '1/4']
+      - [unloaded, 1, 8, '1/4', '1/2']
+      - [unloaded, 2, 4, '3/4', '1/4']
+  # a segment with no conversation turns still weighs 1.
+  - name: zero-count-segment
+    directory: {segments: [4, 4, 4], systemOnly: [1]}
+    rendered: [0, 1, 2]
+    expect:
+      - [loaded, 0, 4, '0', '4/9']
+      - [loaded, 1, 1, '4/9', '1/9']
+      - [loaded, 2, 4, '5/9', '4/9']
+  - name: preview-half
+    directory: {segments: [4, 4], complete: false, bytes: {loaded: 512, total: 1024}}
+    rendered: [0, 1]
+    expect:
+      - [loaded, 0, 4, '0', '1/4']
+      - [loaded, 1, 4, '1/4', '1/4']
+      - [tail, null, 0, '1/2', '1/2']
+  - name: preview-zero-bytes
+    directory: {segments: [4, 4], complete: false, bytes: {loaded: 0, total: 1024}}
+    rendered: [0]
+    expect:
+      - [tail, null, 0, '0', '1']
+  - name: preview-full
+    directory: {segments: [4, 4], complete: false, bytes: {loaded: 1024, total: 1024}}
+    rendered: [0, 1]
+    expect:
+      - [loaded, 0, 4, '0', '1/2']
+      - [loaded, 1, 4, '1/2', '1/2']
+  - name: whole-payload
+    directory: null
+    rendered: []
+    expect:
+      - [loaded, null, 1, '0', '1']
+
+# long directories: shares sum to 1 and every hollow span keeps a width.
+spanSummaries:
+  - name: five-hundred-segments
+    directory: {segments: 500x4}
+    rendered: [0, 250, 499]
+    expect: {spans: 500, loaded: [0, 250, 499]}
+
+# a pair: loading a segment never moves any span.
+geometryPairs:
+  - name: geometry-before-load
+    directory: {segments: [4, 8, 4]}
+    rendered: [0]
+    pairedWith: geometry-after-load
+  - name: geometry-after-load
+    directory: {segments: [4, 8, 4]}
+    rendered: [0, 1]
+    pairedWith: geometry-before-load
+
+# what each coverage mounts: `loaded` segments in hand, an optional window descriptor, and the
+# pinned timeline's expected shape. `whole` mounts a whole payload of `segments` (no directory).
+coverages:
+  - name: whole
+    directory: {segments: [4, 4]}
+    whole: true
+    expect: {spans: 1, gaps: 0, tails: 0, bars: 8}
+  - name: segment-none
+    directory: {segments: [4, 4, 4]}
+    loaded: []
+    expect: {spans: 3, gaps: 3, tails: 0, bars: 0}
+  - name: segment-partial
+    directory: {segments: [4, 4, 4]}
+    loaded: [0, 2]
+    expect: {spans: 3, gaps: 1, tails: 0, bars: 8}
+  - name: segment-complete
+    directory: {segments: [4, 4, 4]}
+    loaded: [0, 1, 2]
+    expect: {spans: 3, gaps: 0, tails: 0, bars: 12}
+  - name: held-window
+    directory: {segments: [4, 4, 4, 4]}
+    loaded: [0, 2]
+    window: [2, 3]
+    expect: {spans: 4, gaps: 3, tails: 0, bars: 4}
+  - name: open-directory
+    directory: {segments: [4, 4, 4], complete: false, received: [0, 1]}
+    loaded: [0]
+    expect: {spans: 2, gaps: 1, tails: 0, bars: 4}
+  - name: paged
+    directory: {segments: [4, 4, 4, 4], received: [0, 1]}
+    loaded: [0]
+    expect: {spans: 4, gaps: 3, tails: 0, bars: 4}
+  - name: preview
+    directory: {segments: [4, 4], complete: false, bytes: {loaded: 512, total: 1024}}
+    loaded: [0, 1]
+    expect: {spans: 3, gaps: 0, tails: 1, bars: 8}
+  - name: filtered-segment
+    directory: {segments: [4, 4, 4], systemOnly: [1]}
+    loaded: [0, 1, 2]
+    expect: {spans: 3, gaps: 0, tails: 0, bars: 8, filtered: 1}
+  - name: lead-system
+    directory: {segments: [4, 4, 4], leadSystem: [1]}
+    loaded: [0, 2]
+    expect: {spans: 3, gaps: 1, tails: 0, bars: 8}
+  - name: newer-gap
+    directory: {segments: [4, 4, 4]}
+    loaded: [0]
+    expect: {spans: 3, gaps: 2, tails: 0, bars: 4}
+  - name: tie
+    directory: {segments: [2, 2, 2]}
+    loaded: [0, 2]
+    expect: {spans: 3, gaps: 1, tails: 0, bars: 4}
+  - name: join
+    directory: {segments: [2, 2]}
+    loaded: [0, 1]
+    expect: {spans: 2, gaps: 0, tails: 0, bars: 4}
+  - name: one-turn
+    directory: {segments: [1, 4, 1]}
+    loaded: [0, 1, 2]
+    expect: {spans: 3, gaps: 0, tails: 0, bars: 6}
+  - name: closed-gaps-turns
+    directory: {segments: [4, 4, 4], spans: false}
+    loaded: [0]
+    expect: {spans: 3, gaps: 2, tails: 0, bars: 4}
+
+# every presentation x coverage cell mounts exactly one pinned timeline and the coverage's shape.
+matrixCases:
+  - {name: ledger-whole, presentation: ledger, coverage: whole}
+  - {name: ledger-segment-none, presentation: ledger, coverage: segment-none}
+  - {name: ledger-segment-partial, presentation: ledger, coverage: segment-partial}
+  - {name: ledger-segment-complete, presentation: ledger, coverage: segment-complete}
+  - {name: ledger-held-window, presentation: ledger, coverage: held-window}
+  - {name: ledger-open-directory, presentation: ledger, coverage: open-directory}
+  - {name: ledger-paged, presentation: ledger, coverage: paged}
+  - {name: ledger-preview, presentation: ledger, coverage: preview}
+  - {name: classic-whole, presentation: classic, coverage: whole}
+  - {name: classic-segment-none, presentation: classic, coverage: segment-none}
+  - {name: classic-segment-partial, presentation: classic, coverage: segment-partial}
+  - {name: classic-segment-complete, presentation: classic, coverage: segment-complete}
+  - {name: classic-held-window, presentation: classic, coverage: held-window}
+  - {name: classic-open-directory, presentation: classic, coverage: open-directory}
+  - {name: classic-paged, presentation: classic, coverage: paged}
+  - {name: classic-preview, presentation: classic, coverage: preview}
+
+# mounted rows. Each names its coverage and the parameters its scenario reads; the scenario is
+# picked by the row name (the manifest pins every name).
+mountedCases:
+  # every span's inline flexGrow equals the pure share for the same directory.
+  - {name: share-matches-pure, coverage: segment-partial}
+  # loading segment 1 keeps every span's flexGrow.
+  - {name: share-stable-after-load, coverage: segment-partial, load: 1}
+  # cursor x as a fraction of the track for an active turn index.
+  - {name: cursor-one-turn-span-centre, coverage: one-turn, active: 0, cursor: '1/12'}
+  - {name: cursor-middle-span-first, coverage: one-turn, active: 1, cursor: '1/6'}
+  - {name: cursor-middle-span-last, coverage: one-turn, active: 4, cursor: '5/6'}
+  - {name: cursor-two-segment-join, coverage: join, active: 1, cursor: '1/2', alsoActive: 2}
+  - {name: cursor-preview-half, coverage: preview, active: 7, cursor: '1/2'}
+  # keys from a start turn: the turn each key reaches, and no segment load.
+  - name: keys-cross-a-gap-without-loading
+    coverage: segment-partial
+    start: 3
+    keys: [[ArrowRight, 8], [ArrowLeft, 3], [PageDown, 11], [PageUp, 0], [End, 11], [Home, 0]]
+  - name: keys-stop-at-the-last-loaded-turn
+    coverage: newer-gap
+    start: 3
+    keys: [[ArrowRight, 3], [End, 3], [PageDown, 3]]
+    boundaryLoads: 1
+  # pointer rows: `at` is a track fraction, `gap` the ordinal of a hollow span to press at its centre.
+  - {name: gap-press-requests-ordinal, coverage: segment-partial, host: promise, gap: 1, presses: 2, calls: [1], landsOn: 4}
+  - {name: gap-press-sets-loading-state, coverage: segment-partial, host: promise, gap: 1}
+  - {name: gap-press-after-reject-requests-again, coverage: segment-partial, host: reject, gap: 1, calls: [1, 1]}
+  - {name: gap-press-without-host-sets-nothing, coverage: segment-partial, host: none, gap: 1, calls: [1]}
+  - {name: held-gap-press-requests-nothing, coverage: held-window, host: record, gap: 2, landsOn: 8}
+  - {name: held-gap-press-cleared-on-window-failure, coverage: held-window, host: reject, gap: 2}
+  - {name: gap-seek-skips-filtered-first-turn, coverage: lead-system, host: promise, gap: 1, landsOn: 5}
+  - {name: sync-host-double-press, coverage: segment-partial, host: sync, gap: 1, presses: 2, calls: [1], landsOn: 4}
+  - {name: drag-across-gap-no-load, coverage: segment-partial, host: record, from: 0.05, through: [0.5, 0.95], landsOn: 11}
+  - {name: drag-ends-over-gap, coverage: segment-partial, host: record, from: 0.05, endAt: 0.5, after: 0.95, landsOn: 3}
+  - {name: tail-press-clamps, coverage: preview, host: record, at: 0.9, landsOn: 7}
+  - {name: clamp-tie-earlier-turn, coverage: tie, host: record, from: 0.05, through: [0.5], landsOn: 1}
+  - {name: filtered-press-clamps, coverage: filtered-segment, host: record, at: 0.5, landsOn: 3}
+  # the slider's value text and position.
+  - {name: valuetext-no-gaps, coverage: segment-complete, text: turn 1 of 12}
+  - {name: valuetext-closed-gaps-conversation, coverage: newer-gap, text: 'turn 1 of 4 loaded, 12 conversation turns in all'}
+  - {name: valuetext-closed-gaps-turns, coverage: closed-gaps-turns, text: 'turn 1 of 4 loaded, 12 turns in all'}
+  - {name: valuetext-open, coverage: open-directory, text: turn 1 of 4 loaded so far}
+  - {name: valuetext-preview, coverage: preview, text: 'turn 1 of 8, 50% of source loaded'}
+  - {name: classic-valuenow-zero-based, coverage: segment-complete, presentation: classic, valuenow: '0'}
+  # a rendered segment whose turns are all filtered draws a thin line, never a hollow span.
+  - {name: filtered-segment-draws-a-line, coverage: filtered-segment, segment: 1}
+
+# the retired tick scrubber stays gone: these CSS selector tokens may not appear under src/ or
+# scripts/ (this fixture and the CHANGELOG are the only allowed homes).
+retiredTokens:
+  - name: txn-scrub
