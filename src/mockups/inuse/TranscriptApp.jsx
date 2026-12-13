@@ -786,7 +786,7 @@ export default function TranscriptApp({ theme = 'dark' }) {
 
 /* The segmented demo: a directory, the segments the host has loaded, and a window
    descriptor when the reader jumps. The viewer itself asks for the adjacent segment
-   on load-more, the scrubber sample, or a window's covering run. */
+   on load-more, a press on a hollow timeline segment, or a window's covering run. */
 function SegmentsTranscriptDemo({ theme }) {
   const { large, initialTurn, held } = useMemo(() => {
     const params = new URLSearchParams(window.location.search)
