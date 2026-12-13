@@ -16,6 +16,7 @@
    Mutations: pnpm test:transcript-timeline:mutations */
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { Role } from '@peasant-labs/schema'
 import { loadFixturePair, assertExactNames, assertFields, withMountedSource, click, keydown, createReport, ROOT } from './mounted-parts.mjs'
 
 const FIXTURE = 'scripts/testdata/transcript-timeline.yaml'
@@ -55,8 +56,8 @@ function segmentTurns(def) {
   return sizes.map((size, ordinal) => Array.from({ length: size }, (_, offset) => {
     const index = next++
     const system = systemOnly.has(ordinal) || (offset === 0 && leadSystem.has(ordinal))
-    const role = system ? 'system' : offset === 0 ? 'user' : 'assistant'
-    const turn = { index, role, label: String(index + 1), depth: 0, content: system ? `system note ${index}` : role === 'user' ? `request ${index}` : `reply ${index}`, toolCalls: [], annotations: [], identity: `main:${index}`, sourceIndexUnique: true, segmentIndex: ordinal }
+    const role = system ? Role.System : offset === 0 ? Role.User : Role.Assistant
+    const turn = { index, role, label: String(index + 1), depth: 0, content: system ? `system note ${index}` : role === Role.User ? `request ${index}` : `reply ${index}`, toolCalls: [], annotations: [], identity: `main:${index}`, sourceIndexUnique: true, segmentIndex: ordinal }
     if (!system) turn.entryType = 'text'
     return turn
   }))
@@ -70,7 +71,7 @@ function buildDirectory(def) {
   const received = def.received ? new Set(def.received) : null
   let before = 0
   const refs = turns.map((list, index) => {
-    const count = list.filter((turn) => turn.role !== 'system').length
+    const count = list.filter((turn) => turn.role !== Role.System).length
     const ref = { index, firstTurn: list[0].index, lastTurn: list[list.length - 1].index, byteLength: 1024 }
     if (withSpans && !dropSpan.has(index)) ref.conversationTurns = { before, count }
     before += count
@@ -90,6 +91,11 @@ function buildDirectory(def) {
 }
 
 const KIND = { loaded: 'loaded', unloaded: 'unloaded', tail: 'tail' }
+
+/** What a row's segment host returns: the vocabulary of the fixture's `host` field. */
+const HostMode = Object.freeze({ None: 'none', Record: 'record', Sync: 'sync', Promise: 'promise', Reject: 'reject' })
+/** The fixture's `presentation` field, mapped onto the viewer's own closed set once it loads. */
+const PRESENTATION_FIELD = Object.freeze({ Ledger: 'ledger', Classic: 'classic' })
 
 await withMountedSource(async ({ load, mount, window, React }) => {
   const segmentsModule = await load('/src/ui/transcript/segments.js')
@@ -129,6 +135,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
 
   /* ── the mounted production path ──────────────────────────────────────────── */
   const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
+  const { Presentation } = await load('/src/ui/transcript/state-capabilities.js')
+  const presentationOf = (field = PRESENTATION_FIELD.Ledger) => (field === PRESENTATION_FIELD.Classic ? Presentation.Classic : Presentation.Ledger)
   const coverages = new Map(fixture.coverages.map((row) => [row.name, row]))
   const CAPABILITIES = { canEdit: false, canLabel: false, canContribute: true, canChangeVisibility: false, canExport: true }
   const viewModel = (turns) => ({
@@ -144,7 +152,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   })
 
   /** Viewer props for a coverage, a loaded set and a host. */
-  function propsFor(coverage, { loaded = coverage.loaded, presentation = 'ledger', host, onActive } = {}) {
+  function propsFor(coverage, { loaded = coverage.loaded, presentation = Presentation.Ledger, host, onActive } = {}) {
     const def = coverage.directory
     const turns = segmentTurns(def)
     const base = { capabilities: CAPABILITIES, presentation, callbacks: { onLoadFullTurn: () => {} }, onActiveTurnChange: onActive }
@@ -183,7 +191,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
 
   for (const row of fixture.matrixCases) {
     const coverage = coverages.get(row.coverage)
-    const mounted = await mount(React.createElement(TranscriptViewer, propsFor(coverage, { presentation: row.presentation, host: () => {} })))
+    if (!coverage || !Object.values(PRESENTATION_FIELD).includes(row.presentation)) throw new Error(`${FIXTURE} ${row.name}: coverage ${row.coverage} or presentation ${row.presentation} is unknown`)
+    const mounted = await mount(React.createElement(TranscriptViewer, propsFor(coverage, { presentation: presentationOf(row.presentation), host: () => {} })))
     await pin(mounted)
     const sticky = mounted.container.querySelector('.txn-sticky')
     const timelines = mounted.container.querySelectorAll('.txn-sticky .txn-minimap')
@@ -191,7 +200,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const got = shape(timelines[0])
     const want = Object.fromEntries(Object.keys(got).map((key) => [key, coverage.expect[key] ?? 0]))
     report.check(JSON.stringify(got) === JSON.stringify(want), `${row.name}: timeline shape ${JSON.stringify(got)} must equal ${JSON.stringify(want)}`)
-    if (row.presentation === 'classic') {
+    if (presentationOf(row.presentation) === Presentation.Classic) {
       const icon = sticky?.querySelector('.pv-icon')
       const ordered = !!icon && !!timelines[0] && (icon.compareDocumentPosition(timelines[0]) & window.Node.DOCUMENT_POSITION_FOLLOWING) !== 0
       report.check(ordered, `${row.name}: the provider mark leads the timeline`)
@@ -221,13 +230,13 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   function makeHost(mode) {
     const calls = []
     const pending = []
-    if (mode === 'none') return { calls, pending, fn: undefined }
+    if (mode === HostMode.None) return { calls, pending, fn: undefined }
     const fn = (index) => {
       calls.push(index)
-      if (mode === 'sync' || mode === 'record') return undefined
+      if (mode === HostMode.Sync || mode === HostMode.Record) return undefined
       /* a promise the row settles itself, so the pending state is observable */
       let settle
-      const promise = new Promise((done, fail) => { settle = mode === 'reject' ? () => fail(new Error('segment load failed')) : done })
+      const promise = new Promise((done, fail) => { settle = mode === HostMode.Reject ? () => fail(new Error('segment load failed')) : done })
       promise.catch(() => {})
       pending.push(settle)
       return promise
@@ -264,7 +273,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       }
     },
     async keys(row, coverage) {
-      const host = makeHost('record')
+      const host = makeHost(HostMode.Record)
       let active = row.start
       const mounted = await mount(React.createElement(TranscriptViewer, propsFor(coverage, { host: host.fn, onActive: (turn) => { active = turn } })))
       await pin(mounted)
@@ -344,7 +353,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         }
         case 'gap-press-without-host-sets-nothing': {
           await press()
-          const withHost = makeHost('promise')
+          const withHost = makeHost(HostMode.Promise)
           props = propsFor(coverage, { host: withHost.fn, onActive: (turn) => { active = turn } })
           await mounted.rerender(React.createElement(TranscriptViewer, props))
           await mounted.settle()
@@ -378,7 +387,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       await mounted.unmount()
     },
     async drag(row, coverage) {
-      const host = makeHost('record')
+      const host = makeHost(HostMode.Record)
       let active = null
       const mounted = await mount(React.createElement(TranscriptViewer, propsFor(coverage, { host: host.fn, onActive: (turn) => { active = turn } })))
       await pin(mounted)
@@ -401,7 +410,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     },
     async valueText(row, coverage) {
       /* the active turn is held at the first turn: pinning scrolls, and the reading line would move it */
-      const mounted = await mount(React.createElement(TranscriptViewer, { ...propsFor(coverage, { presentation: row.presentation ?? 'ledger', host: () => {} }), activeTurn: 0, onActiveTurnChange: () => {} }))
+      const mounted = await mount(React.createElement(TranscriptViewer, { ...propsFor(coverage, { presentation: presentationOf(row.presentation), host: () => {} }), activeTurn: 0, onActiveTurnChange: () => {} }))
       await pin(mounted)
       const node = timeline(mounted)
       if (row.text != null) report.check(node?.getAttribute('aria-valuetext') === row.text, `${row.name}: value text ${JSON.stringify(node?.getAttribute('aria-valuetext'))} must equal ${JSON.stringify(row.text)}`)
@@ -429,6 +438,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     for (const row of fixture.mountedCases) {
       const coverage = coverages.get(row.coverage)
       if (!coverage) throw new Error(`${FIXTURE} ${row.name}: unknown coverage ${row.coverage}`)
+      if (row.host != null && !Object.values(HostMode).includes(row.host)) throw new Error(`${FIXTURE} ${row.name}: host ${row.host} is not one of ${Object.values(HostMode).join(', ')}`)
+      if (row.presentation != null && !Object.values(PRESENTATION_FIELD).includes(row.presentation)) throw new Error(`${FIXTURE} ${row.name}: presentation ${row.presentation} is not one of ${Object.values(PRESENTATION_FIELD).join(', ')}`)
       await scenarioOf(row)(row, coverage)
     }
   } finally {
