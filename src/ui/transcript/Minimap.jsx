@@ -19,9 +19,9 @@ import { TimelineSpanKind, timelineSpans, turnUnit } from './segments.js'
    a thin solid line. An ink-strong cursor marks the active position.
 
    Arrow keys step one loaded turn, Home/End jump to the first/last loaded turn, PageUp/PageDown
-   step ten; the keyboard never loads. A pointer press on a loaded span picks its nearest turn and
-   starts a drag; a drag, and a press on the tail or a filtered line, clamp to the nearest loaded
-   turn and never load. A press on a hollow span asks the host for that segment.
+   step ten; the keyboard never loads. A pointer press on a loaded span picks its nearest turn (a
+   half step rounds up) and starts a drag; a drag, and a press on the tail or a filtered line,
+   clamp to the nearest loaded turn (the earlier one on a tie) and never load. A press on a hollow span asks the host for that segment.
    Exported as `TranscriptMinimap`. */
 
 /** @typedef {import('./view-model.js').TurnVM} TurnVM */
@@ -184,8 +184,14 @@ export default function TranscriptMinimap({
       return
     }
     const own = span ? flat.filter((bar) => bar.span === span.key) : []
-    jumpToBar(nearestBar(own.length ? own : flat, x))
-    if (!own.length) return
+    if (!own.length) {
+      /* the tail or a filtered line: clamp to the nearest loaded turn, never a load */
+      jumpToBar(nearestBar(flat, x))
+      return
+    }
+    /* inside a loaded span the press keeps the slider's rounding: the nearer bar, a half step up */
+    const local = span.share > 0 ? Math.max(0, Math.min(1, (x - span.start) / span.share)) : 0
+    jumpToBar(own[own.length > 1 ? Math.round(local * (own.length - 1)) : 0])
     dragging.current = true
     if (typeof event.currentTarget.setPointerCapture === 'function') {
       try { event.currentTarget.setPointerCapture(event.pointerId) } catch { /* synthetic pointer ids cannot be captured */ }
