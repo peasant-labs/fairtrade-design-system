@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.9.0
+
+- draw one horizontal timeline for every transcript (#397) (BREAKING)
+
 ## 0.8.1
 
 - re-pin schema 0.71.2 for its zod memory fix (#394)
