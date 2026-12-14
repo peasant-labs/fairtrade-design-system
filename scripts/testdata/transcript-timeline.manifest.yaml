@@ -1,0 +1,227 @@
+# Required-NAME manifest for transcript-timeline.yaml: deletion protection. The gate
+# (scripts/transcript-timeline.test.mjs) asserts each family's names equal these lists exactly.
+# Membership is asserted, never a bare count; a name keeps its meaning.
+# Exit condition: delete a mutation only when a mounted journey kills the same break in the built app.
+requiredSpanCases:
+  - complete-all-rendered
+  - gap-middle
+  - older-only
+  - newer-only
+  - none-rendered
+  - held-window
+  - open-directory
+  - paged-missing-ref
+  - mixed-span-presence
+  - zero-count-segment
+  - preview-half
+  - preview-zero-bytes
+  - preview-full
+  - whole-payload
+requiredSpanSummaries:
+  - five-hundred-segments
+requiredGeometryPairs:
+  - geometry-before-load
+  - geometry-after-load
+requiredCoverages:
+  - whole
+  - segment-none
+  - segment-partial
+  - segment-complete
+  - held-window
+  - open-directory
+  - paged
+  - preview
+  - filtered-segment
+  - lead-system
+  - newer-gap
+  - tie
+  - join
+  - one-turn
+  - wordless-segment
+  - wordless-gap
+  - wordless-lead
+  - closed-gaps-turns
+requiredMatrixCases:
+  - ledger-whole
+  - ledger-segment-none
+  - ledger-segment-partial
+  - ledger-segment-complete
+  - ledger-held-window
+  - ledger-open-directory
+  - ledger-paged
+  - ledger-preview
+  - classic-whole
+  - classic-segment-none
+  - classic-segment-partial
+  - classic-segment-complete
+  - classic-held-window
+  - classic-open-directory
+  - classic-paged
+  - classic-preview
+requiredMountedCases:
+  - share-matches-pure
+  - share-stable-after-load
+  - cursor-one-turn-span-centre
+  - cursor-middle-span-first
+  - cursor-middle-span-last
+  - cursor-two-segment-join
+  - cursor-preview-half
+  - keys-cross-a-gap-without-loading
+  - keys-stop-at-the-last-loaded-turn
+  - gap-press-requests-ordinal
+  - gap-press-sets-loading-state
+  - gap-press-after-reject-requests-again
+  - gap-press-retries-after-unrendered-resolve
+  - gap-press-without-host-sets-nothing
+  - held-gap-press-requests-nothing
+  - held-gap-press-cleared-on-window-failure
+  - gap-seek-skips-filtered-first-turn
+  - sync-host-double-press
+  - drag-across-gap-no-load
+  - drag-ends-over-gap
+  - tail-press-clamps
+  - clamp-tie-earlier-turn
+  - wordless-lead-press-rounds-over-drawn-bars
+  - filtered-press-clamps
+  - valuetext-no-gaps
+  - valuetext-closed-gaps-conversation
+  - valuetext-closed-gaps-turns
+  - valuetext-open
+  - valuetext-preview
+  - classic-valuenow-zero-based
+  - filtered-segment-draws-a-line
+  - wordless-segment-draws-bars
+  - wordless-gap-load-draws-bars
+  - valuetext-position-not-label
+  - valuetext-wordless-active-reads-its-card
+  - valuetext-position-never-exceeds-count
+requiredRetiredTokens:
+  - txn-scrub
+requiredMutationNames:
+  - coverage selects the control
+  - gap drawn filled
+  - weight from rendered turns
+  - gap press requests the wrong segment
+  - drag over a gap loads
+  - held segment drawn loaded
+  - tail and gap double count
+  - filtered drawn hollow
+  - classic drops the provider mark
+  - tail share ignores bytes
+  - weights mix units
+  - pending seek kept after reject
+  - gap press calls the host directly
+  - held gap press requests
+  - held pending seek never clears
+  - seek lands on a filtered turn
+  - keyboard loads across a gap
+  - bars drawn from slider stops only
+  - value text prints the display label
+  - a wordless active turn reads the first stop
+  - a resolved unrendered seek blocks the gap
+mutations:
+  - name: coverage selects the control
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "                    onSeekSegment={seekSegment}\n                  />"
+    replace: "                    onSeekSegment={seekSegment}\n                    key={scope?.complete === false ? 'partial' : 'whole'}\n                    {...(segmentMode && !scope?.complete ? { spans: undefined, turns: [] } : {})}\n                  />"
+    expectedDiagnostic: "classic-segment-partial: timeline shape"
+  - name: gap drawn filled
+    file: src/ui/transcript/Minimap.jsx
+    find: 'className="txn-minimap-span txn-minimap-hollow txn-minimap-gap"'
+    replace: 'className="txn-minimap-span txn-minimap-span-loaded"'
+    expectedDiagnostic: "ledger-segment-partial: timeline shape"
+  - name: weight from rendered turns
+    file: src/ui/transcript/segments.js
+    find: "    const weights = segmentWeights(ordinals, byIndex)\n"
+    replace: "    const weights = segmentWeights(ordinals, byIndex).map((weight, i) => (rendered.has(ordinals[i]) ? weight : 1))\n"
+    expectedDiagnostic: "geometry-before-load: every span keeps its start and share"
+  - name: gap press requests the wrong segment
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "    loadSegmentAt(ordinal, {"
+    replace: "    loadSegmentAt(ordinal + 1, {"
+    expectedDiagnostic: "gap-press-requests-ordinal: requests"
+  - name: drag over a gap loads
+    file: src/ui/transcript/Minimap.jsx
+    find: "    if (x != null) jumpToBar(nearestBar(bars, x))"
+    replace: "    if (x != null) { const span = spanAt(x); if (span?.kind === TimelineSpanKind.Unloaded) onSeekSegment(span.segment); else jumpToBar(nearestBar(bars, x)) }"
+    expectedDiagnostic: "drag-across-gap-no-load: the pointer requests no segment"
+  - name: held segment drawn loaded
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "timelineSpans(directory, renderedIndexes, previewBytes)"
+    replace: "timelineSpans(directory, new Set(loadedSegments.map((segment) => segment.index)), previewBytes)"
+    expectedDiagnostic: "ledger-held-window: timeline shape"
+  - name: tail and gap double count
+    file: src/ui/transcript/segments.js
+    find: "const share = sum > 0 ? (segmentShare * weights[i]) / sum : 0"
+    replace: "const share = sum > 0 ? weights[i] / sum : 0"
+    expectedDiagnostic: "preview-half: spans"
+  - name: filtered drawn hollow
+    file: src/ui/transcript/Minimap.jsx
+    find: "className={'txn-minimap-span txn-minimap-filtered' + afterGap}"
+    replace: "className={'txn-minimap-span txn-minimap-hollow txn-minimap-filtered' + afterGap}"
+    expectedDiagnostic: "filtered-segment-draws-a-line"
+  - name: classic drops the provider mark
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "{!ledger && session.harness && <ProviderIcon harness={session.harness} accent />}"
+    replace: "{null}"
+    expectedDiagnostic: "classic-segment-partial: the provider mark leads the timeline"
+  - name: tail share ignores bytes
+    file: src/ui/transcript/segments.js
+    find: "const segmentShare = hasTail ? bytes.loaded / bytes.total : 1"
+    replace: "const segmentShare = hasTail ? 0.75 : 1"
+    expectedDiagnostic: "preview-half: spans"
+  - name: weights mix units
+    file: src/ui/transcript/segments.js
+    find: "  if (refs.every(hasSpan)) return refs.map((ref) => Math.max(1, ref.conversationTurns.count))"
+    replace: "  if (refs.some(hasSpan)) return refs.map((ref) => Math.max(1, hasSpan(ref) ? ref.conversationTurns.count : refLast(ref) - refFirst(ref) + 1))"
+    expectedDiagnostic: "mixed-span-presence: spans"
+  - name: pending seek kept after reject
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "        else pendingSeekRef.current = null\n"
+    replace: ""
+    expectedDiagnostic: "gap-press-after-reject-requests-again: requests"
+  - name: gap press calls the host directly
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "    loadSegmentAt(ordinal, {"
+    replace: "    void onLoadSegment(ordinal), ({"
+    expectedDiagnostic: "gap-press-sets-loading-state"
+  - name: held gap press requests
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "      pendingSeekRef.current = { index: ordinal, held: true }\n"
+    replace: "      pendingSeekRef.current = { index: ordinal, held: true }\n      onLoadSegment?.(ordinal)\n"
+    expectedDiagnostic: "held-gap-press-requests-nothing: a held segment press requests nothing"
+  - name: held pending seek never clears
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "    if (pending.held && activeFailure) { pendingSeekRef.current = null; return }"
+    replace: "    if (false) { pendingSeekRef.current = null; return }"
+    expectedDiagnostic: "held-gap-press-cleared-on-window-failure"
+  - name: seek lands on a filtered turn
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "    const target = segmentSeekTarget(pending.index, navigableTurns, true)"
+    replace: "    const target = segmentSeekTarget(pending.index, turns, true)"
+    expectedDiagnostic: "gap-seek-skips-filtered-first-turn: after the load the active turn is"
+  - name: keyboard loads across a gap
+    file: src/ui/transcript/Minimap.jsx
+    find: "    jumpToBar(flat[Math.max(0, Math.min(last, target))])"
+    replace: "    if (target > last) { const next = spans.find((span) => span.kind === TimelineSpanKind.Unloaded && span.start >= (flat[last]?.x ?? 0)); if (next) onSeekSegment(next.segment) }\n    jumpToBar(flat[Math.max(0, Math.min(last, target))])"
+    expectedDiagnostic: "keys-stop-at-the-last-loaded-turn: the keys request no segment"
+  - name: bars drawn from slider stops only
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "                    barTurns={timelineBarTurns}\n"
+    replace: ""
+    expectedDiagnostic: "wordless-segment-draws-bars: segment 1 draws 0 bars"
+  - name: value text prints the display label
+    file: src/ui/transcript/Minimap.jsx
+    find: "const position = `turn ${flat.length === 0 ? 0 : index + 1} of ${flat.length}`"
+    replace: "const position = `turn ${flat[index]?.turn.label ?? index + 1} of ${flat.length}`"
+    expectedDiagnostic: "valuetext-position-not-label: value text"
+  - name: a wordless active turn reads the first stop
+    file: src/ui/transcript/Minimap.jsx
+    find: ": byTurn.get(activeTurn)?.stop?.index"
+    replace: ": undefined"
+    expectedDiagnostic: "valuetext-wordless-active-reads-its-card: value text"
+  - name: a resolved unrendered seek blocks the gap
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "        if (ok) current.settled = true\n"
+    replace: "        if (ok) void current\n"
+    expectedDiagnostic: "gap-press-retries-after-unrendered-resolve: requests"

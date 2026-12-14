@@ -603,7 +603,7 @@ describe('fairtest evidence mutations', () => {
   })
 
   it('keeps the mutation fixture free of route, selector, and threshold literals', () => {
-    const forbidden = ['#inuse', '\\[data-theme', 'txn-scrubber', '#storybook-root', 'storybook-static/', '127\\.0\\.0\\.1', 'https?://']
+    const forbidden = ['#inuse', '\\[data-theme', 'txn-timeline', '#storybook-root', 'storybook-static/', '127\\.0\\.0\\.1', 'https?://']
     for (const pattern of forbidden) {
       assert.ok(!new RegExp(pattern).test(corpusSource), `${CORPUS_REL}: matches forbidden fixture pattern ${pattern}`)
     }

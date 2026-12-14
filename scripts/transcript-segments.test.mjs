@@ -6,14 +6,14 @@
    loaded-segment combinations and their expected boundaries, the window descriptors a
    jump produces, the mounted card / truncation / continuation outcomes, and the
    directories that carry conversation-turn positions with the literal copy a reader
-   sees for them (boundary captions, the header count, scrubber ticks, the slider's
+   sees for them (boundary captions, the header count, the timeline slider's
    value text, the jump-failure sentence and the Files tab sentence). Everything
    is read from scripts/testdata/transcript-segments.yaml and its required-NAME manifest;
    no case table lives here.
 
    The pure half asserts the loaded-region model. The mounted half mounts the REAL
    `TranscriptViewer` through vite's ssrLoadModule into jsdom and asserts the DOM a
-   reader reaches: boundary controls, the `min(200, totalSegments)` sample, the
+   reader reaches: boundary controls, one timeline span per segment, the
    window's covering-run requests, the mounted-card bound, the truncation notice and
    the cross-edge continuation marker.
 
@@ -24,13 +24,13 @@ import { JSDOM } from 'jsdom'
 import { loadFixturePair, assertExactNames, assertFields, withMountedSource, click, createReport } from './mounted-parts.mjs'
 import { buildDirectory, buildPositionDirectory, makePositionSegments, makeSegment, makeSegments } from './transcript-segment-fixture.mjs'
 import {
-  SEGMENT_SCRUBBER_TICKS,
+  TimelineSpanKind,
   boundaryCaption,
   loadedRegions,
   loadedScope,
   mountedCardBound,
   regionBoundaries,
-  scrubberTicks,
+  timelineSpans,
   turnsFromSegments,
   windowCoverage,
 } from '../src/ui/transcript/segments.js'
@@ -94,7 +94,7 @@ for (const row of fixture.positionDirectories) {
 }
 for (const row of fixture.positionCases) {
   assertFields(row, ['name', 'directory', 'loaded', 'expect'], `${FIXTURE} ${row.name}`, ['refs', 'withoutPositions', 'dropSpans', 'dropTurns', 'hiddenCategories', 'thenLoaded', 'jump'])
-  assertFields(row.expect, ['header', 'captions', 'labels', 'filesScope'], `${FIXTURE} ${row.name} expect`, ['thenHeader', 'tickTitles', 'valueText', 'sliderAt', 'failure', 'loads', 'absent', 'silent'])
+  assertFields(row.expect, ['header', 'captions', 'labels', 'filesScope'], `${FIXTURE} ${row.name} expect`, ['thenHeader', 'failure', 'loads', 'absent', 'silent'])
   if (('jump' in row) !== ('failure' in row.expect)) throw new Error(`${FIXTURE} ${row.name}: a jump and its failure copy are stated together`)
   if (('thenLoaded' in row) !== ('thenHeader' in row.expect)) throw new Error(`${FIXTURE} ${row.name}: a second load and its header are stated together`)
 }
@@ -115,7 +115,7 @@ const report = createReport('transcript segments')
 /* ── the inequality ─────────────────────────────────────────────────────────────
    No surface may name a conversation turn past the session total. The check parses
    what a reader is shown: the header's total, and the upper bound of every range a
-   caption, tick, slider or alert names. It is a comparison, never a string match. */
+   caption, slider or alert names. It is a comparison, never a string match. */
 const integer = (digits) => Number(digits.replaceAll(',', ''))
 function headerTotal(header) {
   const match = /(\d[\d,]*) turns?$/.exec(header)
@@ -152,10 +152,6 @@ for (const row of fixture.positionCases) {
       if (row.withoutPositions) report.check(boundary.position === null, `${row.name}: a directory without positions gives its boundaries none`)
       if (boundary.position) report.check(boundary.position.before + boundary.position.count <= def.totalConversationTurns, `${row.name}: model boundary ${boundary.key} ends at ${boundary.position.before + boundary.position.count}, past the total ${def.totalConversationTurns}`)
     }
-    for (const tick of scrubberTicks(directory)) {
-      if (row.withoutPositions) report.check(tick.position === null, `${row.name}: a directory without positions gives its ticks none`)
-      if (tick.position) report.check(tick.position.before + tick.position.count <= def.totalConversationTurns, `${row.name}: model tick ${tick.key} ends at ${tick.position.before + tick.position.count}, past the total ${def.totalConversationTurns}`)
-    }
     const captions = boundaries.map(boundaryCaption)
     if (loaded === row.loaded) report.check(JSON.stringify(captions) === JSON.stringify(row.expect.captions), `${row.name}: model captions ${JSON.stringify(captions)} must equal ${JSON.stringify(row.expect.captions)}`)
   }
@@ -173,14 +169,11 @@ for (const row of fixture.loadCases) {
   const loads = boundaries.map((boundary) => boundary.loadSegment)
   report.check(JSON.stringify(loads) === JSON.stringify(row.expect.loadSegments), `${row.name}: load-more loads ${JSON.stringify(loads)} must equal ${JSON.stringify(row.expect.loadSegments)}`)
   report.check(boundaries.length === row.expect.boundaryCount, `${row.name}: ${boundaries.length} boundaries must equal ${row.expect.boundaryCount}`)
-  const ticks = scrubberTicks(directory)
-  report.check(ticks.length === row.expect.ticks, `${row.name}: ${ticks.length} ticks must equal ${row.expect.ticks}`)
-  report.check(new Set(ticks.map((tick) => tick.key)).size === ticks.length, `${row.name}: scrubber keys must be unique`)
-  report.check(ticks.length <= SEGMENT_SCRUBBER_TICKS, `${row.name}: the scrubber sample must never exceed ${SEGMENT_SCRUBBER_TICKS}`)
-  if (ticks.length > 0) {
-    report.check(ticks[0].index === 0 && ticks[ticks.length - 1].index === def.totalSegments - 1, `${row.name}: the sample must include the first and last segments`)
-    report.check(ticks.every((tick) => Number.isFinite(tick.firstTurn) && Number.isFinite(tick.lastTurn)), `${row.name}: every tick must name its turn range`)
-  }
+  const spans = timelineSpans(directory, new Set(row.loaded), null)
+  report.check(spans.length === row.expect.spans, `${row.name}: ${spans.length} timeline spans must equal ${row.expect.spans}`)
+  report.check(new Set(spans.map((span) => span.key)).size === spans.length, `${row.name}: timeline span keys must be unique`)
+  report.check(JSON.stringify(spans.filter((span) => span.kind === TimelineSpanKind.Loaded).map((span) => span.segment)) === JSON.stringify(row.loaded), `${row.name}: exactly the loaded segments draw loaded spans`)
+  report.check(Math.abs(spans.reduce((sum, span) => sum + span.share, 0) - 1) < 1e-9, `${row.name}: the timeline shares sum to 1`)
   const turns = turnsFromSegments(loaded)
   report.check(turns.length === mountedCardBound(loaded), `${row.name}: the mounted-card bound must equal the loaded turns`)
   report.check(new Set(turns.map((turn) => turn.index)).size === turns.length, `${row.name}: overlapping segments must never duplicate a turn`)
@@ -192,16 +185,15 @@ for (const row of fixture.loadCases) {
 {
   const def = DIRECTORY.get('10000 turn directory')
   const directory = buildDirectory(def)
-  const ticks = scrubberTicks(directory)
-  report.check(ticks.length === 200, '10000 turn directory: exactly 200 ticks')
-  report.check(new Set(ticks.map((tick) => tick.key)).size === 200, '10000 turn directory: 200 unique tick keys')
+  const spans = timelineSpans(directory, new Set(), null)
+  report.check(spans.length === 200, '10000 turn directory: exactly 200 timeline spans')
+  report.check(spans.every((span) => span.kind === TimelineSpanKind.Unloaded), '10000 turn directory: nothing loaded draws every span hollow')
 }
 
 {
   const def = DIRECTORY.get('32 mib session')
   const directory = buildDirectory(def)
-  const ticks = scrubberTicks(directory)
-  report.check(ticks.length === 32, '32 mib session: 32 ticks for 32 segments')
+  report.check(timelineSpans(directory, new Set(), null).length === 32, '32 mib session: 32 timeline spans for 32 segments')
   const loaded = makeSegments(def, [0, 1])
   report.check(mountedCardBound(loaded) === 82, '32 mib session: two loaded segments bound the mount at 82 turns')
 }
@@ -418,7 +410,6 @@ await withMountedSource(async ({ load, mount, window, React }) => {
 
   /* positions: the copy a reader sees, and the inequality over all of it */
   const { DEFAULT_TRANSCRIPT_FILTERS } = await load('/src/ui/transcript/filters.js')
-  const { default: Scrubber } = await load('/src/ui/transcript/Scrubber.jsx')
   for (const row of fixture.positionCases) {
     const def = POSITION_DIRECTORY.get(row.directory)
     const directory = buildPositionDirectory(def, row)
@@ -458,34 +449,17 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         report.check(failure === row.expect.failure, `${row.name}: jump failure ${JSON.stringify(failure)} must equal ${JSON.stringify(row.expect.failure)}`)
         copies.push(failure)
       }
-      /* the pinned header carries the scrubber once the reader has scrolled */
+      /* the pinned header carries the one timeline once the reader has scrolled, whatever is loaded */
       await mounted.act(() => {
         stream.scrollTop = 200
         stream.dispatchEvent(new window.Event('scroll', { bubbles: true }))
       })
       await mounted.settle()
-      const completeLedger = row.loaded.length === def.segments.length && (!row.refs || row.refs.length === def.segments.length)
-      if (completeLedger) {
-        const minimap = mounted.container.querySelector('.txn-sticky .txn-minimap')
-        const valueText = minimap?.getAttribute('aria-valuetext') ?? null
-        report.check(!!minimap && valueText != null && !mounted.container.querySelector('.txn-sticky .txn-scrub'), `${row.name}: the minimap must be mounted instead of the scrubber when every segment is loaded`)
-      } else {
-        const scrubber = mounted.container.querySelector('.txn-scrub')
-        const tickTitles = [...mounted.container.querySelectorAll('.txn-scrub-segment-tick')].map((node) => node.getAttribute('title'))
-        const valueText = scrubber?.getAttribute('aria-valuetext') ?? null
-        report.check(tickTitles.length > 0 && valueText != null, `${row.name}: the scrubber must be mounted with its ticks`)
-        if (row.expect.tickTitles) report.check(JSON.stringify(tickTitles) === JSON.stringify(row.expect.tickTitles), `${row.name}: tick titles ${JSON.stringify(tickTitles)} must equal ${JSON.stringify(row.expect.tickTitles)}`)
-        if (row.expect.valueText) report.check(valueText === row.expect.valueText, `${row.name}: slider value text ${JSON.stringify(valueText)} must equal ${JSON.stringify(row.expect.valueText)}`)
-        copies.push(...tickTitles, valueText ?? '')
-      }
-      /* the slider with a stated segment active: the production scrubber over the same sample */
-      if (row.expect.sliderAt) {
-        const slider = await mount(React.createElement(Scrubber, { ticks: scrubberTicks(directory), activeTick: row.expect.sliderAt.segment }))
-        const sliderText = slider.container.querySelector('.txn-scrub')?.getAttribute('aria-valuetext')
-        report.check(sliderText === row.expect.sliderAt.valueText, `${row.name}: slider value text at segment ${row.expect.sliderAt.segment} ${JSON.stringify(sliderText)} must equal ${JSON.stringify(row.expect.sliderAt.valueText)}`)
-        copies.push(sliderText ?? '')
-        await slider.unmount()
-      }
+      const minimaps = mounted.container.querySelectorAll('.txn-sticky .txn-minimap')
+      const valueText = minimaps[0]?.getAttribute('aria-valuetext') ?? null
+      report.check(minimaps.length === 1 && valueText != null, `${row.name}: exactly one timeline is mounted`)
+      /* the timeline's value text counts loaded visible turns against the loaded set, a different
+         count from the header, so it is asserted by the timeline test, not by the header-total check */
       checkWithinTotal(row.name, header, copies)
       for (const number of row.expect.absent ?? []) {
         report.check(![header, ...copies].some((copy) => new RegExp(`(?<![\\d,])${number}(?![\\d,])`).test(copy)), `${row.name}: no surface may print ${number}`)
@@ -677,7 +651,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     }
   }
 
-  /* the scrubber sample: one node per sampled segment, never one per turn */
+  /* the timeline: one span per segment and one bar per loaded turn, never one node per directory turn */
   for (const [name, totalSegments] of [['10000 turn directory', 200], ['10000 turn crowd directory', 400]]) {
     const def = DIRECTORY.get(name)
     const directory = buildDirectory(def)
@@ -690,11 +664,12 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       stream.dispatchEvent(new window.Event('scroll', { bubbles: true }))
     })
     await mounted.settle()
-    const ticks = mounted.container.querySelectorAll('.txn-scrub-segment-tick')
-    report.check(ticks.length === 200, `${name} mounted: 200 scrubber ticks on ${totalSegments} segments`)
-    report.check(new Set([...ticks].map((tick) => tick.dataset.segmentIndex)).size === 200, `${name} mounted: tick keys are unique segment indexes`)
-    const scrubber = mounted.container.querySelector('.txn-scrub')
-    report.check(scrubber?.getAttribute('aria-valuemax') === '200', `${name} mounted: the scrubber announces its sample, not the turn count`)
+    const spans = mounted.container.querySelectorAll('.txn-sticky .txn-minimap-span')
+    const gaps = mounted.container.querySelectorAll('.txn-sticky .txn-minimap-gap')
+    report.check(spans.length === totalSegments, `${name} mounted: ${spans.length} timeline spans on ${totalSegments} segments`)
+    report.check(gaps.length === totalSegments - 1 && new Set([...gaps].map((gap) => gap.dataset.segmentIndex)).size === totalSegments - 1, `${name} mounted: every unloaded segment is one hollow span keyed by its index`)
+    const bars = mounted.container.querySelectorAll('.txn-sticky .txn-minimap-seg').length
+    report.check(bars <= mountedCardBound(loaded), `${name} mounted: ${bars} bars never exceed the loaded turns`)
     await mounted.unmount()
   }
 
@@ -769,7 +744,7 @@ function positionedDocument(row) {
 }
 /* the geometry loads segments.js through vite, so the manifest's source mutations reach it */
 await withMountedSource(async ({ load }) => {
-const { loadedRegions, regionBoundaries, boundaryCaption, placeBoundaries, scrubberTicks, scrubberSeekTarget, windowFailureCaption } = await load('/src/ui/transcript/segments.js')
+const { loadedRegions, regionBoundaries, boundaryCaption, placeBoundaries, segmentSeekTarget, windowFailureCaption } = await load('/src/ui/transcript/segments.js')
 for (const row of fixture.positionedGeometryCases) {
   const name = row.name
   if (name === 'regions-no-spread-150000-turns') {
@@ -788,12 +763,10 @@ for (const row of fixture.positionedGeometryCases) {
   const loaded = row.loaded.map(segmentOf)
   const regions = loadedRegions(directory, loaded)
   const boundaries = regionBoundaries(directory, regions)
-  if (name === 'scrubber-jump-by-ordinal') {
-    const tick = scrubberTicks(directory).find((item) => item.index === row.seekOrdinal)
+  if (name === 'segment-seek-by-ordinal') {
     const turns = loaded.flatMap((segment) => segment.turns)
-    report.check(tick != null && tick.firstTurn === undefined, `${name}: a tick whose ref is on a page not yet received claims no coordinate, received ${JSON.stringify(tick)}`)
-    report.check(scrubberSeekTarget(tick, turns) === row.expectPosition, `${name}: the seek lands on the first loaded row of segment ${row.seekOrdinal}, received ${scrubberSeekTarget(tick, turns)}`)
-    report.check(scrubberSeekTarget(tick, turns.filter((turn) => turn.segmentIndex !== row.seekOrdinal)) === null, `${name}: the seek waits until its segment is loaded`)
+    report.check(segmentSeekTarget(row.seekOrdinal, turns) === row.expectPosition, `${name}: the seek lands on the first loaded row of segment ${row.seekOrdinal}, received ${segmentSeekTarget(row.seekOrdinal, turns)}`)
+    report.check(segmentSeekTarget(row.seekOrdinal, turns.filter((turn) => turn.segmentIndex !== row.seekOrdinal)) === null, `${name}: the seek waits until its segment is loaded`)
     continue
   }
   /* each case's loaded runs start at segment 0 and end at the last one, so the gap is the only edge */

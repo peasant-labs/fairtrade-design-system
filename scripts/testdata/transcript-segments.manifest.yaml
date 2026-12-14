@@ -23,9 +23,9 @@ requiredLoadCaseNames:
   - loading the final segment closes the newer boundary
   - two disjoint regions carry a gap boundary
   - a jump into the middle carries a boundary before and after
-  - a 32 segment directory samples 32 ticks
-  - a 200 segment directory samples 200 ticks
-  - a 400 segment directory still samples 200 ticks
+  - a 32 segment directory draws 32 timeline spans
+  - a 200 segment directory draws 200 timeline spans
+  - a 400 segment directory draws 400 timeline spans
 requiredWindowCaseNames:
   - a jump into an unloaded middle segment requests its covering run in order
   - a window whose segments are already loaded requests nothing
@@ -74,10 +74,10 @@ requiredPositionCaseNames:
   - the header keeps one unit while loading and when complete
   - a fully loaded session whose adapter dropped a duplicate
   - a fully loaded session with a filter on
-  - scrubber ticks and the jump failure name positions
-  - the slider names the active position
-  - a tick without a span names its segment
-  - the slider on a segment with no conversation turns names the segment
+  - the timeline and the jump failure name positions
+  - a later loaded run names its positions
+  - a segment without a span names its extent
+  - a segment with no conversation turns names its extent
   - the files sentence counts conversation turns
   - a sparse directory never prints a turn id as a position
   - a single conversation turn reads in the singular
@@ -107,7 +107,7 @@ requiredMutationNames:
   - the history state inventory omits a member
   - a failed covering load is silently dropped
   - a failed window request is silently dropped
-  - the scrubber mounts one tick per turn
+  - the timeline samples segments
   - the boundary drops its load control
   - the window renders partly loaded
   - a gap draws no continuation marker
@@ -121,7 +121,6 @@ requiredMutationNames:
   - the phase count includes an extra turn
   - an image turn is treated as a wordless continuation
   - a caption prints turn identities
-  - a tick prints turn identities
   - a boundary with a missing span still names a position
   - the header compares its count with the total
   - the header ignores hidden turns
@@ -192,11 +191,11 @@ mutations:
     find: "turns.slice(seg.startTurn, seg.endTurn + 1).filter(isConversationTurn).length"
     replace: "turns.slice(seg.startTurn, seg.endTurn + 1).filter(isConversationTurn).length + 1"
     expectedDiagnostic: 'sparse phase counts conversation turns rather than indexes: phase count'
-  - name: the scrubber mounts one tick per turn
+  - name: the timeline samples segments
     file: src/ui/transcript/segments.js
-    find: "const sample = Math.min(SEGMENT_SCRUBBER_TICKS, total)"
-    replace: "const sample = total"
-    expectedDiagnostic: "10000 turn crowd directory mounted: 200 scrubber ticks on 400 segments"
+    find: "const ordinals = [...ordinalSet].sort((a, b) => a - b)"
+    replace: "const ordinals = [...ordinalSet].sort((a, b) => a - b).slice(0, 200)"
+    expectedDiagnostic: "10000 turn crowd directory mounted: 200 timeline spans on 400 segments"
   - name: the boundary drops its load control
     file: src/ui/transcript/TranscriptBoundary.jsx
     find: "onClick={() => onLoadMore?.(boundary.loadSegment)}"
@@ -229,8 +228,8 @@ mutations:
     expectedDiagnostic: 'a held window beside a disjoint region keeps its gap boundary: the continuation count must equal 1'
   - name: a failed boundary load stays disabled
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: 'Promise.resolve(result).then(clear, clear)'
-    replace: 'Promise.resolve(result).then(clear, () => {})'
+    find: 'Promise.resolve(result).then(settle(true), settle(false))'
+    replace: 'Promise.resolve(result).then(settle(true), () => {})'
     expectedDiagnostic: 'a rejected segment load enables retry: failed or untracked load permits retry'
   - name: clearing a window retains its request cache
     file: src/ui/transcript/TranscriptViewer.jsx
@@ -247,16 +246,11 @@ mutations:
     find: 'position: positioned ? positionOf(conversationTurns, list) : null,'
     replace: 'position: positioned ? { before: first.firstTurn, count: last.lastTurn - first.firstTurn + 1, total: conversationTurns } : null,'
     expectedDiagnostic: 'a sparse directory never prints a turn id as a position: boundary captions'
-  - name: a tick prints turn identities
-    file: src/ui/transcript/segments.js
-    find: 'hasSpan(ref) ? positionOf(conversationTurns, [ref]) : null'
-    replace: 'hasSpan(ref) ? { before: ref.firstTurn, count: ref.lastTurn - ref.firstTurn + 1, total: conversationTurns } : null'
-    expectedDiagnostic: 'a sparse directory never prints a turn id as a position: tick titles'
   - name: a boundary with a missing span still names a position
     file: src/ui/transcript/segments.js
     find: "      if (!hasSpan(ref)) positioned = false\n"
     replace: ''
-    expectedDiagnostic: 'a tick without a span names its segment: boundary captions'
+    expectedDiagnostic: 'a segment without a span names its extent: boundary captions'
   - name: the header compares its count with the total
     file: src/ui/transcript/TranscriptViewer.jsx
     find: 'scope.complete && visibleConversationCount === conversationTurns.length'
@@ -274,7 +268,7 @@ mutations:
     expectedDiagnostic: 'tool and thinking rows are not counted: header'
 requiredPositionedGeometryNames:
   - boundary-placement-by-segment-ordinal
-  - scrubber-jump-by-ordinal
+  - segment-seek-by-ordinal
   - failure-caption-by-position
   - gap-boundary-between-two-runs
   - regions-no-spread-150000-turns

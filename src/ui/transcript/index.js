@@ -99,7 +99,7 @@ export { default as TranscriptDiffEntryCard, DiffHunks as TranscriptDiffHunks } 
 export { default as TranscriptOutcomeChip } from './OutcomeChip.jsx'
 
 /* the composite single-transcript surface + the view chrome it assembles (rails,
-   scrubber, scorecard, label popover). The composite is the drop-in `TranscriptViewer`;
+   timeline, scorecard, label popover). The composite is the drop-in `TranscriptViewer`;
    the rest are exported for peasant/village shells that assemble their own layout. */
 export { default as TranscriptViewer, READER_FULL } from './TranscriptViewer.jsx'
 export { default as TranscriptOutlineRail } from './OutlineRail.jsx'
@@ -108,10 +108,8 @@ export { default as TranscriptFilterSection } from './FilterSection.jsx'
 export { default as TranscriptCheckRow } from './CheckRow.jsx'
 export { default as TranscriptViewSwitch } from './ViewSwitch.jsx'
 export { default as TranscriptMinimap } from './Minimap.jsx'
-export { default as TranscriptScrubber } from './Scrubber.jsx'
 export { default as TranscriptSegmentBoundary } from './TranscriptBoundary.jsx'
 export {
-  SEGMENT_SCRUBBER_TICKS,
   SEGMENT_OVERSCAN_TURNS,
   boundaryCaption,
   formatByteExtent,
@@ -123,7 +121,6 @@ export {
   normaliseSegments,
   previewSourceBytes,
   regionBoundaries,
-  scrubberTicks,
   turnsFromSegments,
   windowCoverage,
 } from './segments.js'
@@ -228,7 +225,6 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
 /** @typedef {import('./segments.js').SegmentBoundaryVM} SegmentBoundaryVM */
 /** @typedef {import('./segments.js').ConversationTurnSpanVM} ConversationTurnSpanVM */
 /** @typedef {import('./segments.js').ConversationPositionVM} ConversationPositionVM */
-/** @typedef {import('./segments.js').ScrubberTick} ScrubberTick */
 /** @typedef {import('./view-model.js').RelationshipVM} RelationshipVM */
 /** @typedef {import('./view-model.js').EarlierHistoryVM} EarlierHistoryVM */
 /** @typedef {import('./adapter.js').AdaptTranscriptOptions} AdaptTranscriptOptions */

@@ -675,7 +675,7 @@ export function createPositionedReader(options) {
     /** @returns {ReturnType<typeof freeze>} */
     getSnapshot: () => snapshot,
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
-    /** Read a main-partition segment (a boundary's load-more, a scrubber seek). */
+    /** Read a main-partition segment (a boundary's load-more, a timeline seek). */
     loadSegment: (ordinal) => loadSegment(ordinal),
     /** Read the main segment holding a served position. */
     loadPosition(position) {

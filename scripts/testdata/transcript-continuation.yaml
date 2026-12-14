@@ -31,11 +31,9 @@ unknownState: unforeseen
 assertions:
   - name: preview-timeline-is-the-minimap-over-loaded-turns
   - name: preview-minimap-grows-when-a-segment-appends
-  - name: windowed-segment-read-keeps-segment-ticks
   - name: complete-segment-read-renders-minimap
-  - name: classic-complete-segment-keeps-scrubber
+  - name: classic-complete-segment-renders-minimap
   - name: multi-segment-partial-then-complete-renders-minimap
-  - name: open-directory-scrubber-draws-no-caption
   - name: continuation-values-are-exported
   - name: unknown-continuation-state-throws
   - name: ended-directory-drops-loaded-so-far
@@ -44,7 +42,6 @@ assertions:
   - name: trace-tab-count-agrees-with-header-when-complete
   - name: whole-payload-trace-tab-count-unchanged
   - name: open-directory-draws-no-trailing-segment-boundary
-  - name: open-directory-scrubber-samples-loaded-refs
   - name: open-directory-scope-says-loaded-part
   - name: complete-directory-labels-say-of-total
   - name: incomplete-tail-has-no-final-marker

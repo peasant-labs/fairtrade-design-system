@@ -5,13 +5,10 @@ requiredCases:
   - cut-replaces-control-with-notice
   - failed-shows-host-control
 requiredMutationNames:
-  - preview uses segment ticks
-  - complete ledger segments use segment ticks
   - remove hollow tail element
   - mis-size loaded minimap share
   - seek ignores hollow tail boundary
   - drop loaded share from minimap value text
-  - restore scrubber caption
   - observer requests more
   - drop open-directory state
   - loading stays enabled
@@ -23,11 +20,9 @@ requiredMutationNames:
 requiredAssertions:
   - preview-timeline-is-the-minimap-over-loaded-turns
   - preview-minimap-grows-when-a-segment-appends
-  - windowed-segment-read-keeps-segment-ticks
   - complete-segment-read-renders-minimap
-  - classic-complete-segment-keeps-scrubber
+  - classic-complete-segment-renders-minimap
   - multi-segment-partial-then-complete-renders-minimap
-  - open-directory-scrubber-draws-no-caption
   - continuation-values-are-exported
   - unknown-continuation-state-throws
   - ended-directory-drops-loaded-so-far
@@ -36,7 +31,6 @@ requiredAssertions:
   - trace-tab-count-agrees-with-header-when-complete
   - whole-payload-trace-tab-count-unchanged
   - open-directory-draws-no-trailing-segment-boundary
-  - open-directory-scrubber-samples-loaded-refs
   - open-directory-scope-says-loaded-part
   - complete-directory-labels-say-of-total
   - incomplete-tail-has-no-final-marker
@@ -64,41 +58,26 @@ requiredAssertions:
   - preview-hollow-tail-invalid-bytes-fail-closed
   - preview-hollow-tail-preserves-no-bytes-behavior
 mutations:
-  - name: preview uses segment ticks
-    file: src/ui/transcript/TranscriptViewer.jsx
-    find: "const useSegmentTicks = segmentMode && (!ledger || (!previewSegments && !completeLedgerSegments))"
-    replace: "const useSegmentTicks = segmentMode"
-    expectedDiagnostic: preview-timeline-is-the-minimap-over-loaded-turns
-  - name: complete ledger segments use segment ticks
-    file: src/ui/transcript/TranscriptViewer.jsx
-    find: "const useSegmentTicks = segmentMode && (!ledger || (!previewSegments && !completeLedgerSegments))"
-    replace: "const useSegmentTicks = segmentMode && (!ledger || !previewSegments)"
-    expectedDiagnostic: complete-segment-read-renders-minimap
   - name: remove hollow tail element
     file: src/ui/transcript/Minimap.jsx
-    find: '<span className="txn-minimap-tail" />'
-    replace: ''
+    find: 'return <span key={span.key} className="txn-minimap-span txn-minimap-hollow txn-minimap-tail" style={style} />'
+    replace: 'return null'
     expectedDiagnostic: preview-hollow-tail-partial-progress
   - name: mis-size loaded minimap share
     file: src/ui/transcript/Minimap.jsx
-    find: "style={{ width: loadedPct + '%' }}"
-    replace: "style={{ width: '100%' }}"
+    find: "const style = { flexGrow: span.share }"
+    replace: "const style = { flexGrow: 1 }"
     expectedDiagnostic: preview-hollow-tail-partial-progress
   - name: seek ignores hollow tail boundary
     file: src/ui/transcript/Minimap.jsx
-    find: "    const loadedFraction = hasTail\n      ? (loadedShare > 0 ? Math.min(1, fraction / loadedShare) : 0)\n      : fraction"
-    replace: "    const loadedFraction = fraction"
+    find: "const barX = (span, j, n) => span.start + span.share * (n === 1 ? 0.5 : j / (n - 1))"
+    replace: "const barX = (span, j, n) => (n === 1 ? 0.5 : j / (n - 1))"
     expectedDiagnostic: preview-hollow-tail-seek-boundary-and-never-hollow
   - name: drop loaded share from minimap value text
     file: src/ui/transcript/Minimap.jsx
-    find: "`turn ${turn?.label ?? index + 1} of ${turns.length}, ${loadedPercent}% of source loaded`"
-    replace: "`turn ${turn?.label ?? index + 1} of ${turns.length}`"
+    find: "`${position}, ${loadedPercent}% of source loaded`"
+    replace: "position"
     expectedDiagnostic: preview-hollow-tail-partial-progress
-  - name: restore scrubber caption
-    file: src/ui/transcript/Scrubber.jsx
-    find: '      <span className="txn-scrub-bracket"'
-    replace: '      <span className="txn-scope">loaded so far</span><span className="txn-scrub-bracket"'
-    expectedDiagnostic: open-directory-scrubber-draws-no-caption
   - name: unknown continuation state is silently accepted
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "if (continuationProp != null && !CONTINUATION_STATES.has(continuationProp.state)) {"

@@ -4,23 +4,23 @@
 # asserted, never a bare count; a name keeps its meaning.
 requiredDefaultsCase: omitted presentation uses ledger chrome
 requiredCaseNames:
-  - classic keeps the scrubber when a subtitle is supplied
+  - classic keeps its provider chrome when a subtitle is supplied
   - an explicit classic presentation keeps the classic chrome
   - an unknown presentation value falls back to classic
-  - ledger swaps the scrubber for the title and minimap
+  - ledger pins the timeline alone
   - ledger renders the supplied subtitle under the title
   - ledger leaves the other tab outlines on the classic rails
 requiredCaseKinds:
   omitted presentation uses ledger chrome: ledger
-  classic keeps the scrubber when a subtitle is supplied: classic
+  classic keeps its provider chrome when a subtitle is supplied: classic
   an explicit classic presentation keeps the classic chrome: classic
   an unknown presentation value falls back to classic: classic
-  ledger swaps the scrubber for the title and minimap: ledger
+  ledger pins the timeline alone: ledger
   ledger renders the supplied subtitle under the title: ledger
   ledger leaves the other tab outlines on the classic rails: ledger
 requiredInteractionNames:
   - the minimap is one slider over the visible turns
-  - each decorative tick carries its turn kind
+  - each decorative bar carries its turn kind
   - the arrow keys step the slider one turn at a time
   - a pointer press selects the turn under the cursor
   - the minimap follows the visible turns
@@ -31,7 +31,7 @@ requiredInteractionNames:
   - the subtitle renders in both presentations
 requiredInteractionKinds:
   the minimap is one slider over the visible turns: minimap-slider
-  each decorative tick carries its turn kind: minimap-kinds
+  each decorative bar carries its turn kind: minimap-kinds
   the arrow keys step the slider one turn at a time: minimap-keys
   a pointer press selects the turn under the cursor: minimap-pointer
   the minimap follows the visible turns: minimap-visible
@@ -48,6 +48,7 @@ requiredRailNames:
 requiredMutationNames:
   - the rail stays where the reader left it
   - the ledger header ignores the presentation
+  - classic drops the provider mark
   - the subtitle is dropped
   - the ledger keeps the classic task boundary
   - the rail ignores the presentation
@@ -64,19 +65,24 @@ mutations:
     expectedDiagnostic: "the rail follows the reader to the current card: moving back to a card above the view must scroll it in"
   - name: the ledger header ignores the presentation
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "                  {ledger ? ("
-    replace: "                  {true ? ("
-    expectedDiagnostic: "an explicit classic presentation keeps the classic chrome: minimap must be absent"
+    find: "{!ledger && session.harness && <ProviderIcon harness={session.harness} accent />}"
+    replace: "{session.harness && <ProviderIcon harness={session.harness} accent />}"
+    expectedDiagnostic: "ledger pins the timeline alone: sticky-provider must be absent"
+  - name: classic drops the provider mark
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "{!ledger && session.harness && <ProviderIcon harness={session.harness} accent />}"
+    replace: "{null}"
+    expectedDiagnostic: "an explicit classic presentation keeps the classic chrome: sticky-provider must be present"
   - name: the subtitle is dropped
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "{subtitle != null && <div className=\"txn-sub\">{subtitle}</div>}"
     replace: "{null}"
-    expectedDiagnostic: "classic keeps the scrubber when a subtitle is supplied: subtitle must be present"
+    expectedDiagnostic: "classic keeps its provider chrome when a subtitle is supplied: subtitle must be present"
   - name: the ledger keeps the classic task boundary
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "{!ledger && t.role === 'user' && task && <TaskBoundary task={task} turn={t} />}"
     replace: "{t.role === 'user' && task && <TaskBoundary task={task} turn={t} />}"
-    expectedDiagnostic: "ledger swaps the scrubber for the title and minimap: task-boundary must be absent"
+    expectedDiagnostic: "ledger pins the timeline alone: task-boundary must be absent"
   - name: the rail ignores the presentation
     file: src/ui/transcript/OutlineRail.jsx
     find: "if (tab === 'trace' && presentation === PresentationValue.Ledger) {"
@@ -89,21 +95,21 @@ mutations:
     expectedDiagnostic: "the minimap is one slider over the visible turns: the control must carry role=slider"
   - name: the minimap does not jump
     file: src/ui/transcript/Minimap.jsx
-    find: "const next = turns[last > 0 ? Math.round(loadedFraction * last) : 0]"
-    replace: "const next = turns[0]"
+    find: "    jumpToBar(byTurn.get(picked.index) ?? own[0])"
+    replace: "    jumpToBar(flat[0])"
     expectedDiagnostic: "a pointer press selects the turn under the cursor: expected the press at the middle of the track to select turn 2"
   - name: the minimap ignores the visible turn set
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "turns={navigableTurns}"
-    replace: "turns={turns}"
+    find: "barTurns={timelineBarTurns}"
+    replace: "barTurns={turns}"
     expectedDiagnostic: "the minimap follows the visible turns: tick count expected"
   - name: the minimap mis-kinds a system turn
     file: src/ui/transcript/Minimap.jsx
     find: "  if (turn.role === 'system') return 'tool'"
     replace: "  if ((turn.toolCalls?.length ?? 0) > 0) return 'tool'"
-    expectedDiagnostic: "each decorative tick carries its turn kind: tick 4 must carry txn-minimap-tool"
+    expectedDiagnostic: "each decorative bar carries its turn kind: tick 4 must carry txn-minimap-tool"
   - name: the minimap demotes a tool-calling agent turn
     file: src/ui/transcript/Minimap.jsx
     find: "  if (turn.role === 'system') return 'tool'"
     replace: "  if (turn.role === 'system' || (turn.toolCalls?.length ?? 0) > 0) return 'tool'"
-    expectedDiagnostic: "each decorative tick carries its turn kind"
+    expectedDiagnostic: "each decorative bar carries its turn kind"

@@ -775,7 +775,7 @@ row mounts no children, so its connector is not drawn.
 ### Transcript viewer (signature component)
 The reading view both apps embed (`TranscriptViewer`, fed only by `adaptTranscript`). A header whose
 title and meta chips leave once the trace scrolls while its breadcrumb and actions row stays pinned,
-with the tab strip, the condensed scrubber header (provider, model, position) and the turns bar.
+with the tab strip, the condensed timeline header (provider and model in classic, then the timeline) and the turns bar.
 Role-accented turns, each led by an icon: user in teal, assistant in its provider's accent,
 sub-agents in mauve, system in `--ink-3`. Collapsible tool-call rows with tool icons, thinking blocks, unified diffs (rail, gutter,
 sign) and code blocks. Syntax highlighting renders structured output only

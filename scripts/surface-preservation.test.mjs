@@ -169,7 +169,7 @@ describe('surface gate public surface', () => {
 
   it('keeps every threshold byte-identical', () => {
     assert.equal(gate.DEFAULT_MIN_BYTES, 16 * 1024, 'DEFAULT_MIN_BYTES must stay 16KB at path surface-gate.DEFAULT_MIN_BYTES; repair: restore the 16KB floor.')
-    assert.deepEqual(gate.BYTE_FLOORS, { 'txn-scrubber': 400 }, 'BYTE_FLOORS must keep exactly the scrubber exception at path surface-gate.BYTE_FLOORS; repair: restore the scrubber floor.')
+    assert.deepEqual(gate.BYTE_FLOORS, { 'txn-timeline': 400 }, 'BYTE_FLOORS must keep exactly the timeline exception at path surface-gate.BYTE_FLOORS; repair: restore the timeline floor.')
     assert.equal(gate.MIN_NONBG_RATIO, 0.012, 'MIN_NONBG_RATIO must stay 0.012 at path surface-gate.MIN_NONBG_RATIO; repair: restore the ratio floor.')
     assert.equal(gate.MIN_DISTINCT_COLORS, 6, 'MIN_DISTINCT_COLORS must stay 6 at path surface-gate.MIN_DISTINCT_COLORS; repair: restore the colour floor.')
   })

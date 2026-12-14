@@ -24,7 +24,12 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   } catch (error) { refusal = error }
   check('unknown-continuation-state-throws', refusal instanceof TypeError && refusal.message.includes(fixture.unknownState) && Object.values(TranscriptContinuationState).every(state => refusal.message.includes(state)))
   const { adaptTranscript } = await load('/src/ui/transcript/adapter.js')
-  const { scrubberTicks, regionBoundaries, loadedRegions } = await load('/src/ui/transcript/segments.js')
+  const { regionBoundaries, loadedRegions } = await load('/src/ui/transcript/segments.js')
+  /* the drawn share of the loaded spans, as the percentage the fixture states */
+  const loadedShare = (root) => {
+    const spans = [...(root?.querySelectorAll('.txn-minimap-span-loaded') ?? [])]
+    return spans.length ? `${Math.round(spans.reduce((sum, span) => sum + Number(span.style.flexGrow), 0) * 10000) / 100}%` : null
+  }
   const payload = { id: 'preview', harness: 'claude-code', turns: [
     { index: 0, role: 'user', depth: 0, entryType: 'text', content: 'hello' },
     { index: 1, role: 'assistant', depth: 0, entryType: 'text', content: 'hello back' },
@@ -36,18 +41,14 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const ref = { index: 0, firstTurn: 0, lastTurn: 1, byteLength: 20, conversationTurns: { before: 0, count: 2 } }
   const directory = { complete: false, segments: [ref] }
   const segments = [{ ...ref, turns: vm.turns }]
-  report.check(scrubberTicks(directory)[0].valueText === 'turns 1–2 loaded so far', 'scrubber names loaded prefix')
   check('open-directory-draws-no-trailing-segment-boundary', regionBoundaries(directory, loadedRegions(directory, segments)).length === 0)
-  const manyRefs = Array.from({ length: 240 }, (_, index) => ({ index, firstTurn: index, lastTurn: index, byteLength: 1 }))
-  const ticks = scrubberTicks({ complete: false, totalSegments: 999, segments: manyRefs })
-  check('open-directory-scrubber-samples-loaded-refs', ticks.length === 200 && ticks.every(tick => manyRefs.some(ref => ref.index === tick.index)) && ticks.at(-1).index === 239)
   const fortyEightTurns = Array.from({ length: fixture.loadedRange.count }, (_, index) => ({ ...vm.turns[index % 2], index, identity: `main:${index}`, label: String(index + 1) }))
   const fortyEightRef = { ...ref, lastTurn: 47, conversationTurns: { before: 0, count: 48 } }
   const range = await mount(React.createElement(Viewer, { viewModel: vm, capabilities: {}, directory: { complete: false, segments: [fortyEightRef] }, segments: [{ ...fortyEightRef, turns: fortyEightTurns }], continuation: { state: 'more', onLoadMore() {} } }))
   report.check(range.container.querySelector('.txn-trace-count')?.textContent === fixture.loadedRange.caption, 'open-directory-labels-say-loaded-so-far: exact forty-eight range')
   await range.act(() => { const stream = range.container.querySelector('.txn-stream'); stream.scrollTop = 300; stream.dispatchEvent(new window.Event('scroll')) })
   const minimap = range.container.querySelector('.txn-sticky .txn-minimap')
-  check('preview-timeline-is-the-minimap-over-loaded-turns', !!minimap && minimap.querySelectorAll('.txn-minimap-seg').length === 48 && minimap.getAttribute('aria-valuemax') === '47' && !range.container.querySelector('.txn-sticky .txn-scrub'))
+  check('preview-timeline-is-the-minimap-over-loaded-turns', !!minimap && minimap.querySelectorAll('.txn-minimap-seg').length === 48 && minimap.getAttribute('aria-valuemax') === '47')
   const nextRef = { index: 1, firstTurn: 48, lastTurn: 49, byteLength: 20, conversationTurns: { before: 48, count: 2 } }
   const nextTurns = vm.turns.map((turn, index) => ({ ...turn, index: index + 48, identity: `main:${index + 48}`, label: String(index + 49) }))
   await range.rerender(React.createElement(Viewer, { viewModel: vm, capabilities: {}, directory: { complete: false, segments: [fortyEightRef, nextRef] }, segments: [{ ...fortyEightRef, turns: fortyEightTurns }, { ...nextRef, turns: nextTurns }], continuation: { state: 'more', onLoadMore() {} } }))
@@ -57,26 +58,20 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const completeWindowed = await mount(React.createElement(Viewer, { viewModel: vm, capabilities: {}, directory: { complete: true, totalSegments: 1, totalTurns: 2, totalConversationTurns: 2, segments: [ref] }, segments }))
   await completeWindowed.act(() => { const stream = completeWindowed.container.querySelector('.txn-stream'); stream.scrollTop = 300; stream.dispatchEvent(new window.Event('scroll')) })
   const completeMinimap = completeWindowed.container.querySelector('.txn-sticky .txn-minimap')
-  check('complete-segment-read-renders-minimap', !!completeMinimap && completeMinimap.querySelectorAll('.txn-minimap-seg').length === 2 && !completeWindowed.container.querySelector('.txn-sticky .txn-scrub'))
+  check('complete-segment-read-renders-minimap', !!completeMinimap && completeMinimap.querySelectorAll('.txn-minimap-seg').length === 2 && !completeMinimap.querySelector('.txn-minimap-gap'))
   await completeWindowed.rerender(React.createElement(Viewer, { viewModel: vm, presentation: 'classic', capabilities: {}, directory: { complete: true, totalSegments: 1, totalTurns: 2, totalConversationTurns: 2, segments: [ref] }, segments }))
-  check('classic-complete-segment-keeps-scrubber', !!completeWindowed.container.querySelector('.txn-sticky .txn-scrub-segments') && !completeWindowed.container.querySelector('.txn-sticky .txn-minimap'))
+  check('classic-complete-segment-renders-minimap', completeWindowed.container.querySelectorAll('.txn-sticky .txn-minimap').length === 1 && completeWindowed.container.querySelectorAll('.txn-sticky .txn-minimap-seg').length === 2)
   await completeWindowed.unmount()
   const partialClosedDir = { complete: true, totalSegments: 2, totalTurns: 4, totalConversationTurns: 4, segments: [ref, { index: 1, firstTurn: 2, lastTurn: 3, byteLength: 20, conversationTurns: { before: 2, count: 2 } }] }
   const partialClosed = await mount(React.createElement(Viewer, { viewModel: vm, capabilities: {}, directory: partialClosedDir, segments }))
   await partialClosed.act(() => { const stream = partialClosed.container.querySelector('.txn-stream'); stream.scrollTop = 300; stream.dispatchEvent(new window.Event('scroll')) })
-  const closedPartialScrub = !!partialClosed.container.querySelector('.txn-sticky .txn-scrub-segments') && !partialClosed.container.querySelector('.txn-sticky .txn-minimap')
+  const closedPartialGap = partialClosed.container.querySelectorAll('.txn-sticky .txn-minimap').length === 1 && partialClosed.container.querySelectorAll('.txn-sticky .txn-minimap-gap').length === 1
   const secondClosedTurns = vm.turns.map((turn, idx) => ({ ...turn, index: idx + 2, identity: `main:${idx + 2}`, label: String(idx + 3) }))
   const secondClosedSeg = { ...partialClosedDir.segments[1], turns: secondClosedTurns }
   await partialClosed.rerender(React.createElement(Viewer, { viewModel: vm, capabilities: {}, directory: partialClosedDir, segments: [segments[0], secondClosedSeg] }))
   const closedCompleteMinimap = partialClosed.container.querySelector('.txn-sticky .txn-minimap')
-  check('multi-segment-partial-then-complete-renders-minimap', closedPartialScrub && !!closedCompleteMinimap && closedCompleteMinimap.querySelectorAll('.txn-minimap-seg').length === 4 && !partialClosed.container.querySelector('.txn-sticky .txn-scrub'))
+  check('multi-segment-partial-then-complete-renders-minimap', closedPartialGap && !!closedCompleteMinimap && closedCompleteMinimap.querySelectorAll('.txn-minimap-seg').length === 4 && !closedCompleteMinimap.querySelector('.txn-minimap-gap'))
   await partialClosed.unmount()
-  const windowed = await mount(React.createElement(Viewer, { viewModel: vm, capabilities: {}, directory, segments }))
-  await windowed.act(() => { const stream = windowed.container.querySelector('.txn-stream'); stream.scrollTop = 300; stream.dispatchEvent(new window.Event('scroll')) })
-  const scrubber = windowed.container.querySelector('.txn-sticky .txn-scrub-segments')
-  check('windowed-segment-read-keeps-segment-ticks', !!scrubber && !windowed.container.querySelector('.txn-sticky .txn-minimap'))
-  check('open-directory-scrubber-draws-no-caption', !!scrubber && scrubber.textContent.trim() === '')
-  await windowed.unmount()
   const caps = { canEdit: false, canLabel: false, canContribute: true, canChangeVisibility: false, canExport: false }
   const traceBadge = container => container.querySelector('[role=tab][id$="-trace"] .cnt')?.textContent.trim()
   const openBadge = await mount(React.createElement(Viewer, { viewModel: vm, capabilities: caps, directory, segments, continuation: { state: 'more', onLoadMore() {} } }))
@@ -98,7 +93,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const scope = mounted.container.querySelector('[data-transcript-continuation]')
     if (row.state === TranscriptContinuationState.End || row.state === TranscriptContinuationState.Cut) {
       const name = row.state === TranscriptContinuationState.End ? 'ended-directory-drops-loaded-so-far' : 'cut-directory-drops-loaded-so-far'
-      check(name, mounted.container.querySelector('.txn-trace-count')?.textContent.trim() === row.label && !mounted.container.textContent.includes('loaded so far') && scrubberTicks(caseDirectory)[0].valueText === 'turns 1–2 of 2')
+      check(name, mounted.container.querySelector('.txn-trace-count')?.textContent.trim() === row.label && !mounted.container.textContent.includes('loaded so far'))
     }
     report.check(mounted.container.textContent.includes(row.label), `${row.name}: position label`)
     report.check(!mounted.container.querySelector('.txn-anchor'), `${row.name}: no turn copy`)
@@ -135,10 +130,15 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   report.check(complete.container.textContent.includes('final response'), 'complete-tail-keeps-final-response: segment highlights')
   await complete.unmount()
   const completeDir = { ...directory, complete: true, totalSegments: 1, totalTurns: 2, totalConversationTurns: 2 }
-  check('complete-directory-labels-say-of-total', scrubberTicks(completeDir)[0].valueText === 'turns 1–2 of 2')
+  const completeLabel = await mount(React.createElement(Viewer, { viewModel: vm, capabilities: caps, directory: completeDir, segments }))
+  check('complete-directory-labels-say-of-total', completeLabel.container.querySelector('.txn-trace-count')?.textContent.trim() === '2 turns' && !completeLabel.container.textContent.includes('loaded so far'))
+  const unmarkedLabel = completeLabel.container.querySelector('.txn-trace-count')?.textContent.trim()
+  await completeLabel.rerender(React.createElement(Viewer, { viewModel: vm, capabilities: caps, directory: { ...completeDir, complete: undefined }, segments }))
+  const unmarkedSame = completeLabel.container.querySelector('.txn-trace-count')?.textContent.trim() === unmarkedLabel
+  await completeLabel.unmount()
   const retained = [{ ...segments[0], hasNewer: true }]
   const noTrailingBoundary = regionBoundaries(completeDir, loadedRegions(completeDir, retained)).length === 0
-  check('complete-directory-is-unchanged', scrubberTicks({ ...completeDir, complete: undefined })[0].valueText === scrubberTicks(completeDir)[0].valueText)
+  check('complete-directory-is-unchanged', unmarkedSame)
   let loads = 0
   const props = { viewModel: vm, capabilities: caps, directory, segments: [{ ...segments[0], hasNewer: true }], continuation: { state: 'more', onLoadMore: () => { loads++ } } }
   const transition = await mount(React.createElement(Viewer, props))
@@ -175,19 +175,19 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const lightHollow = await mount(React.createElement(ControlledPreview, { theme: 'light', dir: partialDir, segs: [{ ...fortyEightRef, turns: fortyEightTurns }] }))
   await lightHollow.act(() => { const stream = lightHollow.container.querySelector('.txn-stream'); stream.scrollTop = 300; stream.dispatchEvent(new window.Event('scroll')) })
   const lightSlider = lightHollow.container.querySelector('.txn-sticky .txn-minimap')
-  const lightLoadedEl = lightSlider?.querySelector('.txn-minimap-loaded')
+  const lightLoadedEl = lightSlider
   const lightTailEl = lightSlider?.querySelector('.txn-minimap-tail')
   const lightValueText = lightSlider?.getAttribute('aria-valuetext') ?? ''
-  report.check(!!lightLoadedEl && !!lightTailEl && lightLoadedEl.style.width === partial.loadedPct && lightValueText.includes(partial.valueTextSuffix), 'preview-hollow-tail-partial-progress: light theme')
+  report.check(!!lightLoadedEl && !!lightTailEl && loadedShare(lightLoadedEl) === partial.loadedPct && lightValueText.includes(partial.valueTextSuffix), 'preview-hollow-tail-partial-progress: light theme')
   await lightHollow.unmount()
 
   const hollow = await mount(React.createElement(ControlledPreview, { dir: partialDir, segs: [{ ...fortyEightRef, turns: fortyEightTurns }] }))
   await hollow.act(() => { const stream = hollow.container.querySelector('.txn-stream'); stream.scrollTop = 300; stream.dispatchEvent(new window.Event('scroll')) })
   const slider = hollow.container.querySelector('.txn-sticky .txn-minimap')
-  const loadedEl = slider?.querySelector('.txn-minimap-loaded')
+  const loadedEl = slider
   const tailEl = slider?.querySelector('.txn-minimap-tail')
   const valueText = slider?.getAttribute('aria-valuetext') ?? ''
-  check('preview-hollow-tail-partial-progress', !!loadedEl && !!tailEl && loadedEl.style.width === partial.loadedPct && valueText.includes(partial.valueTextSuffix) && slider.querySelectorAll('.txn-minimap-seg').length === 48)
+  check('preview-hollow-tail-partial-progress', !!loadedEl && !!tailEl && loadedShare(loadedEl) === partial.loadedPct && valueText.includes(partial.valueTextSuffix) && slider.querySelectorAll('.txn-minimap-seg').length === 48)
   slider.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 24, right: 400, bottom: 24, x: 0, y: 0, toJSON() {} })
   const pointer = (type, clientX) => slider.dispatchEvent(new window.MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientX, clientY: 12 }))
   await hollow.act(() => { pointer('pointerdown', 200) })
@@ -202,20 +202,20 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const keyStep = slider.getAttribute('aria-valuenow') === '25' && active === 25
   check('preview-hollow-tail-seek-boundary-and-never-hollow', atBoundary && clampedHollow && dragClamped && insideLoaded && keyStep)
   await hollow.rerender(React.createElement(ControlledPreview, { dir: appendedDir, segs: [{ ...fortyEightRef, turns: fortyEightTurns }, { ...nextRef, turns: nextTurns }] }))
-  const shrunk = hollow.container.querySelector('.txn-minimap-loaded')?.style.width === appended.loadedPct && (hollow.container.querySelector('.txn-minimap')?.getAttribute('aria-valuetext') ?? '').includes(appended.valueTextSuffix)
+  const shrunk = loadedShare(hollow.container) === appended.loadedPct && (hollow.container.querySelector('.txn-minimap')?.getAttribute('aria-valuetext') ?? '').includes(appended.valueTextSuffix)
   check('preview-hollow-tail-shrinks-on-append', shrunk)
   const trackedAfterAppend = hollow.container.querySelector('.txn-minimap')?.getAttribute('aria-valuenow') === '25' && active === 25
   await hollow.act(() => { hollow.container.querySelector('.txn-minimap').dispatchEvent(new window.KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true })) })
   const keyEnd = hollow.container.querySelector('.txn-minimap')?.getAttribute('aria-valuenow') === '49' && active === 49
   check('preview-minimap-active-position-tracks-after-append', trackedAfterAppend && keyEnd)
   await hollow.rerender(React.createElement(ControlledPreview, { dir: fullDir, segs: [{ ...fortyEightRef, turns: fortyEightTurns }, { ...nextRef, turns: nextTurns }] }))
-  const removed = !hollow.container.querySelector('.txn-minimap-tail') && !hollow.container.querySelector('.txn-minimap-loaded') && !(hollow.container.querySelector('.txn-minimap')?.getAttribute('aria-valuetext') ?? '').includes('source loaded') && hollow.container.querySelector('.txn-minimap-cursor')?.style.left === '100%'
+  const removed = !hollow.container.querySelector('.txn-minimap-tail') && loadedShare(hollow.container) === '100%' && !(hollow.container.querySelector('.txn-minimap')?.getAttribute('aria-valuetext') ?? '').includes('source loaded') && hollow.container.querySelector('.txn-minimap-cursor')?.style.left === '100%'
   check('preview-hollow-tail-removed-on-completion', removed)
   await hollow.unmount()
   const invalidDropped = invalidDirectories.every((bad) => previewSourceBytes(bad) === null)
   const badMounted = await mount(React.createElement(Viewer, { viewModel: vm, capabilities: {}, directory: { complete: false, segments: [fortyEightRef], ...invalidDirectories[2] }, segments: [{ ...fortyEightRef, turns: fortyEightTurns }], continuation: { state: 'more', onLoadMore() {} } }))
   await badMounted.act(() => { const stream = badMounted.container.querySelector('.txn-stream'); stream.scrollTop = 300; stream.dispatchEvent(new window.Event('scroll')) })
-  check('preview-hollow-tail-invalid-bytes-fail-closed', invalidDropped && !badMounted.container.querySelector('.txn-minimap-tail') && !badMounted.container.querySelector('.txn-minimap-loaded'))
+  check('preview-hollow-tail-invalid-bytes-fail-closed', invalidDropped && !badMounted.container.querySelector('.txn-minimap-tail') && loadedShare(badMounted.container) === '100%')
   await badMounted.unmount()
   const noBytesMounted = await mount(React.createElement(Viewer, { viewModel: vm, capabilities: {}, directory: { complete: false, segments: [fortyEightRef] }, segments: [{ ...fortyEightRef, turns: fortyEightTurns }], continuation: { state: 'more', onLoadMore() {} } }))
   await noBytesMounted.act(() => { const stream = noBytesMounted.container.querySelector('.txn-stream'); stream.scrollTop = 300; stream.dispatchEvent(new window.Event('scroll')) })

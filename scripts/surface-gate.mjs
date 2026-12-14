@@ -9,7 +9,7 @@
    per-instance duplicate scope come from the same core. What stays app-owned here is exactly the
    Fairtrade-specific material:
      - the PNG decode (a headless-page canvas, so there is no extra dependency);
-     - the per-surface floor NAMES (`txn-scrubber`), which generic policy must never learn;
+     - the per-surface floor NAMES (`txn-timeline`), which generic policy must never learn;
      - the legacy return keys and the actionable `sel` / `where` diagnostics every current consumer
        reads.
 
@@ -24,7 +24,7 @@
 
    Thresholds are calibrated against measured populations (both themes):
      blank capture : nonbg 0.00%, 1 distinct colour, ~5.9KB full-size  (what the bug produced)
-     real content  : nonbg 2.46%..23.2%, 9..161 colours, 35KB..176KB full / 491..645B scrubber
+     real content  : nonbg 2.46%..23.2%, 9..161 colours, 35KB..176KB full / about 0.5KB timeline (re-measure on change)
    each bound sits strictly between the two populations, so the gate fails every blank and passes
    every real surface. */
 
@@ -38,9 +38,9 @@ const core = await importFairtestSource('src/core/index.mjs')
 const { checkDuplicate, createDuplicateSet, createMeasurementPolicy, digestHex, evaluateMeasurement } = core
 
 export const DEFAULT_MIN_BYTES = 16 * 1024 // a full-size background-only PNG is ~5.9KB; the smallest real full surface (scorecard) is ~35KB
-export const BYTE_FLOORS = { 'txn-scrubber': 400 } // the scrubber is a genuinely tiny 697x22 tick bar (~0.5-0.65KB real); its content signal is the nonbg ratio + colour count, not byte size
+export const BYTE_FLOORS = { 'txn-timeline': 400 } // the timeline is a genuinely tiny 24px-tall bar strip (about 0.5KB real); its content signal is the nonbg ratio + colour count, not byte size
 export const MIN_NONBG_RATIO = 0.012 // blank = 0.00%; the least-busy real surface diverges from its background by >= 2.46%
-export const MIN_DISTINCT_COLORS = 6 // a flat fill resolves to 1 colour; the sparsest real surface (the scrubber) has 9
+export const MIN_DISTINCT_COLORS = 6 // a flat fill resolves to 1 colour; the sparsest real surface (the timeline) has 9
 
 /* decode a PNG and measure: non-background-pixel ratio, dominant-colour share, distinct colours.
    the dominant colour is the mode over a 4-bit-per-channel quantization — for a blank capture that is

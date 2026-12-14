@@ -22,7 +22,7 @@ requiredImporterPaths:
 expectedFloorCount: 2
 requiredFloorNames:
   - default
-  - txn-scrubber
+  - txn-timeline
 expectedRequiredGateImporterCount: 3
 requiredGateImporterPaths:
   - scripts/check-surface-gate.mjs
@@ -64,14 +64,14 @@ requiredMutationNames:
   - neutral-policy-delegation-drift
   - planted-importer
   - return-key-drift
-  - txn-scrubber-floor-drift
+  - txn-timeline-floor-drift
 mutations:
   # floor drift: the tiny-surface exception changes value.
-  - name: txn-scrubber-floor-drift
+  - name: txn-timeline-floor-drift
     kind: source-runtime
-    find: "'txn-scrubber': 400"
-    replace: "'txn-scrubber': 500"
-    expectedField: txn-scrubber
+    find: "'txn-timeline': 400"
+    replace: "'txn-timeline': 500"
+    expectedField: txn-timeline
   # floor drift: the default fallback changes value.
   - name: default-floor-drift
     kind: source-runtime
@@ -128,5 +128,5 @@ mutations:
   # neutral-name drift: a core-only probe learns a Fairtrade surface name.
   - name: fairtrade-name-in-neutral-probe
     kind: neutral-name
-    value: txn-scrubber
-    expectedField: txn-scrubber
+    value: txn-timeline
+    expectedField: txn-timeline

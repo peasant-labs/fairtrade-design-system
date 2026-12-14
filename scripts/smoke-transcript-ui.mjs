@@ -264,15 +264,15 @@ const streamPreludeFixture = YAML.parse(
   assert('CAP-export-off', 'canExport:false removes the download actions, so onExport can never fire', !more({ canExport: false }).includes('menu-text">json<'))
 }
 
-/* ── rails / scrubber / scorecard standalone (assembly path for peasant/village shells) ── */
+/* ── rails / timeline / scorecard standalone (assembly path for peasant/village shells) ── */
 {
   const ol = html(ui.TranscriptOutlineRail, { viewModel: vm, tab: 'highlights' })
   assert('RAIL-outline-hl', 'OutlineRail highlights tab lists vm.highlights', ol.includes('initial request'))
   const fr = html(ui.TranscriptFiltersRail, { tab: 'trace', counts: { categories: { prompts: 1, responses: 1, thinking: 1, toolcalls: 1 }, toolGroups: vm.filterIndex.toolGroupCounts } })
   assert('RAIL-filters-groups', 'FiltersRail initially collapses secondary tool-call groups behind a disclosure', fr.includes('txn-toolcat-toggle') && fr.includes('aria-expanded="false"') && !fr.includes('txn-toolgroups'))
-  const scrub = html(ui.TranscriptScrubber, { turns: vm.turns, active: 0 })
-  const ticks = (scrub.match(/txn-scrub-tick/g) || []).length
-  assert('RAIL-scrubber-ticks', 'Scrubber renders one tick per turn in turn-index space', ticks === vm.turns.length)
+  const timeline = html(ui.TranscriptMinimap, { turns: vm.turns, activeTurn: 0 })
+  const bars = (timeline.match(/txn-minimap-seg /g) || []).length
+  assert('RAIL-timeline-bars', 'the timeline renders one bar per turn over the whole payload', bars === vm.turns.length)
   assert('SC-bands', 'Scorecard renders a verdict card from analytics bands', html(ui.TranscriptScorecard, { bands: vm.analytics.scorecardBands }).includes('txn-sc-card'))
   assert('SC-empty', 'Scorecard renders nothing when there are no bands (render-when-present)', html(ui.TranscriptScorecard, { bands: [] }) === '')
 }
