@@ -17,8 +17,6 @@ const meta = {
   argTypes: {
     expanded: { control: 'boolean' },
     bare: { control: 'boolean' },
-    indent: { control: 'boolean' },
-    showActionHint: { control: 'boolean' },
     label: { control: 'text' },
     collapsedLabel: { control: 'text' },
     rowsID: { control: false },
@@ -30,7 +28,6 @@ const meta = {
     collapsedLabel: 'orphan sessions 2',
     expanded: false,
     bare: false,
-    indent: false,
   },
 }
 export default meta
@@ -79,29 +76,8 @@ export const ExpandsAndCollapses = {
   },
 }
 
-// A group nested inside a list takes the indent step.
-export const Indented = {
+// Inside an already-bordered panel the group drops its own border.
+export const Bare = {
   render: Controlled,
-  args: { indent: true },
-}
-
-// Hints remain visible by default; a nested group can opt out without changing
-// its count, chevron, accessible button, or caller-owned expansion state.
-export const WithoutActionHint = {
-  render: Controlled,
-  args: { showActionHint: false, bare: true, indent: true },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const toggle = canvas.getByTestId('session-group-disclosure-toggle')
-    await expect(toggle).toHaveAccessibleName('orphan sessions 2')
-    expect(canvasElement.querySelector('.sgd-show')).toBeNull()
-    expect(canvasElement.querySelector('#sgd-story-rows')).toBeNull()
-    await userEvent.click(toggle)
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(canvasElement.querySelector('.sgd-show')).toBeNull()
-    expect(canvasElement.querySelector('#sgd-story-rows')).not.toBeNull()
-    await userEvent.keyboard('{Enter}')
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
-    expect(canvasElement.querySelector('#sgd-story-rows')).toBeNull()
-  },
+  args: { bare: true },
 }

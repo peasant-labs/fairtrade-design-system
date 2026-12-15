@@ -18,14 +18,14 @@ export const OwnerRetained = {
     await expect(tree).not.toBeNull()
     await expect(trigger).toHaveAttribute('aria-expanded', 'false')
     await expect(label).toHaveTextContent('2 helper threads')
-    await expect(within(trigger).getByText('show')).toBeVisible()
+    await expect(within(trigger).queryByText('show')).toBeNull()
     // The owner row anchors the collapsed tree: one checkbox, one rail stub.
     await waitFor(() => expect(rail).toHaveAttribute('data-anchor-count', '1'))
     // Members exist only while the control is open.
     await expect(canvas.queryByRole('checkbox', { name: /\(G1\)/ })).toBeNull()
     await userEvent.click(trigger)
     await expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    await expect(within(trigger).getByText('hide')).toBeVisible()
+    await expect(within(trigger).queryByText('hide')).toBeNull()
     // The rail traces the owner plus both revealed members, nothing else.
     await waitFor(() => expect(rail).toHaveAttribute('data-anchor-count', '3'))
     await userEvent.click(canvas.getByRole('checkbox', { name: /\(G2\)/ }))

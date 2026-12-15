@@ -3727,11 +3727,12 @@
    session list. It sits at the end of the list it belongs to, states the count
    of rows the list holds back, and reveals them in place. The saved helper
    group renders its chip through this same control, so the two cannot drift.
-   `indent` moves the whole group one step in, matching a nested list. */
+   The control is compact: a chevron and a one-line label, no indent and no
+   trailing hint. A label too long for its host clips with an ellipsis; the
+   full text stays in the label's title. */
 .sgd { color: var(--ink); }
 .sgd-bare { border: 0; }
 .sgd:not(.sgd-bare) { border: var(--bd); background: var(--surface); }
-.sgd-indent { padding-left: var(--sp-5); }
 .sgd-trigger {
   display: flex; align-items: center; gap: var(--sp-2); width: 100%;
   min-height: var(--target-comfortable); padding: var(--sp-3) var(--sp-4);
@@ -3741,9 +3742,10 @@
 }
 .sgd-trigger:hover { background: var(--surface-hover); color: var(--ink); }
 .sgd-trigger svg { width: var(--ic-md); height: var(--ic-md); flex-shrink: 0; }
-.sgd-count { color: inherit; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
-.sgd-spacer { flex: 1; }
-.sgd-show { color: var(--ink-4); min-inline-size: 4ch; text-align: end; flex-shrink: 0; }
+.sgd-count {
+  color: inherit; font-variant-numeric: tabular-nums; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 
 /* saved helper groups: one owner-anchored tree above ordinary rows */
 .helper-group-item { border-bottom: var(--bd); }

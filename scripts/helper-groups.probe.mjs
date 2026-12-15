@@ -67,8 +67,7 @@ try {
       assert.equal(await page.$$eval('.sgd-trigger', (els) => els.every((el) => el.firstElementChild?.tagName.toLowerCase() === 'svg')), true, 'chevron leads every control')
       assert.equal(await page.$$eval('.sgd-trigger', (els) => els.every((el) => el.closest('.helper-tree-children') !== null)), true, 'every chip sits indented inside the tree')
       assert.equal(await page.$$eval('.sgd-trigger input, .helper-group-context input', (els) => els.length), 0, 'the chip and the context line carry no checkbox')
-      assert.deepEqual(await page.$$eval('.sgd-trigger', (els) => els.map((el) => el.querySelector('.sgd-show').textContent)),
-        fixture.groups.map(() => 'show'), 'closed control offers show')
+      assert.equal(await page.$$eval('.sgd-show', (els) => els.length), 0, 'the compact control carries no show/hide hint')
       if (fixture.name === 'three-independent-counts') await page.screenshot({ path: resolve(output, `${theme}-collapsed.png`) })
       if (fixture.paging) {
         // The two-deep paging oracle: the owner P1's group and the nested group
@@ -178,7 +177,7 @@ try {
         await page.keyboard.press('Enter')
         assert.equal(await trigger.evaluate((el) => el.getAttribute('aria-expanded')), 'true')
         assert.ok(await trigger.evaluate((el) => document.activeElement === el), 'keyboard expansion retains focus')
-        assert.equal(await trigger.evaluate((el) => el.querySelector('.sgd-show').textContent), 'hide', 'open control offers hide')
+        assert.equal(await trigger.evaluate((el) => el.querySelector('.sgd-show')), null, 'the open control carries no show/hide hint')
       }
       // The connector re-measures after expansion: every revealed member row is
       // an anchor, and the single path traces them. The re-measure is scheduled

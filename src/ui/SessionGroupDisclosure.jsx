@@ -9,9 +9,10 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
 /**
  * SessionGroupDisclosure - the one collapsed count control for a session list.
  *
- * The label names the group's membership and its count ("orphan sessions 2"),
- * a chevron leads the control, and by default trailing `show`/`hide` states what the
- * press will do. The control is a real `<button>` with `aria-expanded` and
+ * The label names the group's membership and its count ("orphan sessions 2")
+ * and a chevron leads it. The control is compact: no indent and no trailing
+ * hint, and the label stays on one line (a clipped label keeps its full text in
+ * `title` when it is a string). The control is a real `<button>` with `aria-expanded` and
  * `aria-controls`, so the row it reveals is named, not inferred.
  *
  * Expansion state stays with the caller: a group is an aside, and a viewer who
@@ -30,10 +31,10 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
  *   the caller owns that element
  * @param {boolean} [props.bare] - drop the outer border when the group sits
  *   inside an already-bordered panel
- * @param {boolean} [props.indent] - indent one step, so a group nested inside a
- *   list reads as belonging to it rather than as another list row
- * @param {boolean} [props.showActionHint=true] - show the trailing show/hide
- *   hint; false omits only the hint, keeping the labelled disclosure control
+ * @param {boolean} [props.indent] - @deprecated ignored; the control is always
+ *   compact. Removed at the next breaking release.
+ * @param {boolean} [props.showActionHint] - @deprecated ignored; the control
+ *   never shows a trailing hint. Removed at the next breaking release.
  * @param {string} [props.testID] - base for the wrapper and control test ids:
  *   `<base>`, `<base>-toggle`, and `<base>-label`
  * @param {import('react').ReactNode} [props.children] - revealed only while
@@ -46,12 +47,12 @@ export default function SessionGroupDisclosure({
   onToggle,
   rowsID,
   bare = false,
-  indent = false,
-  showActionHint = true,
+  // `indent` and `showActionHint` are accepted and ignored (see the JSDoc above)
   testID = 'session-group-disclosure',
   children,
 }) {
-  const className = `sgd${indent ? ' sgd-indent' : ''}${bare ? ' sgd-bare' : ''}`
+  const className = `sgd${bare ? ' sgd-bare' : ''}`
+  const shown = expanded ? label : collapsedLabel
   return (
     <div className={className} data-testid={testID}>
       <button
@@ -65,11 +66,9 @@ export default function SessionGroupDisclosure({
         {expanded
           ? <ChevronDown className="sgd-chevron" aria-hidden="true" />
           : <ChevronRight className="sgd-chevron" aria-hidden="true" />}
-        <span className="sgd-count" data-testid={`${testID}-label`}>
-          {expanded ? label : collapsedLabel}
+        <span className="sgd-count" data-testid={`${testID}-label`} title={typeof shown === 'string' ? shown : undefined}>
+          {shown}
         </span>
-        <span className="sgd-spacer" aria-hidden="true" />
-        {showActionHint && <span className="sgd-show">{expanded ? 'hide' : 'show'}</span>}
       </button>
 
       {expanded && children}

@@ -211,7 +211,7 @@ try {
       assert.equal(container.querySelectorAll('.helper-thread-marker').length, 0, 'no subagent-inset marker anywhere')
       for (const [index, trigger] of triggers.entries()) {
         assert.equal(trigger.getAttribute('aria-expanded'), 'false')
-        assert.equal(trigger.querySelector('.sgd-show').textContent, 'show', 'closed control offers show')
+        assert.equal(trigger.querySelector('.sgd-show'), null, 'the compact control carries no show/hide hint')
         assert.equal(document.getElementById(trigger.getAttribute('aria-controls')), null, 'closed control reveals nothing')
         assert.equal(trigger.firstElementChild.tagName.toLowerCase(), 'svg', 'chevron leads the control')
         assert.equal(trigger.closest('.helper-tree-children') !== null, true, 'the chip sits indented inside the tree')
@@ -219,7 +219,7 @@ try {
         else await click(trigger)
         assert.equal(trigger.getAttribute('aria-expanded'), 'true')
         assert.ok(document.activeElement === trigger, 'expansion preserves keyboard focus')
-        assert.equal(trigger.querySelector('.sgd-show').textContent, 'hide', 'open control offers hide')
+        assert.equal(trigger.querySelector('.sgd-show'), null, 'the open control carries no show/hide hint')
       }
       if (fixture.update) await act(async () => updateRow(fixture.update))
       const memberRows = [...container.querySelectorAll('.helper-group-members [data-thread-id]')]
