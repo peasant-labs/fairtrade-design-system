@@ -99,6 +99,8 @@ function buildDirectory(def) {
 const KIND = { loaded: 'loaded', unloaded: 'unloaded', tail: 'tail' }
 
 /** What a row's segment host returns: the vocabulary of the fixture's `host` field. */
+/** Where an arrow row reaches its start turn from: the fixture's `from` field. */
+const StartFrom = Object.freeze({ Home: 'home', End: 'end' })
 const HostMode = Object.freeze({ None: 'none', Record: 'record', Sync: 'sync', Promise: 'promise', Reject: 'reject' })
 /** The fixture's `presentation` field, mapped onto the viewer's own closed set once it loads. */
 const PRESENTATION_FIELD = Object.freeze({ Ledger: 'ledger', Classic: 'classic' })
@@ -466,8 +468,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         const onActive = (turn) => { active = turn }
         const mounted = await mount(React.createElement(TranscriptViewer, propsFor(coverage, { host: host.fn, onActive })))
         await pin(mounted)
-        await mounted.act(() => keydown(window, timeline(mounted), sub.from === 'end' ? 'End' : 'Home'))
-        const walk = sub.from === 'end' ? 'ArrowLeft' : 'ArrowRight'
+        await mounted.act(() => keydown(window, timeline(mounted), sub.from === StartFrom.End ? 'End' : 'Home'))
+        const walk = sub.from === StartFrom.End ? 'ArrowLeft' : 'ArrowRight'
         for (let i = 0; active !== sub.start && i < 20; i += 1) await mounted.act(() => keydown(window, timeline(mounted), walk))
         report.check(active === sub.start, `${label}: reached turn ${active}, expected the start ${sub.start}`)
         host.calls.length = 0

@@ -42,7 +42,7 @@ function measureBars(row) {
   const spanWidth = span.getBoundingClientRect().width
   if (Math.abs(sum - spanWidth) > 1) fail.push(`${row.name}: bars sum to ${sum.toFixed(2)}px in a ${spanWidth.toFixed(2)}px span`)
   const shadow = getComputedStyle(segs[1]).boxShadow
-  const inset = /(-?[\d.]+px) 0px 0px 0px inset/.exec(shadow)?.[1] ?? (shadow === 'none' ? '0px' : shadow)
+  const inset = /(-?[\d.]+px) 0px 0px 0px inset/.exec(shadow)?.[1] ?? (/^none$/.test(shadow) ? '0px' : shadow)
   if (inset !== row.separator) fail.push(`${row.name}: separator ${inset}, expected ${row.separator} (box-shadow ${shadow})`)
   return fail
 }

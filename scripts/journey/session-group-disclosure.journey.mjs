@@ -36,8 +36,11 @@ const { cases, mutations } = loadStrictYaml(FIXTURE)
 const manifest = loadStrictYaml(MANIFEST)
 assertExactNames(cases.map(({ name }) => name), manifest.requiredCaseNames, `${FIXTURE} cases`)
 assertExactNames(mutations.map(({ name }) => name), manifest.requiredMutationNames, `${FIXTURE} mutations`)
-expect(cases.find(({ name }) => name === 'default').story).toBe(COMPONENT_STORY_ID)
-expect(cases.find(({ name }) => name === 'default').label).toBe(COMPONENT_COLLAPSED_LABEL)
+/* the fixture row that must match the Fairtest component target */
+const CaseName = Object.freeze({ Default: 'default' })
+const defaultCase = cases.find(({ name }) => name === CaseName.Default)
+expect(defaultCase.story).toBe(COMPONENT_STORY_ID)
+expect(defaultCase.label).toBe(COMPONENT_COLLAPSED_LABEL)
 
 async function open(page, fixture, theme) {
   if (fixture.width) await page.setViewportSize({ width: fixture.width, height: 720 })

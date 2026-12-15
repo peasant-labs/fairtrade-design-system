@@ -337,7 +337,6 @@ rules:
     scripts/journey/publish.journey.mjs: 3
     scripts/journey/recording-policy.test.mjs: 1
     scripts/journey/runner-facts.test.mjs: 1
-    scripts/journey/session-group-disclosure.journey.mjs: 1
     scripts/journey/storybook-smoke.journey.mjs: 1
     scripts/journey/theme-rows.test.mjs: 2
     scripts/journey/transcript-adaptive-layout.journey.mjs: 2
@@ -416,7 +415,7 @@ rules:
   testid-query-literal:
     src/ui/FacetRail.stories.jsx: 1
     src/ui/HelperGroup.stories.jsx: 2
-    src/ui/SessionGroupDisclosure.stories.jsx: 3
+    src/ui/SessionGroupDisclosure.stories.jsx: 2
   testid-selector-string:
     scripts/fairtest/component-adapter.test.mjs: 2
     scripts/fairtest/fairtrade-component-target.mjs: 2

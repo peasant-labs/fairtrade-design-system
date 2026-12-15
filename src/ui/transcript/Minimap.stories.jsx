@@ -263,10 +263,11 @@ export const SegmentGapsAlternatingLight = { render: () => <GapsBar theme="light
    minimap-layout fixture by name, so a deleted row fails here instead of passing silently; the
    journey of the same name measures the real layout in both themes. Args: `row` names the
    fixture row. */
+const LAYOUT_FIXTURE_PATH = 'scripts/testdata/minimap-layout.yaml'
 const layoutRows = YAML.parse(layoutFixture).bars
 function layoutRow(name) {
   const row = layoutRows.find((candidate) => candidate.name === name)
-  if (!row) throw new Error(`Minimap.stories NarrowBars: no row ${JSON.stringify(name)} in scripts/testdata/minimap-layout.yaml; add it or pick one of ${layoutRows.map((r) => r.name).join(', ')}`)
+  if (!row) throw new Error(`Minimap.stories NarrowBars: no row ${JSON.stringify(name)} in ${LAYOUT_FIXTURE_PATH}; add it or pick one of ${layoutRows.map((r) => r.name).join(', ')}`)
   return row
 }
 function NarrowBar({ theme, row }) {
