@@ -269,6 +269,8 @@ mutations:
 requiredPositionedGeometryNames:
   - boundary-placement-by-segment-ordinal
   - segment-seek-by-ordinal
+  - seek-target-last
+  - seek-target-last-filtered-clamps
   - failure-caption-by-position
   - gap-boundary-between-two-runs
   - regions-no-spread-150000-turns

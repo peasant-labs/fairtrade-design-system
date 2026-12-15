@@ -5,7 +5,8 @@
    long-directory summary, and that loading a segment never moves a span. The mounted half mounts
    the REAL `TranscriptViewer` through vite into jsdom for every presentation x coverage cell and
    asserts the pinned timeline a reader reaches: one slider, one span per segment, hollow spans for
-   segments not on screen, the cursor, the keys, the pointer (a hollow press loads its segment once
+   segments not on screen (one outline per run), the cursor, the keys (an arrow at the edge of the
+   loaded content loads the next segment once and lands on the right turn), the pointer (a hollow press loads its segment once
    through the boundary's load path; a drag never loads), the value text, and the filtered line.
 
    Every case lives in scripts/testdata/transcript-timeline.yaml with its required-NAME manifest;
@@ -186,8 +187,17 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     await mounted.settle()
   }
   const timeline = (mounted) => mounted.container.querySelector('.txn-sticky .txn-minimap')
+  /* one unit per segment, in track order: a loaded, filtered or tail span, or one gap inside a
+     run's single outline */
+  const segmentUnits = (node) => [...(node?.querySelector('.txn-minimap-track')?.children ?? [])]
+    .flatMap((child) => (child.classList.contains('txn-minimap-gap-run') ? [...child.children] : [child]))
+  /* a unit's share of the track: a gap inside a run grows by its share of the run */
+  const unitShare = (unit) => {
+    const run = unit.parentElement?.classList.contains('txn-minimap-gap-run') ? unit.parentElement : null
+    return Number(unit.style.flexGrow) * (run ? Number(run.style.flexGrow) : 1)
+  }
   const shape = (node) => ({
-    spans: node?.querySelectorAll('.txn-minimap-span').length ?? -1,
+    spans: node ? segmentUnits(node).length : -1,
     gaps: node?.querySelectorAll('.txn-minimap-gap').length ?? -1,
     tails: node?.querySelectorAll('.txn-minimap-tail').length ?? -1,
     bars: node?.querySelectorAll('.txn-minimap-seg').length ?? -1,
@@ -224,8 +234,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   /* the centre of a hollow span, as a track fraction, from the spans' own inline shares */
   const gapCentre = (node, ordinal) => {
     let start = 0
-    for (const span of node.querySelectorAll('.txn-minimap-span')) {
-      const share = Number(span.style.flexGrow)
+    for (const span of segmentUnits(node)) {
+      const share = unitShare(span)
       if (span.classList.contains('txn-minimap-gap') && Number(span.dataset.segmentIndex) === ordinal) return start + share / 2
       start += share
     }
@@ -253,7 +263,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     async 'share-matches-pure'(row, coverage) {
       const mounted = await mount(React.createElement(TranscriptViewer, propsFor(coverage)))
       await pin(mounted)
-      const grows = [...timeline(mounted).querySelectorAll('.txn-minimap-span')].map((span) => Number(span.style.flexGrow))
+      const grows = segmentUnits(timeline(mounted)).map(unitShare)
       const pure = pureSpans(coverage.directory, coverage.loaded).map((span) => span.share)
       report.check(grows.length === pure.length && grows.every((grow, i) => close(grow, pure[i])), `${row.name}: inline shares ${JSON.stringify(grows)} must equal the pure shares ${JSON.stringify(pure)}`)
       await mounted.unmount()
@@ -261,10 +271,10 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     async 'share-stable-after-load'(row, coverage) {
       const mounted = await mount(React.createElement(TranscriptViewer, propsFor(coverage)))
       await pin(mounted)
-      const before = [...timeline(mounted).querySelectorAll('.txn-minimap-span')].map((span) => span.style.flexGrow)
+      const before = segmentUnits(timeline(mounted)).map(unitShare)
       await mounted.rerender(React.createElement(TranscriptViewer, propsFor(coverage, { loaded: [...coverage.loaded, row.load].sort((a, b) => a - b) })))
       await mounted.settle()
-      const after = [...timeline(mounted).querySelectorAll('.txn-minimap-span')].map((span) => span.style.flexGrow)
+      const after = segmentUnits(timeline(mounted)).map(unitShare)
       report.check(JSON.stringify(before) === JSON.stringify(after), `${row.name}: shares ${JSON.stringify(after)} after the load must equal ${JSON.stringify(before)}`)
       await mounted.unmount()
     },
@@ -322,6 +332,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       }
       switch (row.name) {
         case 'gap-press-requests-ordinal':
+        case 'gap-press-second-segment-of-run':
         case 'sync-host-double-press':
         case 'gap-seek-skips-filtered-first-turn': {
           for (let i = 0; i < (row.presses ?? 1); i += 1) await press()
@@ -440,6 +451,74 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       if (row.valuenow != null) report.check(node?.getAttribute('aria-valuenow') === row.valuenow, `${row.name}: aria-valuenow ${node?.getAttribute('aria-valuenow')} must equal ${row.valuenow}`)
       await mounted.unmount()
     },
+    /* An arrow key at the edge of the loaded content. Each sub-case reaches its start turn from
+       Home (stepping right) or End (stepping left) inside one loaded span, presses `key`
+       `presses` times, and checks the requests and that the cursor did not move. With `landsOn`
+       the requested segment then renders and the host settles: the active turn must be
+       `landsOn`, and with `scrolledTo` the last stream scroll must target that turn's card. */
+    async arrowLoad(row) {
+      for (const sub of row.subCases ?? [row]) {
+        const label = sub.label ? `${row.name} (${sub.label})` : row.name
+        const coverage = coverages.get(sub.coverage ?? row.coverage)
+        if (!coverage) throw new Error(`${FIXTURE} ${label}: unknown coverage ${sub.coverage}`)
+        const host = makeHost(sub.host ?? row.host)
+        let active = null
+        const onActive = (turn) => { active = turn }
+        const mounted = await mount(React.createElement(TranscriptViewer, propsFor(coverage, { host: host.fn, onActive })))
+        await pin(mounted)
+        await mounted.act(() => keydown(window, timeline(mounted), sub.from === 'end' ? 'End' : 'Home'))
+        const walk = sub.from === 'end' ? 'ArrowLeft' : 'ArrowRight'
+        for (let i = 0; active !== sub.start && i < 20; i += 1) await mounted.act(() => keydown(window, timeline(mounted), walk))
+        report.check(active === sub.start, `${label}: reached turn ${active}, expected the start ${sub.start}`)
+        host.calls.length = 0
+        const settleAll = async () => { for (const settle of host.pending.splice(0)) settle(); await mounted.settle() }
+        for (let i = 0; i < (sub.presses ?? 1); i += 1) {
+          await mounted.act(() => keydown(window, timeline(mounted), sub.key))
+          if (sub.settleEach) await settleAll()
+        }
+        report.check(JSON.stringify(host.calls) === JSON.stringify(sub.calls), `${label}: requests ${JSON.stringify(host.calls)} must equal ${JSON.stringify(sub.calls)}`)
+        if (sub.reaches == null) report.check(active === sub.start, `${label}: the key keeps the cursor on turn ${sub.start} until the segment arrives, received ${active}`)
+        else report.check(active === sub.reaches, `${label}: the key reaches turn ${active}, expected ${sub.reaches}`)
+        if (sub.landsOn != null) {
+          /* jsdom lays nothing out: each turn card sits 1000px below the one before, so a scroll
+             top names exactly one card */
+          const scrolls = []
+          const base = window.HTMLElement.prototype.scrollTo
+          const offsetTop = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, 'offsetTop')
+          Object.defineProperty(window.HTMLElement.prototype, 'offsetTop', { configurable: true, get() { const turn = this.getAttribute('data-turn'); return turn == null ? 0 : 100 + 1000 * Number(turn) } })
+          window.HTMLElement.prototype.scrollTo = function scrollTo(options) {
+            if (this.classList?.contains('txn-stream')) scrolls.push(options?.top)
+            return base?.call(this, options)
+          }
+          let expectedTop = null
+          try {
+            const loaded = [...new Set([...coverage.loaded, ...(coverage.window ?? []), ...(sub.calls.length ? sub.calls : [])])].sort((a, b) => a - b)
+            await mounted.rerender(React.createElement(TranscriptViewer, propsFor(coverage, { loaded, host: host.fn, onActive })))
+            await mounted.settle()
+            await settleAll()
+            await mounted.settle()
+            const card = sub.scrolledTo == null ? null : mounted.container.querySelector(`[data-turn="${sub.scrolledTo}"]`)
+            if (card) expectedTop = card.offsetTop - 12
+          } finally {
+            window.HTMLElement.prototype.scrollTo = base
+            if (offsetTop) Object.defineProperty(window.HTMLElement.prototype, 'offsetTop', offsetTop)
+          }
+          report.check(active === sub.landsOn, `${label}: after the load the active turn is ${active}, expected ${sub.landsOn}`)
+          if (sub.scrolledTo != null) {
+            report.check(expectedTop != null && scrolls.length > 0 && scrolls.at(-1) === expectedTop, `${label}: the last stream scroll ${JSON.stringify(scrolls)} must target the card of turn ${sub.scrolledTo} (top ${expectedTop})`)
+          }
+        }
+        await mounted.unmount()
+      }
+    },
+    async 'gap-run-draws-one-outline'(row, coverage) {
+      const mounted = await mount(React.createElement(TranscriptViewer, propsFor(coverage)))
+      await pin(mounted)
+      const runs = [...timeline(mounted).querySelectorAll('.txn-minimap-gap-run')].map((run) => [...run.children].map((gap) => (gap.classList.contains('txn-minimap-gap') ? Number(gap.dataset.segmentIndex) : null)))
+      const outlined = timeline(mounted).querySelectorAll('.txn-minimap-gap.txn-minimap-hollow').length
+      report.check(JSON.stringify(runs) === JSON.stringify(row.runs) && outlined === 0, `${row.name}: gap runs ${JSON.stringify(runs)} must equal ${JSON.stringify(row.runs)}, each one outline (${outlined} gaps carry their own)`)
+      await mounted.unmount()
+    },
     async 'wordless-segment-draws-bars'(row, coverage) {
       const mounted = await mount(React.createElement(TranscriptViewer, propsFor(coverage)))
       await pin(mounted)
@@ -459,6 +538,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const scenarioOf = (row) => {
     if (SCENARIOS[row.name]) return SCENARIOS[row.name]
     if (row.cursor != null) return SCENARIOS.cursor
+    if (row.subCases || row.key) return SCENARIOS.arrowLoad
     if (row.keys) return SCENARIOS.keys
     if (row.gap != null) return SCENARIOS.gapPress
     if (row.from != null || row.at != null) return SCENARIOS.drag

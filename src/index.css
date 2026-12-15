@@ -4121,24 +4121,37 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
   background: var(--rule-strong);
   z-index: 1;
 }
+/* the bars take no gap: a gap of N-1 hairlines would squeeze narrow bars to nothing. The
+   separator is paint only (an inset shadow in the surface colour) and is dropped when a bar is
+   under 4px wide. Every bar has `flex: 1 1 0`, so all bars in a span are equal and
+   `100cqw / var(--bars)` is the exact bar width (the host sets `--bars` to the bar count). */
 .txn-minimap-span-bars {
   display: flex;
-  gap: var(--stroke-hairline);
+  gap: 0;
   width: 100%;
   height: 100%;
+  container-type: inline-size;
 }
 .txn-minimap-seg { flex: 1 1 0; min-width: 0; height: 100%; }
+.txn-minimap-seg + .txn-minimap-seg {
+  box-shadow: inset max(0px, min(var(--stroke-hairline), calc(100cqw / var(--bars) - 3px))) 0 0 var(--surface);
+}
 .txn-minimap-user { height: calc(var(--sp-1) + var(--stroke-emphasis)); background: var(--teal); }
 .txn-minimap-agent { height: var(--sp-1); align-self: center; background: var(--amber); }
 .txn-minimap-tool { height: var(--stroke-emphasis); align-self: center; background: var(--ink-4); }
+/* hollow: a dashed outline drawn inside the box (negative offset), so it takes no layout width
+   and is no taller than the user bar. A run of unloaded segments is one outlined wrapper whose
+   children keep their segment index. A tail right after a run draws two touching dashed edges;
+   that is accepted. */
 .txn-minimap-hollow {
-  border: var(--bd-strong);
-  border-color: var(--rule-strong);
+  border: 0;
+  outline: var(--stroke-hairline) dashed var(--rule-strong);
+  outline-offset: calc(-1 * var(--stroke-hairline));
   background: transparent;
   border-radius: 0;
 }
-/* adjacent gaps read as one hollow run: top and bottom borders only, so a gap is exactly its share. */
-.txn-minimap-gap { border-inline-width: 0; }
+.txn-minimap-gap-run { display: flex; min-width: 0; }
+.txn-minimap-gap { flex: 0 1 0; min-width: 0; height: 100%; }
 .txn-minimap-tail { cursor: default; }
 .txn-minimap-filtered::after {
   content: "";

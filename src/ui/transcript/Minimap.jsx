@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import { formatInteger } from '../format.js'
-import { TimelineSpanKind, timelineSpans, turnUnit, validPreviewBytes } from './segments.js'
+import { SegmentLanding, TimelineSpanKind, timelineSpans, turnUnit, validPreviewBytes } from './segments.js'
 
 /* TranscriptMinimap: the one timeline in the pinned trace header, for every presentation and
    every read (whole payload, segmented, preview).
@@ -16,14 +16,16 @@ import { TimelineSpanKind, timelineSpans, turnUnit, validPreviewBytes } from './
    optional preview tail:
    - a loaded span draws its turns as decorative bars; a kind is colour AND a three-step height
      ladder (user fills the 6px bar, agent is a shorter centred band, tool the shortest);
-   - a segment not on screen is a hollow span, the preview tail's look, so loaded versus not
-     loaded is a shape difference;
+   - a segment not on screen is hollow, the preview tail's look, so loaded versus not loaded is a
+     shape difference; a run of adjacent unloaded segments draws one dashed outline;
    - a rendered segment whose turns are all filtered out draws a thin solid line;
    - an ink-strong cursor marks the active position.
 
    Input:
-   - arrows step one loaded card, Home/End go to the first/last, PageUp/PageDown step ten; the
-     keyboard never loads;
+   - arrows step one loaded card, Home/End go to the first/last, PageUp/PageDown step ten;
+   - an arrow on the edge stop of its span loads the next unloaded segment in its direction
+     (loaded spans with no bars are skipped), landing on that segment's first turn going right
+     and its last turn going left; Home/End/PageUp/PageDown never load;
    - a press on a loaded span picks the nearer drawn bar (a half step rounds up), moves to the
      card that bar rides on, and starts a drag;
    - a drag, and a press on the tail or a filtered line, clamp to the nearest loaded bar (the
@@ -82,7 +84,7 @@ function layoutBars(spans, stops, barTurns) {
   for (const bar of bars) {
     if (stopSet.has(bar.turn.index)) {
       lastStop = bar.turn
-      flat.push({ turn: bar.turn, x: bar.x })
+      flat.push({ turn: bar.turn, x: bar.x, span: bar.span })
       for (const early of waiting.splice(0)) early.stop = bar.turn
     }
     if (lastStop) bar.stop = lastStop
@@ -90,6 +92,22 @@ function layoutBars(spans, stops, barTurns) {
   }
   const byTurn = new Map(bars.map((bar) => [bar.turn.index, bar]))
   return { perSpan, flat, bars: bars.filter((bar) => bar.stop != null), byTurn }
+}
+
+/** The track's draw units: each maximal run of unloaded spans as one array, every other span as
+    `{ span, afterGap }`, where `afterGap` marks a span that directly follows a run. */
+function spanRuns(spans) {
+  const runs = []
+  for (const span of spans) {
+    const previous = runs[runs.length - 1]
+    if (span.kind === TimelineSpanKind.Unloaded) {
+      if (Array.isArray(previous)) previous.push(span)
+      else runs.push([span])
+    } else {
+      runs.push({ span, afterGap: Array.isArray(previous) })
+    }
+  }
+  return runs
 }
 
 /* distances closer than this are a tie: shares are float fractions, so two bars the same
@@ -118,7 +136,8 @@ function nearestBar(bars, x) {
  * @param {number | null} [props.totalConversationTurns]   the directory's conversation-turn total; preferred over `totalTurns`
  * @param {boolean} [props.openDirectory]  the directory can still grow, so the total is unknown
  * @param {(turnIndex: number) => void} [props.onJump]
- * @param {(segment: number) => void} [props.onSeekSegment]  a press on a hollow segment
+ * @param {(segment: number, landing?: (typeof SegmentLanding)[keyof typeof SegmentLanding]) => void} [props.onSeekSegment]  a press on a hollow
+ *   segment (landing First), or an arrow key at the edge of the loaded content (First going right, Last going left)
  * @param {string} [props.label]          accessible name for the slider
  */
 export default function TranscriptMinimap({
@@ -201,7 +220,7 @@ export default function TranscriptMinimap({
     if (x == null) return
     const span = spanAt(x)
     if (span?.kind === TimelineSpanKind.Unloaded) {
-      onSeekSegment(span.segment)
+      onSeekSegment(span.segment, SegmentLanding.First)
       return
     }
     /* round over every bar the span draws, each mapped to its card */
@@ -228,8 +247,31 @@ export default function TranscriptMinimap({
     if (x != null) jumpToBar(nearestBar(bars, x))
   }
 
+  /* An arrow on the edge stop of its span: the next unloaded segment in the key's direction, read
+     past loaded spans that draw no bars; null at a tail, a span with bars, or the track end. */
+  function edgeGap(dir) {
+    const here = flat[index]
+    if (!here) return null
+    const neighbour = flat[index + dir]
+    if (neighbour && neighbour.span === here.span) return null
+    for (let i = spans.findIndex((span) => span.key === here.span) + dir; i >= 0 && i < spans.length; i += dir) {
+      const span = spans[i]
+      if (span.kind === TimelineSpanKind.Unloaded) return span
+      if (span.kind !== TimelineSpanKind.Loaded || perSpan.get(span.key)?.length) return null
+    }
+    return null
+  }
+
   function onKeyDown(event) {
     const step = KEY_STEP[event.key]
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      const gap = edgeGap(step)
+      if (gap) {
+        event.preventDefault()
+        onSeekSegment(gap.segment, step > 0 ? SegmentLanding.First : SegmentLanding.Last)
+        return
+      }
+    }
     let target
     if (step != null) target = index + step
     else if (event.key === 'Home') target = 0
@@ -257,31 +299,46 @@ export default function TranscriptMinimap({
       onKeyDown={onKeyDown}
     >
       <span className="txn-minimap-track" aria-hidden="true">
-        {spans.map((span, i) => {
+        {spanRuns(spans).map((run) => {
+          if (Array.isArray(run)) {
+            /* one dashed outline frames a run of unloaded segments; each child keeps its segment.
+               A child grows by its share of the RUN: flex-grow values that sum under 1 would
+               leave part of the run unfilled. */
+            const runShare = run.reduce((sum, span) => sum + span.share, 0)
+            return (
+              <span
+                key={run[0].key}
+                className="txn-minimap-span txn-minimap-hollow txn-minimap-gap-run"
+                style={{ flexGrow: runShare }}
+              >
+                {run.map((span) => {
+                  const ordinal = formatInteger(span.segment + 1)
+                  return (
+                    <span
+                      key={span.key}
+                      className="txn-minimap-gap"
+                      data-segment-index={span.segment}
+                      title={openDirectory ? `segment ${ordinal}, not loaded` : `segment ${ordinal} of ${formatInteger(segmentCount)}, not loaded`}
+                      style={{ flexGrow: runShare > 0 ? span.share / runShare : 1 }}
+                    />
+                  )
+                })}
+              </span>
+            )
+          }
+          const { span, afterGap: gapBefore } = run
           const style = { flexGrow: span.share }
           if (span.kind === TimelineSpanKind.Tail) {
             return <span key={span.key} className="txn-minimap-span txn-minimap-hollow txn-minimap-tail" style={style} />
           }
-          if (span.kind === TimelineSpanKind.Unloaded) {
-            const ordinal = formatInteger(span.segment + 1)
-            return (
-              <span
-                key={span.key}
-                className="txn-minimap-span txn-minimap-hollow txn-minimap-gap"
-                data-segment-index={span.segment}
-                title={openDirectory ? `segment ${ordinal}, not loaded` : `segment ${ordinal} of ${formatInteger(segmentCount)}, not loaded`}
-                style={style}
-              />
-            )
-          }
           const spanBars = perSpan.get(span.key) ?? []
-          const afterGap = spans[i - 1]?.kind === TimelineSpanKind.Unloaded ? ' txn-minimap-after-gap' : ''
+          const afterGap = gapBefore ? ' txn-minimap-after-gap' : ''
           if (spanBars.length === 0) {
             return <span key={span.key} className={'txn-minimap-span txn-minimap-filtered' + afterGap} data-segment-index={span.segment ?? undefined} style={style} />
           }
           return (
             <span key={span.key} className={'txn-minimap-span txn-minimap-span-loaded' + afterGap} data-segment-index={span.segment ?? undefined} style={style}>
-              <span className="txn-minimap-span-bars">
+              <span className="txn-minimap-span-bars" style={{ '--bars': spanBars.length }}>
                 {spanBars.map((t) => (
                   <span key={t.identity ?? t.index} className={'txn-minimap-seg txn-minimap-' + segmentKind(t)} />
                 ))}

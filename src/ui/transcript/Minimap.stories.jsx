@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { expect, within, fireEvent } from 'storybook/test'
 import TranscriptMinimap, { TranscriptMinimapLabels } from './Minimap.jsx'
 import { timelineSpans } from './segments.js'
+import YAML from 'yaml'
+import layoutFixture from '../../../scripts/testdata/minimap-layout.yaml?raw'
 
 /* TranscriptMinimap story (exported as TranscriptMinimap). One focusable slider over the visible
    turns, in turn order: the decorative bars form one filled 6px bar on a three-step shape
@@ -125,15 +127,17 @@ async function hollowPlay({ canvasElement }) {
   const trackWidth = track.getBoundingClientRect().width
   const loadedWidth = loaded.getBoundingClientRect().width
   expect(Math.abs(loadedWidth - trackWidth * 0.5)).toBeLessThanOrEqual(2)
-  // the hollow tail is an unfilled square outline styled by --bd-strong in both themes.
+  // the hollow tail is an unfilled square dashed outline in --rule-strong, drawn inside the box.
   const tailStyle = getComputedStyle(tail)
   const probe = canvasElement.ownerDocument.createElement('span')
-  probe.style.borderColor = 'var(--rule-strong)'
+  probe.style.outlineColor = 'var(--rule-strong)'
   slider.parentElement.appendChild(probe)
-  const ruleStrong = getComputedStyle(probe).borderTopColor
+  const ruleStrong = getComputedStyle(probe).outlineColor
   probe.remove()
-  expect(tailStyle.borderTopStyle).toBe('solid')
-  expect(tailStyle.borderTopColor).toBe(ruleStrong)
+  expect(tailStyle.borderTopWidth).toBe('0px')
+  expect(tailStyle.outlineStyle).toBe('dashed')
+  expect(tailStyle.outlineColor).toBe(ruleStrong)
+  expect(parseFloat(tailStyle.outlineOffset)).toBeLessThan(0)
   expect(tailStyle.backgroundColor).toBe('rgba(0, 0, 0, 0)')
   expect(tailStyle.borderTopLeftRadius).toBe('0px')
   // seeking at the loaded boundary (50%) lands on the last loaded turn; seeking into the hollow
@@ -164,8 +168,8 @@ export const HollowTailLight = {
    a hollow span between the loaded spans, sized by its share of the directory. The play function
    runs in a real browser, so it proves the real layout: the spans fill the track exactly (the
    width sum is within 1px of the WHOLE track, not per span), the loaded spans draw their own
-   share (same whole-track tolerance), nothing overflows, a gap draws no
-   side borders, and the hollow outline paints --rule-strong. The 500-segment arguments are the
+   share (same whole-track tolerance), nothing overflows, a run of gaps is one dashed outline
+   drawn inside its box, and the outline paints --rule-strong. The 500-segment arguments are the
    long-directory cases: 3 loaded, and every 5th segment loaded (many narrow loaded spans, each
    after a gap). */
 function segmentArgs(total, loaded) {
@@ -207,7 +211,7 @@ async function gapsPlay({ canvasElement }) {
   const canvas = within(canvasElement)
   const slider = canvas.getByRole('slider', { name: TranscriptMinimapLabels.Timeline })
   const track = slider.querySelector('.txn-minimap-track')
-  const spans = [...track.querySelectorAll('.txn-minimap-span')]
+  const spans = [...track.children]
   const gaps = [...track.querySelectorAll('.txn-minimap-gap')]
   expect(gaps.length).toBeGreaterThan(0)
   expect(slider.getAttribute('aria-valuetext')).toMatch(/^turn 1 of \d+ loaded, [\d,]+ turns in all$/)
@@ -218,23 +222,27 @@ async function gapsPlay({ canvasElement }) {
   expect(Math.abs(sum - trackWidth), `span widths sum to ${sum}px on a ${trackWidth}px track`).toBeLessThanOrEqual(1)
   // the loaded spans keep their own share: flexbox would hide a separator that takes layout width
   // by shrinking the gaps, so the total alone cannot see it. Same whole-track 1px tolerance.
-  const loadedSpans = spans.filter((span) => !span.classList.contains('txn-minimap-gap'))
+  const loadedSpans = spans.filter((span) => !span.classList.contains('txn-minimap-hollow'))
   const loadedWidth = loadedSpans.reduce((total, span) => total + span.getBoundingClientRect().width, 0)
   const loadedShare = loadedSpans.reduce((total, span) => total + Number(span.style.flexGrow), 0) * trackWidth
   expect(Math.abs(loadedWidth - loadedShare), `loaded spans draw ${loadedWidth}px for a ${loadedShare}px share`).toBeLessThanOrEqual(1)
-  // a gap draws top and bottom borders only, in --rule-strong, and no fill.
+  // a run of gaps is one dashed outline in --rule-strong, inside its box, with no border or fill.
   const probe = canvasElement.ownerDocument.createElement('span')
-  probe.style.borderColor = 'var(--rule-strong)'
+  probe.style.outlineColor = 'var(--rule-strong)'
   slider.parentElement.appendChild(probe)
-  const ruleStrong = getComputedStyle(probe).borderTopColor
+  const ruleStrong = getComputedStyle(probe).outlineColor
   probe.remove()
-  const gapStyle = getComputedStyle(gaps[0])
-  expect(gapStyle.borderLeftWidth).toBe('0px')
-  expect(gapStyle.borderRightWidth).toBe('0px')
-  expect(gapStyle.borderTopStyle).toBe('solid')
-  expect(gapStyle.borderTopColor).toBe(ruleStrong)
-  expect(gapStyle.backgroundColor).toBe('rgba(0, 0, 0, 0)')
-  expect(gapStyle.borderTopLeftRadius).toBe('0px')
+  const run = gaps[0].closest('.txn-minimap-gap-run')
+  expect(run).not.toBeNull()
+  const runStyle = getComputedStyle(run)
+  expect(runStyle.borderLeftWidth).toBe('0px')
+  expect(runStyle.borderTopWidth).toBe('0px')
+  expect(runStyle.outlineStyle).toBe('dashed')
+  expect(runStyle.outlineColor).toBe(ruleStrong)
+  expect(parseFloat(runStyle.outlineOffset)).toBeLessThan(0)
+  expect(runStyle.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  expect(runStyle.borderTopLeftRadius).toBe('0px')
+  expect(getComputedStyle(gaps[0]).outlineStyle).toBe('none')
   // a press on a gap asks for that segment and never moves the cursor.
   const before = slider.getAttribute('aria-valuenow')
   const box = gaps[0].getBoundingClientRect()
@@ -250,3 +258,31 @@ export const SegmentGapsFiveHundredLight = { render: () => <GapsBar theme="light
 const everyFifth = Array.from({ length: 100 }, (_, i) => i * 5)
 export const SegmentGapsAlternating = { render: () => <GapsBar total={500} loaded={everyFifth} />, play: gapsPlay }
 export const SegmentGapsAlternatingLight = { render: () => <GapsBar theme="light" total={500} loaded={everyFifth} />, play: gapsPlay }
+
+/* NarrowBars: one loaded span with many bars in a narrow track. The rows come from the
+   minimap-layout fixture by name, so a deleted row fails here instead of passing silently; the
+   journey of the same name measures the real layout in both themes. Args: `row` names the
+   fixture row. */
+const layoutRows = YAML.parse(layoutFixture).bars
+function layoutRow(name) {
+  const row = layoutRows.find((candidate) => candidate.name === name)
+  if (!row) throw new Error(`Minimap.stories NarrowBars: no row ${JSON.stringify(name)} in scripts/testdata/minimap-layout.yaml; add it or pick one of ${layoutRows.map((r) => r.name).join(', ')}`)
+  return row
+}
+function NarrowBar({ theme, row }) {
+  const { width, bars } = layoutRow(row)
+  const barTurns = Array.from({ length: bars }, (_, index) => ({
+    index,
+    role: ['user', 'assistant', 'system'][index % 3],
+    label: String(index + 1),
+    toolCalls: [],
+  }))
+  const [active, setActive] = useState(0)
+  return (
+    <div data-theme={theme} style={{ display: 'flex', alignItems: 'center', width, padding: 0, background: 'var(--surface)' }}>
+      <TranscriptMinimap turns={barTurns} activeTurn={active} onJump={setActive} />
+    </div>
+  )
+}
+export const NarrowBars = { args: { row: 'bars-visible-160' }, render: (args) => <NarrowBar row={args.row} /> }
+export const NarrowBarsLight = { args: { row: 'bars-visible-160' }, render: (args) => <NarrowBar theme="light" row={args.row} /> }

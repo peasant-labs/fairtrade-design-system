@@ -221,6 +221,27 @@ coverages:
     directory: {segments: [4, 4, 4], spans: false}
     loaded: [0]
     expect: {spans: 3, gaps: 2, tails: 0, bars: 4}
+  # three adjacent unloaded segments after the loaded one: one outlined run.
+  - name: gap-run
+    directory: {segments: [4, 4, 4, 4]}
+    loaded: [0]
+    expect: {spans: 4, gaps: 3, tails: 0, bars: 4}
+  # a leading gap: segment 0 is not loaded, so an arrow moving back from turn 4 loads it.
+  - name: older-gap
+    directory: {segments: [4, 4, 4]}
+    loaded: [1, 2]
+    expect: {spans: 3, gaps: 1, tails: 0, bars: 8}
+  # filtered spans (all system notices) on both sides of a gap: an arrow skips them to the gap.
+  - name: filtered-gap
+    directory: {segments: [4, 4, 4, 4, 4], systemOnly: [1, 3]}
+    loaded: [0, 1, 3, 4]
+    expect: {spans: 5, gaps: 1, tails: 0, bars: 8, filtered: 2}
+  # the window [1, 2] holds segment 2 back until segment 1 arrives; segment 3 renders.
+  - name: held-window-older
+    directory: {segments: [4, 4, 4, 4]}
+    loaded: [2, 3]
+    window: [1, 2]
+    expect: {spans: 4, gaps: 3, tails: 0, bars: 4}
 
 # every presentation x coverage cell mounts exactly one pinned timeline and the coverage's shape.
 matrixCases:
@@ -254,22 +275,54 @@ mountedCases:
   - {name: cursor-middle-span-last, coverage: one-turn, active: 4, cursor: '5/6'}
   - {name: cursor-two-segment-join, coverage: join, active: 1, cursor: '1/2', alsoActive: 2}
   - {name: cursor-preview-half, coverage: preview, active: 7, cursor: '1/2'}
-  # keys from a start turn: the turn each key reaches, and no segment load.
-  - name: keys-cross-a-gap-without-loading
+  # keys from a start turn: the turn each key reaches, and no segment load. Arrows step one stop
+  # inside a span; Home/End/PageUp/PageDown clamp to the loaded stops and never load.
+  - name: keys-step-inside-spans-and-clamp
     coverage: segment-partial
-    start: 3
-    keys: [[ArrowRight, 8], [ArrowLeft, 3], [PageDown, 11], [PageUp, 0], [End, 11], [Home, 0]]
+    start: 1
+    keys: [[ArrowRight, 2], [ArrowLeft, 1], [PageDown, 11], [PageUp, 0], [End, 11], [Home, 0]]
   - name: keys-stop-at-the-last-loaded-turn
     coverage: newer-gap
     start: 3
-    keys: [[ArrowRight, 3], [End, 3], [PageDown, 3]]
+    keys: [[End, 3], [PageDown, 3]]
     boundaryLoads: 1
+  # an arrow at the edge of the loaded content. `from` reaches `start` from Home (default) or
+  # End; `calls` are the requests after `presses` presses of `key`; with `landsOn` the requested
+  # segment then renders and the active turn must be `landsOn` (and with `scrolledTo`, the last
+  # stream scroll targets that card). `settleEach` settles the host after every press. A row that
+# requests nothing names the turn the key `reaches` instead.
+  - name: arrow-loads-adjacent-gap-segment
+    host: promise
+    coverage: segment-partial
+    subCases:
+      - {label: right middle gap, coverage: segment-partial, start: 3, key: ArrowRight, calls: [1], landsOn: 4}
+      - {label: left middle gap, coverage: segment-partial, from: end, start: 8, key: ArrowLeft, calls: [1], landsOn: 7}
+      - {label: left leading gap, coverage: older-gap, start: 4, key: ArrowLeft, calls: [0], landsOn: 3}
+      - {label: right trailing gap, coverage: newer-gap, start: 3, key: ArrowRight, calls: [1], landsOn: 4}
+      - {label: right into a run, coverage: gap-run, start: 3, key: ArrowRight, calls: [1], landsOn: 4}
+  - name: arrow-skips-filtered-span-to-gap
+    host: promise
+    coverage: filtered-gap
+    subCases:
+      - {label: right, start: 3, key: ArrowRight, calls: [2], landsOn: 8}
+      - {label: left, from: end, start: 16, key: ArrowLeft, calls: [2], landsOn: 11}
+  - {name: held-arrow-requests-once, coverage: segment-partial, host: promise, start: 3, key: ArrowRight, presses: 5, calls: [1]}
+  - {name: arrow-after-reject-requests-again, coverage: segment-partial, host: reject, start: 3, key: ArrowRight, presses: 2, settleEach: true, calls: [1, 1]}
+  - {name: arrow-left-lands-on-last-turn-in-view, coverage: segment-partial, host: promise, from: end, start: 8, key: ArrowLeft, calls: [1], landsOn: 7, scrolledTo: 7}
+  - {name: held-window-arrow-left-lands-last, coverage: held-window-older, host: record, start: 12, key: ArrowLeft, calls: [], landsOn: 11}
+  - {name: arrow-mid-span-loads-nothing, coverage: segment-partial, host: promise, start: 1, key: ArrowRight, calls: [], reaches: 2}
+  - {name: arrow-at-transcript-end-loads-nothing, coverage: segment-complete, host: promise, from: end, start: 11, key: ArrowRight, calls: [], reaches: 11}
+  - {name: arrow-into-tail-loads-nothing, coverage: preview, host: promise, from: end, start: 7, key: ArrowRight, calls: [], reaches: 7}
+  # a run of adjacent unloaded segments draws one outline; each child keeps its segment index.
+  - {name: gap-run-draws-one-outline, coverage: gap-run, runs: [[1, 2, 3]]}
   # pointer rows: `at` is a track fraction, `gap` the ordinal of a hollow span to press at its centre.
   - {name: gap-press-requests-ordinal, coverage: segment-partial, host: promise, gap: 1, presses: 2, calls: [1], landsOn: 4}
   - {name: gap-press-sets-loading-state, coverage: segment-partial, host: promise, gap: 1}
   - {name: gap-press-after-reject-requests-again, coverage: segment-partial, host: reject, gap: 1, calls: [1, 1]}
   # the load resolves but the host never renders the segment: a second press asks again.
   - {name: gap-press-retries-after-unrendered-resolve, coverage: segment-partial, host: promise, gap: 1, calls: [1, 1]}
+  # a press on the centre of the second segment of a run asks for that segment.
+  - {name: gap-press-second-segment-of-run, coverage: gap-run, host: promise, gap: 2, calls: [2], landsOn: 8}
   - {name: gap-press-without-host-sets-nothing, coverage: segment-partial, host: none, gap: 1, calls: [1]}
   - {name: held-gap-press-requests-nothing, coverage: held-window, host: record, gap: 2, landsOn: 8}
   - {name: held-gap-press-cleared-on-window-failure, coverage: held-window, host: reject, gap: 2}

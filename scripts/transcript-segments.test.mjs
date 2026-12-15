@@ -664,7 +664,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       stream.dispatchEvent(new window.Event('scroll', { bubbles: true }))
     })
     await mounted.settle()
-    const spans = mounted.container.querySelectorAll('.txn-sticky .txn-minimap-span')
+    /* one unit per segment: a loaded span, or one gap inside a run's single outline */
+    const spans = mounted.container.querySelectorAll('.txn-sticky .txn-minimap-track > .txn-minimap-span:not(.txn-minimap-gap-run), .txn-sticky .txn-minimap-gap')
     const gaps = mounted.container.querySelectorAll('.txn-sticky .txn-minimap-gap')
     report.check(spans.length === totalSegments, `${name} mounted: ${spans.length} timeline spans on ${totalSegments} segments`)
     report.check(gaps.length === totalSegments - 1 && new Set([...gaps].map((gap) => gap.dataset.segmentIndex)).size === totalSegments - 1, `${name} mounted: every unloaded segment is one hollow span keyed by its index`)
@@ -744,7 +745,7 @@ function positionedDocument(row) {
 }
 /* the geometry loads segments.js through vite, so the manifest's source mutations reach it */
 await withMountedSource(async ({ load }) => {
-const { loadedRegions, regionBoundaries, boundaryCaption, placeBoundaries, segmentSeekTarget, windowFailureCaption } = await load('/src/ui/transcript/segments.js')
+const { loadedRegions, regionBoundaries, boundaryCaption, placeBoundaries, segmentSeekTarget, SegmentLanding, windowFailureCaption } = await load('/src/ui/transcript/segments.js')
 for (const row of fixture.positionedGeometryCases) {
   const name = row.name
   if (name === 'regions-no-spread-150000-turns') {
@@ -753,6 +754,14 @@ for (const row of fixture.positionedGeometryCases) {
     let thrown = null
     try { regions = loadedRegions({ totalSegments: 1 }, [{ index: 0, turns }]) } catch (error) { thrown = error }
     report.check(thrown === null && regions?.length === 1 && regions[0].turns.length === row.turns && regions[0].firstTurn === 0 && regions[0].lastTurn === row.turns - 1, `${name}: one dense segment builds one region of every turn with single-pass bounds, received ${thrown ? thrown.name : JSON.stringify(regions?.map((region) => [region.firstTurn, region.lastTurn, region.turns.length]))}`)
+    continue
+  }
+  if (row.navigable) {
+    const landing = Object.values(SegmentLanding).find((value) => value === row.landing)
+    if (!landing) throw new Error(`${FIXTURE} ${name}: landing ${JSON.stringify(row.landing)} is not one of ${Object.values(SegmentLanding).join(', ')}`)
+    const turns = row.navigable.map(([index, segmentIndex]) => ({ index, segmentIndex }))
+    const got = segmentSeekTarget(row.seekOrdinal, turns, true, landing)
+    report.check(got === row.expectPosition, `${name}: a ${landing}-landing seek to segment ${row.seekOrdinal} lands on ${got}, expected ${row.expectPosition}`)
     continue
   }
   const { directory, segmentOf } = positionedDocument(row)
