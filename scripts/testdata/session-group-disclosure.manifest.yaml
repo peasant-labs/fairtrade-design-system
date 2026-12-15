@@ -1,4 +1,4 @@
 # Required-NAME manifest for session-group-disclosure.yaml: deletion protection for the cases and
 # mutations the disclosure journey covers.
 requiredCaseNames: [default, legacy-props, bare, long-label-320]
-requiredMutationNames: [indent restored]
+requiredMutationNames: [indent restored, label wraps]

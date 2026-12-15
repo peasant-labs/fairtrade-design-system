@@ -24,12 +24,20 @@ mutations:
   - name: hollow uses a border
     row: hollow-outline
     css: '.txn-minimap-hollow { border: 1px solid; }'
-    expect: 'hollow-outline:'
+    expect: 'hollow-outline: border-top-width'
   - name: bar gap restored
     row: bars-visible-160
     css: '.txn-minimap-span-bars { gap: 1px; }'
-    expect: 'bars-visible-160:'
+    expect: 'bars-visible-160: bars sum'
   - name: separator never collapses
     row: bars-visible-120
     css: '.txn-minimap-seg + .txn-minimap-seg { box-shadow: inset 1px 0 0 var(--surface); }'
     expect: 'bars-visible-120: separator'
+  - name: separator always off
+    row: bars-separated-480
+    css: '.txn-minimap-seg + .txn-minimap-seg { box-shadow: none; }'
+    expect: 'bars-separated-480: separator'
+  - name: hollow outline fades
+    row: hollow-contrast
+    css: '.txn-minimap-hollow { outline-color: var(--surface); }'
+    expect: 'hollow-contrast: outline contrast'

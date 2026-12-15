@@ -25,3 +25,7 @@ mutations:
     row: legacy-props
     css: '.sgd { padding-left: var(--sp-5); }'
     expect: 'legacy-props: padding-left'
+  - name: label wraps
+    row: long-label-320
+    css: '.sgd-count { white-space: normal; }'
+    expect: 'long-label-320: label'
