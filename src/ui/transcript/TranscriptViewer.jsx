@@ -1516,6 +1516,8 @@ export default function TranscriptViewer({
   function seekSegment(ordinal, landing = SegmentLanding.First) {
     if (!Number.isInteger(ordinal) || ordinal < 0) return
     if (renderedIndexes.has(ordinal)) {
+      /* the timeline never offers a rendered segment (it draws it as loaded), so `landing` is
+         unreachable here today; it is passed so a future caller lands where it asked */
       const target = segmentSeekTarget(ordinal, navigableTurns, true, landing)
       if (target != null) jumpTo(target, { switchTab: false })
       return

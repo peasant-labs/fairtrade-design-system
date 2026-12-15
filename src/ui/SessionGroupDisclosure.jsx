@@ -32,9 +32,9 @@ import { ChevronDown, ChevronRight } from 'lucide-react'
  * @param {boolean} [props.bare] - drop the outer border when the group sits
  *   inside an already-bordered panel
  * @param {boolean} [props.indent] - @deprecated ignored; the control is always
- *   compact. Removed at the next breaking release.
+ *   compact. Removed at the next breaking release (fairtrade-design-system#401).
  * @param {boolean} [props.showActionHint] - @deprecated ignored; the control
- *   never shows a trailing hint. Removed at the next breaking release.
+ *   never shows a trailing hint. Removed at the next breaking release (fairtrade-design-system#401).
  * @param {string} [props.testID] - base for the wrapper and control test ids:
  *   `<base>`, `<base>-toggle`, and `<base>-label`
  * @param {import('react').ReactNode} [props.children] - revealed only while

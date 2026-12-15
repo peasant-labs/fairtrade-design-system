@@ -4123,8 +4123,9 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 }
 /* the bars take no gap: a gap of N-1 hairlines would squeeze narrow bars to nothing. The
    separator is paint only (an inset shadow in the surface colour) and is dropped when a bar is
-   under 4px wide. Every bar has `flex: 1 1 0`, so all bars in a span are equal and
-   `100cqw / var(--bars)` is the exact bar width (the host sets `--bars` to the bar count). */
+   under 4px wide: 3px is the narrowest bar that still shows colour beside a 1px separator, so
+   `bar width - 3px` reaches 1px exactly at a 4px bar. Every bar has `flex: 1 1 0`, so all bars
+   in a span are equal and `100cqw / var(--bars)` is the exact bar width (the host sets `--bars` to the bar count). */
 .txn-minimap-span-bars {
   display: flex;
   gap: 0;

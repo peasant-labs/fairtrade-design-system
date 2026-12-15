@@ -296,7 +296,7 @@ mountedCases:
   # End; `calls` are the requests after `presses` presses of `key`; with `landsOn` the requested
   # segment then renders and the active turn must be `landsOn` (and with `scrolledTo`, the last
   # stream scroll targets that card). `settleEach` settles the host after every press. A row that
-# requests nothing names the turn the key `reaches` instead.
+  # requests nothing names the turn the key `reaches` instead.
   - name: arrow-loads-adjacent-gap-segment
     host: promise
     coverage: segment-partial
