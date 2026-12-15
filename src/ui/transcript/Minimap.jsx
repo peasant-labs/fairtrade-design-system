@@ -23,8 +23,8 @@ import { SegmentLanding, TimelineSpanKind, timelineSpans, turnUnit, validPreview
 
    Input:
    - arrows step one loaded card, Home/End go to the first/last, PageUp/PageDown step ten;
-   - an arrow on the edge stop of its span loads the next unloaded segment in its direction
-     (loaded spans with no bars are skipped), landing on that segment's first turn going right
+   - an arrow on the last stop before unloaded content loads the next unloaded segment in its
+     direction (loaded spans that hold no stop are skipped, with or without bars), landing on that segment's first turn going right
      and its last turn going left; Home/End/PageUp/PageDown never load;
    - a press on a loaded span picks the nearer drawn bar (a half step rounds up), moves to the
      card that bar rides on, and starts a drag;
@@ -247,17 +247,19 @@ export default function TranscriptMinimap({
     if (x != null) jumpToBar(nearestBar(bars, x))
   }
 
-  /* An arrow on the edge stop of its span: the next unloaded segment in the key's direction, read
-     past loaded spans that draw no bars; null at a tail, a span with bars, or the track end. */
+  /* An arrow at the last stop before unloaded content in its direction: the first unloaded
+     segment between this stop and the next stop (or the track end), walking past loaded spans
+     that hold no stop, with or without bars. Null when the next stop comes first, or at a tail. */
   function edgeGap(dir) {
     const here = flat[index]
     if (!here) return null
-    const neighbour = flat[index + dir]
-    if (neighbour && neighbour.span === here.span) return null
+    const next = flat[index + dir]?.span
+    if (next === here.span) return null
     for (let i = spans.findIndex((span) => span.key === here.span) + dir; i >= 0 && i < spans.length; i += dir) {
       const span = spans[i]
+      if (span.key === next) return null
       if (span.kind === TimelineSpanKind.Unloaded) return span
-      if (span.kind !== TimelineSpanKind.Loaded || perSpan.get(span.key)?.length) return null
+      if (span.kind === TimelineSpanKind.Tail) return null
     }
     return null
   }

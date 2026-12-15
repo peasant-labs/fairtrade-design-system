@@ -236,6 +236,12 @@ coverages:
     directory: {segments: [4, 4, 4, 4, 4], systemOnly: [1, 3]}
     loaded: [0, 1, 3, 4]
     expect: {spans: 5, gaps: 1, tails: 0, bars: 8, filtered: 2}
+  # loaded spans of wordless tool turns on both sides of a gap: they draw bars but hold no slider
+  # stop, so an arrow at the last stop before them walks past them to the gap.
+  - name: stopless-gap
+    directory: {segments: [4, 4, 4, 4, 4], wordless: [1, 3]}
+    loaded: [0, 1, 3, 4]
+    expect: {spans: 5, gaps: 1, tails: 0, bars: 16}
   # the window [1, 2] holds segment 2 back until segment 1 arrives; segment 3 renders.
   - name: held-window-older
     directory: {segments: [4, 4, 4, 4]}
@@ -303,6 +309,12 @@ mountedCases:
   - name: arrow-skips-filtered-span-to-gap
     host: promise
     coverage: filtered-gap
+    subCases:
+      - {label: right, start: 3, key: ArrowRight, calls: [2], landsOn: 8}
+      - {label: left, from: end, start: 16, key: ArrowLeft, calls: [2], landsOn: 11}
+  - name: arrow-skips-stopless-span-with-bars-to-gap
+    host: promise
+    coverage: stopless-gap
     subCases:
       - {label: right, start: 3, key: ArrowRight, calls: [2], landsOn: 8}
       - {label: left, from: end, start: 16, key: ArrowLeft, calls: [2], landsOn: 11}

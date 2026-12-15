@@ -45,6 +45,7 @@ requiredCoverages:
   - older-gap
   - filtered-gap
   - held-window-older
+  - stopless-gap
 requiredMatrixCases:
   - ledger-whole
   - ledger-segment-none
@@ -74,6 +75,7 @@ requiredMountedCases:
   - keys-stop-at-the-last-loaded-turn
   - arrow-loads-adjacent-gap-segment
   - arrow-skips-filtered-span-to-gap
+  - arrow-skips-stopless-span-with-bars-to-gap
   - held-arrow-requests-once
   - arrow-after-reject-requests-again
   - arrow-left-lands-on-last-turn-in-view
@@ -133,6 +135,7 @@ requiredMutationNames:
   - arrow loads the far side of the gap
   - arrow bypasses the in-flight guard
   - arrow stops at a filtered span
+  - arrow stops at a stop-less span with bars
   - held seek drops landing
   - gap run wrapper removed
   - bars drawn from slider stops only
@@ -257,9 +260,14 @@ mutations:
     expectedDiagnostic: "held-arrow-requests-once: requests"
   - name: arrow stops at a filtered span
     file: src/ui/transcript/Minimap.jsx
-    find: "      if (span.kind !== TimelineSpanKind.Loaded || perSpan.get(span.key)?.length) return null\n"
-    replace: "      return null\n"
+    find: "      if (span.kind === TimelineSpanKind.Tail) return null\n"
+    replace: "      if (span.kind !== TimelineSpanKind.Unloaded) return null\n"
     expectedDiagnostic: "arrow-skips-filtered-span-to-gap"
+  - name: arrow stops at a stop-less span with bars
+    file: src/ui/transcript/Minimap.jsx
+    find: "      if (span.kind === TimelineSpanKind.Tail) return null\n"
+    replace: "      if (span.kind === TimelineSpanKind.Tail || perSpan.get(span.key)?.length) return null\n"
+    expectedDiagnostic: "arrow-skips-stopless-span-with-bars-to-gap"
   - name: held seek drops landing
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "      pendingSeekRef.current = { index: ordinal, held: true, landing }\n"
