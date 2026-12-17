@@ -529,11 +529,23 @@
   },
   {
     "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout hollow-hatch"
+  },
+  {
+    "project": "dark",
     "title": "minimap-layout.journey.mjs › minimap layout hollow-outline"
   },
   {
     "project": "dark",
     "title": "minimap-layout.journey.mjs › minimap layout mutation: bar gap restored"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: dashed restored"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hatch removed"
   },
   {
     "project": "dark",
@@ -1837,11 +1849,23 @@
   },
   {
     "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout hollow-hatch"
+  },
+  {
+    "project": "light",
     "title": "minimap-layout.journey.mjs › minimap layout hollow-outline"
   },
   {
     "project": "light",
     "title": "minimap-layout.journey.mjs › minimap layout mutation: bar gap restored"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: dashed restored"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hatch removed"
   },
   {
     "project": "light",
