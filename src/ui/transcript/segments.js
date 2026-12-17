@@ -421,13 +421,20 @@ export function placeBoundaries(boundaries, rows) {
   return { leading, trailing, after, before, count: after.size + before.size + (leading ? 1 : 0) + (trailing ? 1 : 0) }
 }
 
+/** Where a timeline seek lands inside its segment: the first navigable turn (a press, or an
+    arrow key moving forward) or the last (an arrow key moving back into an older segment). */
+export const SegmentLanding = Object.freeze({ First: 'first', Last: 'last' })
+
 /** The turn a timeline seek to segment `ordinal` lands on, read from the navigable turns.
-    The first navigable turn of that segment when it has one. A rendered segment whose every
-    turn is filtered out lands on the nearest navigable turn of another segment, the earlier one
-    on a tie. Null while the segment is not rendered: the seek waits for its turns. */
-export function segmentSeekTarget(ordinal, turns, rendered = false) {
+    The first navigable turn of that segment when it has one, or its last one when `landing` is
+    `SegmentLanding.Last`. A rendered segment whose every turn is filtered out lands on the
+    nearest navigable turn of another segment, the earlier one on a tie. Null while the segment
+    is not rendered: the seek waits for its turns. */
+export function segmentSeekTarget(ordinal, turns, rendered = false, landing = SegmentLanding.First) {
   if (!isFiniteNumber(ordinal)) return null
-  const own = turns.find((turn) => turn.segmentIndex === ordinal)
+  const own = landing === SegmentLanding.Last
+    ? turns.findLast((turn) => turn.segmentIndex === ordinal)
+    : turns.find((turn) => turn.segmentIndex === ordinal)
   if (own) return own.index
   if (!rendered) return null
   let before = null

@@ -513,6 +513,66 @@
   },
   {
     "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout bars-separated-480"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout bars-visible-120"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout bars-visible-160"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout hollow-contrast"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout hollow-hatch"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout hollow-outline"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: bar gap restored"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: dashed restored"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hatch direction reverted"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hatch removed"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hollow fills the bar height"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hollow outline fades"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hollow uses a border"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: separator always off"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: separator never collapses"
+  },
+  {
+    "project": "dark",
     "title": "page-frame.journey.mjs › page frame analytics overview desktop"
   },
   {
@@ -593,15 +653,27 @@
   },
   {
     "project": "dark",
-    "title": "session-group-disclosure.journey.mjs › session group disclosure › explicit-false: expands, collapses, states its count, and passes axe"
+    "title": "session-group-disclosure.journey.mjs › session group disclosure › bare: expands, collapses, states its count, and passes axe"
   },
   {
     "project": "dark",
-    "title": "session-group-disclosure.journey.mjs › session group disclosure › explicit-true: expands, collapses, states its count, and passes axe"
+    "title": "session-group-disclosure.journey.mjs › session group disclosure › default: expands, collapses, states its count, and passes axe"
   },
   {
     "project": "dark",
-    "title": "session-group-disclosure.journey.mjs › session group disclosure › omitted-default: expands, collapses, states its count, and passes axe"
+    "title": "session-group-disclosure.journey.mjs › session group disclosure › legacy-props: expands, collapses, states its count, and passes axe"
+  },
+  {
+    "project": "dark",
+    "title": "session-group-disclosure.journey.mjs › session group disclosure › long-label-320: expands, collapses, states its count, and passes axe"
+  },
+  {
+    "project": "dark",
+    "title": "session-group-disclosure.journey.mjs › session group disclosure › mutation: indent restored"
+  },
+  {
+    "project": "dark",
+    "title": "session-group-disclosure.journey.mjs › session group disclosure › mutation: label wraps"
   },
   {
     "project": "dark",
@@ -1769,6 +1841,66 @@
   },
   {
     "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout bars-separated-480"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout bars-visible-120"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout bars-visible-160"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout hollow-contrast"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout hollow-hatch"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout hollow-outline"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: bar gap restored"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: dashed restored"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hatch direction reverted"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hatch removed"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hollow fills the bar height"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hollow outline fades"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hollow uses a border"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: separator always off"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: separator never collapses"
+  },
+  {
+    "project": "light",
     "title": "page-frame.journey.mjs › page frame analytics overview desktop"
   },
   {
@@ -1849,15 +1981,27 @@
   },
   {
     "project": "light",
-    "title": "session-group-disclosure.journey.mjs › session group disclosure › explicit-false: expands, collapses, states its count, and passes axe"
+    "title": "session-group-disclosure.journey.mjs › session group disclosure › bare: expands, collapses, states its count, and passes axe"
   },
   {
     "project": "light",
-    "title": "session-group-disclosure.journey.mjs › session group disclosure › explicit-true: expands, collapses, states its count, and passes axe"
+    "title": "session-group-disclosure.journey.mjs › session group disclosure › default: expands, collapses, states its count, and passes axe"
   },
   {
     "project": "light",
-    "title": "session-group-disclosure.journey.mjs › session group disclosure › omitted-default: expands, collapses, states its count, and passes axe"
+    "title": "session-group-disclosure.journey.mjs › session group disclosure › legacy-props: expands, collapses, states its count, and passes axe"
+  },
+  {
+    "project": "light",
+    "title": "session-group-disclosure.journey.mjs › session group disclosure › long-label-320: expands, collapses, states its count, and passes axe"
+  },
+  {
+    "project": "light",
+    "title": "session-group-disclosure.journey.mjs › session group disclosure › mutation: indent restored"
+  },
+  {
+    "project": "light",
+    "title": "session-group-disclosure.journey.mjs › session group disclosure › mutation: label wraps"
   },
   {
     "project": "light",

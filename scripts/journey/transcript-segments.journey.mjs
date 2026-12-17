@@ -124,7 +124,7 @@ for (const anchor of [60]) {
        outside the window are hollow */
     await stream.evaluate((node) => { node.scrollTop = node.scrollHeight })
     await expect(page.locator('#inuse .txn-sticky .txn-minimap')).toHaveCount(1)
-    await expect(page.locator('#inuse .txn-sticky .txn-minimap-span')).toHaveCount(13)
+    await expect(page.locator('#inuse .txn-sticky .txn-minimap-track > .txn-minimap-span:not(.txn-minimap-gap-run), #inuse .txn-sticky .txn-minimap-gap')).toHaveCount(13)
     expect(await page.locator('#inuse .txn-sticky .txn-minimap-gap').count()).toBeGreaterThan(0)
     const positions = await expectPositions(page, `segments jump ${anchor} ${theme}`)
     expect(positions.valueText).toHaveLength(1)

@@ -27,7 +27,7 @@ Files are named `<surface>-<theme>.png`. Themes: `dark` (default) and `light`
 | `txn-highlights` | `.txn-app` | highlights tab (full app frame) |
 | `txn-scorecard` | `.txn-scorecard` | the scorecard sub-region only (token efficiency / prompt quality / loop efficiency bands) — distinct clip from `txn-highlights` |
 | `txn-trace-canvas` | `.txn-app` (full stream) | the WHOLE full-trace list, captured at full stream height (via `shotTall`, which grows the viewport so every turn is in one frame) with "expand all tool calls" on — every turn card, both thinking blocks, all five exercised per-kind tool renderers (read / edit / bash / grep / task), the exploration + implementation phase markers, the user-turn task boundaries, the checkpoint divider, and the nested subagent turn |
-| `txn-timeline` | `.txn-sticky .txn-minimap` | the condensed timeline element only, revealed by scrolling the trace stream — distinct clip from `txn-rails`. It has no pre-lift baseline: the `txn-scrubber-*.png` files captured the retired tick scrubber and stay only as history, so the imgdiff lists below leave it out |
+| `txn-timeline` | `.txn-sticky .txn-minimap` | the condensed timeline element only, revealed by scrolling the trace stream — distinct clip from `txn-rails`. It has no pre-lift baseline, so the imgdiff lists below leave it out |
 | `txn-rails` | `.txn-app` | the left user-turns outline rail + the right filters rail, stream scrolled back to top |
 | `txn-label-popover` | `.txn-app` | the per-turn label popover overlay |
 | `txn-graph` | `.txn-app` | the trajectory graph view (turn nodes, tool pills, subagent lane, legend, minimap) |

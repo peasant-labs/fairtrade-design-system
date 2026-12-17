@@ -1529,12 +1529,6 @@
         "bare": {
           "control": "boolean"
         },
-        "indent": {
-          "control": "boolean"
-        },
-        "showActionHint": {
-          "control": "boolean"
-        },
         "label": {
           "control": "text"
         },
@@ -1554,8 +1548,7 @@
       "stories": [
         "Playground",
         "ExpandsAndCollapses",
-        "Indented",
-        "WithoutActionHint"
+        "Bare"
       ]
     },
     {

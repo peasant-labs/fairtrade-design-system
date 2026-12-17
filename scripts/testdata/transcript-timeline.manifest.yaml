@@ -41,6 +41,11 @@ requiredCoverages:
   - wordless-gap
   - wordless-lead
   - closed-gaps-turns
+  - gap-run
+  - older-gap
+  - filtered-gap
+  - held-window-older
+  - stopless-gap
 requiredMatrixCases:
   - ledger-whole
   - ledger-segment-none
@@ -66,8 +71,20 @@ requiredMountedCases:
   - cursor-middle-span-last
   - cursor-two-segment-join
   - cursor-preview-half
-  - keys-cross-a-gap-without-loading
+  - keys-step-inside-spans-and-clamp
   - keys-stop-at-the-last-loaded-turn
+  - arrow-loads-adjacent-gap-segment
+  - arrow-skips-filtered-span-to-gap
+  - arrow-skips-stopless-span-with-bars-to-gap
+  - held-arrow-requests-once
+  - arrow-after-reject-requests-again
+  - arrow-left-lands-on-last-turn-in-view
+  - held-window-arrow-left-lands-last
+  - arrow-mid-span-loads-nothing
+  - arrow-at-transcript-end-loads-nothing
+  - arrow-into-tail-loads-nothing
+  - gap-run-draws-one-outline
+  - gap-press-second-segment-of-run
   - gap-press-requests-ordinal
   - gap-press-sets-loading-state
   - gap-press-after-reject-requests-again
@@ -114,7 +131,13 @@ requiredMutationNames:
   - held gap press requests
   - held pending seek never clears
   - seek lands on a filtered turn
-  - keyboard loads across a gap
+  - arrow load lands on first turn
+  - arrow loads the far side of the gap
+  - arrow bypasses the in-flight guard
+  - arrow stops at a filtered span
+  - arrow stops at a stop-less span with bars
+  - held seek drops landing
+  - gap run wrapper removed
   - bars drawn from slider stops only
   - value text prints the display label
   - a wordless active turn reads the first stop
@@ -127,8 +150,8 @@ mutations:
     expectedDiagnostic: "classic-segment-partial: timeline shape"
   - name: gap drawn filled
     file: src/ui/transcript/Minimap.jsx
-    find: 'className="txn-minimap-span txn-minimap-hollow txn-minimap-gap"'
-    replace: 'className="txn-minimap-span txn-minimap-span-loaded"'
+    find: 'className="txn-minimap-gap"'
+    replace: 'className="txn-minimap-seg txn-minimap-user"'
     expectedDiagnostic: "ledger-segment-partial: timeline shape"
   - name: weight from rendered turns
     file: src/ui/transcript/segments.js
@@ -187,8 +210,8 @@ mutations:
     expectedDiagnostic: "gap-press-sets-loading-state"
   - name: held gap press requests
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "      pendingSeekRef.current = { index: ordinal, held: true }\n"
-    replace: "      pendingSeekRef.current = { index: ordinal, held: true }\n      onLoadSegment?.(ordinal)\n"
+    find: "      pendingSeekRef.current = { index: ordinal, held: true, landing }\n"
+    replace: "      pendingSeekRef.current = { index: ordinal, held: true, landing }\n      onLoadSegment?.(ordinal)\n"
     expectedDiagnostic: "held-gap-press-requests-nothing: a held segment press requests nothing"
   - name: held pending seek never clears
     file: src/ui/transcript/TranscriptViewer.jsx
@@ -197,14 +220,9 @@ mutations:
     expectedDiagnostic: "held-gap-press-cleared-on-window-failure"
   - name: seek lands on a filtered turn
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "    const target = segmentSeekTarget(pending.index, navigableTurns, true)"
-    replace: "    const target = segmentSeekTarget(pending.index, turns, true)"
+    find: "    const target = segmentSeekTarget(pending.index, navigableTurns, true, pending.landing)"
+    replace: "    const target = segmentSeekTarget(pending.index, turns, true, pending.landing)"
     expectedDiagnostic: "gap-seek-skips-filtered-first-turn: after the load the active turn is"
-  - name: keyboard loads across a gap
-    file: src/ui/transcript/Minimap.jsx
-    find: "    jumpToBar(flat[Math.max(0, Math.min(last, target))])"
-    replace: "    if (target > last) { const next = spans.find((span) => span.kind === TimelineSpanKind.Unloaded && span.start >= (flat[last]?.x ?? 0)); if (next) onSeekSegment(next.segment) }\n    jumpToBar(flat[Math.max(0, Math.min(last, target))])"
-    expectedDiagnostic: "keys-stop-at-the-last-loaded-turn: the keys request no segment"
   - name: bars drawn from slider stops only
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "                    barTurns={timelineBarTurns}\n"
@@ -225,3 +243,38 @@ mutations:
     find: "        if (ok) current.settled = true\n"
     replace: "        if (ok) void current\n"
     expectedDiagnostic: "gap-press-retries-after-unrendered-resolve: requests"
+  - name: arrow load lands on first turn
+    file: src/ui/transcript/Minimap.jsx
+    find: "onSeekSegment(gap.segment, step > 0 ? SegmentLanding.First : SegmentLanding.Last)"
+    replace: "onSeekSegment(gap.segment, SegmentLanding.First)"
+    expectedDiagnostic: "arrow-loads-adjacent-gap-segment (left middle gap): after the load the active turn is"
+  - name: arrow loads the far side of the gap
+    file: src/ui/transcript/Minimap.jsx
+    find: "      if (span.kind === TimelineSpanKind.Unloaded) return span\n"
+    replace: "      if (span.kind === TimelineSpanKind.Unloaded) { let far = i; while (spans[far + dir]?.kind === TimelineSpanKind.Unloaded) far += dir; return spans[far] }\n"
+    expectedDiagnostic: "arrow-loads-adjacent-gap-segment (right into a run): requests"
+  - name: arrow bypasses the in-flight guard
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "    if (loadingSegment === ordinal || (waiting?.index === ordinal && !waiting.settled)) return\n"
+    replace: ""
+    expectedDiagnostic: "held-arrow-requests-once: requests"
+  - name: arrow stops at a filtered span
+    file: src/ui/transcript/Minimap.jsx
+    find: "      if (span.kind === TimelineSpanKind.Tail) return null\n"
+    replace: "      if (span.kind !== TimelineSpanKind.Unloaded) return null\n"
+    expectedDiagnostic: "arrow-skips-filtered-span-to-gap"
+  - name: arrow stops at a stop-less span with bars
+    file: src/ui/transcript/Minimap.jsx
+    find: "      if (span.kind === TimelineSpanKind.Tail) return null\n"
+    replace: "      if (span.kind === TimelineSpanKind.Tail || perSpan.get(span.key)?.length) return null\n"
+    expectedDiagnostic: "arrow-skips-stopless-span-with-bars-to-gap"
+  - name: held seek drops landing
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "      pendingSeekRef.current = { index: ordinal, held: true, landing }\n"
+    replace: "      pendingSeekRef.current = { index: ordinal, held: true }\n"
+    expectedDiagnostic: "held-window-arrow-left-lands-last: after the load the active turn is"
+  - name: gap run wrapper removed
+    file: src/ui/transcript/Minimap.jsx
+    find: 'className="txn-minimap-gap"'
+    replace: 'className="txn-minimap-span txn-minimap-hollow txn-minimap-gap"'
+    expectedDiagnostic: "gap-run-draws-one-outline"

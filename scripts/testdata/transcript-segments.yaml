@@ -876,6 +876,20 @@ positionedGeometryCases:
     loaded: [0, 399]
     seekOrdinal: 399
     expectPosition: 399
+  # a seek that lands last (an arrow key moving back into an older segment) picks the last
+  # navigable row of that segment; `navigable` lists the rows the reader can step to as
+  # [position, segment]. A segment with no navigable row clamps to the nearest other segment's
+  # row, the earlier one on a tie, exactly as a first-landing seek does.
+  - name: seek-target-last
+    navigable: [[0, 0], [1, 0], [2, 1], [3, 1], [4, 1], [5, 2]]
+    seekOrdinal: 1
+    landing: last
+    expectPosition: 4
+  - name: seek-target-last-filtered-clamps
+    navigable: [[0, 0], [1, 0], [5, 2]]
+    seekOrdinal: 1
+    landing: last
+    expectPosition: 1
   - name: failure-caption-by-position
     segments: 6
     rowsPerSegment: 4

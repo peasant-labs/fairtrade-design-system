@@ -3727,11 +3727,12 @@
    session list. It sits at the end of the list it belongs to, states the count
    of rows the list holds back, and reveals them in place. The saved helper
    group renders its chip through this same control, so the two cannot drift.
-   `indent` moves the whole group one step in, matching a nested list. */
+   The control is compact: a chevron and a one-line label, no indent and no
+   trailing hint. A label too long for its host clips with an ellipsis; the
+   full text stays in the label's title. */
 .sgd { color: var(--ink); }
 .sgd-bare { border: 0; }
 .sgd:not(.sgd-bare) { border: var(--bd); background: var(--surface); }
-.sgd-indent { padding-left: var(--sp-5); }
 .sgd-trigger {
   display: flex; align-items: center; gap: var(--sp-2); width: 100%;
   min-height: var(--target-comfortable); padding: var(--sp-3) var(--sp-4);
@@ -3741,9 +3742,10 @@
 }
 .sgd-trigger:hover { background: var(--surface-hover); color: var(--ink); }
 .sgd-trigger svg { width: var(--ic-md); height: var(--ic-md); flex-shrink: 0; }
-.sgd-count { color: inherit; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
-.sgd-spacer { flex: 1; }
-.sgd-show { color: var(--ink-4); min-inline-size: 4ch; text-align: end; flex-shrink: 0; }
+.sgd-count {
+  color: inherit; font-variant-numeric: tabular-nums; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 
 /* saved helper groups: one owner-anchored tree above ordinary rows */
 .helper-group-item { border-bottom: var(--bd); }
@@ -4119,24 +4121,53 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
   background: var(--rule-strong);
   z-index: 1;
 }
+/* the bars take no gap: a gap of N-1 hairlines would squeeze narrow bars to nothing. The
+   separator is paint only (an inset shadow in the surface colour) and is dropped when a bar is
+   under 4px wide: 3px is the narrowest bar that still shows colour beside a 1px separator, so
+   `bar width - 3px` reaches 1px exactly at a 4px bar. Every bar has `flex: 1 1 0`, so all bars
+   in a span are equal and `100cqw / var(--bars)` is the exact bar width (the host sets `--bars` to the bar count). */
 .txn-minimap-span-bars {
   display: flex;
-  gap: var(--stroke-hairline);
+  gap: 0;
   width: 100%;
   height: 100%;
+  container-type: inline-size;
 }
 .txn-minimap-seg { flex: 1 1 0; min-width: 0; height: 100%; }
+.txn-minimap-seg + .txn-minimap-seg {
+  box-shadow: inset max(0px, min(var(--stroke-hairline), calc(100cqw / var(--bars) - 3px))) 0 0 var(--surface);
+}
 .txn-minimap-user { height: calc(var(--sp-1) + var(--stroke-emphasis)); background: var(--teal); }
 .txn-minimap-agent { height: var(--sp-1); align-self: center; background: var(--amber); }
 .txn-minimap-tool { height: var(--stroke-emphasis); align-self: center; background: var(--ink-4); }
+/* hollow (not loaded): a light solid 1px outline drawn inside the box (negative offset), so it
+   takes no layout width, over a diagonal hatch in the same colour on a transparent ground. The
+   colour is --rule-strong mixed 80% into --rule: the lightest mix that keeps 3:1 against the
+   track in both themes (79% measures 3.005:1 in dark, too close to the floor for 8-bit
+   rounding; 80% measures 3.02:1 dark and 3.34:1 light). No existing token between --rule and
+   --rule-strong reaches 3:1 in both themes.
+   It is as tall as the agent band and centred, so it reads lighter than the filled bars. The
+   hatch repeats every 8px (--sp-2): a 1px stripe (--stroke-hairline) then a 7px gap, running
+   bottom-left to top-right (-45deg). A run of unloaded segments is one wrapper whose children
+   keep their segment index; the preview tail is also not loaded and draws the same look. A tail
+   right after a run shows two touching edges; that is accepted. */
 .txn-minimap-hollow {
-  border: var(--bd-strong);
-  border-color: var(--rule-strong);
-  background: transparent;
+  height: var(--sp-1);
+  align-self: center;
+  border: 0;
+  --txn-minimap-hollow-ink: color-mix(in oklab, var(--rule-strong) 80%, var(--rule));
+  outline: var(--stroke-hairline) solid var(--txn-minimap-hollow-ink);
+  outline-offset: calc(-1 * var(--stroke-hairline));
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--txn-minimap-hollow-ink) 0 var(--stroke-hairline),
+    transparent var(--stroke-hairline) var(--sp-2)
+  );
   border-radius: 0;
 }
-/* adjacent gaps read as one hollow run: top and bottom borders only, so a gap is exactly its share. */
-.txn-minimap-gap { border-inline-width: 0; }
+.txn-minimap-gap-run { display: flex; min-width: 0; }
+.txn-minimap-gap { flex: 0 1 0; min-width: 0; height: 100%; }
 .txn-minimap-tail { cursor: default; }
 .txn-minimap-filtered::after {
   content: "";

@@ -1,11 +1,31 @@
+# Cases for the session group disclosure journey (scripts/journey/session-group-disclosure.journey.mjs).
+# The control is compact in every case: a chevron and a one-line label, no indent, no show/hide
+# hint. `args` is the Storybook args query; `label` is the exact accessible name; `width` sets the
+# viewport width when the row needs a narrow host; `bare` expects no outer border.
 cases:
-  - name: omitted-default
+  - name: default
     story: components-sessiongroupdisclosure--playground
-    hint: true
-  - name: explicit-true
+    label: orphan sessions 2
+  - name: legacy-props
     story: components-sessiongroupdisclosure--playground
-    args: showActionHint:true
-    hint: true
-  - name: explicit-false
-    story: components-sessiongroupdisclosure--without-action-hint
-    hint: false
+    args: indent:!true;showActionHint:!true
+    label: orphan sessions 2
+  - name: bare
+    story: components-sessiongroupdisclosure--bare
+    label: orphan sessions 2
+    bare: true
+  - name: long-label-320
+    story: components-sessiongroupdisclosure--playground
+    args: label:sessions forked from the unreadable parent chain of the nightly audit 12;collapsedLabel:sessions forked from the unreadable parent chain of the nightly audit 12
+    label: sessions forked from the unreadable parent chain of the nightly audit 12
+    width: 320
+# Mutations: each injects CSS into the row's page and must make the gate report `expect`.
+mutations:
+  - name: indent restored
+    row: legacy-props
+    css: '.sgd { padding-left: var(--sp-5); }'
+    expect: 'legacy-props: padding-left'
+  - name: label wraps
+    row: long-label-320
+    css: '.sgd-count { white-space: normal; }'
+    expect: 'long-label-320: label'

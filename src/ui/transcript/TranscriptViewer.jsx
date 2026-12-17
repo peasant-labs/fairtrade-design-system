@@ -35,6 +35,7 @@ import {
   turnsFromSegments,
   placeBoundaries,
   segmentSeekTarget,
+  SegmentLanding,
   turnUnit,
   windowCoverage,
   windowFailureCaption,
@@ -1509,23 +1510,28 @@ export default function TranscriptViewer({
      shows the same loading state. A request in flight, or a seek already waiting on this
      segment, asks for nothing. A rejected load clears the waiting seek so a second press retries;
      a load that resolves without the segment rendering marks the seek settled, so a second press
-     asks again instead of waiting forever. */
-  function seekSegment(ordinal) {
+     asks again instead of waiting forever. `landing` picks the segment's first or last navigable
+     turn; a seek that lands last (an arrow key moving back) loads as a prepend, so the reading
+     anchor holds while the older turns arrive above it. */
+  function seekSegment(ordinal, landing = SegmentLanding.First) {
     if (!Number.isInteger(ordinal) || ordinal < 0) return
     if (renderedIndexes.has(ordinal)) {
-      const target = segmentSeekTarget(ordinal, navigableTurns, true)
+      /* the timeline never offers a rendered segment (it draws it as loaded), so `landing` is
+         unreachable here today; it is passed so a future caller lands where it asked */
+      const target = segmentSeekTarget(ordinal, navigableTurns, true, landing)
       if (target != null) jumpTo(target, { switchTab: false })
       return
     }
     if (loadedSegments.some((segment) => segment.index === ordinal)) {
-      pendingSeekRef.current = { index: ordinal, held: true }
+      pendingSeekRef.current = { index: ordinal, held: true, landing }
       return
     }
     if (typeof onLoadSegment !== 'function') return
     const waiting = pendingSeekRef.current
     if (loadingSegment === ordinal || (waiting?.index === ordinal && !waiting.settled)) return
-    pendingSeekRef.current = { index: ordinal, held: false }
+    pendingSeekRef.current = { index: ordinal, held: false, landing }
     loadSegmentAt(ordinal, {
+      prepend: landing === SegmentLanding.Last,
       onSettle: (ok) => {
         const current = pendingSeekRef.current
         if (current?.index !== ordinal) return
@@ -1543,7 +1549,7 @@ export default function TranscriptViewer({
       if (pending.held && !(windowProp?.segments ?? []).includes(pending.index)) pendingSeekRef.current = null
       return
     }
-    const target = segmentSeekTarget(pending.index, navigableTurns, true)
+    const target = segmentSeekTarget(pending.index, navigableTurns, true, pending.landing)
     pendingSeekRef.current = null
     if (target != null) jumpTo(target, { switchTab: false })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- adding jumpTo, recreated each render, would retry a pending seek on unrelated renders

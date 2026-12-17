@@ -1,0 +1,67 @@
+# Cases for the timeline layout gate (scripts/journey/minimap-layout.journey.mjs). jsdom has no
+# layout, so these rows read the real computed geometry of TranscriptMinimap in Storybook, in both
+# themes. The NarrowBars stories also read `bars` by name, so the story and the gate share one row.
+#
+# bars: one loaded span of `bars` equal bars in a host `width` px wide. Every bar must have a
+#   positive width, the bars must sum to the span width within 1px, and the separator (an inset
+#   shadow, paint only) must compute to `separator`: it is dropped when a bar is under 4px wide.
+bars:
+  - {name: bars-visible-120, width: 120, bars: 62, separator: 0px}
+  - {name: bars-visible-160, width: 160, bars: 62, separator: 0px}
+  - {name: bars-separated-480, width: 480, bars: 20, separator: 1px}
+# hollow: rows read the SegmentGaps story (segments 1 and 3 loaded, segment 2 a gap).
+#   hollow-outline: the hollow run has no border, a solid outline drawn inside it (negative
+#     offset), is no taller than the agent band, its gaps fill it, and the spans fill the track
+#     within 1px.
+#   hollow-hatch: the hollow run's fill is a repeating diagonal hatch in the outline colour on a
+#     transparent ground, at `angle` (-45deg draws stripes from bottom-left to top-right), with a
+#     `stripe` wide line and a repeat of `period`. An unparseable gradient fails the row.
+#   hollow-contrast: the outline colour against the track's resolved background (translucent
+#     layers are blended over the first opaque ancestor) has a WCAG ratio of at least `minRatio`.
+#     The hollow uses --rule-strong mixed 80% into --rule: the lightest colour that keeps 3:1 in
+#     both themes (user acceptance: --rule-strong looked bulky, --rule measured 1.59:1 dark and
+#     1.97:1 light). Measured on 2026-12-17 in Storybook against the SegmentGaps ground
+#     (--surface-2): 3.02:1 dark, 3.34:1 light.
+hollow:
+  - {name: hollow-outline, story: in-use-transcript-transcriptminimap--segment-gaps}
+  - {name: hollow-hatch, story: in-use-transcript-transcriptminimap--segment-gaps, angle: -45deg, stripe: 1px, period: 8px}
+  - {name: hollow-contrast, story: in-use-transcript-transcriptminimap--segment-gaps, minRatio: 3.0}
+# Mutations: each injects CSS into the measured page and must make the row in `expect` fail,
+# proving the gate fails for the intended reason. `row` names the page the mutation runs on.
+mutations:
+  - name: hollow uses a border
+    row: hollow-outline
+    css: '.txn-minimap-hollow { border: 1px solid; }'
+    expect: 'hollow-outline: border-top-width'
+  - name: bar gap restored
+    row: bars-visible-160
+    css: '.txn-minimap-span-bars { gap: 1px; }'
+    expect: 'bars-visible-160: bars sum'
+  - name: separator never collapses
+    row: bars-visible-120
+    css: '.txn-minimap-seg + .txn-minimap-seg { box-shadow: inset 1px 0 0 var(--surface); }'
+    expect: 'bars-visible-120: separator'
+  - name: dashed restored
+    row: hollow-outline
+    css: '.txn-minimap-hollow { outline-style: dashed; }'
+    expect: 'hollow-outline: outline-style'
+  - name: hatch removed
+    row: hollow-hatch
+    css: '.txn-minimap-hollow { background-image: none; }'
+    expect: 'hollow-hatch: background-image'
+  - name: hatch direction reverted
+    row: hollow-hatch
+    css: '.txn-minimap-hollow { background-image: repeating-linear-gradient(45deg, var(--rule-strong) 0 var(--stroke-hairline), transparent var(--stroke-hairline) var(--sp-2)); }'
+    expect: 'hollow-hatch: angle'
+  - name: hollow fills the bar height
+    row: hollow-outline
+    css: '.txn-minimap-hollow { height: 100%; }'
+    expect: 'hollow-outline: hollow'
+  - name: separator always off
+    row: bars-separated-480
+    css: '.txn-minimap-seg + .txn-minimap-seg { box-shadow: none; }'
+    expect: 'bars-separated-480: separator'
+  - name: hollow outline fades
+    row: hollow-contrast
+    css: '.txn-minimap-hollow { outline-color: var(--surface); }'
+    expect: 'hollow-contrast: outline contrast'
