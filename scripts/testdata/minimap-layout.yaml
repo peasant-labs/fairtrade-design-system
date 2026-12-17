@@ -11,16 +11,23 @@ bars:
   - {name: bars-separated-480, width: 480, bars: 20, separator: 1px}
 # hollow: rows read the SegmentGaps story (segments 1 and 3 loaded, segment 2 a gap).
 #   hollow-outline: the hollow run has no border, a solid outline drawn inside it (negative
-#     offset), is no taller than the user bar, its gaps fill it, and the spans fill the track
+#     offset), is no taller than the agent band, its gaps fill it, and the spans fill the track
 #     within 1px.
 #   hollow-hatch: the hollow run's fill is a repeating diagonal hatch in the outline colour on a
-#     transparent ground.
+#     transparent ground, at `angle` (-45deg draws stripes from bottom-left to top-right) with a
+#     repeat of `period`.
 #   hollow-contrast: the outline colour against the track's resolved background (translucent
 #     layers are blended over the first opaque ancestor) has a WCAG ratio of at least `minRatio`.
+#     The hollow uses the light --rule colour on purpose (user acceptance: the --rule-strong border
+#     looked bulky beside the bars). Measured on 2026-12-17 in Storybook: 1.59:1 dark and 1.97:1
+#     light, so it does NOT meet the 3:1 non-text floor. The unloaded state is carried by shape,
+#     not colour: the hatch pattern and the shorter, hollow band differ from every filled bar (the
+#     shape exception in WCAG 1.4.11's understanding). `minRatio` 1.5 is the floor this design
+#     keeps, so a colour that fades further (toward the ground) still fails here.
 hollow:
   - {name: hollow-outline, story: in-use-transcript-transcriptminimap--segment-gaps}
-  - {name: hollow-hatch, story: in-use-transcript-transcriptminimap--segment-gaps}
-  - {name: hollow-contrast, story: in-use-transcript-transcriptminimap--segment-gaps, minRatio: 3.0}
+  - {name: hollow-hatch, story: in-use-transcript-transcriptminimap--segment-gaps, angle: -45deg, period: 8px}
+  - {name: hollow-contrast, story: in-use-transcript-transcriptminimap--segment-gaps, minRatio: 1.5}
 # Mutations: each injects CSS into the measured page and must make the row in `expect` fail,
 # proving the gate fails for the intended reason. `row` names the page the mutation runs on.
 mutations:
@@ -44,6 +51,14 @@ mutations:
     row: hollow-hatch
     css: '.txn-minimap-hollow { background-image: none; }'
     expect: 'hollow-hatch: background-image'
+  - name: hatch direction reverted
+    row: hollow-hatch
+    css: '.txn-minimap-hollow { background-image: repeating-linear-gradient(45deg, var(--rule) 0 var(--stroke-hairline), transparent var(--stroke-hairline) var(--sp-2)); }'
+    expect: 'hollow-hatch: angle'
+  - name: hollow fills the bar height
+    row: hollow-outline
+    css: '.txn-minimap-hollow { height: 100%; }'
+    expect: 'hollow-outline: hollow'
   - name: separator always off
     row: bars-separated-480
     css: '.txn-minimap-seg + .txn-minimap-seg { box-shadow: none; }'

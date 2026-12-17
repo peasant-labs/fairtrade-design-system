@@ -2,9 +2,9 @@
  *
  * Reads scripts/testdata/minimap-layout.yaml (+ .manifest.yaml). jsdom has no layout, so this gate
  * reads computed geometry: narrow tracks keep every bar visible and drop the paint-only separator
- * when bars are dense; a hollow run is a solid outline drawn inside its box over a hatch fill, no taller than the
- * user bar, with at least 3:1 contrast against the track's ground. Named CSS mutations prove each
- * row fails for its intended reason.
+ * when bars are dense; a hollow run is a light solid outline drawn inside its box over a mirrored
+ * diagonal hatch, no taller than the agent band, and its colour keeps the stated floor against the
+ * track's ground. Named CSS mutations prove each row fails for its intended reason.
  */
 import { test, expect, storyUrl } from './lib/fixtures.mjs'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
@@ -53,8 +53,8 @@ function measureHollow(row) {
   const fail = []
   const track = document.querySelector('.txn-minimap-track')
   const run = document.querySelector('.txn-minimap-gap-run')
-  const user = document.querySelector('.txn-minimap-user')
-  if (!track || !run || !user) return [`${row.name}: track, gap run or user bar missing`]
+  const agent = document.querySelector('.txn-minimap-agent')
+  if (!track || !run || !agent) return [`${row.name}: track, gap run or agent band missing`]
   const style = getComputedStyle(run)
   if (row.name === 'hollow-outline') {
     for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
@@ -63,8 +63,8 @@ function measureHollow(row) {
     if (style.outlineStyle !== 'solid') fail.push(`${row.name}: outline-style ${style.outlineStyle}, expected solid`)
     if (!(parseFloat(style.outlineOffset) < 0)) fail.push(`${row.name}: outline-offset ${style.outlineOffset}, expected negative`)
     const runHeight = run.getBoundingClientRect().height
-    const userHeight = user.getBoundingClientRect().height
-    if (runHeight > userHeight + 0.01) fail.push(`${row.name}: hollow ${runHeight}px is taller than the user bar ${userHeight}px`)
+    const agentHeight = agent.getBoundingClientRect().height
+    if (runHeight > agentHeight + 0.01) fail.push(`${row.name}: hollow ${runHeight}px is taller than the agent band ${agentHeight}px`)
     const runWidth = run.getBoundingClientRect().width
     const gapSum = [...run.children].reduce((total, child) => total + child.getBoundingClientRect().width, 0)
     if (Math.abs(gapSum - runWidth) > 1) fail.push(`${row.name}: gaps fill ${gapSum.toFixed(2)}px of a ${runWidth.toFixed(2)}px run`)
@@ -76,6 +76,9 @@ function measureHollow(row) {
   if (row.name === 'hollow-hatch') {
     if (!/^repeating-linear-gradient\(/.test(style.backgroundImage)) fail.push(`${row.name}: background-image ${style.backgroundImage}, expected a repeating hatch`)
     else if (!style.backgroundImage.includes(style.outlineColor)) fail.push(`${row.name}: hatch colour is not the outline colour ${style.outlineColor} (${style.backgroundImage})`)
+    const shape = /^repeating-linear-gradient\((-?[\d.]+deg),.* ([\d.]+px)\)$/.exec(style.backgroundImage)
+    if (shape && shape[1] !== row.angle) fail.push(`${row.name}: angle ${shape[1]}, expected ${row.angle}`)
+    if (shape && shape[2] !== row.period) fail.push(`${row.name}: period ${shape[2]}, expected ${row.period}`)
     if (!/^rgba\(0, 0, 0, 0\)$/.test(style.backgroundColor)) fail.push(`${row.name}: background-color ${style.backgroundColor}, expected transparent`)
     return fail
   }

@@ -2,4 +2,4 @@
 # timeline layout gate covers.
 requiredBarNames: [bars-visible-120, bars-visible-160, bars-separated-480]
 requiredHollowNames: [hollow-outline, hollow-hatch, hollow-contrast]
-requiredMutationNames: [hollow uses a border, bar gap restored, separator never collapses, separator always off, hollow outline fades, dashed restored, hatch removed]
+requiredMutationNames: [hollow uses a border, bar gap restored, separator never collapses, separator always off, hollow outline fades, dashed restored, hatch removed, hatch direction reverted, hollow fills the bar height]

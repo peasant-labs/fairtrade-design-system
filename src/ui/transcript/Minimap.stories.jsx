@@ -127,17 +127,17 @@ async function hollowPlay({ canvasElement }) {
   const trackWidth = track.getBoundingClientRect().width
   const loadedWidth = loaded.getBoundingClientRect().width
   expect(Math.abs(loadedWidth - trackWidth * 0.5)).toBeLessThanOrEqual(2)
-  // the hollow tail is a square solid outline in --rule-strong, drawn inside the box, over a hatch.
+  // the hollow tail is a square solid outline in --rule, drawn inside the box, over a hatch.
   const tailStyle = getComputedStyle(tail)
   const probe = canvasElement.ownerDocument.createElement('span')
-  probe.style.outlineColor = 'var(--rule-strong)'
+  probe.style.outlineColor = 'var(--rule)'
   slider.parentElement.appendChild(probe)
-  const ruleStrong = getComputedStyle(probe).outlineColor
+  const ruleColour = getComputedStyle(probe).outlineColor
   probe.remove()
   expect(tailStyle.borderTopWidth).toBe('0px')
   expect(tailStyle.outlineStyle).toBe('solid')
-  expect(tailStyle.backgroundImage).toMatch(/^repeating-linear-gradient\(/)
-  expect(tailStyle.outlineColor).toBe(ruleStrong)
+  expect(tailStyle.backgroundImage).toMatch(/^repeating-linear-gradient\(-45deg,/)
+  expect(tailStyle.outlineColor).toBe(ruleColour)
   expect(parseFloat(tailStyle.outlineOffset)).toBeLessThan(0)
   expect(tailStyle.backgroundColor).toBe('rgba(0, 0, 0, 0)')
   expect(tailStyle.borderTopLeftRadius).toBe('0px')
@@ -170,7 +170,7 @@ export const HollowTailLight = {
    runs in a real browser, so it proves the real layout: the spans fill the track exactly (the
    width sum is within 1px of the WHOLE track, not per span), the loaded spans draw their own
    share (same whole-track tolerance), nothing overflows, a run of gaps is one solid outline
-   drawn inside its box, and the outline paints --rule-strong. The 500-segment arguments are the
+   drawn inside its box, and the outline paints --rule. The 500-segment arguments are the
    long-directory cases: 3 loaded, and every 5th segment loaded (many narrow loaded spans, each
    after a gap). */
 function segmentArgs(total, loaded) {
@@ -227,12 +227,12 @@ async function gapsPlay({ canvasElement }) {
   const loadedWidth = loadedSpans.reduce((total, span) => total + span.getBoundingClientRect().width, 0)
   const loadedShare = loadedSpans.reduce((total, span) => total + Number(span.style.flexGrow), 0) * trackWidth
   expect(Math.abs(loadedWidth - loadedShare), `loaded spans draw ${loadedWidth}px for a ${loadedShare}px share`).toBeLessThanOrEqual(1)
-  // a run of gaps is one solid outline in --rule-strong, inside its box, over a hatch in the same
+  // a run of gaps is one solid outline in --rule, inside its box, over a hatch in the same
   // colour on a transparent ground, with no border.
   const probe = canvasElement.ownerDocument.createElement('span')
-  probe.style.outlineColor = 'var(--rule-strong)'
+  probe.style.outlineColor = 'var(--rule)'
   slider.parentElement.appendChild(probe)
-  const ruleStrong = getComputedStyle(probe).outlineColor
+  const ruleColour = getComputedStyle(probe).outlineColor
   probe.remove()
   const run = gaps[0].closest('.txn-minimap-gap-run')
   expect(run).not.toBeNull()
@@ -240,9 +240,9 @@ async function gapsPlay({ canvasElement }) {
   expect(runStyle.borderLeftWidth).toBe('0px')
   expect(runStyle.borderTopWidth).toBe('0px')
   expect(runStyle.outlineStyle).toBe('solid')
-  expect(runStyle.backgroundImage).toMatch(/^repeating-linear-gradient\(/)
-  expect(runStyle.backgroundImage).toContain(ruleStrong)
-  expect(runStyle.outlineColor).toBe(ruleStrong)
+  expect(runStyle.backgroundImage).toMatch(/^repeating-linear-gradient\(-45deg,/)
+  expect(runStyle.backgroundImage).toContain(ruleColour)
+  expect(runStyle.outlineColor).toBe(ruleColour)
   expect(parseFloat(runStyle.outlineOffset)).toBeLessThan(0)
   expect(runStyle.backgroundColor).toBe('rgba(0, 0, 0, 0)')
   expect(runStyle.borderTopLeftRadius).toBe('0px')
