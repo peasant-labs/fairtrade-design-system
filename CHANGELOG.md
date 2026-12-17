@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.9.1
+
+- compact session-group disclosure, hatched inside outline for unloaded runs, visible narrow bars, arrow-key segment load (#402)
+
 ## 0.9.0
 
 - draw one horizontal timeline for every transcript (#397) (BREAKING)
