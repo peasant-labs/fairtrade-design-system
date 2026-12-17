@@ -76,15 +76,35 @@ function measureHollow(row) {
   if (row.name === 'hollow-hatch') {
     if (!/^repeating-linear-gradient\(/.test(style.backgroundImage)) fail.push(`${row.name}: background-image ${style.backgroundImage}, expected a repeating hatch`)
     else if (!style.backgroundImage.includes(style.outlineColor)) fail.push(`${row.name}: hatch colour is not the outline colour ${style.outlineColor} (${style.backgroundImage})`)
-    const shape = /^repeating-linear-gradient\((-?[\d.]+deg),.* ([\d.]+px)\)$/.exec(style.backgroundImage)
-    if (shape && shape[1] !== row.angle) fail.push(`${row.name}: angle ${shape[1]}, expected ${row.angle}`)
-    if (shape && shape[2] !== row.period) fail.push(`${row.name}: period ${shape[2]}, expected ${row.period}`)
+    /* the computed hatch reads as `repeating-linear-gradient(<angle>, <ink> 0px, <ink> <stripe>,
+       transparent <stripe>, transparent <period>)`; a string that does not parse fails loudly */
+    const angle = /^repeating-linear-gradient\((-?[\d.]+deg),/.exec(style.backgroundImage)?.[1]
+    const stops = [...style.backgroundImage.matchAll(/ (-?[\d.]+px)(?=[,)])/g)].map((m) => m[1])
+    if (!angle || stops.length !== 4) {
+      fail.push(`${row.name}: hatch shape unreadable: ${style.backgroundImage}`)
+    } else {
+      if (angle !== row.angle) fail.push(`${row.name}: angle ${angle}, expected ${row.angle}`)
+      if (stops[1] !== row.stripe || stops[2] !== row.stripe) fail.push(`${row.name}: stripe ${stops[1]}/${stops[2]}, expected ${row.stripe}`)
+      if (stops[3] !== row.period) fail.push(`${row.name}: period ${stops[3]}, expected ${row.period}`)
+    }
     if (!/^rgba\(0, 0, 0, 0\)$/.test(style.backgroundColor)) fail.push(`${row.name}: background-color ${style.backgroundColor}, expected transparent`)
     return fail
   }
+  /* any computed colour (rgb, oklab from color-mix) as sRGB [r, g, b, alpha] through a canvas;
+     null when the canvas does not accept the value */
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 1
+  const paint = canvas.getContext('2d')
   const parse = (value) => {
-    const m = /rgba?\(([\d.]+),? ([\d.]+),? ([\d.]+)(?:,? \/? ?([\d.]+))?\)/.exec(value)
-    return m ? [Number(m[1]), Number(m[2]), Number(m[3]), m[4] == null ? 1 : Number(m[4])] : null
+    const sentinel = 'rgba(1, 2, 3, 0.5)'
+    paint.fillStyle = sentinel
+    const before = paint.fillStyle
+    paint.fillStyle = value
+    if (paint.fillStyle === before && !/^rgba\(1, 2, 3, 0\.5\)$/.test(value)) return null
+    paint.clearRect(0, 0, 1, 1)
+    paint.fillRect(0, 0, 1, 1)
+    const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data
+    return [r, g, b, a / 255]
   }
   const over = (top, under) => top.slice(0, 3).map((c, i) => c * top[3] + under[i] * (1 - top[3])).concat(1)
   const ground = (el) => {
@@ -101,7 +121,7 @@ function measureHollow(row) {
     .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0)
   const back = ground(track)
   const outline = parse(style.outlineColor)
-  if (!outline) return [`${row.name}: outline-color ${style.outlineColor} is not an rgb colour`]
+  if (!outline) return [`${row.name}: outline-color ${style.outlineColor} is not a readable colour`]
   const fore = over(outline, back)
   const [hi, lo] = [luminance(fore), luminance(back)].sort((a, b) => b - a)
   const ratio = (hi + 0.05) / (lo + 0.05)

@@ -127,11 +127,12 @@ async function hollowPlay({ canvasElement }) {
   const trackWidth = track.getBoundingClientRect().width
   const loadedWidth = loaded.getBoundingClientRect().width
   expect(Math.abs(loadedWidth - trackWidth * 0.5)).toBeLessThanOrEqual(2)
-  // the hollow tail is a square solid outline in --rule, drawn inside the box, over a hatch.
+  // the hollow tail is a square solid outline in the hollow ink (--txn-minimap-hollow-ink), drawn
+  // inside the box, over a hatch. The probe sits inside the tail so it resolves the same ink.
   const tailStyle = getComputedStyle(tail)
   const probe = canvasElement.ownerDocument.createElement('span')
-  probe.style.outlineColor = 'var(--rule)'
-  slider.parentElement.appendChild(probe)
+  probe.style.outlineColor = 'var(--txn-minimap-hollow-ink)'
+  tail.appendChild(probe)
   const ruleColour = getComputedStyle(probe).outlineColor
   probe.remove()
   expect(tailStyle.borderTopWidth).toBe('0px')
@@ -170,7 +171,7 @@ export const HollowTailLight = {
    runs in a real browser, so it proves the real layout: the spans fill the track exactly (the
    width sum is within 1px of the WHOLE track, not per span), the loaded spans draw their own
    share (same whole-track tolerance), nothing overflows, a run of gaps is one solid outline
-   drawn inside its box, and the outline paints --rule. The 500-segment arguments are the
+   drawn inside its box, and the outline paints the hollow ink. The 500-segment arguments are the
    long-directory cases: 3 loaded, and every 5th segment loaded (many narrow loaded spans, each
    after a gap). */
 function segmentArgs(total, loaded) {
@@ -227,11 +228,11 @@ async function gapsPlay({ canvasElement }) {
   const loadedWidth = loadedSpans.reduce((total, span) => total + span.getBoundingClientRect().width, 0)
   const loadedShare = loadedSpans.reduce((total, span) => total + Number(span.style.flexGrow), 0) * trackWidth
   expect(Math.abs(loadedWidth - loadedShare), `loaded spans draw ${loadedWidth}px for a ${loadedShare}px share`).toBeLessThanOrEqual(1)
-  // a run of gaps is one solid outline in --rule, inside its box, over a hatch in the same
+  // a run of gaps is one solid outline in the hollow ink, inside its box, over a hatch in the same
   // colour on a transparent ground, with no border.
   const probe = canvasElement.ownerDocument.createElement('span')
-  probe.style.outlineColor = 'var(--rule)'
-  slider.parentElement.appendChild(probe)
+  probe.style.outlineColor = 'var(--txn-minimap-hollow-ink)'
+  gaps[0].closest('.txn-minimap-gap-run').appendChild(probe)
   const ruleColour = getComputedStyle(probe).outlineColor
   probe.remove()
   const run = gaps[0].closest('.txn-minimap-gap-run')
