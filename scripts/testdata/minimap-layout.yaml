@@ -10,13 +10,16 @@ bars:
   - {name: bars-visible-160, width: 160, bars: 62, separator: 0px}
   - {name: bars-separated-480, width: 480, bars: 20, separator: 1px}
 # hollow: rows read the SegmentGaps story (segments 1 and 3 loaded, segment 2 a gap).
-#   hollow-outline: the hollow run has no border, a dashed outline drawn inside it (negative
+#   hollow-outline: the hollow run has no border, a solid outline drawn inside it (negative
 #     offset), is no taller than the user bar, its gaps fill it, and the spans fill the track
 #     within 1px.
+#   hollow-hatch: the hollow run's fill is a repeating diagonal hatch in the outline colour on a
+#     transparent ground.
 #   hollow-contrast: the outline colour against the track's resolved background (translucent
 #     layers are blended over the first opaque ancestor) has a WCAG ratio of at least `minRatio`.
 hollow:
   - {name: hollow-outline, story: in-use-transcript-transcriptminimap--segment-gaps}
+  - {name: hollow-hatch, story: in-use-transcript-transcriptminimap--segment-gaps}
   - {name: hollow-contrast, story: in-use-transcript-transcriptminimap--segment-gaps, minRatio: 3.0}
 # Mutations: each injects CSS into the measured page and must make the row in `expect` fail,
 # proving the gate fails for the intended reason. `row` names the page the mutation runs on.
@@ -33,6 +36,14 @@ mutations:
     row: bars-visible-120
     css: '.txn-minimap-seg + .txn-minimap-seg { box-shadow: inset 1px 0 0 var(--surface); }'
     expect: 'bars-visible-120: separator'
+  - name: dashed restored
+    row: hollow-outline
+    css: '.txn-minimap-hollow { outline-style: dashed; }'
+    expect: 'hollow-outline: outline-style'
+  - name: hatch removed
+    row: hollow-hatch
+    css: '.txn-minimap-hollow { background-image: none; }'
+    expect: 'hollow-hatch: background-image'
   - name: separator always off
     row: bars-separated-480
     css: '.txn-minimap-seg + .txn-minimap-seg { box-shadow: none; }'

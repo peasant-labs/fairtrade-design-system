@@ -17,7 +17,7 @@ import { SegmentLanding, TimelineSpanKind, timelineSpans, turnUnit, validPreview
    - a loaded span draws its turns as decorative bars; a kind is colour AND a three-step height
      ladder (user fills the 6px bar, agent is a shorter centred band, tool the shortest);
    - a segment not on screen is hollow, the preview tail's look, so loaded versus not loaded is a
-     shape difference; a run of adjacent unloaded segments draws one dashed outline;
+     shape difference; a run of adjacent unloaded segments draws one solid outline over a hatch;
    - a rendered segment whose turns are all filtered out draws a thin solid line;
    - an ink-strong cursor marks the active position.
 
@@ -303,7 +303,7 @@ export default function TranscriptMinimap({
       <span className="txn-minimap-track" aria-hidden="true">
         {spanRuns(spans).map((run) => {
           if (Array.isArray(run)) {
-            /* one dashed outline frames a run of unloaded segments; each child keeps its segment.
+            /* one solid outline and hatch frame a run of unloaded segments; each child keeps its segment.
                A child grows by its share of the RUN: flex-grow values that sum under 1 would
                leave part of the run unfilled. */
             const runShare = run.reduce((sum, span) => sum + span.share, 0)

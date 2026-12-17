@@ -2,7 +2,7 @@
  *
  * Reads scripts/testdata/minimap-layout.yaml (+ .manifest.yaml). jsdom has no layout, so this gate
  * reads computed geometry: narrow tracks keep every bar visible and drop the paint-only separator
- * when bars are dense; a hollow run is a dashed outline drawn inside its box, no taller than the
+ * when bars are dense; a hollow run is a solid outline drawn inside its box over a hatch fill, no taller than the
  * user bar, with at least 3:1 contrast against the track's ground. Named CSS mutations prove each
  * row fails for its intended reason.
  */
@@ -60,7 +60,7 @@ function measureHollow(row) {
     for (const side of ['Top', 'Right', 'Bottom', 'Left']) {
       if (style[`border${side}Width`] !== '0px') fail.push(`${row.name}: border-${side.toLowerCase()}-width ${style[`border${side}Width`]}, expected 0px`)
     }
-    if (style.outlineStyle !== 'dashed') fail.push(`${row.name}: outline-style ${style.outlineStyle}, expected dashed`)
+    if (style.outlineStyle !== 'solid') fail.push(`${row.name}: outline-style ${style.outlineStyle}, expected solid`)
     if (!(parseFloat(style.outlineOffset) < 0)) fail.push(`${row.name}: outline-offset ${style.outlineOffset}, expected negative`)
     const runHeight = run.getBoundingClientRect().height
     const userHeight = user.getBoundingClientRect().height
@@ -71,6 +71,12 @@ function measureHollow(row) {
     const sum = [...track.children].reduce((total, child) => total + child.getBoundingClientRect().width, 0)
     const width = track.getBoundingClientRect().width
     if (Math.abs(sum - width) > 1) fail.push(`${row.name}: spans sum to ${sum.toFixed(2)}px on a ${width.toFixed(2)}px track`)
+    return fail
+  }
+  if (row.name === 'hollow-hatch') {
+    if (!/^repeating-linear-gradient\(/.test(style.backgroundImage)) fail.push(`${row.name}: background-image ${style.backgroundImage}, expected a repeating hatch`)
+    else if (!style.backgroundImage.includes(style.outlineColor)) fail.push(`${row.name}: hatch colour is not the outline colour ${style.outlineColor} (${style.backgroundImage})`)
+    if (!/^rgba\(0, 0, 0, 0\)$/.test(style.backgroundColor)) fail.push(`${row.name}: background-color ${style.backgroundColor}, expected transparent`)
     return fail
   }
   const parse = (value) => {

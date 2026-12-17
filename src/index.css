@@ -4140,15 +4140,23 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 .txn-minimap-user { height: calc(var(--sp-1) + var(--stroke-emphasis)); background: var(--teal); }
 .txn-minimap-agent { height: var(--sp-1); align-self: center; background: var(--amber); }
 .txn-minimap-tool { height: var(--stroke-emphasis); align-self: center; background: var(--ink-4); }
-/* hollow: a dashed outline drawn inside the box (negative offset), so it takes no layout width
-   and is no taller than the user bar. A run of unloaded segments is one outlined wrapper whose
-   children keep their segment index. A tail right after a run draws two touching dashed edges;
+/* hollow (not loaded): a solid 1px outline drawn inside the box (negative offset), so it takes
+   no layout width and is no taller than the user bar, over a coarse diagonal hatch in the same
+   --rule-strong colour on a transparent ground. The hatch repeats every 4px (--sp-1): a 1px
+   stripe (--stroke-hairline) then a 3px gap, so a 6px bar shows one or two whole stripes. A run of
+   unloaded segments is one wrapper whose children keep their segment index; the preview tail is
+   also not loaded and draws the same look. A tail right after a run shows two touching edges;
    that is accepted. */
 .txn-minimap-hollow {
   border: 0;
-  outline: var(--stroke-hairline) dashed var(--rule-strong);
+  outline: var(--stroke-hairline) solid var(--rule-strong);
   outline-offset: calc(-1 * var(--stroke-hairline));
-  background: transparent;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--rule-strong) 0 var(--stroke-hairline),
+    transparent var(--stroke-hairline) var(--sp-1)
+  );
   border-radius: 0;
 }
 .txn-minimap-gap-run { display: flex; min-width: 0; }

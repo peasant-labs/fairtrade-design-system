@@ -1,5 +1,5 @@
 # Required-NAME manifest for minimap-layout.yaml: deletion protection for the rows and mutations the
 # timeline layout gate covers.
 requiredBarNames: [bars-visible-120, bars-visible-160, bars-separated-480]
-requiredHollowNames: [hollow-outline, hollow-contrast]
-requiredMutationNames: [hollow uses a border, bar gap restored, separator never collapses, separator always off, hollow outline fades]
+requiredHollowNames: [hollow-outline, hollow-hatch, hollow-contrast]
+requiredMutationNames: [hollow uses a border, bar gap restored, separator never collapses, separator always off, hollow outline fades, dashed restored, hatch removed]
