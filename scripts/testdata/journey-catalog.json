@@ -545,7 +545,15 @@
   },
   {
     "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hatch direction reverted"
+  },
+  {
+    "project": "dark",
     "title": "minimap-layout.journey.mjs › minimap layout mutation: hatch removed"
+  },
+  {
+    "project": "dark",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hollow fills the bar height"
   },
   {
     "project": "dark",
@@ -1865,7 +1873,15 @@
   },
   {
     "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hatch direction reverted"
+  },
+  {
+    "project": "light",
     "title": "minimap-layout.journey.mjs › minimap layout mutation: hatch removed"
+  },
+  {
+    "project": "light",
+    "title": "minimap-layout.journey.mjs › minimap layout mutation: hollow fills the bar height"
   },
   {
     "project": "light",
