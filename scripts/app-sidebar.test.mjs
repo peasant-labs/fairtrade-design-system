@@ -197,6 +197,23 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         ]
         report.check(same(order, row.expected), `${name}: the sidebar order must be ${JSON.stringify(row.expected)}, received ${JSON.stringify(order)}`)
         await mounted.unmount()
+      } else if (row.kind === 'shortcuts') {
+        const picked = []
+        const mounted = await mount(React.createElement(AppSidebar, propsFor(row, {
+          ...(row.search ? { search: { ...row.search, onOpen: () => {} } } : {}),
+          shortcuts: row.shortcuts.map(({ onSelect, ...item }) => ({ ...item, ...(onSelect ? { onSelect: (id) => picked.push(id) } : {}) })),
+        })))
+        const items = [...mounted.container.querySelectorAll('.asb-utils .asb-list > li > *')]
+        const labelText = (item) => item.querySelector('.asb-label')?.textContent
+        report.check(same(items.map(labelText), row.expected.order), `${name}: the shortcuts must be ${JSON.stringify(row.expected.order)}, received ${JSON.stringify(items.map(labelText))}`)
+        const rows = row.expected.rows.map(({ label }) => {
+          const item = items.find((node) => labelText(node) === label)
+          return item && { label, tag: item.tagName, external: !!item.querySelector('.asb-ext'), text: spoken(item) }
+        })
+        report.check(same(rows, row.expected.rows), `${name}: the in-app shortcuts must be ${JSON.stringify(row.expected.rows)}, received ${JSON.stringify(rows)}`)
+        await mounted.act(() => click(window, items.find((node) => labelText(node) === row.click)))
+        report.check(same(picked, row.expected.selected), `${name}: choosing a shortcut must report ${JSON.stringify(row.expected.selected)}, received ${JSON.stringify(picked)}`)
+        await mounted.unmount()
       } else if (row.kind === 'soon') {
         const mounted = await mount(React.createElement(AppSidebar, propsFor(row)))
         const entries = [...mounted.container.querySelectorAll('.asb-utils .asb-app')]

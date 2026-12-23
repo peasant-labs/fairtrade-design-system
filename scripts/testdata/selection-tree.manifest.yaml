@@ -27,6 +27,9 @@ requiredCaseNames:
   - rail-drawn-for-each-open-level
   - rail-absent-under-a-folded-row
   - rail-is-hidden-from-assistive-tech
+  - host-folds-rows-and-hears-the-full-set
+  - tree-keeps-its-own-folds-and-still-reports
+  - host-facts-replace-the-tally
 requiredMutationNames:
   - ignore-host-state
   - no-descendant-cascade
@@ -35,6 +38,7 @@ requiredMutationNames:
   - count-ignores-child-kind
   - previewed-row-loses-its-mark
   - rail-traces-no-rows
+  - host-folds-are-ignored
 mutations:
   - name: ignore-host-state
     file: src/ui/SelectionTree.jsx
@@ -71,3 +75,8 @@ mutations:
     find: 'register(element, depth)'
     replace: 'void depth'
     expectedDiagnostic: 'rail-drawn-for-each-open-level'
+  - name: host-folds-are-ignored
+    file: src/ui/SelectionTree.jsx
+    find: 'collapsedIds === undefined ? ownCollapsed : new Set(collapsedIds)'
+    replace: 'ownCollapsed'
+    expectedDiagnostic: 'host-folds-rows-and-hears-the-full-set'

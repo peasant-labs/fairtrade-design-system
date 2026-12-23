@@ -268,6 +268,7 @@ export function StepIndicator({
  * @param {React.ReactNode} [props.footStart]  the foot's start slot (typically back)
  * @param {React.ReactNode} [props.footEnd]    the foot's end slot (typically the one primary action)
  * @param {boolean} [props.footerProgress] place the one-line progress rail in the footer instead of the head; hide it on phones and retain the accessible position
+ * @param {boolean} [props.footCount=true] draw the "step n / m" count in the foot; false hides it and keeps the spoken one
  * @param {React.HTMLAttributes<HTMLDivElement>} [props.bodyProps]  attributes for the body region (id, role, aria-label, tabIndex)
  * @param {string} [props.className]        extra class on the frame, for a host that sizes it
  * @param {React.ReactNode} [props.children]  the body
@@ -286,6 +287,7 @@ export function StepWizardFrame({
   footStart,
   footEnd,
   footerProgress = false,
+  footCount = true,
   bodyProps,
   className,
   children,
@@ -320,9 +322,11 @@ export function StepWizardFrame({
         <div className="swz-foot-start">{footStart}</div>
         <span className="swz-count" role={footerProgress ? 'status' : undefined} aria-atomic={footerProgress ? 'true' : undefined}>
           <span className="swz-sr-only">step {position} of {steps.length}</span>
-          <span aria-hidden="true">
-            step <span className="tnum">{position}</span> / <span className="tnum">{steps.length}</span>
-          </span>
+          {footCount && (
+            <span aria-hidden="true">
+              step <span className="tnum">{position}</span> / <span className="tnum">{steps.length}</span>
+            </span>
+          )}
         </span>
         {footerProgress && rail}
         <div className="swz-foot-end">{footEnd}</div>

@@ -323,3 +323,39 @@ cases:
     expect:
       anchors: 2
       railHidden: true
+
+  # Folding the host controls: the set decides what is folded, a caret reports the full set, and an
+  # id outside the forest folds nothing and is kept.
+  - name: host-folds-rows-and-hears-the-full-set
+    nodes: &folding
+      - {id: project-a, kind: project, state: none, label: ledger, childCount: 1}
+      - {id: session-a, parentId: project-a, kind: session, state: none, label: Fix rounding}
+      - {id: project-b, kind: project, state: none, label: marketing, childCount: 1}
+      - {id: session-b, parentId: project-b, kind: session, state: none, label: Dark footer}
+    folding:
+      collapsedIds: [project-a, gone]
+      press: project-b
+      expectReported: [project-a, gone, project-b]
+      expectOpenAfterPress: [project-b]
+    expect:
+      labels: [ledger, marketing, Dark footer]
+  - name: tree-keeps-its-own-folds-and-still-reports
+    nodes: *folding
+    folding:
+      press: project-b
+      expectReported: [project-b]
+      expectOpenAfterPress: [project-a]
+    expect:
+      labels: [ledger, Fix rounding, marketing, Dark footer]
+
+  # The host's own words at the row's end replace the kind and the count.
+  - name: host-facts-replace-the-tally
+    nodes:
+      - {id: project-a, kind: project, state: none, label: ledger, childCount: 2, facts: '2 Git branches, 24 sessions'}
+      - {id: session-a, parentId: project-a, kind: session, state: none, label: Fix rounding, facts: 2 hours ago}
+      - {id: session-b, parentId: project-a, kind: session, state: none, label: Dark footer}
+    expect:
+      facts:
+        project-a: 2 Git branches, 24 sessions
+        session-a: 2 hours ago
+        session-b: session

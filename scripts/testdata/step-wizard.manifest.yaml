@@ -26,6 +26,7 @@ requiredCaseNames:
   - the count reads the current step
   - the count follows the current step
   - a current step that names no step counts as step 0
+  - a hidden count is still spoken
   - the rail is named after the frame by default
   - the frame and rail have names with no host label
   - the wizard names its rail after itself by default

@@ -28,6 +28,8 @@ import './SelectionTree.css'
  * @property {number} [childCount] displayed as given. Not counted from children. The noun after it
  *   names the kind of the row's child rows: "project: 6 branches", "branch: 1 session", and
  *   "session: 2 child sessions" for the sessions a session started.
+ * @property {string} [facts] the host's own words at the row's end ("2 Git branches, 24 sessions",
+ *   "2 hours ago"), drawn as given in place of the kind and the child count.
  * @property {boolean} [locked] disables this row's checkbox and is announced.
  */
 
@@ -67,6 +69,14 @@ import './SelectionTree.css'
  * `onPreview` the title stays inside the checkbox label and a click on it toggles the row, as
  * before the preview contract.
  *
+ * Folding contract.
+ *
+ * Every row starts open and the tree keeps the folds itself. With `collapsedIds` the host keeps
+ * them instead (for "expand all" and "collapse all"): a row whose id is in the set is folded.
+ * `onCollapsedChange` receives the full set after a caret is pressed, never a delta. An id that is
+ * not in this forest folds nothing and stays in the reported set, so a row a filter hides is still
+ * folded when it comes back.
+ *
  * @typedef {Object} SelectionTreeProps
  * @property {readonly SelectionTreeNode[]} [nodes]
  * @property {ReadonlySet<string> | readonly string[]} value
@@ -75,6 +85,9 @@ import './SelectionTree.css'
  *   activated. Turns each title into a preview button.
  * @property {string | null} [previewId] the node id the host is previewing, or null for none.
  *   Read only with `onPreview`.
+ * @property {ReadonlySet<string> | readonly string[]} [collapsedIds] the folded rows, controlled by
+ *   the host. Omit it and the tree keeps its own.
+ * @property {(ids: readonly string[]) => void} [onCollapsedChange] the full folded set after a change.
  * @property {string} [ariaLabel]
  */
 
@@ -90,11 +103,14 @@ export default function SelectionTree({
   onSelectionChange,
   onPreview,
   previewId = null,
+  collapsedIds,
+  onCollapsedChange,
   ariaLabel = 'sessions',
 }) {
   if (!Array.isArray(nodes)) throw new TypeError('SelectionTree: nodes must be an array of server-grouped nodes; pass an empty array while loading.')
   const prepared = useMemo(() => prepareForest(nodes), [nodes])
-  const [collapsed, setCollapsed] = useState(() => new Set())
+  const [ownCollapsed, setOwnCollapsed] = useState(() => new Set())
+  const collapsed = useMemo(() => (collapsedIds === undefined ? ownCollapsed : new Set(collapsedIds)), [collapsedIds, ownCollapsed])
   const selected = idsFromValue(value)
 
   const toggle = useCallback((nodeId) => {
@@ -112,13 +128,12 @@ export default function SelectionTree({
   }, [onSelectionChange, prepared, selected])
 
   const toggleCollapsed = useCallback((nodeId) => {
-    setCollapsed((prev) => {
-      const next = new Set(prev)
-      if (next.has(nodeId)) next.delete(nodeId)
-      else next.add(nodeId)
-      return next
-    })
-  }, [])
+    const next = new Set(collapsed)
+    if (next.has(nodeId)) next.delete(nodeId)
+    else next.add(nodeId)
+    if (collapsedIds === undefined) setOwnCollapsed(next)
+    onCollapsedChange?.([...next])
+  }, [collapsed, collapsedIds, onCollapsedChange])
 
   // One measured connector traces the mounted rows' checkboxes, the rail fairtrade's helper tree
   // draws too. Folding unmounts a row's children, so they drop out of the rail; every render may
@@ -249,18 +264,20 @@ function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse,
           <Checkbox labelClassName="st-hit" {...checkboxProps}><span className="st-label">{node.label}</span></Checkbox>
         )}
         <span className="st-facts">
-          <span className="st-tally">
-            <span className="st-kind">{node.kind.label}</span>
-            {hasCount && (
-              <>
-                {': '}
-                <span className="st-count">
-                  <span className="st-num">{formatInteger(node.childCount)}</span>
-                  <span className="st-count-label"> {childCountNoun(node.childCount, node.kind, children.map((child) => child.kind))}</span>
-                </span>
-              </>
-            )}
-          </span>
+          {node.facts ? <span className="st-tally st-tally-host">{node.facts}</span> : (
+            <span className="st-tally">
+              <span className="st-kind">{node.kind.label}</span>
+              {hasCount && (
+                <>
+                  {': '}
+                  <span className="st-count">
+                    <span className="st-num">{formatInteger(node.childCount)}</span>
+                    <span className="st-count-label"> {childCountNoun(node.childCount, node.kind, children.map((child) => child.kind))}</span>
+                  </span>
+                </>
+              )}
+            </span>
+          )}
           {node.locked && <span className="st-locked">locked</span>}
           {node.harness && (
             <span className="st-harness">
@@ -303,6 +320,7 @@ function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse,
  * @property {string} [sessionId]
  * @property {string} [harness]
  * @property {number} [childCount]
+ * @property {string} [facts]
  * @property {boolean} locked
  */
 
@@ -355,6 +373,7 @@ function prepareForest(nodes) {
       sessionId: typeof node.sessionId === 'string' ? node.sessionId : undefined,
       harness: typeof node.harness === 'string' && node.harness !== '' ? node.harness : undefined,
       childCount: typeof node.childCount === 'number' ? node.childCount : undefined,
+      facts: typeof node.facts === 'string' && node.facts !== '' ? node.facts : undefined,
       locked: node.locked === true,
     })
   }
