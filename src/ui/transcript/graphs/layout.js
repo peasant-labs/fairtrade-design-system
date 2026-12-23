@@ -66,9 +66,8 @@ const folderOf = (topic) => topic.title.split('/').slice(0, -1).join('/')
 function sharedParts(folders) {
   if (!folders.every((folder) => folder.startsWith('/'))) return 0
   const split = folders.map((folder) => folder.split('/'))
-  const shortest = Math.min(...split.map((parts) => parts.length))
   let shared = 0
-  while (shared < shortest && split.every((parts) => parts[shared] === split[0][shared])) shared += 1
+  while (split[0]?.[shared] !== undefined && split.every((parts) => parts[shared] === split[0][shared])) shared += 1
   return split.length === 1 ? shared - 1 : shared
 }
 

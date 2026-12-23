@@ -29,6 +29,7 @@ folders:
   - {name: relative paths stay as recorded, files: [src/a.ts, src/routes/b.ts], shown: [src/, src/routes/]}
   - {name: paths with nothing in common stay whole, files: [/etc/hosts, notes/a.md], shown: [/etc/, notes/]}
   - {name: a folder name is not cut in the middle of a match, files: [/work/app/a.ts, /work/apple/b.ts], shown: [app/, apple/]}
+  - {name: a session without files has no folders, files: [], shown: []}
   - {name: a long folder keeps its end, files: [packages/transcript-viewer/src/a.ts, b.ts], shown: ['…ript-viewer/src/', ./]}
 # The demo session at each width: nothing leaves the drawing, no two names touch.
 layouts:

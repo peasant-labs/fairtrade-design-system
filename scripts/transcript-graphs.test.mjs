@@ -59,7 +59,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   }
   for (const row of fixture.folders) {
     const files = row.files.map((title) => ({ id: title, title, steps: [{ id: title }], uses: new Map() }))
-    same(`folders: ${row.name}`, row.files.map((title) => packFolders(files, 1400).boxes.find((box) => box.files.some((file) => file.topic.title === title)).name).filter((name, index, all) => all.indexOf(name) === index), row.shown)
+    same(`folders: ${row.name}`, packFolders(files, 1400).boxes.map((box) => box.name), row.shown)
   }
   // a band is as thick as the prompts it stands for, wherever it runs
   const [one, two, three] = demo.steps

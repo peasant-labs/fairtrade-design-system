@@ -11,6 +11,7 @@ requiredFolderNames:
   - relative paths stay as recorded
   - paths with nothing in common stay whole
   - a folder name is not cut in the middle of a match
+  - a session without files has no folders
   - a long folder keeps its end
 requiredLayoutNames:
   - a phone
@@ -37,8 +38,8 @@ requiredMutationNames:
 mutations:
   - name: every folder starts with the same path
     file: src/ui/transcript/graphs/layout.js
-    find: "  while (shared < shortest"
-    replace: "  while (false && shared < shortest"
+    find: "  while (split[0]?.[shared] !== undefined"
+    replace: "  while (false"
     expectedDiagnostic: "absolute paths lose the folder they all sit in"
   - name: a part is drawn as the whole while the rest loads
     file: src/ui/transcript/TranscriptViewer.jsx
