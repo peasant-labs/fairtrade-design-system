@@ -90,12 +90,30 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         report.check(!!frame?.querySelector('.asb-topbar')?.textContent.includes(row.expected.topBar), `${name}: top bar must be budgeted`)
         report.check(!!main?.querySelector('.asb-notice')?.textContent.includes(row.expected.notice), `${name}: notice must be budgeted in the main column`)
         await mounted.unmount()
-        report.check(!frame?.classList.contains('asb-layout-no-sidebar'), `${name}: a frame with a sidebar must keep the sidebar column`)
-        const bare = await mount(React.createElement(sidebar.AppSidebarLayout, {
-          viewport: true, mainAs: 'main', mainId: row.expected.mainId, sidebar: null, topBar: node(row.expected.topBar),
-        }, node(row.expected.body)))
-        report.check(!!bare.container.querySelector('.asb-layout-no-sidebar'), `${name}: a frame with no sidebar must drop the sidebar column, so the main column takes the full width`)
-        await bare.unmount()
+      } else if (row.kind === 'sidebar-column') {
+        const passed = { element: React.createElement('div', null, 'navigation'), null: null, false: false }
+        if (row.sidebar !== 'absent' && !(row.sidebar in passed)) throw new Error(`${FIXTURE}: ${name}: unknown sidebar ${row.sidebar}`)
+        const props = { viewport: true, mainAs: 'main', topBar: React.createElement('div', null, 'top bar') }
+        if (row.sidebar !== 'absent') props.sidebar = passed[row.sidebar]
+        const mounted = await mount(React.createElement(sidebar.AppSidebarLayout, props, React.createElement('div', null, 'body')))
+        const frame = mounted.container.querySelector('.asb-layout')
+        const marked = !!frame?.classList.contains('asb-layout-no-sidebar')
+        report.check(!!frame && marked === row.expected.noSidebar, row.expected.noSidebar
+          ? `${name}: the frame must be marked asb-layout-no-sidebar, so the main column takes the full width`
+          : `${name}: the frame must not be marked asb-layout-no-sidebar while a sidebar is passed`)
+        await mounted.unmount()
+      } else if (row.kind === 'frame-css') {
+        // A proxy: it proves the rules exist in the stylesheet, not the layout (jsdom has no layout).
+        // The source loads through vite (?raw), so a mutation of the stylesheet reaches this check.
+        const css = (await load('/src/ui/AppSidebar.css?raw')).default.replace(/\/\*[\s\S]*?\*\//g, '')
+        const narrowAt = css.indexOf('@media (width < 768px)')
+        const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        for (const rule of row.rules) {
+          const pattern = new RegExp(`(^|[\\s}])${escape(rule.selector)}\\s*\\{[^}]*${escape(rule.property)}\\s*:\\s*${escape(rule.value)}\\s*;`, 'g')
+          const hits = [...css.matchAll(pattern)].map((match) => match.index)
+          const placed = hits.filter((at) => rule.media === 'none' ? narrowAt < 0 || at < narrowAt : narrowAt >= 0 && at > narrowAt)
+          report.check(placed.length > 0, `${name}: ${rule.selector} must set ${rule.property}: ${rule.value} (${rule.media === 'none' ? 'outside any media rule' : `inside @media ${rule.media}`})`)
+        }
       } else if (row.kind === 'items') {
         const mounted = await mount(React.createElement(AppSidebar, propsFor(row)))
         const root = mounted.container

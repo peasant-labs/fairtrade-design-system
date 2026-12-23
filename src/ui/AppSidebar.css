@@ -395,6 +395,9 @@ button.asb-account { width: 100%; min-width: 0; margin: 0; border: 0; background
   .asb-layout-viewport.asb-layout-has-topbar { grid-template-rows: auto auto minmax(0, 1fr); }
   .asb-layout-viewport:has(> .asb-main .txn-app[data-host-visible="false"]) { grid-template-rows: minmax(0, 1fr); }
   .asb-layout-viewport.asb-layout-has-topbar:has(> .asb-main .txn-app[data-host-visible="false"]) { grid-template-rows: auto minmax(0, 1fr); }
+  /* with no sidebar there is no sidebar bar row: the main column fills the frame under the top bar */
+  .asb-layout-viewport.asb-layout-no-sidebar { grid-template-rows: minmax(0, 1fr); }
+  .asb-layout-viewport.asb-layout-no-sidebar.asb-layout-has-topbar { grid-template-rows: auto minmax(0, 1fr); }
   .asb { position: sticky; top: 0; z-index: var(--z-nav); }
   .asb[data-drawer-open="true"] { z-index: var(--z-dialog); }
   .asb-bar {

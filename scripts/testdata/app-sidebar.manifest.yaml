@@ -3,6 +3,11 @@
 # turns the gate red for the named reason.
 requiredCaseNames:
   - viewport frame budgets host slots
+  - a frame with a sidebar keeps the sidebar column
+  - a frame with a null sidebar drops the sidebar column
+  - a frame with no sidebar prop drops the sidebar column
+  - a frame with a false sidebar drops the sidebar column
+  - the no-sidebar frame rules exist
   - items render as links and buttons
   - a button item reports its id
   - group labels and landmarks
@@ -36,6 +41,9 @@ requiredCaseNames:
   - a link component receives the item props
 
 requiredMutationNames:
+  - a frame with no sidebar keeps the sidebar column
+  - the no-sidebar column rule is removed
+  - the narrow no-sidebar rows rule is removed
   - the account picture is ignored
   - a broken picture stays broken
   - the picture is announced beside the handle
@@ -211,3 +219,18 @@ mutations:
     find: "src={avatarUrl} alt=\"\""
     replace: "src={avatarUrl} alt={handle}"
     expectedDiagnostic: "an account picture fills the avatar: the avatar must be"
+  - name: a frame with no sidebar keeps the sidebar column
+    file: src/ui/AppSidebar.jsx
+    find: "noSidebar && 'asb-layout-no-sidebar', "
+    replace: ""
+    expectedDiagnostic: "a frame with a null sidebar drops the sidebar column: the frame must"
+  - name: the no-sidebar column rule is removed
+    file: src/ui/AppSidebar.css
+    find: ".asb-layout-no-sidebar { grid-template-columns: minmax(0, 1fr); }"
+    replace: ""
+    expectedDiagnostic: "the no-sidebar frame rules exist: .asb-layout-no-sidebar must set grid-template-columns"
+  - name: the narrow no-sidebar rows rule is removed
+    file: src/ui/AppSidebar.css
+    find: ".asb-layout-viewport.asb-layout-no-sidebar.asb-layout-has-topbar { grid-template-rows: auto minmax(0, 1fr); }"
+    replace: ""
+    expectedDiagnostic: "the no-sidebar frame rules exist: .asb-layout-viewport.asb-layout-no-sidebar.asb-layout-has-topbar must set grid-template-rows"
