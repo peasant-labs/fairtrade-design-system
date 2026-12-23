@@ -113,21 +113,21 @@ searches:
   - name: a word in replies, tools and thinking
     session: export
     query: cursor
-    kinds: {all: 7, prompts: 1, replies: 3, tools: 2, thinking: 1, errors: 1}
+    kinds: {all: 7, in-prompts: 1, replies: 3, tools: 2, thinking: 1, errors: 1}
     kind: replies
     results: ['2:body 1', '6:body 2']
     snippets: ['The [cursor] repeats a row.', 'Fixed the [cursor] predicate. The [Cursor] now compares both columns.']
   - name: only failed calls count as errors
     session: export
     query: cursor
-    kinds: {all: 7, prompts: 1, replies: 3, tools: 2, thinking: 1, errors: 1}
+    kinds: {all: 7, in-prompts: 1, replies: 3, tools: 2, thinking: 1, errors: 1}
     kind: errors
     results: ['4:tool 1']
     snippets: ['cd web && CI=1 pnpm test [cursor] test failed']
   - name: no match
     session: export
     query: postgres
-    kinds: {all: 0, prompts: 0, replies: 0, tools: 0, thinking: 0, errors: 0}
+    kinds: {all: 0, in-prompts: 0, replies: 0, tools: 0, thinking: 0, errors: 0}
     kind: all
     results: []
     snippets: []

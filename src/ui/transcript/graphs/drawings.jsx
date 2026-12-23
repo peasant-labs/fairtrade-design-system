@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { formatDurationMs } from '../time.js'
 import { stepCells } from '../insight.js'
 import { TopicKind, topicMs, topicTotal } from './topics.js'
-import { bandPath, closestPairs, fit, layFlow, layTools, packFolders, pairs, settle, sharedSteps, textWidth, toolLine } from './layout.js'
+import { FlowLinkKind, bandPath, closestPairs, fit, layFlow, layTools, packFolders, pairs, settle, sharedSteps, textWidth, toolLine } from './layout.js'
 import { Mark, Named, counted, isPicked, litOf, stepName } from './marks.jsx'
 
 /* The seven drawings. Each takes the same topics, the width it has and the current pick, and returns
@@ -156,7 +156,7 @@ export function OverTimeGraph({ topics, width, picked, onPick }) {
               return (
                 <g key={column.steps[0].id} className="txn-gr-cell" data-kind={kind}>
                   <rect x={column.x - size / 2} y={y - size / 2} width={size} height={size} />
-                  {kind === 'failed' && <path d={`M${column.x - size / 2},${y - size / 2} l${size},${size} m0,${-size} l${-size},${size}`} />}
+                  {use.failed > 0 && <path d={`M${column.x - size / 2},${y - size / 2} l${size},${size} m0,${-size} l${-size},${size}`} />}
                 </g>
               )
             })}
@@ -319,7 +319,7 @@ function linksBetween(from, to, kindOf) {
   return [...kinds].map(([kind, steps]) => ({ from: from.id, to: to.id, kind, steps }))
 }
 
-const BAND_KINDS = ['edited', 'read', 'mentioned', 'failed']
+const BAND_KINDS = Object.values(FlowLinkKind)
 
 export function NetworkGraph({ topics, width, picked, onPick, id }) {
   const flow = useMemo(() => {
@@ -356,9 +356,9 @@ export function NetworkGraph({ topics, width, picked, onPick, id }) {
         {BAND_KINDS.flatMap((kind) => ['', '-near'].map((lit) => (
           <pattern key={kind + lit} id={`${id}-${kind}${lit}`} className="txn-gr-pattern" data-kind={kind} data-lit={lit ? 'near' : undefined} width="6" height="6" patternUnits="userSpaceOnUse">
             <rect className="txn-gr-ground" width="6" height="6" />
-            {kind === 'read' && <path d="M-1,1 l2,-2 M0,6 l6,-6 M5,7 l2,-2" />}
-            {kind === 'mentioned' && <circle cx="3" cy="3" r="1" />}
-            {kind === 'failed' && <path d="M0,0 l6,6 M6,0 l-6,6" />}
+            {kind === FlowLinkKind.Read && <path d="M-1,1 l2,-2 M0,6 l6,-6 M5,7 l2,-2" />}
+            {kind === FlowLinkKind.Mentioned && <circle cx="3" cy="3" r="1" />}
+            {kind === FlowLinkKind.Failed && <path d="M0,0 l6,6 M6,0 l-6,6" />}
           </pattern>
         )))}
       </defs>

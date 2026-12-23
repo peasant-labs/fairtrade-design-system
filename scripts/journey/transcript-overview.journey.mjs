@@ -3,7 +3,11 @@
 import { test, expect } from '@playwright/test'
 import { loadFixturePair } from '../mounted-parts.mjs'
 
-const { fixture } = loadFixturePair('scripts/testdata/transcript-overview-browser.yaml', 'scripts/testdata/transcript-overview-browser.manifest.yaml', { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
+const CASES = 'scripts/testdata/transcript-overview-browser.yaml'
+const REQUIRED = 'scripts/testdata/transcript-overview-browser.manifest.yaml'
+const { fixture } = loadFixturePair(CASES, REQUIRED, { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
+// what the controls are called, stated once beside the cases
+const { names } = fixture
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
 
 async function open(page, theme, viewport) {
@@ -19,7 +23,7 @@ const place = (page) => page.evaluate(() => {
 
 for (const row of fixture.scrolls) test(`transcript overview ${row.name}`, async ({ page }, info) => {
   await open(page, info.project.name, row.viewport)
-  await expect(page.getByRole('region', { name: 'overview', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: names.overview, exact: true })).toBeVisible()
   const start = await place(page)
   expect(start.left).toBeGreaterThan(0)
   expect(start.past).toBe(false)
@@ -50,8 +54,8 @@ for (const row of fixture.scrolls) test(`transcript overview ${row.name}`, async
 for (const row of fixture.searches) test(`transcript search split ${row.name}`, async ({ page }, info) => {
   await open(page, info.project.name, row.viewport)
   await page.locator('.txn-search-trigger').click()
-  await page.getByRole('textbox', { name: 'search transcript', exact: true }).fill(row.query)
-  const results = page.getByRole('complementary', { name: 'search results' }), stream = page.locator('.txn-stream')
+  await page.getByRole('textbox', { name: names.search, exact: true }).fill(row.query)
+  const results = page.getByRole('complementary', { name: names.results }), stream = page.locator('.txn-stream')
   await expect(results).toBeVisible()
   if (row.sideBySide) {
     const list = await results.boundingBox(), body = await stream.boundingBox()
@@ -67,15 +71,15 @@ for (const row of fixture.searches) test(`transcript search split ${row.name}`, 
     await expect(results).toBeVisible()
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
-  await page.getByRole('textbox', { name: 'search transcript', exact: true }).press('Enter')
+  await page.getByRole('textbox', { name: names.search, exact: true }).press('Enter')
   await expect(page.locator('.txn-search-top')).toHaveCount(0)
   await expect(page.locator(`#turn-${row.turn}`)).toBeInViewport()
 })
 
 for (const row of fixture.graphs) test(`transcript graphs ${row.name}`, async ({ page }, info) => {
   await open(page, info.project.name, row.viewport)
-  if (row.inTools) await page.getByRole('button', { name: 'transcript tools', exact: true }).click()
-  await page.getByRole('button', { name: 'graphs', exact: true }).click()
+  if (row.inTools) await page.getByRole('button', { name: names.tools, exact: true }).click()
+  await page.getByRole('button', { name: names.graphs, exact: true }).click()
   const tabs = page.locator('.txn-graphs [role="tab"]')
   const first = tabs.first()
   for (let index = 0; index < await tabs.count() - 1; index++) {
@@ -117,15 +121,15 @@ for (const row of fixture.notes) test(`transcript notes ${row.name}`, async ({ p
   // the text a note is about does not move or change width when the note opens beside it
   const from = await turn.evaluate((node) => { const box = node.getBoundingClientRect(), view = document.querySelector('.txn-stream'); return { top: Math.round(box.top + view.scrollTop), width: Math.round(box.width) } })
   await card.click()
-  const note = page.getByRole('region', { name: `note on ${row.note}` })
+  const note = page.getByRole('region', { name: `${names.note} on ${row.note}` })
   await expect(note).toBeInViewport()
   const now = await turn.evaluate((node) => { const box = node.getBoundingClientRect(), view = document.querySelector('.txn-stream'); return { top: Math.round(box.top + view.scrollTop), width: Math.round(box.width) } })
   expect(now).toEqual(from)
   const text = await turn.boundingBox(), margin = await note.boundingBox()
   if (row.beside) expect(margin.x).toBeGreaterThanOrEqual(text.x + text.width)
   else expect(margin.y).toBeGreaterThanOrEqual(text.y + text.height - 1)
-  await note.getByRole('button', { name: 'edit note' }).click()
-  const editor = page.getByRole('textbox', { name: 'note', exact: true })
+  await note.getByRole('button', { name: names.edit }).click()
+  const editor = page.getByRole('textbox', { name: names.note, exact: true })
   await expect(editor).toBeFocused()
   await editor.fill(Array.from({ length: 24 }, (_, line) => `line ${line}`).join('\n'))
   // a note that grows pushes the next one down, and nothing in it is cut off
@@ -138,8 +142,8 @@ for (const row of fixture.notes) test(`transcript notes ${row.name}`, async ({ p
     return [...open.querySelectorAll('*')].filter((node) => node.getBoundingClientRect().right > edge.right + 1).map((node) => node.className || node.tagName)
   })).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
-  if (row.inTools) await page.getByRole('button', { name: 'transcript tools', exact: true }).click()
-  await page.getByRole('button', { name: row.inTools ? 'notes' : /^notes \d/, exact: row.inTools }).click()
+  if (row.inTools) await page.getByRole('button', { name: names.tools, exact: true }).click()
+  await page.getByRole('button', { name: row.inTools ? names.notes : names.notesCount, exact: true }).click()
   await expect(page.locator('.txn-note')).toHaveCount(0)
   await expect(stream).toBeVisible()
 })

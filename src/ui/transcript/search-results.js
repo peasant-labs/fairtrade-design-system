@@ -13,7 +13,7 @@ import { callFailed } from './work-summary.js'
 
 const SearchKindValues = Object.freeze({
   All: closed('all', 'all', { within: '' }),
-  Prompts: closed('prompts', 'prompts', { within: 'in prompts' }),
+  Prompts: closed('in-prompts', 'prompts', { within: 'in prompts' }),
   Replies: closed('replies', 'replies', { within: 'in replies' }),
   Tools: closed('tools', 'tools', { within: 'in tools' }),
   Thinking: closed('thinking', 'thinking', { within: 'in thinking' }),

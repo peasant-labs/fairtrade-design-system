@@ -5,7 +5,9 @@
    Run: pnpm test:transcript-overview-search; mutations: pnpm test:transcript-overview-search:mutations. */
 import { loadFixturePair, withMountedSource, createReport, click, keydown } from './mounted-parts.mjs'
 
-const { fixture } = loadFixturePair('scripts/testdata/transcript-overview-search.yaml', 'scripts/testdata/transcript-overview-search.manifest.yaml', { overview: 'requiredOverviewNames', search: 'requiredSearchNames' })
+const CASES = 'scripts/testdata/transcript-overview-search.yaml'
+const REQUIRED = 'scripts/testdata/transcript-overview-search.manifest.yaml'
+const { fixture } = loadFixturePair(CASES, REQUIRED, { overview: 'requiredOverviewNames', search: 'requiredSearchNames' })
 const report = createReport('transcript overview and search')
 const CAPABILITIES = { canLabel: false, canContribute: false, canEdit: false, canExport: false, canChangeVisibility: false }
 const SPLIT = 30

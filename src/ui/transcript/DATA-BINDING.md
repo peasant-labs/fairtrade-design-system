@@ -114,10 +114,31 @@ the rest; each default keeps the long-standing header.
 | `showSearchTrigger` | `false` | renders a `search transcript` button with its `⌘F` hint at the end of the session views in the bottom bar. It opens the search bar exactly as the shortcut does, and it stays when `showTail` is `false`. |
 | `footer` | omitted | `{ hints, progress }`, both off by default. `hints` renders the `⌘f search, j/k step turns` line and `progress` the visible-turn position counter, in the bottom bar beside the session views. A host opts in per part. The hint leaves a coarse pointer below the phone breakpoint, since it names keys a touch screen does not have; the counter exists only on the trace view in list mode. |
 | `pullRequests` | omitted | a host node rendered under the meta row. The host owns the list, its data and any "show all" control; the composite renders nothing when it is omitted and hides it with the title while the header is condensed. |
+| `showOverview` | `false` | a full-width band above the rails: how the session ended, its counts, its steps and its files. It scrolls away before the transcript moves. `overviewOpen` and `onOverviewOpenChange` control its hide and show. |
+| `showGraphs` | `false` | the graph view becomes `graphs`: seven drawings of the session, each worked out in the page. The host's `graphSlot` stays as the last tab. |
+| `wholeDocument` | omitted | `{ status, viewModel, load }` for a host that loads a session in parts. The graphs call `load` when they open; until it is ready, search, the overview and the graphs state what they cover. |
+| `notes` | omitted | the notes margin, below. |
 
 The combinations and the controls each one must show or omit are fixtured in
 `scripts/testdata/transcript-viewer-chrome.yaml`; `pnpm test:transcript-viewer-chrome` mounts
 the real viewer for every case. No wire field is involved.
+
+## notes
+
+`notes` draws notes beside the turns they are about. The host owns the data:
+
+- `items` are `TranscriptNote`s keyed by the recorded entry index, like `savedLabels`.
+  `notesFromAnnotations(annotations, { reader, mine })` makes them from the free-text turn
+  annotations (`NOTE_TYPE_ID`) both backends store. The caller states who can read them, because
+  that is a fact of where the list was read from.
+- `readers` are the choices a new note has, the first one preselected. Without it a note is
+  `NoteReader.OnlyYou`. A host must never send an only-you note off the computer it was written on.
+- `save(draft)` and `remove(id)` return promises. A rejected save keeps the text and says so.
+  Without `save` the notes are read only.
+- `search(query)` offers other sessions and notes after `[[`; this session's own turns and notes are
+  always offered. A link is ordinary Markdown to the host's `anchorHref`.
+- `linkedFrom` names the places outside this session that link to a note. Links between notes of
+  this session are worked out in the page.
 
 ## scroll-restore handle
 

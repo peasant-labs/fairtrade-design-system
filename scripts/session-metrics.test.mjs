@@ -4,7 +4,9 @@
    Run: pnpm test:session-metrics; mutations: pnpm test:session-metrics:mutations. */
 import { loadFixturePair, withMountedSource, createReport, click } from './mounted-parts.mjs'
 
-const { fixture } = loadFixturePair('scripts/testdata/session-metrics.yaml', 'scripts/testdata/session-metrics.manifest.yaml', { summaries: 'requiredSummaryNames', patterns: 'requiredPatternNames', page: 'requiredPageNames' })
+const CASES = 'scripts/testdata/session-metrics.yaml'
+const REQUIRED = 'scripts/testdata/session-metrics.manifest.yaml'
+const { fixture } = loadFixturePair(CASES, REQUIRED, { summaries: 'requiredSummaryNames', patterns: 'requiredPatternNames', page: 'requiredPageNames' })
 const report = createReport('session metrics')
 const now = new Date(fixture.now)
 const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null

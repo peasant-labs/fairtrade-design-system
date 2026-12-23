@@ -651,7 +651,8 @@ export default function TranscriptViewer({
   const [heroHidden, setHeroHidden] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   // An open search folds the header at once, so stepping through matches never changes the layout.
-  const heroCondensed = (heroHidden || searchOpen) && tab === 'trace' && viewMode === 'list'
+  const onList = tab === 'trace' && viewMode === 'list'
+  const heroCondensed = (heroHidden || searchOpen) && onList
   const [matchIdx, setMatchIdx] = useState(0)
   const [searchKind, setSearchKind] = useState(SearchKind.All)
   // a narrow viewer shows the results or the transcript, never both
@@ -1387,7 +1388,7 @@ export default function TranscriptViewer({
   const wholeRead = segmentMode && !scope?.complete && wholeDocument?.status.wire === WholeDocumentStatus.Ready.wire ? wholeDocument.viewModel ?? null : null
   const partial = segmentMode && !scope?.complete && !wholeRead
   const graphsShown = showGraphs && tab === 'trace' && viewMode === 'graph' && !searchOpen
-  const insightNeeded = graphsShown || (tab === 'trace' && viewMode === 'list' && (showOverview || searchOpen))
+  const insightNeeded = graphsShown || (onList && (showOverview || searchOpen))
   const insight = useMemo(
     () => (insightNeeded ? sessionInsight(wholeRead ?? railViewModel) : null),
     [insightNeeded, wholeRead, railViewModel],
@@ -1508,7 +1509,7 @@ export default function TranscriptViewer({
       skipTraceRestoreRef.current = true
       setTab('trace')
     }
-    landInBodyRef.current = tab !== 'trace' || viewMode !== 'list'
+    landInBodyRef.current = !onList
     setViewMode('list')
     leaveOverview(true)
     /* A jump to a turn the viewer has not loaded asks the host for that turn's window
@@ -2117,7 +2118,7 @@ export default function TranscriptViewer({
       data-host-visible={!zenActive && sidebarLayout.host ? 'true' : 'false'}
       style={ledger ? { '--txn-reader-width': readerPx != null ? `${readerPx}px` : '100%' } : undefined}
     >
-      <SearchHighlights scrollRef={scrollRef} query={query} enabled={searchOpen && tab === 'trace' && viewMode === 'list' && !(mobile && searching && !searchReading)} revision={visibleTurns} selected={selectedSearchRange} />
+      <SearchHighlights scrollRef={scrollRef} query={query} enabled={searchOpen && onList && !(mobile && searching && !searchReading)} revision={visibleTurns} selected={selectedSearchRange} />
       {/* The session views live in the bottom bar, which comes after the whole panel in DOM order.
           This control keeps them one keystroke from the top of the viewer, and only shows itself
           while focused. */}
@@ -2286,7 +2287,7 @@ export default function TranscriptViewer({
         data-left-rail={searchOpen ? 'open' : zenActive ? 'none' : leftRailOpen ? 'open' : 'closed'}
         data-right-rail={zenActive || searchOpen ? 'none' : !tabHasFilters ? 'none' : rightRailOpen ? 'open' : 'closed'}
         data-zen={ledger ? (zenActive ? 'true' : 'false') : undefined}
-        data-reader-fixed={ledger && !searchOpen && tab === 'trace' && viewMode === 'list' && readerStored !== READER_FULL ? 'true' : undefined}
+        data-reader-fixed={ledger && !searchOpen && onList && readerStored !== READER_FULL ? 'true' : undefined}
         data-reader-room={ledger && readerRoom && !zenActive && !searchOpen ? 'true' : undefined}
       >
         {/* LEFT: outline */}
@@ -2884,7 +2885,7 @@ export default function TranscriptViewer({
           {mobile && utilityActions}
           {mobile && showTail && moreActions}
           <button className="txn-mobile-rail-button" ref={mobileOutlineRef} type="button" aria-label="user turns" title="user turns" aria-controls={mobileDrawerId} aria-expanded={mobileDrawer === 'outline'} onClick={() => { mobileOpenerRef.current = mobileToolsRef.current; setMobileToolsOpen(false); setMobileDrawer('outline') }}><LayoutList size={14} aria-hidden="true" /></button>
-          {notes && tab === 'trace' && viewMode === 'list' && !searchOpen && <button className="txn-mobile-rail-button" type="button" aria-label="notes" title="notes" aria-pressed={turnNotes.open} onClick={() => { setMobileToolsOpen(false); turnNotes.show(!turnNotes.open) }}><StickyNote size={14} aria-hidden="true" /></button>}
+          {notes && onList && !searchOpen && <button className="txn-mobile-rail-button" type="button" aria-label="notes" title="notes" aria-pressed={turnNotes.open} onClick={() => { setMobileToolsOpen(false); turnNotes.show(!turnNotes.open) }}><StickyNote size={14} aria-hidden="true" /></button>}
           {showGraphs && !graphsShown && <button className="txn-mobile-rail-button" type="button" aria-label="graphs" title="graphs" onClick={() => { setMobileToolsOpen(false); selectTab('trace'); setViewMode('graph') }}><Network size={14} aria-hidden="true" /></button>}
           {tabHasFilters && <button className="txn-mobile-rail-button" ref={mobileFiltersRef} type="button" aria-label="filters" title="filters" aria-controls={mobileDrawerId} aria-expanded={mobileDrawer === 'filters'} onClick={() => { mobileOpenerRef.current = mobileToolsRef.current; setMobileToolsOpen(false); setMobileDrawer('filters') }}><SlidersHorizontal size={14} aria-hidden="true" /></button>}
         </div>

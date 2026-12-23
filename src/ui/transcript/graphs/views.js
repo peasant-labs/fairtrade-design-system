@@ -4,7 +4,7 @@ import { closed } from '../../closed-value.js'
 const GraphViewValues = Object.freeze({
   Effort: closed('effort', 'effort', { question: 'where did this session spend its effort?' }),
   OverTime: closed('over-time', 'over time', { question: 'when was each file worked on?' }),
-  Words: closed('words', 'words', { question: 'what did the prompts keep asking about?' }),
+  Words: closed('prompt-words', 'words', { question: 'what did the prompts keep asking about?' }),
   Tools: closed('tools', 'tools', { question: 'what ran after what?' }),
   Network: closed('network', 'network', { question: 'how do the turns, files and words connect?' }),
   Topics: closed('topics', 'turns ↔ topics', { question: 'which turns share a topic?' }),

@@ -5,6 +5,7 @@
 
 import { closed } from '../../closed-value.js'
 import { commandName, stepCells } from '../insight.js'
+import { ToolGroup } from '../view-model.js'
 import { callFailed } from '../work-summary.js'
 import { STOP_WORDS } from './stop-words.js'
 
@@ -161,7 +162,7 @@ export function sessionTopics(insight) {
     for (const call of step.turns.flatMap((turn) => turn.toolCalls ?? [])) {
       const failed = callFailed(call)
       const args = /** @type {{ command?: unknown } | undefined} */ (call.args && typeof call.args === 'object' ? call.args : undefined)
-      const command = call.group === 'bash' ? commandName(args?.command) : null
+      const command = call.group === ToolGroup.Bash ? commandName(args?.command) : null
       const id = command ?? call.name
       if (command) commands.add(step, command, { failed: failed ? 1 : 0 })
       tools.add(step, id, { failed: failed ? 1 : 0 })
@@ -194,7 +195,7 @@ export function sessionTopics(insight) {
 /** The time of the prompts a topic came up in. @param {Topic} topic */
 export const topicMs = (topic) => topic.steps.reduce((sum, step) => sum + (step.durationMs ?? 0), 0)
 
-/** @param {Topic} topic @param {'times' | 'edits' | 'failed'} key */
+/** @param {Topic} topic @param {keyof TopicUse} key */
 export const topicTotal = (topic, key) => [...topic.uses.values()].reduce((sum, use) => sum + use[key], 0)
 
 /** @param {SessionTopics} topics @param {string | null} id @returns {Topic | null} */

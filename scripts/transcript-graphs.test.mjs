@@ -5,7 +5,9 @@
 import { loadFixturePair, withMountedSource, createReport, click } from './mounted-parts.mjs'
 import { transcriptPayload } from '../src/mockups/inuse/session-rows.js'
 
-const { fixture } = loadFixturePair('scripts/testdata/transcript-graphs.yaml', 'scripts/testdata/transcript-graphs.manifest.yaml', { prompts: 'requiredPromptNames', topics: 'requiredTopicNames', layouts: 'requiredLayoutNames', graphs: 'requiredGraphNames' })
+const CASES = 'scripts/testdata/transcript-graphs.yaml'
+const REQUIRED = 'scripts/testdata/transcript-graphs.manifest.yaml'
+const { fixture } = loadFixturePair(CASES, REQUIRED, { prompts: 'requiredPromptNames', topics: 'requiredTopicNames', layouts: 'requiredLayoutNames', graphs: 'requiredGraphNames' })
 const report = createReport('transcript graphs')
 const CAPABILITIES = { canLabel: false, canContribute: false, canEdit: false, canExport: false, canChangeVisibility: false }
 const SPLIT = 30
@@ -75,7 +77,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const mounted = await mount(React.createElement(TranscriptViewer, {
       viewModel, capabilities: CAPABILITIES, showGraphs: true, ...row.props,
       onActiveTurnChange: (turn) => reading.push(turn),
-      ...(row.hostGraph ? { graphSlot: () => React.createElement('div', { 'data-testid': HOST_GRAPH }) } : {}),
+      ...(row.hostGraph ? { graphSlot: () => React.createElement('div', { id: HOST_GRAPH }) } : {}),
       ...(row.loaded ? { directory, segments: [pieces[0]], onLoadSegment: () => {}, onLoadWindow: (turn) => { asked.push(turn) } } : {}),
       ...(status ? { wholeDocument: { status, viewModel: status === WholeDocumentStatus.Ready ? viewModel : null, load: () => asked.push('whole') } } : {}),
     }))
@@ -98,7 +100,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       if (step.ask) same(`${name}: question`, text($('.txn-gr-ask')), step.ask)
       if (step.says) same(`${name}: answer`, text($('.txn-gr-says')), step.says)
       if (step.drawn !== undefined) same(`${name}: a drawing`, !!$('.txn-gr-svg'), step.drawn)
-      if (step.host) report.check(!!$(`[data-testid="${HOST_GRAPH}"]`), `${name}: the host's graph is drawn`)
+      if (step.host) report.check(!!$(`#${HOST_GRAPH}`), `${name}: the host's graph is drawn`)
       if (step.facts !== undefined) same(`${name}: the pick`, text($('.txn-gr-picked-head p')), step.facts)
       if (step.turns) same(`${name}: its turns`, all('.txn-gr-step b').map(text), step.turns)
       if (step.rail !== undefined) same(`${name}: the rail`, text($('.txn-rail-only > span')), step.rail)

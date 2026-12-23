@@ -136,6 +136,8 @@ export {
   usePositionedTranscript,
 } from './positioned-read.js'
 export { historySectionId, parseHistorySectionId } from './history-section-id.js'
+export { WholeDocumentStatus } from './whole-document.js'
+export { NOTE_TYPE_ID, NoteReader, NoteTargetKind, notesFromAnnotations } from './notes.js'
 export { TranscriptScrollCause, isTranscriptScrollCause } from './scroll-restore.js'
 export { default as TranscriptScorecard } from './Scorecard.jsx'
 export { default as TranscriptLabelPopover } from './LabelPopover.jsx'

@@ -15,6 +15,7 @@ import { MemoToolBody as ToolBody } from './ToolBody.jsx'
 import UsageDisclosure from './UsageDisclosure.jsx'
 import { formatDurationMs } from './time.js'
 import Collapsible from './Collapsible.jsx'
+import { ToolGroup } from './view-model.js'
 
 /* ToolCall — the collapsible tool-call disclosure row, lifted verbatim from the canonical
    mockup (src/mockups/inuse/TranscriptApp.jsx:514). Controlled: `open` / `onToggle` are owned
@@ -47,9 +48,9 @@ const fmtDuration = formatDurationMs
 export default function ToolCall({ tool, open = false, onToggle, showChevron = true, actionRef }) {
   if (!tool) return null
   // a write keeps the new-file glyph even though it cooks to the `edits` group (like the mockup).
-  const isWrite = tool.group === 'edits' && /^write$/i.test(tool.name)
+  const isWrite = tool.group === ToolGroup.Edits && /^write$/i.test(tool.name)
   const Icon = isWrite ? FilePlus2 : GROUP_ICON[tool.group] || Wrench
-  const failed = tool.isError || (tool.group === 'bash' && tool.exitCode != null && tool.exitCode !== 0)
+  const failed = tool.isError || (tool.group === ToolGroup.Bash && tool.exitCode != null && tool.exitCode !== 0)
   const duration = fmtDuration(tool.durationMs)
   return (
     <div className="toolcall txn-toolcall" ref={actionRef}>

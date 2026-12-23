@@ -487,7 +487,7 @@ test('search excludes filtered thinking and restores it without changing the fil
   await page.getByRole('textbox', { name: 'search transcript' }).fill(row.query)
   await expect(page.locator('.txn-search-count')).toHaveText('0 matches')
   // the filters step aside for the results, so the search itself says why it is empty
-  await expect(page.locator('.txn-results').getByRole('button', { name: 'clear filters' })).toBeVisible()
+  await expect(page.locator('.txn-results-none button')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(thinking).not.toBeChecked()
   await thinking.check()

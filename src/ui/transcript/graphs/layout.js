@@ -235,7 +235,9 @@ export function toolLine(from, to, column, aside = 0) {
  * @property {number} column
  * @property {SessionStep[]} steps
  */
-/** @typedef {{ from: string, to: string, kind: 'edited' | 'read' | 'failed' | 'mentioned', steps: SessionStep[] }} FlowLink */
+/** How two nodes are joined. */
+export const FlowLinkKind = Object.freeze(/** @type {const} */ ({ Edited: 'edited', Read: 'read', Failed: 'failed', Mentioned: 'mentioned' }))
+/** @typedef {{ from: string, to: string, kind: (typeof FlowLinkKind)[keyof typeof FlowLinkKind], steps: SessionStep[] }} FlowLink */
 
 /**
  * Stacks the nodes of each column and the bands inside each node. Heights share one scale, so a
@@ -260,18 +262,18 @@ export function layFlow(nodes, links, height) {
       y += node.value * scale + gap
     }
   }
-  /** @param {'from' | 'to'} own @param {'from' | 'to'} other */
-  const offsets = (own, other) => {
+  /** @param {(node: (typeof sized)[number]) => FlowLink[]} linksOf @param {(link: FlowLink) => string} otherEnd */
+  const offsets = (linksOf, otherEnd) => {
     /** @type {Map<FlowLink, number>} */
     const found = new Map()
     for (const node of sized) {
       let y = at.get(node.id)?.y ?? 0
-      const list = [...(own === 'from' ? node.outward : node.inward)].sort((a, b) => (at.get(a[other])?.y ?? 0) - (at.get(b[other])?.y ?? 0))
+      const list = [...linksOf(node)].sort((a, b) => (at.get(otherEnd(a))?.y ?? 0) - (at.get(otherEnd(b))?.y ?? 0))
       for (const link of list) { found.set(link, y); y += link.steps.length * scale }
     }
     return found
   }
-  const starts = offsets('from', 'to'), ends = offsets('to', 'from')
+  const starts = offsets((node) => node.outward, (link) => link.to), ends = offsets((node) => node.inward, (link) => link.from)
   return { at, bands: links.map((link) => ({ link, thick: link.steps.length * scale, y1: starts.get(link) ?? 0, y2: ends.get(link) ?? 0 })) }
 }
 

@@ -21,6 +21,7 @@
 
 import { Role } from '@peasant-labs/schema'
 import { formatDurationMs } from './time.js'
+import { ToolGroup } from './view-model.js'
 
 /** @typedef {import('./view-model.js').ToolCallVM} ToolCallVM */
 
@@ -102,7 +103,7 @@ export function drawsAsSubagent(turn) {
  * @returns {boolean}
  */
 export function callFailed(tool) {
-  return !!tool.isError || (tool.group === 'bash' && tool.exitCode != null && tool.exitCode !== 0)
+  return !!tool.isError || (tool.group === ToolGroup.Bash && tool.exitCode != null && tool.exitCode !== 0)
 }
 
 /**
@@ -118,8 +119,8 @@ export function workSummary(tools = []) {
   for (const tool of tools) {
     if (!tool) continue
     summary.calls += 1
-    if (tool.group === 'bash') summary.commands += 1
-    if (tool.group === 'edits') summary.edits += 1
+    if (tool.group === ToolGroup.Bash) summary.commands += 1
+    if (tool.group === ToolGroup.Edits) summary.edits += 1
     if (FILE_GROUPS.includes(tool.group) && typeof tool.filePath === 'string' && tool.filePath !== '') paths.add(tool.filePath)
     if (callFailed(tool)) summary.failed += 1
     if (typeof tool.durationMs === 'number' && Number.isFinite(tool.durationMs)) summary.durationMs += tool.durationMs

@@ -4,7 +4,9 @@
    Run: pnpm test:transcript-notes; mutations: pnpm test:transcript-notes:mutations. */
 import { loadFixturePair, withMountedSource, createReport, click, keydown } from './mounted-parts.mjs'
 
-const { fixture } = loadFixturePair('scripts/testdata/transcript-notes.yaml', 'scripts/testdata/transcript-notes.manifest.yaml', { adapter: 'requiredAdapterNames', links: 'requiredLinkNames', viewer: 'requiredViewerNames' })
+const CASES = 'scripts/testdata/transcript-notes.yaml'
+const REQUIRED = 'scripts/testdata/transcript-notes.manifest.yaml'
+const { fixture } = loadFixturePair(CASES, REQUIRED, { adapter: 'requiredAdapterNames', links: 'requiredLinkNames', viewer: 'requiredViewerNames' })
 const report = createReport('transcript notes')
 const CAPABILITIES = { canLabel: false, canContribute: false, canEdit: false, canExport: false, canChangeVisibility: false }
 const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null

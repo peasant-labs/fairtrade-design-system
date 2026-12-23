@@ -9,6 +9,7 @@
 
 import { Role } from '@peasant-labs/schema'
 import { plainTextPreview } from './plain-text.js'
+import { ToolGroup } from './view-model.js'
 import { callFailed } from './work-summary.js'
 
 /** @typedef {import('./view-model.js').TranscriptViewModel} TranscriptViewModel */
@@ -115,9 +116,9 @@ function fileUses(turns) {
   const uses = new Map()
   for (const turn of turns) {
     for (const call of turn.toolCalls ?? []) {
-      if (!call.filePath || (call.group !== 'edits' && call.group !== 'read')) continue
+      if (!call.filePath || (call.group !== ToolGroup.Edits && call.group !== ToolGroup.Read)) continue
       const use = uses.get(call.filePath) ?? { path: call.filePath, edits: 0, reads: 0, failed: 0 }
-      if (call.group === 'read') use.reads += 1
+      if (call.group === ToolGroup.Read) use.reads += 1
       else if (callFailed(call)) use.failed += 1
       else use.edits += 1
       uses.set(call.filePath, use)
@@ -151,8 +152,8 @@ export function sessionSteps(viewModel) {
       prompt: prompted ? task.displayPrompt ?? task.prompt : '',
       turns,
       ...(task.durationMs ? { durationMs: task.durationMs } : {}),
-      edits: calls.filter((call) => call.group === 'edits' && !callFailed(call)).length,
-      commands: calls.filter((call) => call.group === 'bash').length,
+      edits: calls.filter((call) => call.group === ToolGroup.Edits && !callFailed(call)).length,
+      commands: calls.filter((call) => call.group === ToolGroup.Bash).length,
       calls: calls.length,
       failed: calls.filter(callFailed).length,
       files,
@@ -168,7 +169,7 @@ function commandTotals(steps) {
   const totals = new Map()
   for (const step of steps) {
     for (const call of step.turns.flatMap((turn) => turn.toolCalls ?? [])) {
-      const name = call.group === 'bash' ? commandOf(call) : null
+      const name = call.group === ToolGroup.Bash ? commandOf(call) : null
       if (!name) continue
       const total = totals.get(name) ?? { name, runs: 0, failedIn: [] }
       total.runs += 1
@@ -208,12 +209,12 @@ export function sessionInsight(viewModel) {
     else groups.push({ label: step.phase, steps: [step] })
   }
   const files = editedFiles(steps)
-  const sum = (/** @type {'edits' | 'commands' | 'failed'} */ key) => steps.reduce((total, step) => total + step[key], 0)
+  const sum = (/** @type {(step: SessionStep) => number} */ read) => steps.reduce((total, step) => total + read(step), 0)
   const reply = [...viewModel.turns].reverse().find((turn) => turn.role === Role.Assistant && turn.depth === 0 && plainTextPreview(turn.displayContent ?? turn.content) !== '')
   return {
     steps,
     groups,
-    counts: { edits: sum('edits'), files: files.length, commands: sum('commands'), failed: sum('failed') },
+    counts: { edits: sum((step) => step.edits), files: files.length, commands: sum((step) => step.commands), failed: sum((step) => step.failed) },
     files,
     commands: commandTotals(steps),
     ending: reply ? { turn: reply.index, label: reply.numberAbsent ? '' : reply.label, text: plainTextPreview(reply.displayContent ?? reply.content) } : null,

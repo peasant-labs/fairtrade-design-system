@@ -107,19 +107,22 @@
  * A logical grouping for the filters rail, derived from `ToolCallKind`. The
  * adapter classifies every tool call into exactly one group; counts roll up in
  * `FilterIndexVM.toolGroupCounts`.
- * @typedef {'edits' | 'bash' | 'read' | 'search' | 'fetch' | 'tasks' | 'other'} ToolGroup
+ * @typedef {(typeof ToolGroup)[keyof typeof ToolGroup]} ToolGroup
  */
 
+/** The ToolGroup members by name, so a comparison never spells one out. */
+export const ToolGroup = Object.freeze(/** @type {const} */ ({
+  Edits: 'edits',
+  Bash: 'bash',
+  Read: 'read',
+  Search: 'search',
+  Fetch: 'fetch',
+  Tasks: 'tasks',
+  Other: 'other',
+}))
+
 /** Canonical ToolGroup ids, in the filters-rail display order. @type {readonly ToolGroup[]} */
-export const TOOL_GROUPS = Object.freeze([
-  'edits',
-  'bash',
-  'read',
-  'search',
-  'fetch',
-  'tasks',
-  'other',
-])
+export const TOOL_GROUPS = Object.freeze(Object.values(ToolGroup))
 
 /** Content hydration state for a turn card: outline shell ('loading') vs hydrated segment ('ready'). Closed. */
 export const TurnContentState = Object.freeze({
