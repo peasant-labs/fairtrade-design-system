@@ -135,6 +135,30 @@ popup:
     removeButtons: []
     steps:
       - {press: update, calls: [[onPublish]]}
+  # Its collectives do not hide that anyone can read it.
+  - name: collectives on a public transcript
+    state: ready
+    mode: update
+    visibility: public
+    heading: update “Fix flaky ingest test”
+    primary: {label: update, enabled: true}
+    rescan: {enabled: true}
+    lines: [Acme Platform, 'it is public, so anyone can read it.']
+    absent: [only you can read it]
+    removeButtons: [remove Acme Platform, remove Acme Company]
+    steps:
+      - {press: update, calls: [[onPublish]]}
+  - name: collectives on a published public transcript
+    state: done
+    visibility: public
+    heading: published
+    primary: {label: done, enabled: true}
+    rescan: null
+    lines: [Acme Platform and Acme Company can read it., 'it is public, so anyone can read it.']
+    absent: [only you can read it]
+    removeButtons: []
+    steps:
+      - {press: done, calls: [[onClose]]}
   - name: ready to publish
     state: ready
     heading: publish “Fix flaky ingest test”

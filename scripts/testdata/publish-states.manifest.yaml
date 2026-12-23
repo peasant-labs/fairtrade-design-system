@@ -31,6 +31,8 @@ requiredPopupNames:
   - first publish without its only collective stays private
   - ready with no collective
   - no collective on a public transcript
+  - collectives on a public transcript
+  - collectives on a published public transcript
   - done without collective readers
   - stopped with a detail
   - collectives cannot load
@@ -73,6 +75,7 @@ requiredMutationNames:
   - a read-only card keeps its first decision
   - an empty audience holds publishing back
   - a public transcript is called private
+  - collectives hide that a transcript is public
   - re-scan stays live while publishing
   - a stopped publish claims no village changes
   - finished focus falls outside the popup
@@ -165,6 +168,11 @@ mutations:
     find: "const worldReadable = isPublic(visibility)"
     replace: "const worldReadable = false"
     expectedDiagnostic: "no collective on a public transcript: the popup must read"
+  - name: collectives hide that a transcript is public
+    file: src/ui/Publish.jsx
+    find: "{(worldReadable || readers.length === 0) &&"
+    replace: "{readers.length === 0 &&"
+    expectedDiagnostic: "collectives on a public transcript: the popup must read"
   - name: re-scan stays live while publishing
     file: src/ui/Publish.jsx
     find: "onClick={onRescan} disabled={checking || state === 'publishing'}"

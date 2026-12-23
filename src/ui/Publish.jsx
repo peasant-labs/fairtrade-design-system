@@ -375,8 +375,9 @@ function FailureDetail({ detail }) {
 /* the comment that links a transcript to a pull request */
 const ATTACH_COMMAND = '/peasant attach'
 
-/* no collective reads it. `later` is the line before publishing, where one can still be added. */
-function NoReader({ worldReadable, later = false }) {
+/* who reads it beyond the collectives: everyone when it is public, else only the publisher. `later` is the line before
+   publishing, where a collective can still be added. */
+function BeyondCollectives({ worldReadable, later = false }) {
   const Icon = worldReadable ? Globe : Lock
   return (
     <p className="pub-line">
@@ -764,7 +765,7 @@ export function PublishDialog({
                     {picker && !publishing && <CollectivePicker {...picker} />}
                   </>
                 )}
-                {readers.length === 0 && <NoReader worldReadable={worldReadable} later />}
+                {(worldReadable || readers.length === 0) && <BeyondCollectives worldReadable={worldReadable} later />}
                 {updating && audience.length > 0 && <p className="pub-hint">removing a collective takes the transcript back from it.</p>}
               </>
             )}
@@ -812,7 +813,8 @@ export function PublishDialog({
               <CircleCheck aria-hidden="true" />
               <span className="pub-line-text"><span className="pub-title-content">{joinNames(doneReaders)}</span> can read it.</span>
             </p>
-          ) : <NoReader worldReadable={worldReadable} />}
+          ) : null}
+          {worldReadable || !doneReaders.length ? <BeyondCollectives worldReadable={worldReadable} /> : null}
           {state === 'waits-approval' && pendingReaders.length ? (
             <p className="pub-line" role="status">{joinNames(pendingReaders)} {pendingReaders.length === 1 ? 'shows' : 'show'} it once {pendingReaders.length === 1 ? 'its owner approves' : 'their owners approve'}.</p>
           ) : null}
