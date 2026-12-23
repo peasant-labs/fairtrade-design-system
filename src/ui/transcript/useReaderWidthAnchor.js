@@ -19,13 +19,19 @@ function restoreRange(a) {
   return false
 }
 
-export default function useReaderWidthAnchor({ readerPx, scrollRef, activeTurnRef, turnRefs, actionRefs, actionLayout, visibleTurns, ledger, sessionId, tab, viewMode, onSettle }) {
+export default function useReaderWidthAnchor({ readerPx, scrollRef, activeTurnRef, turnRefs, actionRefs, actionLayout, visibleTurns, ledger, sessionId, tab, viewMode, searchOpen, onSettle }) {
   const anchor = useRef(null)
   const frame = useRef(null)
   const expectedScroll = useRef(null)
   const finishing = useRef(false)
   const reconciled = useRef(false)
+  // The browser corrects the scroll position after a reflow too. While this holds the line, two
+  // corrections for one reflow would move it, and the browser's would look like the reader's scroll.
+  function browserAnchoring(on) {
+    if (scrollRef.current) scrollRef.current.style.overflowAnchor = on ? '' : 'none'
+  }
   function clear() {
+    if (anchor.current) browserAnchoring(true)
     anchor.current = null
     finishing.current = false
     reconciled.current = false
@@ -100,26 +106,33 @@ export default function useReaderWidthAnchor({ readerPx, scrollRef, activeTurnRe
     frame.current = null
     if (!anchor.current) return
     compensate()
-    const header = scrollRef.current?.closest('.txn-app')?.querySelector('.txn-header')
-    const moving = header?.getAnimations?.({ subtree: true }).some(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))
+    // the header, the pinned timeline and the columns all move the text while they open and close
+    const moving = scrollRef.current?.closest('.txn-app')?.getAnimations?.({ subtree: true })
+      .some(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))
     if (finishing.current && !moving) {
       // Stop measuring at rest, but retain the character until scrolling or
       // deliberate navigation releases it. The next width change reuses it.
-      if (reconciled.current) { finishing.current = false; return }
+      if (reconciled.current) { finishing.current = false; browserAnchoring(true); return }
       reconciled.current = true
       onSettle()
     }
     frame.current = requestAnimationFrame(tick)
   }
-  function schedule() { if (anchor.current && frame.current == null) frame.current = requestAnimationFrame(tick) }
+  function schedule() {
+    if (!anchor.current) return
+    browserAnchoring(false)
+    if (frame.current == null) frame.current = requestAnimationFrame(tick)
+  }
   function finish() { finishing.current = true; schedule() }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- adding compensate, recreated each render, would rerun scroll compensation without a width change
-  useLayoutEffect(() => { compensate() }, [readerPx])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- adding compensate, recreated each render, would rerun scroll compensation without a layout change
+  useLayoutEffect(() => { compensate() }, [readerPx, searchOpen])
   useEffect(() => {
     return () => { clear(); expectedScroll.current = null }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- adding clear, recreated each render, would drop the held line on every render
   }, [sessionId, tab, viewMode])
   function skipScroll(stream) {
-    if (expectedScroll.current != null && Math.abs(stream.scrollTop - expectedScroll.current) < 1) { expectedScroll.current = null; return true }
+    // one correction can send more than one event, and none of them is the reader's own scroll
+    if (expectedScroll.current != null && Math.abs(stream.scrollTop - expectedScroll.current) < 1) return true
     if (anchor.current) clear()
     return false
   }

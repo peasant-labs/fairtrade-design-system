@@ -46,6 +46,40 @@ search:
       - {type: cursor, count: 1 of 27}
       - {key: ArrowDown, count: 2 of 27}
       - {key: Enter, closed: true, reading: 5}
+  # The turns of the last match are not loaded, so the viewer asks for them. They arrive later.
+  - name: a match still loading is dropped when the search closes
+    loaded: true
+    whole: ready
+    steps:
+      - {type: cursor, count: 1 of 27}
+      - {key: ArrowUp, count: 27 of 27, asked: [68]}
+      - {key: Escape, closed: true, reading: 1}
+      - {arrives: the rest, reading: 1}
+  - name: a match still loading is dropped when the word is taken out
+    loaded: true
+    whole: ready
+    steps:
+      - {type: cursor, count: 1 of 27}
+      - {key: ArrowUp, count: 27 of 27, asked: [68]}
+      - {type: '', count: ''}
+      - {key: Escape, closed: true, reading: 1}
+      - {arrives: the rest, reading: 1}
+  - name: open here goes to a match when its turns arrive
+    loaded: true
+    whole: ready
+    steps:
+      - {type: cursor, count: 1 of 27}
+      - {key: ArrowUp, count: 27 of 27, asked: [68]}
+      - {press: open here, closed: true, reading: 1}
+      - {arrives: the rest, reading: 68}
+  - name: a match still loading does not follow into another session
+    loaded: true
+    whole: ready
+    steps:
+      - {type: cursor, count: 1 of 27}
+      - {key: ArrowUp, count: 27 of 27, asked: [68]}
+      - {press: open here, closed: true, reading: 1}
+      - {arrives: another session, reading: 1}
   - name: nothing found says so
     steps:
       - {type: postgres, count: 0 matches, heading: 0 matches}

@@ -824,7 +824,7 @@ export default function TranscriptViewer({
   const activeTurnRef = useRef(activeTurn)
   const navigationTargetRef = useRef(null)
   useLayoutEffect(() => { activeTurnRef.current = activeTurn }, [activeTurn])
-  useLayoutEffect(() => { navigationTargetRef.current = null }, [session.id])
+  useLayoutEffect(() => { navigationTargetRef.current = null; pendingSearchRef.current = null }, [session.id])
   /* keep the `full` snap's width current: the stream's content width changes with the window
      and with every rail opening or closing, and a reader resting at full must follow it. */
   useEffect(() => {
@@ -1146,7 +1146,7 @@ export default function TranscriptViewer({
     const shown = new Set(visibleTurns.map((turn) => turn.index))
     return turns.map((turn) => projectTurn(turn, revealFilters, ctx)).filter((turn) => turn != null && !shown.has(turn.index))
   }, [turns, filters, commits, vm, visibleTurns])
-  const readerAnchor = useReaderWidthAnchor({ readerPx, scrollRef, activeTurnRef, turnRefs, actionRefs, actionLayout, visibleTurns, ledger, sessionId: session.id, tab, viewMode, onSettle: () => { if (scrollRef.current) syncScrollChrome(scrollRef.current) } })
+  const readerAnchor = useReaderWidthAnchor({ readerPx, scrollRef, activeTurnRef, turnRefs, actionRefs, actionLayout, visibleTurns, ledger, sessionId: session.id, tab, viewMode, searchOpen, onSettle: () => { if (scrollRef.current) syncScrollChrome(scrollRef.current) } })
   const turnNotes = useTurnNotes({ notes, sessionId: session.id, complete: !segmentMode || scope?.complete === true, hidden: searchOpen, turns, visibleTurns, systemGroups, anchorHref, readerAnchor, scrollRef, copied: copiedTurn, onCopy: allowClipboard ? copyAnchor : undefined })
   useEffect(() => {
     readerDragRef.current = null
@@ -1843,11 +1843,14 @@ export default function TranscriptViewer({
   /* the one way search opens: the ⌘F shortcut and the optional header trigger share it, so the
      trigger does exactly what the shortcut does (open the bar on the trace tab, focus its field). */
   function openSearch() {
+    // the search takes room above and beside the text, so the line being read is held in place
+    readerAnchor.begin()
     // drawn at once, so the key pressed right after the shortcut is already typed into the box
     flushSync(() => {
       setSearchOpen(true); setSearchReading(false); selectTab('trace'); setViewMode('list')
       setSearchNavigation(sequence => sequence + 1)
     })
+    readerAnchor.finish()
     searchInputRef.current?.focus()
   }
 
@@ -1867,10 +1870,18 @@ export default function TranscriptViewer({
     setSearchKind(kind)
     pickMatch(0)
   }
-  // The transcript already stands at the current match, so closing the search leaves the reader there.
-  function closeSearch() {
+  // The transcript already stands at the current match, so leaving the search keeps the reader there.
+  // A match that is still loading is where "open here" goes, once its turns arrive.
+  function leaveSearch() {
+    readerAnchor.begin()
     setSearchOpen(false)
+    readerAnchor.finish()
     scrollRef.current?.focus({ preventScroll: true })
+  }
+  // Closing asks for nothing more, so turns that arrive later must not move the reader.
+  function closeSearch() {
+    pendingSearchRef.current = null
+    leaveSearch()
   }
   // A cell of the strip goes to its first match, or to the turn itself when it holds none.
   function jumpFromStrip(turn) {
@@ -1905,6 +1916,7 @@ export default function TranscriptViewer({
 
   /* Only deliberate search input/navigation reveals a turn, never passive activation. */
   useLayoutEffect(() => {
+    pendingSearchRef.current = null
     if (!searchOpen || matches.length === 0) return
     const m = currentMatch
     if (!turns.some((turn) => turn.index === m.turn) && !m.hiddenSystem) {
@@ -1913,7 +1925,6 @@ export default function TranscriptViewer({
       requestWindow(m.turn)
       return
     }
-    pendingSearchRef.current = null
     if (m.hiddenSystem) {
       // Temporary, session-scoped reveal: it never writes onFiltersChange, and any filter
       // change ends it (the fingerprint stops matching).
@@ -2363,7 +2374,7 @@ export default function TranscriptViewer({
                 <SearchPlace
                   phase={matchStep?.phase ?? null}
                   label={matchTurn.numberAbsent ? 'this turn' : `#${matchTurn.label}`}
-                  onOpen={closeSearch}
+                  onOpen={leaveSearch}
                   onBack={mobile ? () => setSearchReading(false) : undefined}
                 />
               )}

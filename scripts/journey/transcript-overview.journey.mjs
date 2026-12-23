@@ -1,11 +1,11 @@
-/* The overview band scrolls away into the transcript, the search sits beside it, the graphs fit
+/* The overview band scrolls away into the transcript, the search sits beside it and keeps the line being read, the graphs fit
    the room they have, and a note opens without moving the text. All of it is layout and native scrolling, which JSDOM cannot run. */
 import { test, expect } from '@playwright/test'
 import { loadFixturePair } from '../mounted-parts.mjs'
 
 const CASES = 'scripts/testdata/transcript-overview-browser.yaml'
 const REQUIRED = 'scripts/testdata/transcript-overview-browser.manifest.yaml'
-const { fixture } = loadFixturePair(CASES, REQUIRED, { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
+const { fixture } = loadFixturePair(CASES, REQUIRED, { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', holds: 'requiredHoldNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
 // what the controls are called, stated once beside the cases
 const { names } = fixture
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
@@ -20,6 +20,21 @@ const place = (page) => page.evaluate(() => {
   const band = document.querySelector('.txn-page'), stream = document.querySelector('.txn-stream')
   return { left: Math.round(band.scrollHeight - band.clientHeight - band.scrollTop), stream: Math.round(stream.scrollTop), width: stream.clientWidth, past: band.hasAttribute('data-past') }
 })
+
+/** Nothing in the viewer has moved or changed size for a few frames. */
+const settled = (page) => page.evaluate(() => new Promise((done) => {
+  const app = document.querySelector('.txn-app'), stream = app.querySelector('.txn-stream')
+  let last = '', still = 0
+  const look = () => {
+    const now = `${stream.scrollTop} ${stream.scrollHeight} ${stream.clientWidth} ${stream.getBoundingClientRect().top}`
+    const moving = app.getAnimations({ subtree: true }).some((entry) => entry.playState === 'running' && Number.isFinite(entry.effect.getComputedTiming().endTime))
+    still = now === last && !moving ? still + 1 : 0
+    last = now
+    if (still < 6) requestAnimationFrame(look)
+    else done()
+  }
+  requestAnimationFrame(look)
+}))
 
 for (const row of fixture.scrolls) test(`transcript overview ${row.name}`, async ({ page }, info) => {
   await open(page, info.project.name, row.viewport)
@@ -74,6 +89,39 @@ for (const row of fixture.searches) test(`transcript search split ${row.name}`, 
   await page.getByRole('textbox', { name: names.search, exact: true }).press('Enter')
   await expect(page.locator('.txn-search-top')).toHaveCount(0)
   await expect(page.locator(`#turn-${row.turn}`)).toBeInViewport()
+})
+
+for (const row of fixture.holds) test(`transcript search holds the line ${row.name}`, async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: row.motion })
+  await open(page, info.project.name, row.viewport)
+  // past the band first: until it has gone, the transcript does not scroll
+  await page.evaluate(() => { const band = document.querySelector('.txn-page'); band.scrollTop = band.scrollHeight })
+  await expect.poll(async () => (await place(page)).past).toBe(true)
+  await page.evaluate((turn) => {
+    const stream = document.querySelector('.txn-stream'), at = document.getElementById(`turn-${turn}`)
+    stream.scrollTop += at.getBoundingClientRect().top - stream.getBoundingClientRect().top - stream.clientHeight * 0.3
+  }, row.turn)
+  await settled(page)
+  // a character of the line at the reading point, 40% down
+  await page.evaluate((turn) => {
+    const view = document.querySelector('.txn-stream').getBoundingClientRect(), prose = document.querySelector(`#turn-${turn} .txn-body`)
+    for (const down of [0, 12, 24, -12, 40, -40]) {
+      const at = document.caretPositionFromPoint(view.left + view.width / 2, view.top + view.height * 0.4 + down)
+      if (at?.offsetNode.nodeType !== Node.TEXT_NODE || !prose.contains(at.offsetNode)) continue
+      window.lineRead = document.createRange()
+      window.lineRead.setStart(at.offsetNode, at.offset)
+      return
+    }
+    throw new Error(`no text of turn ${turn} at the reading point`)
+  }, row.turn)
+  const line = () => page.evaluate(() => { if (!window.lineRead.startContainer.isConnected) throw new Error('the line was drawn again'); return window.lineRead.getBoundingClientRect().top })
+  const from = await line()
+  for (const [key, open] of [['ControlOrMeta+f', 1], ['Escape', 0]]) {
+    await page.keyboard.press(key)
+    await expect(page.locator('.txn-search-top')).toHaveCount(open)
+    await settled(page)
+    expect(Math.abs(await line() - from), `${key} moved the line`).toBeLessThanOrEqual(1)
+  }
 })
 
 for (const row of fixture.graphs) test(`transcript graphs ${row.name}`, async ({ page }, info) => {

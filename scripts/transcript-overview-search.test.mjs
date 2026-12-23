@@ -37,7 +37,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const status = Object.values(WholeDocumentStatus).find((entry) => entry.wire === row.whole)
     return React.createElement(TranscriptViewer, {
       viewModel, capabilities: CAPABILITIES, showSearchTrigger: true, ...row.props,
-      ...(row.loaded ? { directory, segments: [row.recorded ? { ...pieces[0], turns: rows } : pieces[0]], onLoadSegment: () => {}, ...(row.window === false ? {} : { onLoadWindow: (turn) => { asked.push(turn) } }) } : {}),
+      ...(row.otherSession ? { viewModel: { ...viewModel, session: { ...viewModel.session, id: 'another-session' } } } : {}),
+      ...(row.loaded ? { directory: row.otherSession ? { ...directory, sessionId: 'another-session' } : directory, segments: row.arrived ? pieces : [row.recorded ? { ...pieces[0], turns: rows } : pieces[0]], onLoadSegment: () => {}, ...(row.window === false ? {} : { onLoadWindow: (turn) => { asked.push(turn) } }) } : {}),
       ...(status ? { wholeDocument: { status, viewModel: status === WholeDocumentStatus.Ready ? (row.recorded ? stored : viewModel) : null, load: () => asked.push('whole') } } : {}),
       ...extra,
     })
@@ -63,7 +64,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   for (const row of fixture.search) {
     const asked = []
     const reading = []
-    const mounted = await mount(viewer(row, asked, { onActiveTurnChange: (turn) => reading.push(turn) }))
+    const watch = { onActiveTurnChange: (turn) => reading.push(turn) }
+    const mounted = await mount(viewer(row, asked, watch))
     const $ = (selector) => mounted.container.querySelector(selector)
     let ready = false
     await mounted.act(() => { click(window, $('.txn-search-trigger')); ready = window.document.activeElement === $('.txn-search-input') })
@@ -73,7 +75,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const name = `${row.name}: step ${index + 1}`
       const input = $('.txn-search-input')
       const button = (scope, label) => [...mounted.container.querySelectorAll(`${scope} button`)].find((node) => (node.getAttribute('aria-label') ?? text(node)).startsWith(label))
-      if (step.type !== undefined) {
+      if (step.arrives) await mounted.rerender(viewer({ ...row, arrived: true, otherSession: step.arrives === 'another session' }, asked, watch))
+      else if (step.type !== undefined) {
         await mounted.act(() => {
           Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, step.type)
           input.dispatchEvent(new window.Event('input', { bubbles: true }))
@@ -81,7 +84,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       } else {
         await mounted.act(() => {
           if (step.key) keydown(window, input, step.key)
-          else click(window, step.kind ? button('.txn-search-kinds', step.kind) : step.cell ? button('.txn-strip', step.cell) : button('.txn-results-head', step.press))
+          else click(window, step.kind ? button('.txn-search-kinds', step.kind) : step.cell ? button('.txn-strip', step.cell) : button(':is(.txn-results-head, .txn-search-place)', step.press))
         })
       }
       await mounted.settle(20)
@@ -96,8 +99,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       if (step.closed) {
         report.check(!$('.txn-search-top'), `${name}: the search closes`)
         report.check(!!$('.txn-rail-turns'), `${name}: the user turns come back`)
-        same(`${name}: the turn the reader is on`, reading[reading.length - 1], step.reading)
       }
+      if (step.reading !== undefined) same(`${name}: the turn the reader is on`, reading[reading.length - 1], step.reading)
     }
     await mounted.unmount()
   }
