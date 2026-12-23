@@ -312,8 +312,8 @@ first, with the light value under a `-light` key where it differs.
   `>` of the active nav marker). The primary action is filled with the golden `--amber-fill` and
   labelled in near-black `--amber-fill-ink` in both themes; `--amber-fill-hover` is its hover fill.
   Likewise, checked inputs and selected interactive toggles use `--amber-fill` with `--amber-fill-ink`, with non-color state cues.
-  A switch is the exception: on is the inverted neutral (an `--ink-strong` track, a `--canvas`
-  thumb) and never amber, because a settings page holds many switches and amber stays scarce. The
+  A switch follows the same rule: on is an `--amber-fill` track with an `--amber-fill-ink` thumb. No
+  selected, active, primary or progress state is drawn in white (`--ink-strong`): white is text. The
   track's fill and the thumb's side carry the state, so switches show no redundant on/off word beside them. The accessible state remains `aria-checked`.
   The fill tokens are split from `--amber` so light-theme text can stay dark enough for AA. `--on-amber` is the
   ink on the remaining `--amber` fills (the current step, the current page number).
@@ -610,7 +610,7 @@ render the same system.
     `--rule-strong` edge; a checked one swaps its amber for `--surface-2`, and the tick, the dot
     and the label take `--ink-disabled`. A switch keeps its edge and its readable state: off keeps
     the `--surface-2` track with an `--ink-disabled` thumb, on fills the track with
-    `--ink-disabled` in place of `--ink-strong`. Menu rows, palette rows, options, pagination,
+    `--ink-disabled` in place of `--amber-fill`. Menu rows, palette rows, options, pagination,
     roster and calendar controls take `--ink-disabled` for the label and every glyph. Nothing
     disabled fades with opacity or a filter: the token lint (`scripts/css-token-lint.mjs`, check
     `disabled`) fails a shipped rule for a disabled state that does, or that paints another ink.

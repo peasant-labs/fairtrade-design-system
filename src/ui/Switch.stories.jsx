@@ -38,7 +38,7 @@ export const Playground = {}
 export const On = {
   args: { label: 'auto-publish to commons', defaultChecked: true },
   play: async ({ canvasElement }) => {
-    // on is the inverted neutral: the track takes the strongest ink, never the amber fill
+    // on is amber like every other selected control, never the white ink
     const track = canvasElement.querySelector('.sw')
     const probe = (token) => {
       const el = canvasElement.ownerDocument.createElement('span')
@@ -48,8 +48,8 @@ export const On = {
       el.remove()
       return color
     }
-    expect(getComputedStyle(track).backgroundColor).toBe(probe('--ink-strong'))
-    expect(getComputedStyle(track).backgroundColor).not.toBe(probe('--amber-fill'))
+    expect(getComputedStyle(track).backgroundColor).toBe(probe('--amber-fill'))
+    expect(getComputedStyle(track).backgroundColor).not.toBe(probe('--ink-strong'))
   },
 }
 

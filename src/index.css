@@ -823,14 +823,14 @@
   .sw:hover { border-color: var(--amber-dim); }
   .sw:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 
-  /* The checked thumb slides right and the track inverts to the strongest ink: on is neutral, never
-     amber, because a settings page holds many switches and amber stays scarce. */
-  .sw[aria-checked="true"] { background: var(--ink-strong); border-color: var(--ink-strong); }
-  .sw[aria-checked="true"]::before { background: var(--canvas); transform: translateX(var(--sw-travel)); }
+  /* The checked thumb slides right and the track fills with amber, as every other selected control
+     does. On is never drawn in white ink: amber is the one accent (DESIGN.md, Primary). */
+  .sw[aria-checked="true"] { background: var(--amber-fill); border-color: var(--amber-fill); }
+  .sw[aria-checked="true"]::before { background: var(--amber-fill-ink); transform: translateX(var(--sw-travel)); }
 
   /* disabled: the real `disabled` attribute, never a faded switch. the track keeps its edge and the
      state stays readable: off keeps the --surface-2 track with an --ink-disabled thumb, and on fills
-     the track with --ink-disabled in place of --ink-strong under the --canvas thumb. */
+     the track with --ink-disabled in place of --amber-fill under a --canvas thumb. */
   .sw:disabled { cursor: not-allowed; }
   .sw:disabled::before { background: var(--ink-disabled); }
   .sw[aria-checked="true"]:disabled { background: var(--ink-disabled); border-color: var(--ink-disabled); }
@@ -849,7 +849,7 @@
     inline-size: var(--sw-thumb); block-size: var(--sw-thumb); color: var(--ink);
   }
   .sw-busy-indicator svg { inline-size: var(--ic-sm); block-size: var(--ic-sm); }
-  .sw[aria-checked="true"] > .sw-busy-indicator { inset-inline-start: calc(var(--sw-pad) + var(--sw-travel)); color: var(--canvas); }
+  .sw[aria-checked="true"] > .sw-busy-indicator { inset-inline-start: calc(var(--sw-pad) + var(--sw-travel)); color: var(--amber-fill-ink); }
 
 
   /* label + inline state marker (the non-colour cue, WCAG 1.4.1) */
@@ -4082,7 +4082,7 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
    bar (teal), an agent turn is a 4px centred band (amber), and a tool turn is a 2px centred band
    in ink-4 (which clears the 3:1 floor in both themes). A segment not on screen is hollow (the
    preview tail's look), so loaded versus not loaded is a shape difference, never hue alone. A
-   loaded span whose turns are all filtered out is a thin centred line. The ink-strong cursor
+   loaded span whose turns are all filtered out is a thin centred line. The amber cursor
    marks the active position for any turn count. */
 .txn-minimap {
   position: relative;
@@ -4183,7 +4183,7 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
   top: calc(50% - var(--sp-3) / 2);
   width: var(--stroke-emphasis);
   height: var(--sp-3);
-  background: var(--ink-strong);
+  background: var(--amber);
   /* a hairline ground halo: the cursor crosses the teal and amber fills, so its adjacent colour
      is the bar's own surface at every point and the marker never sits under the 3:1 floor. */
   box-shadow: 0 0 0 var(--stroke-hairline) var(--surface);
