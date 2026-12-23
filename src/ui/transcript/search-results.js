@@ -121,9 +121,40 @@ export const matchCounts = (matches) => new Map(SEARCH_KINDS.map((kind) => [kind
 /* the words kept before the first match, and the whole snippet's length, in characters */
 const LEAD = 48
 const SNIPPET = 200
+/* the recorded text cleaned on each side of a match: room for the snippet and the markup around it */
+const AROUND = 1000
+/* a match inside dropped markup is passed over for one a reader can see, this many times */
+const TRIES = 20
 
 /** Moves a cut off the middle of a character stored as two units. @param {string} text @param {number} at */
 const wholeCharacter = (text, at) => (/^[\uDC00-\uDFFF]/.test(text.slice(at, at + 1)) ? at + 1 : at)
+
+/** The recorded text around a match, with the match in it. A tool's output can be megabytes long, so
+    it is never cleaned whole for one row. @param {string} source @param {{ index: number, 0: string }} match */
+function around(source, match) {
+  const from = wholeCharacter(source, Math.max(0, match.index - AROUND))
+  const to = wholeCharacter(source, Math.min(source.length, match.index + match[0].length + AROUND))
+  return { text: source.slice(from, to), before: /\S/.test(source.slice(0, from)), after: /\S/.test(source.slice(to)) }
+}
+
+/**
+ * The readable text around the first match a reader can see. A match that is only inside dropped
+ * markup (a link's address) is still found in the recorded text.
+ * @param {string} source
+ * @param {RegExp} needle
+ */
+function readableAround(source, needle) {
+  let first = null, tries = 0
+  for (const match of source.matchAll(needle)) {
+    const piece = around(source, match)
+    const text = plainTextPreview(piece.text)
+    if (text.search(needle) >= 0) return { ...piece, text }
+    first ??= piece
+    if (++tries === TRIES) break
+  }
+  first ??= around(source, { index: 0, 0: '' })
+  return { ...first, text: first.text.replace(/\s+/g, ' ').trim() }
+}
 
 /**
  * The words around the first match, cut at word edges, with every match marked.
@@ -133,9 +164,7 @@ const wholeCharacter = (text, at) => (/^[\uDC00-\uDFFF]/.test(text.slice(at, at 
  */
 export function searchSnippet(source, query) {
   const needle = searchExpression(query)
-  const readable = plainTextPreview(source)
-  // a match inside dropped markup (a link's address) is still found in the recorded text
-  const text = readable.search(needle) >= 0 ? readable : source.replace(/\s+/g, ' ').trim()
+  const { text, before, after } = readableAround(source, needle)
   const at = Math.max(0, text.search(needle))
   const space = at > LEAD ? text.indexOf(' ', at - LEAD) : -1
   /* text without spaces (Chinese, minified code) is cut by length, never down to the bare match */
@@ -155,8 +184,8 @@ export function searchSnippet(source, query) {
     from = match.index + match[0].length
   }
   if (from < shown.length) parts.push({ text: shown.slice(from), hit: false })
-  if (start > 0) parts.unshift({ text: '…', hit: false })
-  if (end < text.length) parts.push({ text: '…', hit: false })
+  if (start > 0 || before) parts.unshift({ text: '…', hit: false })
+  if (end < text.length || after) parts.push({ text: '…', hit: false })
   return parts
 }
 

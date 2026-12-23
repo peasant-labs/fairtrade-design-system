@@ -23,6 +23,13 @@ requiredSearchNames:
   - a word in replies, tools and thinking
   - only failed calls count as errors
   - no match
+requiredSnippetNames:
+  - a match deep in a long output
+  - a comment that opens and closes far away
+  - a match in a link's address is passed over for one that shows
+  - a match that is only in a link's address
+  - blank lines around it are not left out words
+  - words past a long gap are marked as left out
 requiredMutationNames:
   - a failed edit counts as an edit
   - a nested turn ends the session
@@ -30,7 +37,19 @@ requiredMutationNames:
   - every tool match counts as an error
   - a snippet marks only its first match
   - a shared cell drops its failures
+  - a snippet cleans the whole recorded text
+  - a cut snippet does not say so
 mutations:
+  - name: a snippet cleans the whole recorded text
+    file: src/ui/transcript/search-results.js
+    find: "const AROUND = 1000"
+    replace: "const AROUND = Infinity"
+    expectedDiagnostic: "a comment that opens and closes far away"
+  - name: a cut snippet does not say so
+    file: src/ui/transcript/search-results.js
+    find: "if (end < text.length || after)"
+    replace: "if (end < text.length)"
+    expectedDiagnostic: "words past a long gap are marked as left out"
   - name: a failed edit counts as an edit
     file: src/ui/transcript/insight.js
     find: "call.group === ToolGroup.Edits && !callFailed(call)"

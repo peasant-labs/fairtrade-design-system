@@ -9,7 +9,7 @@ import { transcriptPayload } from '../src/mockups/inuse/session-rows.js'
 
 const FIXTURE = 'scripts/testdata/transcript-insight.yaml'
 const MANIFEST = 'scripts/testdata/transcript-insight.manifest.yaml'
-const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { insights: 'requiredInsightNames', strips: 'requiredStripNames', commandNames: 'requiredCommandNames', searches: 'requiredSearchNames' })
+const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { insights: 'requiredInsightNames', strips: 'requiredStripNames', commandNames: 'requiredCommandNames', searches: 'requiredSearchNames', snippets: 'requiredSnippetNames' })
 const report = createReport('transcript insight')
 const same = (label, actual, expected) => report.check(JSON.stringify(actual) === JSON.stringify(expected), `${label}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`)
 
@@ -49,6 +49,12 @@ await withMountedSource(async ({ load }) => {
     const results = search.searchResults(search.matchesOfKind(all, kind), turns)
     same(`${row.name}: results`, results.map((result) => `${result.turn.index}:${result.call ? 'tool' : result.where} ${result.count}`), row.results)
     same(`${row.name}: snippets`, results.map((result) => search.searchSnippet(result.source, row.query).map((part) => (part.hit ? `[${part.text}]` : part.text)).join('')), row.snippets)
+  }
+
+  const many = ({ start = '', text = '', times = 0, end = '' } = {}) => start + text.repeat(times) + end
+  for (const row of fixture.snippets) {
+    const source = many(row.before) + row.text + many(row.after)
+    same(row.name, search.searchSnippet(source, row.query).map((part) => (part.hit ? `[${part.text}]` : part.text)).join(''), row.is)
   }
 })
 

@@ -832,8 +832,10 @@ export default function TranscriptViewer({
     const stream = scrollRef.current
     if (!stream) return undefined
     const update = () => setReaderFullPx((prev) => measureReaderFull(stream) ?? prev)
-    update()
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null
+    // The search only borrows room, and the column never grows past the room it has. Measuring that
+    // room would draw every turn a second time, so an open search follows the window alone.
+    if (!searchOpen) update()
+    const observer = !searchOpen && typeof ResizeObserver === 'function' ? new ResizeObserver(update) : null
     observer?.observe(stream)
     window.addEventListener('resize', update)
     return () => {

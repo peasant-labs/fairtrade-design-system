@@ -171,3 +171,38 @@ searches:
     kind: all
     results: []
     snippets: []
+
+# The words shown for one result. The recorded text is before (its start, then its text times over), text, then after (its text times over, then its end).
+# Only the text near the match is cleaned, so what stands far from it can't change the words.
+snippets:
+  - name: a match deep in a long output
+    before: {text: "ok internal/activity in 12ms\n", times: 400}
+    text: "the **cursor** failed\n"
+    after: {text: "ok internal/store in 9ms\n", times: 400}
+    query: cursor
+    is: '…in 12ms ok internal/activity in 12ms the [cursor] failed ok internal/store in 9ms ok internal/store in 9ms ok internal/store in 9ms ok internal/store in 9ms ok internal/store in 9ms ok internal/store in…'
+  - name: a comment that opens and closes far away
+    before: {start: "<!-- ", text: "a long note. ", times: 100}
+    text: "the **cursor** failed"
+    after: {text: " and more", times: 200, end: " -->"}
+    query: cursor
+    is: '…a long note. a long note. a long note. the [cursor] failed and more and more and more and more and more and more and more and more and more and more and more and more and more and more and more and more…'
+  - name: a match in a link's address is passed over for one that shows
+    text: "see [the notes](https://example.com/cursor) about the cursor"
+    query: cursor
+    is: 'see the notes about the [cursor]'
+  - name: a match that is only in a link's address
+    text: "see [the notes](https://example.com/cursor)"
+    query: cursor
+    is: 'see [the notes](https://example.com/[cursor])'
+  - name: blank lines around it are not left out words
+    before: {text: "\n", times: 3000}
+    text: "the cursor failed"
+    after: {text: "\n", times: 3000}
+    query: cursor
+    is: 'the [cursor] failed'
+  - name: words past a long gap are marked as left out
+    text: "the cursor failed"
+    after: {text: "\n", times: 3000, end: "the last line"}
+    query: cursor
+    is: 'the [cursor] failed…'

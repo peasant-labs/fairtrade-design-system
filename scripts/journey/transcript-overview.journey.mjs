@@ -115,12 +115,15 @@ for (const row of fixture.holds) test(`transcript search holds the line ${row.na
     throw new Error(`no text of turn ${turn} at the reading point`)
   }, row.turn)
   const line = () => page.evaluate(() => { if (!window.lineRead.startContainer.isConnected) throw new Error('the line was drawn again'); return window.lineRead.getBoundingClientRect().top })
-  const from = await line()
+  // measuring the borrowed room would set this and draw every turn again
+  const column = () => page.locator('.txn-app').evaluate((app) => app.style.getPropertyValue('--txn-reader-width'))
+  const from = await line(), wide = await column()
   for (const [key, open] of [['ControlOrMeta+f', 1], ['Escape', 0]]) {
     await page.keyboard.press(key)
     await expect(page.locator('.txn-search-top')).toHaveCount(open)
     await settled(page)
     expect(Math.abs(await line() - from), `${key} moved the line`).toBeLessThanOrEqual(1)
+    expect(await column()).toBe(wide)
   }
 })
 
