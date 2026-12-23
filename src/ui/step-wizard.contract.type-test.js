@@ -26,6 +26,7 @@ const frame = {
   footStart: 'back',
   footEnd: 'continue',
   footerProgress: true,
+  footCount: false,
   bodyProps: { id: 'panel', role: 'group', tabIndex: -1 },
   className: 'host-frame',
   children: 'the body',

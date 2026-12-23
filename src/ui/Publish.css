@@ -115,6 +115,15 @@
 }
 .pub-picker-add .lucide { width: var(--ic-sm); height: var(--ic-sm); }
 
+/* the collectives as checkboxes: the whole row is the label, its name in the collective's own case */
+.pub-choices { margin: 0; padding: 0; list-style: none; border-top: var(--bd); }
+.pub-choices > li { border-bottom: var(--bd); }
+.check.pub-choice { display: flex; align-items: center; gap: var(--sp-3); box-sizing: border-box; inline-size: 100%; min-block-size: var(--target-comfortable); padding-block: var(--sp-2); text-transform: none; }
+.check.pub-choice:has(.check-box:disabled) .pub-access-name { color: var(--ink-disabled); }
+@media (hover: hover) {
+  .check.pub-choice:hover:not(:has(.check-box:disabled)) { background: var(--surface-2); }
+}
+
 /* ── the popup ──────────────────────────────────────────────────────────── */
 .pub-dialog .dlg-body { gap: var(--sp-5); }
 /* the base layer centres every <section>; the popup's sections sit on the body's own edge */
@@ -170,9 +179,37 @@
 .pub-failure-detail > pre { margin: var(--sp-2) 0 0; font-family: var(--font-mono); font-size: var(--fs-label); line-height: var(--lh-mono); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pub-failure-action { flex: none; }
 .pub-failure-action .pub-spin { width: var(--ic-sm); height: var(--ic-sm); }
-/* the checking state: the step, an optional count, and the note on why publish waits */
-.pub-checking { display: flex; flex-direction: column; gap: var(--sp-1); }
-.pub-progress { color: var(--ink-3); font-family: var(--font-mono); font-size: var(--fs-label); }
+/* the checking state: the step, the measured bar and its words, and the note on why publish waits */
+.pub-checking { display: flex; flex-direction: column; gap: var(--sp-2); }
+/* why publish waits is a sentence, so it is set as one, across the section */
+.pub-checking .pub-hint { max-inline-size: none; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink-2); }
+/* a measured bar: one track, or one part per upload part with a gap between them */
+.pub-track { display: flex; gap: var(--sp-1); inline-size: 100%; block-size: var(--sp-1); }
+.pub-track-part { flex: 1 1 0; min-inline-size: 0; background: var(--rule); }
+.pub-track-fill { display: block; block-size: 100%; background: var(--amber); }
+.pub-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--sp-3);
+  margin: 0;
+  max-inline-size: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  line-height: var(--lh-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-3);
+}
+/* the check failed: what happened, what fixes it, and the one action, all on the words' edge */
+.pub-failure { display: flex; flex-direction: column; gap: var(--sp-3); }
+.pub-failure > .pub-line > .lucide { color: var(--clay); }
+.pub-failure-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding-inline-start: calc(var(--ic-md) + var(--sp-2)); }
+.pub-failure-actions:empty { display: none; }
+.pub-failure-actions > .pub-failure-detail { flex: 0 1 auto; min-inline-size: 0; }
+.pub-failure-actions > .pub-failure-detail[open] { flex-basis: 100%; }
+/* a second, quieter sentence under a line's first */
+.pub-line-more { display: block; color: var(--ink-2); }
+.pub-line-ok > .lucide { color: var(--olive); }
 .pub-line-alert > .lucide { color: var(--clay); }
 /* a note on the scanned copy: the same line, quieter ink, no box */
 .pub-line-note { color: var(--ink-2); }
@@ -189,13 +226,19 @@
   line-height: var(--lh-mono);
   color: var(--ink-3);
 }
-.pub-auto { display: flex; flex-direction: column; gap: var(--sp-1); }
+/* automatic publishing: what it does, and its switch at the row's end on the title's line */
+.pub-auto-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); }
+.pub-auto-row > .sw-field { display: flex; flex: none; align-items: center; gap: var(--sp-2); }
+.pub-auto-text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); min-inline-size: 0; }
+.pub-auto-what,
 .pub-auto .pub-hint {
   font-family: var(--font-body);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
   max-inline-size: var(--measure-prose);
+  color: var(--ink-2);
 }
+.pub-auto-link { font-family: var(--font-body); font-size: var(--fs-body); }
 .pub-delta { color: var(--ink-2); }
 .pub-gate { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3); }
 
@@ -228,7 +271,109 @@
 }
 /* the privacy notice link in the foot note reads at the note's size */
 .pub-foot-note .pub-link { font-size: inherit; }
-.pub-pr { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); }
+.pub-pr { display: flex; flex-direction: column; gap: var(--sp-2); }
+.pub-pr-number { font-weight: 600; }
+/* a value to copy: one line in a field, cut with an ellipsis. copy and the full title give it whole. */
+.pub-field {
+  flex: 1 1 12rem;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: var(--control-h-sm);
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--bd-strong);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-mono);
+  color: var(--ink);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── the step list of a publish ─────────────────────────────────────────── */
+.pub-steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.pub-step { display: grid; grid-template-columns: var(--target-min) minmax(0, 1fr); column-gap: var(--sp-3); align-items: start; padding-block: var(--sp-4); }
+.pub-step:first-child { padding-block-start: 0; }
+.pub-step:last-child { padding-block-end: 0; }
+.pub-step + .pub-step { border-top: var(--bd); }
+.pub-step-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  border: var(--bd-strong);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--ink-3);
+}
+.pub-step-mark .lucide { width: var(--ic-sm); height: var(--ic-sm); }
+.pub-step-main { display: flex; flex-direction: column; gap: var(--sp-2); min-inline-size: 0; }
+.pub-step-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--sp-3); margin: 0; max-inline-size: none; }
+.pub-step-label { min-inline-size: 0; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink-2); overflow-wrap: anywhere; }
+.pub-step-aside { font-family: var(--font-mono); font-size: var(--fs-label); font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.pub-step-done .pub-step-mark { border-color: var(--olive); color: var(--olive); }
+.pub-step-done .pub-step-label { color: var(--olive); }
+.pub-step-active .pub-step-mark { border-color: var(--amber); color: var(--amber); }
+.pub-step-active .pub-step-label { color: var(--ink); }
+.pub-step-failed .pub-step-mark { border-color: var(--clay); color: var(--clay); }
+.pub-step-failed .pub-step-label { color: var(--ink); }
+
+/* ── the publishes that keep going ──────────────────────────────────────── */
+.pub-jobs { position: relative; display: inline-flex; }
+.pub-jobs-button .lucide { width: var(--ic-sm); height: var(--ic-sm); }
+.pub-jobs-caret { transform: rotate(180deg); }
+.pub-jobs-caret[data-open] { transform: none; }
+.pub-job-done { color: var(--olive); }
+.pub-job-failed { color: var(--clay); }
+.pub-jobs-pop {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  inset-block-end: calc(100% + var(--sp-2));
+  inset-inline-end: 0;
+  box-sizing: border-box;
+  inline-size: min(25rem, calc(100vw - 2 * var(--sp-4)));
+  max-block-size: min(60dvh, 30rem);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  border: var(--bd-strong);
+  background: var(--surface-elev);
+  box-shadow: var(--overlay-shadow);
+}
+.pub-jobs-head,
+.pub-jobs-note { margin: 0; max-inline-size: none; padding: var(--sp-3) var(--sp-4); }
+.pub-jobs-head { font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 600; color: var(--ink-2); border-bottom: var(--bd); }
+.pub-jobs-note { font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink-2); border-top: var(--bd); }
+.pub-jobs-list { margin: 0; padding: 0; list-style: none; }
+.pub-job { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); }
+.pub-job + .pub-job { border-top: var(--bd); }
+/* the session's title is recorded content: body face, its own case, one line */
+.pub-job-title { margin: 0; max-inline-size: none; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pub-job-row { display: flex; align-items: center; gap: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-label); }
+.pub-job-line { display: inline-flex; flex: 1 1 auto; align-items: center; gap: var(--sp-2); min-inline-size: 0; font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.pub-job-line .lucide { flex: none; width: var(--ic-sm); height: var(--ic-sm); }
+.pub-job-act {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: underline dotted var(--ink-4);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pub-job-act[aria-disabled="true"] { color: var(--ink-disabled); cursor: progress; }
+.pub-job-dismiss .lucide { width: var(--ic-sm); height: var(--ic-sm); }
+@media (pointer: coarse) {
+  .pub-jobs-button,
+  .pub-job-act { min-block-size: var(--target-comfortable); }
+}
 
 @media (width < 768px) {
   .pub-access-row { grid-template-columns: var(--ic-sm) minmax(0, 1fr) auto; }

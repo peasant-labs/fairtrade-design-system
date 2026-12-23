@@ -16,7 +16,7 @@ const report = createReport('publish states')
 const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim()
 const noop = () => {}
 const POPUP_FIELDS = ['name', 'state', 'heading', 'primary', 'rescan', 'lines', 'removeButtons', 'steps']
-const POPUP_OPTIONAL = ['access', 'pending', 'alert', 'absent', 'kept', 'unscanned', 'matchesOpen', 'mode', 'doneCollectives', 'noRetry', 'matchCount', 'failure', 'stoppedDetail', 'accessFailure', 'scanNote']
+const POPUP_OPTIONAL = ['access', 'pending', 'alert', 'absent', 'kept', 'unscanned', 'matchesOpen', 'mode', 'doneCollectives', 'noRetry', 'matchCount', 'failure', 'stoppedDetail', 'accessFailure', 'scanNote', 'visibility']
 for (const row of fixture.popup) assertFields(row, POPUP_FIELDS, `publish states popup row ${row.name}`, POPUP_OPTIONAL)
 
 await withMountedSource(async ({ load, mount, window, React }) => {
@@ -66,6 +66,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const props = base({
       state: row.state,
       ...(row.mode ? { mode: row.mode } : {}),
+      ...(row.visibility ? { visibility: row.visibility } : {}),
       scan,
       onClose: record('onClose'),
       onRescan: record('onRescan'),

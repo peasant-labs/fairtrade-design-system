@@ -77,6 +77,8 @@ cases:
   - {name: the count follows the current step, kind: count, count: 4, current: redaction, expected: {words: step 4 of 4, drawn: step 4 / 4, currentMarkers: 1}}
   - {name: a current step that names no step counts as step 0, kind: count, count: 3, current: nowhere, expected: {words: step 0 of 3, drawn: step 0 / 3, currentMarkers: 0}}
 
+  - {name: a hidden count is still spoken, kind: count, count: 4, current: redaction, props: {footCount: false}, expected: {words: step 4 of 4, drawn: null, currentMarkers: 1}}
+
   # kind names: the accessible names the frame hands its regions.
   - {name: the rail is named after the frame by default, kind: names, count: 2, current: welcome, props: {aria-label: contribute}, expected: {frame: contribute, rail: contribute progress}}
   - {name: the frame and rail have names with no host label, kind: names, count: 2, current: welcome, props: {}, expected: {frame: step wizard, rail: step wizard progress}}

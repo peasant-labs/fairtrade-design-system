@@ -41,7 +41,7 @@ pages:
   - {name: controls, path: '?fb=off', hash: controls, within: '#controls', capture: '#controls .specimen:has(.btn:disabled)'}
   - {name: states, path: '?fb=off', hash: states, within: '#states', capture: '#states .specimen:has(.btn:disabled)'}
   - {name: publish after a failed scan, path: '?fb=off&publish=scan-failed', hash: inuse, within: '.pub-dialog', capture: '.pub-dialog'}
-  - {name: publish in progress, path: '?fb=off&publish=publishing', hash: inuse, within: '.pub-dialog', capture: '.pub-dialog'}
+  - {name: publish in progress, story: in-use-publish--popup-publishing, within: '.pub-dialog', capture: '.pub-dialog'}
   - {name: consent dialog before consent, path: '?fb=off', hash: ds-governance, open: '#ds-governance button:has-text("join collective")', within: '.cns-dialog', capture: '.cns-dialog'}
   - {name: consent dialog while busy, story: in-use-consentdialog--join-busy-static, within: '.cns-dialog', capture: '.cns-dialog'}
   - {name: consent dialog to leave before consent, story: in-use-consentdialog--leave-static, within: '.cns-dialog', capture: '.cns-dialog'}

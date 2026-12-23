@@ -178,10 +178,8 @@ surfaces:
         selector: ".pub-dialog .dlg-body"
       - name: pub-consent-column
         selector: ".pub-dialog .pub-auto"
-      - name: pub-access-row
-        selector: ".pub-access-row"
-      - name: pub-picker-row
-        selector: ".pub-picker-row"
+      - name: pub-choice
+        selector: ".pub-choice"
     focus: []
   - id: publish-ready
     kind: component
@@ -194,8 +192,8 @@ surfaces:
         selector: ".pub-dialog .dlg-body"
       - name: pub-consent-column
         selector: ".pub-dialog .pub-auto"
-      - name: pub-access-row
-        selector: ".pub-access-row"
+      - name: pub-choice
+        selector: ".pub-choice"
     focus: []
   - id: inuse-home
     kind: component

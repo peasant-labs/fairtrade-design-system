@@ -1,7 +1,7 @@
 requiredCaseNames:
   - publishing preserves focused primary
   - publishing repairs disabled close focus
-  - publishing repairs disabled checkbox focus
+  - publishing repairs disabled switch focus
   - publishing repairs removed audience focus
 requiredMenuNames:
   - Escape during first-item focus handoff
