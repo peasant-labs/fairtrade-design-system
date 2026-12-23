@@ -12,17 +12,17 @@ import { callFailed } from './work-summary.js'
 /** @typedef {import('./view-model.js').ToolCallVM} ToolCallVM */
 
 const SearchKindValues = Object.freeze({
-  All: closed('all', 'all'),
-  You: closed('you', 'you'),
-  Replies: closed('replies', 'replies'),
-  Tools: closed('tools', 'tools'),
-  Thinking: closed('thinking', 'thinking'),
-  Errors: closed('errors', 'errors'),
+  All: closed('all', 'all', { within: '' }),
+  Prompts: closed('prompts', 'prompts', { within: 'in prompts' }),
+  Replies: closed('replies', 'replies', { within: 'in replies' }),
+  Tools: closed('tools', 'tools', { within: 'in tools' }),
+  Thinking: closed('thinking', 'thinking', { within: 'in thinking' }),
+  Errors: closed('errors', 'errors', { within: 'in failed calls' }),
 })
 
 /**
  * The part of a transcript a search is narrowed to. `errors` overlaps the others: it is the
- * matches inside a failed call or a turn the producer flagged.
+ * matches inside a failed call.
  * @typedef {(typeof SearchKindValues)[keyof typeof SearchKindValues]} SearchKind
  */
 export const SearchKind = SearchKindValues
@@ -30,7 +30,7 @@ export const SearchKind = SearchKindValues
 /** Every kind, in the order the row shows them. */
 export const SEARCH_KINDS = Object.freeze([
   SearchKind.All,
-  SearchKind.You,
+  SearchKind.Prompts,
   SearchKind.Replies,
   SearchKind.Tools,
   SearchKind.Thinking,
@@ -67,7 +67,7 @@ const callPart = (call) => call.id || (call.sourceIndex != null ? `source:${call
  */
 function turnParts(turn) {
   const system = turn.role === Role.System
-  const prose = system ? null : turn.role === Role.User ? SearchKind.You : SearchKind.Replies
+  const prose = system ? null : turn.role === Role.User ? SearchKind.Prompts : SearchKind.Replies
   const parts = [
     { where: BODY_PART, text: turn.displayContent ?? turn.content ?? '', kind: prose, failed: false },
     { where: THINKING_PART, text: turn.thinking?.text ?? '', kind: system ? null : SearchKind.Thinking, failed: false },
@@ -127,7 +127,7 @@ const SNIPPET = 200
  * @param {string} query
  * @returns {SnippetPart[]}
  */
-function snippet(source, query) {
+export function searchSnippet(source, query) {
   const needle = searchExpression(query)
   const readable = plainTextPreview(source)
   // a match inside dropped markup (a link's address) is still found in the recorded text
@@ -161,17 +161,16 @@ function snippet(source, query) {
  * @property {string} where
  * @property {number} first   the place of its first match in `matches`
  * @property {number} count
- * @property {SnippetPart[]} snippet
+ * @property {string} source  the recorded text of the part, for `searchSnippet`
  */
 
 /**
  * The matches as the rows a reader scans, one per part of a turn, in the order of `matches`.
  * @param {SearchMatch[]} matches
  * @param {TurnVM[]} turns  every turn the matches name
- * @param {string} query
  * @returns {SearchResult[]}
  */
-export function searchResults(matches, turns, query) {
+export function searchResults(matches, turns) {
   const byIndex = new Map(turns.map((turn) => [turn.index, turn]))
   /** @type {SearchResult[]} */
   const results = []
@@ -183,7 +182,7 @@ export function searchResults(matches, turns, query) {
     if (!turn) return
     const call = turn.toolCalls?.find((entry) => callPart(entry) === match.where) ?? null
     const source = turnParts(turn).find((part) => part.where === match.where)?.text ?? ''
-    results.push({ key, turn, call, where: match.where, first: index, count: 1, snippet: snippet(source, query) })
+    results.push({ key, turn, call, where: match.where, first: index, count: 1, source })
   })
   return results
 }

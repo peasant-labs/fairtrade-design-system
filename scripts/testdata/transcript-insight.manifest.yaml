@@ -3,6 +3,9 @@ requiredInsightNames:
   - a session that opens with the assistant has no invented prompt
   - a session with no reply states no ending
   - a nested turn is never the ending
+requiredStripNames:
+  - one cell per prompt
+  - a long session shares its cells
 requiredCommandNames:
   - a program with a subcommand
   - a flag is not a subcommand
@@ -23,6 +26,7 @@ requiredMutationNames:
   - an assistant opening is shown as a prompt
   - every tool match counts as an error
   - a snippet marks only its first match
+  - a shared cell drops its failures
 mutations:
   - name: a failed edit counts as an edit
     file: src/ui/transcript/insight.js
@@ -49,3 +53,8 @@ mutations:
     find: "parts.push({ text: match[0], hit: true })"
     replace: "parts.push({ text: match[0], hit: from === 0 })"
     expectedDiagnostic: "a word in replies, tools and thinking: snippets"
+  - name: a shared cell drops its failures
+    file: src/ui/transcript/insight.js
+    find: "failed: shared.reduce((total, step) => total + step.failed, 0)"
+    replace: "failed: shared[0].failed"
+    expectedDiagnostic: "a long session shares its cells"

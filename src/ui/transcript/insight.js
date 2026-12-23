@@ -53,7 +53,7 @@ import { callFailed } from './work-summary.js'
  * One edited file over the whole session.
  * @typedef {object} EditedFile
  * @property {string} path
- * @property {string} leaf
+ * @property {string} leaf  the file's name, with its folder when two edited files share the name
  * @property {number} edits
  */
 
@@ -106,8 +106,8 @@ const commandOf = (call) => {
   return commandName(args?.command)
 }
 
-/** @param {string} path */
-export const leafOf = (path) => path.split('/').filter(Boolean).pop() ?? path
+/** @param {string} path @param {number} [parts] */
+const tailOf = (path, parts = 1) => path.split('/').filter(Boolean).slice(-parts).join('/') || path
 
 /** @param {TurnVM[]} turns @returns {FileUse[]} */
 function fileUses(turns) {
@@ -185,11 +185,12 @@ function editedFiles(steps) {
   const files = new Map()
   for (const use of steps.flatMap((step) => step.files)) {
     if (use.edits === 0) continue
-    const file = files.get(use.path) ?? { path: use.path, leaf: leafOf(use.path), edits: 0 }
+    const file = files.get(use.path) ?? { path: use.path, leaf: tailOf(use.path), edits: 0 }
     file.edits += use.edits
     files.set(use.path, file)
   }
-  return [...files.values()].sort((a, b) => b.edits - a.edits)
+  const sorted = [...files.values()].sort((a, b) => b.edits - a.edits)
+  return sorted.map((file) => (sorted.some((other) => other !== file && other.leaf === file.leaf) ? { ...file, leaf: tailOf(file.path, 2) } : file))
 }
 
 /**
@@ -217,4 +218,44 @@ export function sessionInsight(viewModel) {
     commands: commandTotals(steps),
     ending: reply ? { turn: reply.index, label: reply.numberAbsent ? '' : reply.label, text: plainTextPreview(reply.displayContent ?? reply.content) } : null,
   }
+}
+
+/**
+ * "#4", or "#4–9" for a run of steps. Empty when none of them is numbered.
+ * @param {SessionStep[]} steps
+ * @returns {string}
+ */
+export function stepRange(steps) {
+  const labels = steps.map((step) => step.label).filter((label) => label !== null)
+  if (labels.length === 0) return ''
+  return labels.length === 1 ? `#${labels[0]}` : `#${labels[0]}–${labels[labels.length - 1]}`
+}
+
+/**
+ * One cell of the strip of prompts.
+ * @typedef {object} StripCell
+ * @property {SessionStep[]} steps
+ * @property {string} range
+ * @property {number} failed
+ */
+
+/**
+ * The strip's cells. Up to `limit` prompts get a cell each; past that, neighbours in one group
+ * share a cell, so the strip always fits its width.
+ * @param {SessionInsight['groups']} groups
+ * @param {number} limit
+ * @returns {{ label: string | null, range: string, cells: StripCell[] }[]}
+ */
+export function stripCells(groups, limit) {
+  const total = groups.reduce((sum, group) => sum + group.steps.length, 0)
+  const size = Math.max(1, Math.ceil(total / limit))
+  return groups.map((group) => {
+    /** @type {StripCell[]} */
+    const cells = []
+    for (let at = 0; at < group.steps.length; at += size) {
+      const shared = group.steps.slice(at, at + size)
+      cells.push({ steps: shared, range: stepRange(shared), failed: shared.reduce((total, step) => total + step.failed, 0) })
+    }
+    return { label: group.label, range: stepRange(group.steps), cells }
+  })
 }

@@ -10,7 +10,7 @@ sessions:
       - {id: retry-loop, label: retry loop, from: 3, to: 6}
     turns:
       - {user: Build a resumable export., at: 0}
-      - {assistant: I will read the **route** first., tools: [{tool: Read, file: src/export.ts}, {tool: Bash, command: pnpm test export}], at: 60}
+      - {assistant: I will read the **route** first., tools: [{tool: Read, file: src/export.ts}, {tool: Bash, command: pnpm test export, output: cursor ok}], at: 60}
       - {assistant: The cursor repeats a row., thinking: 'the cursor compares one column', at: 90}
       - {user: Fix the cursor., at: 120}
       - {assistant: '', tools: [{tool: Edit, file: src/export.ts}, {tool: Edit, file: src/csv.ts, failed: true}, {tool: Bash, command: 'cd web && CI=1 pnpm test', exit: 1, output: 'cursor test failed'}], at: 130}
@@ -28,6 +28,29 @@ sessions:
       - {user: Look into it., at: 0}
       - {assistant: The answer is in the config., at: 5}
       - {assistant: A nested note., depth: 1, at: 9}
+  long:
+    turns:
+      - {user: One., at: 0}
+      - {user: Two., at: 1}
+      - {assistant: '', tools: [{tool: Bash, command: make, failed: true}], at: 2}
+      - {user: Three., at: 3}
+      - {user: Four., at: 4}
+      - {user: Five., at: 5}
+
+# The strip of prompts: cells are "range failures". A session with more prompts than the strip can
+# draw puts neighbours in one cell, and that cell keeps every failure in it.
+strips:
+  - name: one cell per prompt
+    session: export
+    limit: 40
+    groups:
+      - {label: planning, range: '#1', cells: ['#1 0']}
+      - {label: retry loop, range: '#2', cells: ['#2 2']}
+  - name: a long session shares its cells
+    session: long
+    limit: 3
+    groups:
+      - {label: null, range: '#1–5', cells: ['#1–2 1', '#3–4 0', '#5 0']}
 
 # steps: one row per prompt; commands are in the order of most runs, then first seen.
 insights:
@@ -90,21 +113,21 @@ searches:
   - name: a word in replies, tools and thinking
     session: export
     query: cursor
-    kinds: {all: 6, you: 1, replies: 3, tools: 1, thinking: 1, errors: 1}
+    kinds: {all: 7, prompts: 1, replies: 3, tools: 2, thinking: 1, errors: 1}
     kind: replies
     results: ['2:body 1', '6:body 2']
     snippets: ['The [cursor] repeats a row.', 'Fixed the [cursor] predicate. The [Cursor] now compares both columns.']
   - name: only failed calls count as errors
     session: export
     query: cursor
-    kinds: {all: 6, you: 1, replies: 3, tools: 1, thinking: 1, errors: 1}
+    kinds: {all: 7, prompts: 1, replies: 3, tools: 2, thinking: 1, errors: 1}
     kind: errors
     results: ['4:tool 1']
     snippets: ['cd web && CI=1 pnpm test [cursor] test failed']
   - name: no match
     session: export
     query: postgres
-    kinds: {all: 0, you: 0, replies: 0, tools: 0, thinking: 0, errors: 0}
+    kinds: {all: 0, prompts: 0, replies: 0, tools: 0, thinking: 0, errors: 0}
     kind: all
     results: []
     snippets: []

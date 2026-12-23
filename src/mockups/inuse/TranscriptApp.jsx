@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { longSessionViewModel } from './longSession.js'
 import {
   isConversationTurn,
   Role,
@@ -885,6 +886,7 @@ function DefaultTranscriptApp({ theme }) {
     if (search === 'ledger-reading' || search === 'ledger-reading-short' || search === 'ledger-disclosure') return adaptTranscript(readingPayload({ short: search === 'ledger-reading-short', disclosure: search === 'ledger-disclosure' }))
     if (flagged) return adaptTranscript(readingPayload())
     if (search === 'pi') return adaptTranscript(piPayload)
+    if (search === 'ledger-long') return longSessionViewModel
     const base = buildMockupVM()
     if (search === 'mermaid-reading') {
       const source = `Mermaid chart examples.
@@ -1160,6 +1162,7 @@ ${mermaidGlyphs.source}
         showTail={false}
         showOutcome={false}
         showSearchTrigger
+        showOverview={!search || search === 'ledger-long'}
         presentation={ledger ? 'ledger' : 'classic'}
         {...(search === 'ledger-compaction' ? { filters: compactionFilters, onFiltersChange: setCompactionFilters } : {})}
         {...(flagged ? integrityBoundProps : {})}
