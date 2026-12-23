@@ -1,0 +1,220 @@
+// @ts-check
+/* What a transcript says about itself, worked out in the page from the cooked view model: what each
+   prompt led to, how the session ended, the files edited most and the commands run. The overview, the
+   strip of prompts and the graphs all read this one result, so they never disagree.
+
+   Everything here is counted, never judged. There is no outcome, no retry count and no time per phase:
+   the recorded data does not support them. A caller that holds only part of a session must say so
+   beside these numbers. */
+
+import { Role } from '@peasant-labs/schema'
+import { plainTextPreview } from './plain-text.js'
+import { callFailed } from './work-summary.js'
+
+/** @typedef {import('./view-model.js').TranscriptViewModel} TranscriptViewModel */
+/** @typedef {import('./view-model.js').TurnVM} TurnVM */
+/** @typedef {import('./view-model.js').ToolCallVM} ToolCallVM */
+
+/**
+ * How one step used one file.
+ * @typedef {object} FileUse
+ * @property {string} path
+ * @property {number} edits   edits and writes that went through
+ * @property {number} reads
+ * @property {number} failed  edits and writes that failed
+ */
+
+/**
+ * One prompt and everything up to the next one.
+ * @typedef {object} SessionStep
+ * @property {string} id
+ * @property {string | null} label  the prompt's own number, or null when the session opens without a prompt
+ * @property {number} turn          the first turn's index, where a jump lands
+ * @property {string} prompt        the prompt as shown, empty when there is none
+ * @property {TurnVM[]} turns
+ * @property {number} [durationMs]
+ * @property {number} edits
+ * @property {number} commands
+ * @property {number} calls
+ * @property {number} failed
+ * @property {FileUse[]} files
+ * @property {string | null} phase  the label of the phase the step starts in
+ */
+
+/**
+ * One command name, with how often it ran and where it failed.
+ * @typedef {object} CommandTotal
+ * @property {string} name
+ * @property {number} runs
+ * @property {SessionStep[]} failedIn  each step it failed in, once
+ */
+
+/**
+ * One edited file over the whole session.
+ * @typedef {object} EditedFile
+ * @property {string} path
+ * @property {string} leaf
+ * @property {number} edits
+ */
+
+/**
+ * @typedef {object} SessionInsight
+ * @property {SessionStep[]} steps
+ * @property {{ label: string | null, steps: SessionStep[] }[]} groups  consecutive steps of one phase
+ * @property {{ edits: number, files: number, commands: number, failed: number }} counts
+ * @property {EditedFile[]} files        most edits first
+ * @property {CommandTotal[]} commands   most runs first
+ * @property {{ turn: number, label: string, text: string } | null} ending  the last reply with words
+ */
+
+/** Programs whose first argument is a command of its own, so `git commit` and `git push` stay apart. */
+const WITH_SUBCOMMANDS = new Set(['git', 'gh', 'go', 'cargo', 'npm', 'pnpm', 'yarn', 'bun', 'deno', 'npx', 'docker', 'kubectl', 'make', 'just', 'nix', 'brew', 'uv', 'poetry', 'pip', 'terraform', 'dotnet', 'mvn', 'gradle', 'swift', 'zig', 'mix', 'bundle', 'composer', 'systemctl', 'aws', 'gcloud'])
+/** Subcommands that only pass on the next word: `pnpm run build` is about `build`. */
+const PASSES_ON = new Set(['run', 'exec', 'x', 'dlx'])
+/** A leading `cd somewhere &&` moves; the command is what follows. The folder may be quoted. */
+const FOLDER_CHANGE = /^cd\s+(?:"[^"]*"|'[^']*'|[^\s;&|]+)\s*(?:&&|;)\s*/
+const SETTING = /^[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|\S*)\s+/
+const PLAIN_WORD = /^[A-Za-z][\w:.-]*$/
+
+/**
+ * The name a recorded command is counted under: the program, and its subcommand when it has them.
+ * It reads the first command of a chain, which is what the reader sees in the row.
+ * @param {unknown} command
+ * @returns {string | null}
+ */
+export function commandName(command) {
+  if (typeof command !== 'string') return null
+  let rest = command.trim()
+  for (let match = FOLDER_CHANGE.exec(rest); match; match = FOLDER_CHANGE.exec(rest)) rest = rest.slice(match[0].length)
+  for (let match = SETTING.exec(rest); match; match = SETTING.exec(rest)) rest = rest.slice(match[0].length)
+  const words = rest.split(/[;&|\n]/, 1)[0].trim().split(/\s+/)
+  const program = words[0]?.split('/').filter(Boolean).pop()
+  if (!program) return null
+  if (!WITH_SUBCOMMANDS.has(program)) return program
+  const parts = [program]
+  for (const word of words.slice(1)) {
+    if (!PLAIN_WORD.test(word)) break
+    parts.push(word)
+    if (!PASSES_ON.has(word)) break
+  }
+  return parts.join(' ')
+}
+
+/** @param {ToolCallVM} call */
+const commandOf = (call) => {
+  const args = /** @type {{ command?: unknown } | undefined} */ (call.args && typeof call.args === 'object' ? call.args : undefined)
+  return commandName(args?.command)
+}
+
+/** @param {string} path */
+export const leafOf = (path) => path.split('/').filter(Boolean).pop() ?? path
+
+/** @param {TurnVM[]} turns @returns {FileUse[]} */
+function fileUses(turns) {
+  /** @type {Map<string, FileUse>} */
+  const uses = new Map()
+  for (const turn of turns) {
+    for (const call of turn.toolCalls ?? []) {
+      if (!call.filePath || (call.group !== 'edits' && call.group !== 'read')) continue
+      const use = uses.get(call.filePath) ?? { path: call.filePath, edits: 0, reads: 0, failed: 0 }
+      if (call.group === 'read') use.reads += 1
+      else if (callFailed(call)) use.failed += 1
+      else use.edits += 1
+      uses.set(call.filePath, use)
+    }
+  }
+  return [...uses.values()]
+}
+
+/**
+ * The session's steps, one per prompt. They follow the view model's task groups, which already
+ * leave out a leading run of harness bookkeeping.
+ * @param {TranscriptViewModel} viewModel
+ * @returns {SessionStep[]}
+ */
+export function sessionSteps(viewModel) {
+  const byIndex = new Map(viewModel.turns.map((turn) => [turn.index, turn]))
+  const phases = viewModel.analytics?.phases ?? []
+  /** @type {SessionStep[]} */
+  const steps = []
+  for (const task of viewModel.tasks ?? []) {
+    const turns = /** @type {TurnVM[]} */ (task.turnIndices.map((index) => byIndex.get(index)).filter(Boolean))
+    const first = turns[0]
+    if (!first) continue
+    const prompted = first.role === Role.User
+    const calls = turns.flatMap((turn) => turn.toolCalls ?? [])
+    const files = fileUses(turns)
+    steps.push({
+      id: task.id,
+      label: prompted && !first.numberAbsent ? first.label : null,
+      turn: first.index,
+      prompt: prompted ? task.displayPrompt ?? task.prompt : '',
+      turns,
+      ...(task.durationMs ? { durationMs: task.durationMs } : {}),
+      edits: calls.filter((call) => call.group === 'edits' && !callFailed(call)).length,
+      commands: calls.filter((call) => call.group === 'bash').length,
+      calls: calls.length,
+      failed: calls.filter(callFailed).length,
+      files,
+      phase: phases.find((phase) => phase.from <= first.index && first.index <= phase.to)?.label ?? null,
+    })
+  }
+  return steps
+}
+
+/** @param {SessionStep[]} steps @returns {CommandTotal[]} */
+function commandTotals(steps) {
+  /** @type {Map<string, CommandTotal>} */
+  const totals = new Map()
+  for (const step of steps) {
+    for (const call of step.turns.flatMap((turn) => turn.toolCalls ?? [])) {
+      const name = call.group === 'bash' ? commandOf(call) : null
+      if (!name) continue
+      const total = totals.get(name) ?? { name, runs: 0, failedIn: [] }
+      total.runs += 1
+      if (callFailed(call) && !total.failedIn.includes(step)) total.failedIn.push(step)
+      totals.set(name, total)
+    }
+  }
+  return [...totals.values()].sort((a, b) => b.runs - a.runs)
+}
+
+/** @param {SessionStep[]} steps @returns {EditedFile[]} */
+function editedFiles(steps) {
+  /** @type {Map<string, EditedFile>} */
+  const files = new Map()
+  for (const use of steps.flatMap((step) => step.files)) {
+    if (use.edits === 0) continue
+    const file = files.get(use.path) ?? { path: use.path, leaf: leafOf(use.path), edits: 0 }
+    file.edits += use.edits
+    files.set(use.path, file)
+  }
+  return [...files.values()].sort((a, b) => b.edits - a.edits)
+}
+
+/**
+ * Everything the viewer shows about a session as a whole.
+ * @param {TranscriptViewModel} viewModel
+ * @returns {SessionInsight}
+ */
+export function sessionInsight(viewModel) {
+  const steps = sessionSteps(viewModel)
+  /** @type {SessionInsight['groups']} */
+  const groups = []
+  for (const step of steps) {
+    const last = groups[groups.length - 1]
+    if (last && last.label === step.phase) last.steps.push(step)
+    else groups.push({ label: step.phase, steps: [step] })
+  }
+  const files = editedFiles(steps)
+  const sum = (/** @type {'edits' | 'commands' | 'failed'} */ key) => steps.reduce((total, step) => total + step[key], 0)
+  const reply = viewModel.turns.findLast((turn) => turn.role === Role.Assistant && turn.depth === 0 && plainTextPreview(turn.displayContent ?? turn.content) !== '')
+  return {
+    steps,
+    groups,
+    counts: { edits: sum('edits'), files: files.length, commands: sum('commands'), failed: sum('failed') },
+    files,
+    commands: commandTotals(steps),
+    ending: reply ? { turn: reply.index, label: reply.numberAbsent ? '' : reply.label, text: plainTextPreview(reply.displayContent ?? reply.content) } : null,
+  }
+}

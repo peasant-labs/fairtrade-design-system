@@ -1,0 +1,51 @@
+requiredInsightNames:
+  - prompts, files, commands and the ending
+  - a session that opens with the assistant has no invented prompt
+  - a session with no reply states no ending
+  - a nested turn is never the ending
+requiredCommandNames:
+  - a program with a subcommand
+  - a flag is not a subcommand
+  - a program without subcommands keeps its name
+  - settings and a folder change come off
+  - a script run through a package runner
+  - a path keeps its last part
+  - a quoted folder with a space
+  - only a folder change
+  - nothing recorded
+requiredSearchNames:
+  - a word in replies, tools and thinking
+  - only failed calls count as errors
+  - no match
+requiredMutationNames:
+  - a failed edit counts as an edit
+  - a nested turn ends the session
+  - an assistant opening is shown as a prompt
+  - every tool match counts as an error
+  - a snippet marks only its first match
+mutations:
+  - name: a failed edit counts as an edit
+    file: src/ui/transcript/insight.js
+    find: "call.group === 'edits' && !callFailed(call)"
+    replace: "call.group === 'edits'"
+    expectedDiagnostic: "prompts, files, commands and the ending: steps"
+  - name: a nested turn ends the session
+    file: src/ui/transcript/insight.js
+    find: "turn.role === Role.Assistant && turn.depth === 0 &&"
+    replace: "turn.role === Role.Assistant &&"
+    expectedDiagnostic: "a nested turn is never the ending: ending"
+  - name: an assistant opening is shown as a prompt
+    file: src/ui/transcript/insight.js
+    find: "const prompted = first.role === Role.User"
+    replace: "const prompted = true"
+    expectedDiagnostic: "a session that opens with the assistant has no invented prompt: steps"
+  - name: every tool match counts as an error
+    file: src/ui/transcript/search-results.js
+    find: "failed: callFailed(call) })"
+    replace: "failed: true })"
+    expectedDiagnostic: "a word in replies, tools and thinking: kinds"
+  - name: a snippet marks only its first match
+    file: src/ui/transcript/search-results.js
+    find: "parts.push({ text: match[0], hit: true })"
+    replace: "parts.push({ text: match[0], hit: from === 0 })"
+    expectedDiagnostic: "a word in replies, tools and thinking: snippets"
