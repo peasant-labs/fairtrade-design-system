@@ -129,7 +129,8 @@ import './AppSidebar.css'
 
 /**
  * @typedef {Object} AppSidebarLayoutProps
- * @property {import('react').ReactNode} sidebar   an <AppSidebar>.
+ * @property {import('react').ReactNode} [sidebar]  an <AppSidebar>. null, undefined or false means no
+ *   sidebar: the frame drops the sidebar column and the main column takes the full width.
  * @property {import('react').ReactNode} children  the page body.
  * @property {string} [className]
  * @property {boolean} [viewport]  bound the frame to the viewport rather than document flow.
@@ -733,11 +734,16 @@ export default function AppSidebar({
 /**
  * The page frame for an app screen: the sidebar column beside a main column that takes the rest
  * (min-width 0, so wide content stays contained). One column below 768px, the top bar above the page.
+ * With no sidebar (null, undefined or false, for example a signed-out page) there is no sidebar
+ * column: the main column takes the full width, and on a narrow viewport frame the full height under
+ * the top bar.
  * @param {AppSidebarLayoutProps} props
  */
 export function AppSidebarLayout({ sidebar, children, className = '', viewport = false, topBar, notice, mainAs: Main = 'div', mainId }) {
+  // false is what `cond && <AppSidebar />` gives; it renders nothing, so it is no sidebar too
+  const noSidebar = sidebar == null || sidebar === false
   return (
-    <div className={['asb-layout', viewport && 'asb-layout-viewport', topBar != null && 'asb-layout-has-topbar', className].filter(Boolean).join(' ')}>
+    <div className={['asb-layout', viewport && 'asb-layout-viewport', noSidebar && 'asb-layout-no-sidebar', topBar != null && 'asb-layout-has-topbar', className].filter(Boolean).join(' ')}>
       {topBar != null && <div className="asb-topbar">{topBar}</div>}
       {sidebar}
       <Main className="asb-main" id={mainId}>

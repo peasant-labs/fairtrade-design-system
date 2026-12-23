@@ -248,3 +248,32 @@ cases:
   - name: viewport frame budgets host slots
     kind: viewport-frame
     expected: {mainId: transcript-main, topBar: top bar, notice: notice, body: transcript body}
+  # The sidebar column. `sidebar` is how the host passes it: element (an <AppSidebar>), absent (the
+  # prop is omitted, so undefined), null, or false (what `cond && <AppSidebar />` gives). With no
+  # sidebar the frame is marked so the main column takes the full width.
+  - name: a frame with a sidebar keeps the sidebar column
+    kind: sidebar-column
+    sidebar: element
+    expected: {noSidebar: false}
+  - name: a frame with a null sidebar drops the sidebar column
+    kind: sidebar-column
+    sidebar: 'null'
+    expected: {noSidebar: true}
+  - name: a frame with no sidebar prop drops the sidebar column
+    kind: sidebar-column
+    sidebar: absent
+    expected: {noSidebar: true}
+  - name: a frame with a false sidebar drops the sidebar column
+    kind: sidebar-column
+    sidebar: 'false'
+    expected: {noSidebar: true}
+  # The CSS that the no-sidebar mark selects. This reads the stylesheet source: it is a proxy that
+  # the rules exist, not a layout proof (jsdom has no layout). The layout proof is a real-browser
+  # measure: at 1600px and at 390px the main column is as wide as the frame, and as tall as the
+  # viewport less the top bar. `media` is the at-rule the rule sits in, or none.
+  - name: the no-sidebar frame rules exist
+    kind: frame-css
+    rules:
+      - {media: none, selector: .asb-layout-no-sidebar, property: grid-template-columns, value: 'minmax(0, 1fr)'}
+      - {media: (width < 768px), selector: .asb-layout-viewport.asb-layout-no-sidebar, property: grid-template-rows, value: 'minmax(0, 1fr)'}
+      - {media: (width < 768px), selector: .asb-layout-viewport.asb-layout-no-sidebar.asb-layout-has-topbar, property: grid-template-rows, value: 'auto minmax(0, 1fr)'}
