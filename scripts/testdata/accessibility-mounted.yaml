@@ -6,7 +6,7 @@ insightReadings:
   - {name: insight summary body size and panel reflow, surface: code map, selector: .tlp-insight-summary, panel: .tlp-insight-panel, item: .tlp-insight-item, fontToken: --fs-body, expectedPx: 16, minimumLeading: 1.4, tolerancePx: 1}
 surfaces:
   - {name: code map, query: 'app=graph&section=map', mounted: .gmp-navigator-tree, root: .iu-view, keyboard: tree, prose: [.tlp-insight-title, .tlp-insight-summary], outcomeSelector: .gmp-outcome}
-  - {name: analytics, query: 'app=graph&section=analytics', mounted: .gan-tile, root: .iu-view, keyboard: drilldown}
+  - {name: analytics, query: 'app=graph&section=analytics&metrics=overview', mounted: .gan-tile, root: .iu-view, keyboard: drilldown}
   - {name: transcript, query: app=transcript, mounted: article.txn-turnwrap, root: .txn-app, keyboard: turn, passiveStickySelector: .txn-phase}
   - {name: settings, query: 'app=graph&section=settings', mounted: .srow, root: .iu-view, keyboard: settings, prose: [.srow-help]}
 mutations:

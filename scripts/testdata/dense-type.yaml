@@ -118,7 +118,7 @@ measurements:
     mutation: footer covers the content
     reflowMutation: overlay
   - name: analytics labels
-    query: app=graph&section=analytics
+    query: app=graph&section=analytics&metrics=overview
     selector: .gan-tile
     minimumPx: 14
     reflow: true
@@ -161,12 +161,12 @@ measurements:
     headingGap: true
     mutation: commons heading shrinks
   - name: analytics toggles
-    query: app=graph&section=analytics
+    query: app=graph&section=analytics&metrics=overview
     selector: .gan-seg
     minimumPx: 14
     mutation: toggle shrinks
   - name: analytics headings
-    query: app=graph&section=analytics
+    query: app=graph&section=analytics&metrics=overview
     selector: .gan-card-title
     minimumPx: 20
     wrap: true

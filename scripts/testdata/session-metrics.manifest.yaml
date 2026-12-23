@@ -1,0 +1,43 @@
+requiredSummaryNames:
+  - four weeks is 28 days that end today
+  - twelve weeks starts on a monday and counts the week we are in
+  - a year is twelve months
+  - all starts with the first session and leaves out one with no time
+  - a short history is not drawn as one month
+  - a harness filter keeps the other harnesses in their own list
+  - a project filter keeps the other projects in their own list
+  - a count the host cannot give is absent, not zero
+  - one session without a count makes the total unknown
+  - no sessions in the range
+requiredPatternNames:
+  - nine sessions are too few to call anything usual
+  - ten are enough for a usual session
+  - twenty with one clear peak name it
+  - a tie names nothing
+requiredPageNames:
+  - the page states what the numbers are
+  - an unknown total is left out
+  - a harness in the list filters the page and can be taken off again
+  - a project opens its own page
+  - a range with nothing in it says so
+  - no sessions at all shows the host's way to get some
+requiredMutationNames:
+  - an unknown total becomes zero
+  - a usual session from too few
+  - a filter empties its own list
+mutations:
+  - name: an unknown total becomes zero
+    file: src/ui/analytics/session-metrics.js
+    find: "typeof value !== 'number' ? null : "
+    replace: "typeof value !== 'number' ? total : "
+    expectedDiagnostic: "a count the host cannot give is absent, not zero"
+  - name: a usual session from too few
+    file: src/ui/analytics/session-metrics.js
+    find: "const USUAL_MIN = 10"
+    replace: "const USUAL_MIN = 1"
+    expectedDiagnostic: "nine sessions are too few to call anything usual"
+  - name: a filter empties its own list
+    file: src/ui/analytics/session-metrics.js
+    find: "if (inProject) add(harnesses,"
+    replace: "if (inProject && inHarness) add(harnesses,"
+    expectedDiagnostic: "a harness filter keeps the other harnesses in their own list"
