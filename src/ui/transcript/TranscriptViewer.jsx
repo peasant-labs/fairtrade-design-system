@@ -639,8 +639,9 @@ export default function TranscriptViewer({
   // scroller; otherwise the browser would clamp scrollTop back under the threshold
   // and the hero would flicker.
   const [heroHidden, setHeroHidden] = useState(false)
-  const heroCondensed = heroHidden && tab === 'trace' && viewMode === 'list'
   const [searchOpen, setSearchOpen] = useState(false)
+  // An open search folds the header at once, so stepping through matches never changes the layout.
+  const heroCondensed = (heroHidden || searchOpen) && tab === 'trace' && viewMode === 'list'
   const [matchIdx, setMatchIdx] = useState(0)
   const [searchKind, setSearchKind] = useState(SearchKind.All)
   // a narrow viewer shows the results or the transcript, never both
@@ -1419,7 +1420,7 @@ export default function TranscriptViewer({
   }, [])
   const leaveOverview = useCallback((smooth) => {
     const page = pageRef.current
-    if (!page || page.hasAttribute('data-past') || leavingOverviewRef.current) return
+    if (!page?.hasAttribute('data-band') || page.hasAttribute('data-past') || leavingOverviewRef.current) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     leavingOverviewRef.current = smooth && !reduce
     page.scrollTo?.({ top: page.scrollHeight, behavior: leavingOverviewRef.current ? 'smooth' : 'auto' })
@@ -1909,7 +1910,7 @@ export default function TranscriptViewer({
       // Wait for their real disclosure motion so a far-down match ends on screen.
       const sc = scrollRef.current
       if (!sc) return
-      const animations = sc.getAnimations?.({ subtree: true }).filter(animation => animation.effect?.target?.classList?.contains('txn-disclosure')) ?? []
+      const animations = [sc, headerRef.current].flatMap(node => node?.getAnimations?.({ subtree: true }) ?? []).filter(animation => animation.effect?.target?.classList?.contains('txn-disclosure'))
       await Promise.allSettled(animations.map(animation => animation.finished))
       if (cancelled) return
       const sourceTarget = searchReveal.where.startsWith('source:')
@@ -2270,6 +2271,7 @@ export default function TranscriptViewer({
                 kind={activeKind}
                 onPick={(index) => { setSearchReading(true); pickMatch(index) }}
                 onClearKind={() => changeSearchKind(SearchKind.All)}
+                onClearFilters={filtersActive > 0 ? () => setFilters(DEFAULT_FILTERS) : undefined}
               />
             ) : (<>
             <div className="txn-rail-head">

@@ -149,8 +149,8 @@ try {
     await page.keyboard.press('a')
     await page.keyboard.up('Control')
     await search.type(payload.turns[1].content)
-    await page.waitForFunction(() => document.querySelector('.txn-search-count').textContent === '1/1')
-    observed.contextSearch = '1/1'
+    await page.waitForFunction(() => document.querySelector('.txn-search-count').textContent === '1 of 1')
+    observed.contextSearch = '1 of 1'
     observed.metadataSearch = '0 matches'
     assert.deepEqual(errors, [])
     evidence.probes.push({ theme, ...observed })

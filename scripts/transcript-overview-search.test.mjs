@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+/* The overview band and the search split, mounted through the real viewer. Layout and scrolling are
+   the browser's; scripts/journey/transcript-overview.journey.mjs proves those.
+   Cases: scripts/testdata/transcript-overview-search.yaml (+ .manifest.yaml).
+   Run: pnpm test:transcript-overview-search; mutations: pnpm test:transcript-overview-search:mutations. */
+import { loadFixturePair, withMountedSource, createReport, click, keydown } from './mounted-parts.mjs'
+
+const { fixture } = loadFixturePair('scripts/testdata/transcript-overview-search.yaml', 'scripts/testdata/transcript-overview-search.manifest.yaml', { overview: 'requiredOverviewNames', search: 'requiredSearchNames' })
+const report = createReport('transcript overview and search')
+const CAPABILITIES = { canLabel: false, canContribute: false, canEdit: false, canExport: false, canChangeVisibility: false }
+const SPLIT = 30
+const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null
+const same = (label, actual, expected) => report.check(JSON.stringify(actual) === JSON.stringify(expected), `${label}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`)
+
+await withMountedSource(async ({ load, mount, window, React }) => {
+  const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
+  const { WholeDocumentStatus } = await load('/src/ui/transcript/whole-document.js')
+  const { longSessionViewModel: viewModel } = await load('/src/mockups/inuse/longSession.js')
+  const { turns } = viewModel
+  const piece = (index, from, to) => ({ index, firstTurn: from, lastTurn: to, byteLength: 1000, conversationTurns: { before: from, count: to - from + 1 }, turns: turns.slice(from, to + 1) })
+  const pieces = [piece(0, 0, SPLIT - 1), piece(1, SPLIT, turns.length - 1)]
+  const directory = { sessionId: viewModel.session.id, revision: 'r1', complete: true, totalTurns: turns.length, totalSegments: 2, totalConversationTurns: turns.length, segments: pieces.map(({ turns: _turns, ...ref }) => ref) }
+
+  const viewer = (row, asked, extra = {}) => {
+    const status = Object.values(WholeDocumentStatus).find((entry) => entry.wire === row.whole)
+    return React.createElement(TranscriptViewer, {
+      viewModel, capabilities: CAPABILITIES, showSearchTrigger: true, ...row.props,
+      ...(row.loaded ? { directory, segments: [pieces[0]], onLoadSegment: () => {}, onLoadWindow: (turn) => { asked.push(turn) } } : {}),
+      ...(status ? { wholeDocument: { status, viewModel: status === WholeDocumentStatus.Ready ? viewModel : null, load: () => asked.push('whole') } } : {}),
+      ...extra,
+    })
+  }
+
+  for (const row of fixture.overview) {
+    const asked = []
+    const mounted = await mount(viewer(row, asked))
+    const band = mounted.container.querySelector('.txn-overview')
+    if (row.text === null) report.check(!band, `${row.name}: no band is drawn`)
+    else {
+      for (const part of row.text) report.check(text(band)?.includes(part), `${row.name}: ${JSON.stringify(part)} must show, got ${JSON.stringify(text(band))}`)
+      for (const part of row.absent ?? []) report.check(!text(band)?.includes(part), `${row.name}: ${JSON.stringify(part)} must not show`)
+    }
+    const more = band?.querySelector('.txn-whole button')
+    if (more) {
+      await mounted.act(() => click(window, more))
+      same(`${row.name}: the read it asks for`, asked, more.disabled ? [] : ['whole'])
+    }
+    await mounted.unmount()
+  }
+
+  for (const row of fixture.search) {
+    const asked = []
+    const reading = []
+    const mounted = await mount(viewer(row, asked, { onActiveTurnChange: (turn) => reading.push(turn) }))
+    const $ = (selector) => mounted.container.querySelector(selector)
+    await mounted.act(() => click(window, $('.txn-search-trigger')))
+    await mounted.settle()
+    for (const [index, step] of row.steps.entries()) {
+      const name = `${row.name}: step ${index + 1}`
+      const input = $('.txn-search-input')
+      const button = (scope, label) => [...mounted.container.querySelectorAll(`${scope} button`)].find((node) => (node.getAttribute('aria-label') ?? text(node)).startsWith(label))
+      if (step.type !== undefined) {
+        await mounted.act(() => {
+          Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, step.type)
+          input.dispatchEvent(new window.Event('input', { bubbles: true }))
+        })
+      } else {
+        await mounted.act(() => {
+          if (step.key) keydown(window, input, step.key)
+          else click(window, step.kind ? button('.txn-search-kinds', step.kind) : step.cell ? button('.txn-strip', step.cell) : button('.txn-results-head', step.press))
+        })
+      }
+      await mounted.settle(20)
+      if (step.count !== undefined) same(`${name}: count`, text($('.txn-search-count')), step.count)
+      if (step.kinds) same(`${name}: kinds`, [...mounted.container.querySelectorAll('.txn-search-kind')].map(text), step.kinds)
+      if (step.off) same(`${name}: kinds with nothing`, [...mounted.container.querySelectorAll('.txn-search-kind:disabled')].map((node) => text(node).split(' ')[0]), step.off)
+      if (step.heading) same(`${name}: heading`, text($('.txn-results-head > span')), step.heading)
+      if (step.current) same(`${name}: current result`, text($('.txn-result[aria-current="true"] .txn-result-turn')), step.current)
+      if (step.place) same(`${name}: place`, text($('.txn-search-path')), step.place)
+      if (step.note !== undefined) same(`${name}: note`, text($('.txn-search-top .txn-whole > span')), step.note)
+      if (step.asked) same(`${name}: turns asked for`, asked, step.asked)
+      if (step.closed) {
+        report.check(!$('.txn-search-top'), `${name}: the search closes`)
+        report.check(!!$('.txn-rail-turns'), `${name}: the user turns come back`)
+        same(`${name}: the turn the reader is on`, reading[reading.length - 1], step.reading)
+      }
+    }
+    await mounted.unmount()
+  }
+})
+
+report.finish('the band states only what is whole, and the search list, kinds, strip and transcript move together.')

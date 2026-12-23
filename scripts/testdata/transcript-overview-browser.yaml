@@ -1,0 +1,8 @@
+# The demo's 28-prompt session in a real browser. cell is a cell of the strip, turn the turn it opens;
+# pick is a row of the results.
+scrolls:
+  - {name: on a desktop, viewport: {width: 1440, height: 900}, cell: 17, turn: 42}
+  - {name: on a phone, viewport: {width: 390, height: 844}, cell: 17, turn: 42}
+searches:
+  - {name: on a desktop, viewport: {width: 1440, height: 900}, query: cursor, pick: 3, sideBySide: true, turn: 11}
+  - {name: on a phone, viewport: {width: 390, height: 844}, query: cursor, pick: 3, sideBySide: false, turn: 11}

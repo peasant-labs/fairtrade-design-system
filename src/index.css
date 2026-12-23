@@ -4825,7 +4825,8 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 .txn-rail-body.txn-results { padding: 0; }
 .txn-results ol { list-style: none; margin: 0; padding: 0; }
 .txn-results li { border-block-end: var(--bd); content-visibility: auto; contain-intrinsic-block-size: auto calc(var(--sp-8) * 2); }
-.txn-results-none { margin: 0; padding: var(--sp-4); font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink-3); }
+.txn-results-none { padding: var(--sp-4); }
+.txn-results-none p { margin: 0 0 var(--sp-2); font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink-3); }
 .txn-results-more { padding: var(--sp-3) var(--sp-4); }
 .txn-result { display: grid; gap: var(--sp-1); inline-size: 100%; padding: var(--sp-3) var(--sp-4); border: 0; background: transparent; color: var(--ink-3); text-align: start; cursor: pointer; }
 .txn-result:hover { background: var(--surface-hover); }

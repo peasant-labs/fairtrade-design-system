@@ -63,6 +63,8 @@ test(spec.collapsedSearch.name, async ({ page }, info) => {
   await page.locator('.txn-search-trigger').click()
   await page.getByRole('textbox', { name: 'search transcript' }).fill(row.text)
   await expect(page.locator('.txn-search-count')).toHaveText(row.count)
+  // a phone lists the results first, and shows the transcript at the one picked
+  await page.locator('.txn-result').first().click()
   await expect(disclosure).toHaveAttribute('aria-expanded', 'true')
   await expect(body).toBeVisible()
   await expect(body.getByText(row.text, { exact: false })).toBeVisible()
@@ -111,7 +113,7 @@ function inspect({ row, mutation }) {
     }
     if (row.headingGap && parseFloat(cs.marginTop) < 2 * parseFloat(cs.fontSize) - 1) errors.push('heading gap is less than two em')
     if (row.reflow && (box.width <= 0 || box.right > el.parentElement.getBoundingClientRect().right + 1 || el.scrollWidth > el.clientWidth + 1)) errors.push('dense row overflows')
-    if (row.reflowMutation === 'overlay' && box.top < document.querySelector('.txn-body-grid').getBoundingClientRect().bottom - 1) errors.push('footer overlaps reading content')
+    if (row.reflowMutation === 'overlay' && box.top < document.querySelector('.txn-page').getBoundingClientRect().bottom - 1) errors.push('footer overlaps reading content')
     el.style.cssText = saved
   }
   return errors

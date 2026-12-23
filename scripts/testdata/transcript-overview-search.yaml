@@ -1,0 +1,62 @@
+# The overview band and the search split, mounted through the real viewer over the demo's 28-prompt
+# session. `loaded` splits it into two pieces and hands the viewer the first; `whole` is the state of
+# the host's read of the rest.
+overview:
+  - {name: a host that does not ask for it gets none, props: {}, text: null}
+  - name: a whole session shows its ending and its counts
+    props: {showOverview: true}
+    text: [how it ended, '#28b', Implemented bounded CSV streaming, '15', '7', '8', '2', 'planning #1–6', export.ts, 5 edits, pnpm test, 3 runs, '#18 failed', 3 others]
+  - {name: hidden it is one line, props: {showOverview: true, overviewOpen: false}, text: [overview, show], absent: [how it ended]}
+  - {name: zen is for reading only, props: {showOverview: true, zen: true}, text: null}
+  - name: a part of a session states its size and no counts
+    props: {showOverview: true}
+    loaded: true
+    whole: idle
+    text: [30 of 69 turns are loaded., load the rest]
+    absent: [how it ended, failed, export.ts]
+  - {name: a read in progress says so, props: {showOverview: true}, loaded: true, whole: loading, text: [loading the rest…], absent: [how it ended]}
+  - {name: a failed read can be tried again, props: {showOverview: true}, loaded: true, whole: failed, text: [could not load the rest., try again], absent: [how it ended]}
+  - {name: the whole copy fills it in, props: {showOverview: true}, loaded: true, whole: ready, text: [how it ended, '#28b', '15'], absent: [are loaded]}
+  - {name: a part with no way to the rest shows nothing, props: {showOverview: true}, loaded: true, text: null}
+
+# Each step presses or types, then states what the reader sees. count is the figure beside the field.
+search:
+  - name: the matches, their kinds and the current one
+    steps:
+      - {type: cursor, count: 1 of 27, kinds: [all 27, prompts 5, replies 16, tools 6, thinking 0, errors 2], off: [thinking], heading: 27 matches, current: '#1a', place: 'planning › #1a'}
+      - {key: ArrowDown, count: 2 of 27, current: '#2b'}
+      - {key: ArrowUp, count: 1 of 27, current: '#1a'}
+      - {key: ArrowUp, count: 27 of 27, current: '#28b'}
+  - name: a kind narrows the list and the count
+    steps:
+      - {type: cursor, count: 1 of 27}
+      - {kind: errors, count: 1 of 2, heading: 2 matches in failed calls, current: '#18a'}
+      - {press: clear filter, count: 1 of 27, heading: 27 matches}
+  - name: a kind with nothing in the next word falls back to every match
+    steps:
+      - {type: cursor, count: 1 of 27}
+      - {kind: errors, count: 1 of 2}
+      - {type: backpressure, count: 1 of 2, heading: 2 matches}
+  - name: a cell of the strip goes to its first match
+    steps:
+      - {type: cursor, count: 1 of 27}
+      - {cell: 'turn #18, 1 failed, has a match', count: 15 of 27, current: '#18a'}
+  - name: Enter leaves the reader at the match
+    steps:
+      - {type: cursor, count: 1 of 27}
+      - {key: ArrowDown, count: 2 of 27}
+      - {key: Enter, closed: true, reading: 5}
+  - name: nothing found says so
+    steps:
+      - {type: postgres, count: 0 matches, heading: 0 matches}
+  - name: a loaded part says it is a part
+    loaded: true
+    whole: idle
+    steps:
+      - {type: cursor, count: 1 of 12, note: this searches the loaded turns only. 30 of 69 turns are loaded.}
+  - name: a match past the loaded part asks for its turns
+    loaded: true
+    whole: ready
+    steps:
+      - {type: cursor, count: 1 of 27, note: null, asked: []}
+      - {key: ArrowUp, count: 27 of 27, asked: [68]}

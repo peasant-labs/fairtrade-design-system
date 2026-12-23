@@ -1,0 +1,45 @@
+requiredOverviewNames:
+  - a host that does not ask for it gets none
+  - a whole session shows its ending and its counts
+  - hidden it is one line
+  - zen is for reading only
+  - a part of a session states its size and no counts
+  - a read in progress says so
+  - a failed read can be tried again
+  - the whole copy fills it in
+  - a part with no way to the rest shows nothing
+requiredSearchNames:
+  - the matches, their kinds and the current one
+  - a kind narrows the list and the count
+  - a kind with nothing in the next word falls back to every match
+  - a cell of the strip goes to its first match
+  - Enter leaves the reader at the match
+  - nothing found says so
+  - a loaded part says it is a part
+  - a match past the loaded part asks for its turns
+requiredMutationNames:
+  - a part is shown as the whole
+  - the list ignores the kind
+  - an unloaded match is dropped
+  - a search of a part does not say so
+mutations:
+  - name: a part is shown as the whole
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "insight={partial ? null : insight}"
+    replace: "insight={insight}"
+    expectedDiagnostic: "a part of a session states its size and no counts"
+  - name: the list ignores the kind
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "matchesOfKind(allMatches, activeKind)"
+    replace: "allMatches"
+    expectedDiagnostic: "a kind narrows the list and the count"
+  - name: an unloaded match is dropped
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "      requestWindow(m.turn)\n"
+    replace: ""
+    expectedDiagnostic: "a match past the loaded part asks for its turns"
+  - name: a search of a part does not say so
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "note={partialRead &&"
+    replace: "note={null &&"
+    expectedDiagnostic: "a loaded part says it is a part"

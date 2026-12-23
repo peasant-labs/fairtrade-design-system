@@ -194,7 +194,7 @@ collapsedSearch:
   turn: 0
   otherTurn: 2
   text: Port the transcript canvas
-  count: 1/1
+  count: 1 of 1
 case:
   name: checkpoint message keeps case
   query: app=transcript

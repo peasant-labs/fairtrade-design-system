@@ -122,8 +122,9 @@ function Result({ result, query, current, onPick }) {
  * @param {SearchKind} props.kind
  * @param {(match: number) => void} props.onPick
  * @param {() => void} props.onClearKind
+ * @param {() => void} [props.onClearFilters]  given when the reader's filters hide a part of the session
  */
-export function SearchResults({ results, query, current, total, kind, onPick, onClearKind }) {
+export function SearchResults({ results, query, current, total, kind, onPick, onClearKind, onClearFilters }) {
   const [limit, setLimit] = useState(PAGE)
   const at = results.findLastIndex((result) => result.first <= current)
   // the current result is always in the list, however far the reader has stepped
@@ -136,7 +137,12 @@ export function SearchResults({ results, query, current, total, kind, onPick, on
         {narrowed && <button type="button" className="txn-textlink" onClick={onClearKind}><X size={14} aria-hidden="true" /> clear filter</button>}
       </div>
       <div className="txn-rail-body txn-results">
-        {results.length === 0 && <p className="txn-results-none">nothing matches. try fewer words, or show more in the filters.</p>}
+        {results.length === 0 && (
+          <div className="txn-results-none">
+            <p>{onClearFilters ? 'nothing matches in what the filters show.' : 'nothing matches. try a shorter word.'}</p>
+            {onClearFilters && <button type="button" className="txn-textlink" onClick={onClearFilters}>clear filters</button>}
+          </div>
+        )}
         <ol>
           {results.slice(0, shown).map((result, index) => <Result key={result.key} result={result} query={query} current={index === at} onPick={onPick} />)}
         </ol>
