@@ -5,6 +5,12 @@ requiredPromptNames:
   - another language
 requiredTopicNames:
   - the files, words and commands of a session
+requiredAnswerNames:
+  - one file is ahead, and one was left and picked up again
+  - files of the same prompt tie, and nobody wins
+  - without times the prompts are counted
+  - a file alone is ahead of nothing
+  - commands and no file
 requiredFolderNames:
   - absolute paths lose the folder they all sit in
   - one folder keeps its own name
@@ -35,7 +41,19 @@ requiredMutationNames:
   - a failure does not start a new line
   - two names touch
   - every folder starts with the same path
+  - a tie names a winner
+  - files worked on twice count as worked on once
 mutations:
+  - name: a tie names a winner
+    file: src/ui/transcript/graphs/drawings.jsx
+    find: "if (tied > 1)"
+    replace: "if (tied > 99)"
+    expectedDiagnostic: "files of the same prompt tie, and nobody wins"
+  - name: files worked on twice count as worked on once
+    file: src/ui/transcript/graphs/drawings.jsx
+    find: "files.every((file) => file.steps.length === 1)"
+    replace: "true"
+    expectedDiagnostic: "without times the prompts are counted"
   - name: every folder starts with the same path
     file: src/ui/transcript/graphs/layout.js
     find: "  while (split[0]?.[shared] !== undefined"

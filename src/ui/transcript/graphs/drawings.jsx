@@ -33,6 +33,18 @@ const Empty = ({ children }) => <p className="txn-gr-says">{children}</p>
 
 const EFFORT_FILES = 24
 
+/** The file at the top, if there is one. A prompt's time counts for every file it touched, so it is
+    never said to be the file's own. @param {{ files: Topic[], timed: boolean }} props */
+function EffortAnswer({ files, timed }) {
+  const effort = (file) => (timed ? topicMs(file) : file.steps.length)
+  const most = Math.max(...files.map(effort))
+  const first = files.filter((file) => effort(file) === most)
+  const tied = first.length
+  const spent = timed ? `prompts lasting ${formatDurationMs(most)}` : counted(most, 'prompt')
+  if (tied > 1) return <>{counted(tied, 'file')} tie: each was touched in {spent}.</>
+  return <><Named topic={first[0]} /> was touched in {spent}{files.length > 1 && `, the ${timed ? 'longest' : 'most'} of any file`}.</>
+}
+
 export function EffortGraph({ topics, width, picked, onPick }) {
   const files = useMemo(() => [...topics.files].sort((a, b) => topicMs(b) - topicMs(a)).slice(0, EFFORT_FILES), [topics])
   const layout = useMemo(() => packFolders(files, width), [files, width])
@@ -40,12 +52,11 @@ export function EffortGraph({ topics, width, picked, onPick }) {
   if (files.length === 0) return <Empty>this session touched no files.</Empty>
   const at = new Map(layout.boxes.flatMap((box) => box.files.map((file) => [file.topic.id, file])))
   const most = Math.max(1, ...links.map((link) => link.shared))
-  const top = files[0]
   const weight = (file) => (layout.timed ? formatDurationMs(topicMs(file)) : '')
   return (
     <Frame
       label="files by effort" width={width} height={layout.height}
-      says={<><Named topic={top} /> took the most: {[weight(top), counted(top.steps.length, 'prompt')].filter(Boolean).join(' over ')}.</>}
+      says={<EffortAnswer files={topics.files} timed={layout.timed} />}
       keys={<><Key>{layout.timed ? 'size: time of the prompts that touched the file' : 'size: prompts that touched the file'}</Key><Key>line: touched in the same prompt</Key>{topics.files.length > files.length && <Key>{files.length} of {counted(topics.files.length, 'file')}</Key>}</>}
     >
       {layout.boxes.map((box) => (
@@ -110,10 +121,23 @@ function usedIn(topic, column) {
   return { times: sum('times'), edits: sum('edits'), failed: sum('failed') }
 }
 
-/** How often work left a topic and returned to it. */
-function returns(topic, steps) {
-  const at = topic.steps.map((step) => steps.indexOf(step))
+/** How often work left a topic and returned to it. @param {Topic} topic @param {Map<string, number>} places */
+function returns(topic, places) {
+  const at = topic.steps.map((step) => places.get(step.id))
   return at.filter((place, index) => index > 0 && place - at[index - 1] > 1).length
+}
+
+/** The file that was picked up again most often. @param {{ topics: SessionTopics }} props */
+function ReturnAnswer({ topics: { files, steps } }) {
+  const places = new Map(steps.map((step, index) => [step.id, index]))
+  let top = null, back = 0
+  for (const file of files) {
+    const times = returns(file, places)
+    if (times > back) { top = file; back = times }
+  }
+  if (top) return <><Named topic={top} /> came back {counted(back, 'time')} after {stepName(top.steps[0])}.</>
+  if (files.length === 0) return 'this session ran commands and touched no files.'
+  return files.every((file) => file.steps.length === 1) ? 'each file was worked on once and left alone.' : 'no file was left and picked up again.'
 }
 
 export function OverTimeGraph({ topics, width, picked, onPick }) {
@@ -122,8 +146,6 @@ export function OverTimeGraph({ topics, width, picked, onPick }) {
   const { start, wide, end, columns } = columnsOf(topics.steps, width)
   const phased = topics.phases[0]?.kind.wire === TopicKind.Phase.wire
   const layout = rowsOf([files, commands], phased ? 64 : 36)
-  const top = [...files].sort((a, b) => returns(b, topics.steps) - returns(a, topics.steps))[0]
-  const back = top ? returns(top, topics.steps) : 0
   const spans = !phased ? [] : columns.reduce((list, column) => {
     const label = column.steps[0].phase ?? '', last = list[list.length - 1]
     if (last && last.label === label) last.end = column.x + wide / 2
@@ -134,7 +156,7 @@ export function OverTimeGraph({ topics, width, picked, onPick }) {
   return (
     <Frame
       label="files and commands over time" width={width} height={layout.height}
-      says={back > 0 ? <><Named topic={top} /> came back {counted(back, 'time')} after {stepName(top.steps[0])}.</> : 'each file was worked on once and left alone.'}
+      says={<ReturnAnswer topics={topics} />}
       keys={<><Key kind="solid">edited or ran</Key><Key kind="hollow">read</Key><Key kind="failed">failed</Key><Key>{columns.some((column) => column.steps.length > 1) ? 'column: a few prompts' : 'column: one prompt'}</Key></>}
     >
       <ColumnNumbers columns={columns} wide={wide} y={16} />

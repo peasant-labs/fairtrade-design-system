@@ -7,7 +7,7 @@ import { transcriptPayload } from '../src/mockups/inuse/session-rows.js'
 
 const CASES = 'scripts/testdata/transcript-graphs.yaml'
 const REQUIRED = 'scripts/testdata/transcript-graphs.manifest.yaml'
-const { fixture } = loadFixturePair(CASES, REQUIRED, { prompts: 'requiredPromptNames', topics: 'requiredTopicNames', folders: 'requiredFolderNames', layouts: 'requiredLayoutNames', graphs: 'requiredGraphNames' })
+const { fixture } = loadFixturePair(CASES, REQUIRED, { prompts: 'requiredPromptNames', topics: 'requiredTopicNames', answers: 'requiredAnswerNames', folders: 'requiredFolderNames', layouts: 'requiredLayoutNames', graphs: 'requiredGraphNames' })
 const report = createReport('transcript graphs')
 const CAPABILITIES = { canLabel: false, canContribute: false, canEdit: false, canExport: false, canChangeVisibility: false }
 const SPLIT = 30
@@ -40,6 +40,16 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     same(`${row.name}: tools`, list('tools'), row.tools)
     for (const [id, ms] of Object.entries(row.ms)) same(`${row.name}: time of ${id}`, topicMs(findTopic(topics, id)), ms)
     same(`${row.name}: handovers`, topics.handovers.map((entry) => `${entry.from.slice(5)} to ${entry.to.slice(5)} ${entry.times}${entry.afterFailure ? ' after a failure' : ''}`), row.handovers)
+  }
+
+  const { EffortGraph, OverTimeGraph } = await load('/src/ui/transcript/graphs/drawings.jsx')
+  for (const row of fixture.answers) {
+    const topics = sessionTopics(sessionInsight(adaptTranscript(transcriptPayload(row.turns))))
+    for (const [name, Graph, says] of [['effort', EffortGraph, row.effort], ['over time', OverTimeGraph, row.overTime]]) {
+      const mounted = await mount(React.createElement(Graph, { topics, width: DRAWING_WIDTH, picked: null, onPick: () => {}, onRead: () => {} }))
+      same(`answers: ${row.name}: ${name}`, text(mounted.container.querySelector('.txn-gr-says')), says)
+      await mounted.unmount()
+    }
   }
 
   const { packFolders, settle, closestPairs, layFlow, textWidth } = await load('/src/ui/transcript/graphs/layout.js')
