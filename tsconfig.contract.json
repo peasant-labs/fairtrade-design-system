@@ -30,6 +30,8 @@
     "src/ui/selection-tree-values.type-test.js",
     "src/ui/selection-tree-values.schema.type-test.js",
     "src/ui/selection-tree-values.js",
+    "src/ui/publish-values.type-test.js",
+    "src/ui/publish-values.js",
     "src/ui/groupPageRows.js",
     "src/ui/transcript-library-table.contract.type-test.js",
     "src/ui/ui-exports.contract.type-test.js",
