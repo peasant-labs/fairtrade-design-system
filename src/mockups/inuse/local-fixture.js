@@ -41,7 +41,7 @@ export const HOME_PROJECTS = Object.freeze(['ingest-api', 'web', 'worker', 'dotf
    `notInConfig` marks a setting the terminal `peasant config` screen does not show. */
 export const SETTINGS_SUMMARY = Object.freeze([
   { label: 'connected as', value: '@alice-dev', order: 'label-first' },
-  { label: 'auto-publish on for', value: '2 folders', order: 'label-first' },
+  { label: 'automatic publishing on for', value: '2 folders', order: 'label-first' },
   { label: 'redaction', value: 'standard', order: 'label-first' },
 ])
 

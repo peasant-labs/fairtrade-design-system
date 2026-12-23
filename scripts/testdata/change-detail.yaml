@@ -1,0 +1,70 @@
+# Cases for one change's page (scripts/change-detail.test.mjs). The gate mounts the REAL ChangeDetail
+# with `payload` plus the case's `work`, and reads the exits, the sessions behind the change and the
+# words. `sessions` is [harness mark's name, title, day] per row; `more` presses the disclosure.
+payload:
+  baseRef: base
+  branch: feature
+  defaultBranch: develop
+  files: []
+  slice: {nodes: [], structureEdges: [], activityEdges: []}
+  newEdges: []
+  removedEdges: []
+  newNodes: []
+  removedNodes: []
+  violations: []
+  unrecordedCommits: []
+  unusual: []
+  frictions: [{kind: retryLoop, label: retry loop, file: pipeline.go, count: 4, sessions: 2}]
+  filesChanged: 3
+  linesAdded: 0
+  linesRemoved: 0
+  outputTokens: 12400
+cases:
+  - name: publishing leads and the sessions are listed once each
+    host: [onShare, onOpenSession]
+    work:
+      - {sessionId: s1, title: Read the whole ledger archive., harness: claude-code, startMs: 1766361600000, binding: bound, tasks: []}
+      - {sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}
+      - {sessionId: s1, title: Read the whole ledger archive., harness: claude-code, startMs: 1766361600000, binding: candidate, tasks: []}
+    expect:
+      exits: [publish 2 sessions, see this work on the code map, copy recap]
+      primary: [publish 2 sessions]
+      caption: 2 sessions
+      sessions: [[claude-code, Read the whole ledger archive., 'dec 22, 2025'], [codex, Fix the rounding., null]]
+      open: s1
+      lines: [ai wrote 12.4k tokens, across 2 sessions, the sessions behind it]
+      absent: [≈, conversation, recorded work]
+  - name: a host that cannot publish shows no publish button
+    host: []
+    work: [{sessionId: s1, title: '', harness: claude-code, binding: bound, tasks: []}]
+    expect:
+      exits: [see this work on the code map, copy recap]
+      primary: []
+      caption: 1 session
+      sessions: [[claude-code, s1, null]]
+      open: null
+      lines: []
+      absent: [1 sessions]
+  - name: a change without sessions offers nothing to publish
+    host: [onShare]
+    work: []
+    expect:
+      exits: [see this work on the code map, copy recap]
+      primary: []
+      caption: 0 sessions
+      sessions: []
+      open: null
+      lines: []
+      absent: []
+  - name: a long branch opens with the first sessions
+    host: [onShare]
+    generate: 10
+    expect:
+      exits: [publish 10 sessions, see this work on the code map, copy recap]
+      primary: [publish 10 sessions]
+      caption: 10 sessions
+      shown: 8
+      more: [show all 10 sessions, 10, show fewer]
+      open: null
+      lines: []
+      absent: []

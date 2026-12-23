@@ -4,6 +4,7 @@ requiredPopupNames:
   - unchecked collectives leave a private publish
   - no collectives at all draws no list
   - an update states what each collective gains and loses
+  - an update with an unread audience claims no reader
   - the filter never hides a checked collective
   - a filter with no match says so and keeps the checked collective
   - the check draws the bar its host measured
@@ -22,6 +23,8 @@ requiredJobNames:
   - running publishes are counted, cancelled and opened
   - a failed publish outranks a finished one
   - finished publishes say published
+  - a publish someone stopped is neither published nor failed
+  - a finished publish outranks a stopped one
 requiredMutationNames:
   - the filter hides a checked collective
   - the popup stays shut in the background

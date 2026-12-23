@@ -175,7 +175,7 @@ rules:
     src/ui/commons/Collectives.jsx: 4
     src/ui/commons/Explore.jsx: 7
     src/ui/commons/Manage.jsx: 5
-    src/ui/graph/ChangeDetail.jsx: 3
+    src/ui/graph/ChangeDetail.jsx: 2
     src/ui/graph/Changes.stories.jsx: 4
     src/ui/graph/CodeMapComposition.jsx: 6
     src/ui/graph/CodeMapComposition.stories.jsx: 7

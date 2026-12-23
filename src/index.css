@@ -1453,6 +1453,10 @@
   .libt-group-chev { width: var(--ic-sm); height: var(--ic-sm); flex: none; color: var(--ink-4); transform: rotate(-90deg); }
   .libt-group-toggle[aria-expanded="true"] .libt-group-chev { transform: none; }
   .libt-group-label { min-width: 0; overflow-wrap: anywhere; }
+  /* the host's note sits after the name, outside the toggle */
+  .libt-group-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+  .libt-group-note { display: inline-flex; align-items: center; gap: var(--sp-1); flex: none; color: var(--ink-3); font-weight: 400; }
+  .libt-group-note .lucide { width: var(--ic-sm); height: var(--ic-sm); }
   @media (prefers-reduced-motion: no-preference) {
     .libt-group-chev { transition: transform var(--dur-1) var(--ease-standard); }
   }

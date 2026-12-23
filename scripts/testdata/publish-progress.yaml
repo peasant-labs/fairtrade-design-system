@@ -65,6 +65,16 @@ popup:
       lines: [loses access when you update]
       absent: [github org acme]
     steps: []
+  - name: an update with an unread audience claims no reader
+    props:
+      state: ready
+      mode: update
+      collectives: []
+    calls: []
+    expect:
+      lines: [no collective can read it.]
+      absent: [only you can read it]
+    steps: []
   # Nine collectives bring the filter; a checked one stays in the list whatever is typed.
   - name: the filter never hides a checked collective
     props: &many
@@ -250,6 +260,28 @@ jobs:
       button: published
       icon: lucide-circle-check
       titles: [Fix the rounding.]
+      note: null
+      bars: 0
+      links: []
+      presses: []
+  - name: a publish someone stopped is neither published nor failed
+    jobs: [{id: c, title: Fix the rounding., state: stopped, line: 'stopped, nothing was published'}]
+    expect:
+      button: stopped
+      icon: lucide-circle-slash
+      titles: [Fix the rounding.]
+      note: null
+      bars: 0
+      links: []
+      presses: []
+  - name: a finished publish outranks a stopped one
+    jobs:
+      - {id: a, title: Read the whole ledger archive., state: stopped, line: 'stopped, nothing was published'}
+      - {id: c, title: Fix the rounding., state: done, line: published}
+    expect:
+      button: published
+      icon: lucide-circle-check
+      titles: [Read the whole ledger archive., Fix the rounding.]
       note: null
       bars: 0
       links: []

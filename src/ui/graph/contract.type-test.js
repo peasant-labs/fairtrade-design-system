@@ -221,7 +221,7 @@ _takesReadStateGrade('made_up_grade')
 }
 
 /* ── (9) POSITIVE: ChangeDetail carries the lifted-surface display stats ─────────
-   outputTokens + filesChanged were un-carved (they back the demo's "ai wrote ≈N
+   outputTokens + filesChanged were un-carved (they back the demo's "ai wrote N
    tokens" + "N files touched"); both are present and non-optional — outputTokens
    is the schema's wire int64 (bigint), filesChanged a plain number. */
 {

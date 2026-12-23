@@ -21,7 +21,7 @@ cases:
     checked: true
     hint: null
     readers: []
-    expected: "on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review, privately, only you can read them."
+    expected: "on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review. a new transcript is private to you, and an update keeps its readers."
   - name: a rule that reaches collectives never claims to be private
     checked: true
     hint: null

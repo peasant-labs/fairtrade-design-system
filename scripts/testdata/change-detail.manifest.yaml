@@ -1,0 +1,25 @@
+requiredCaseNames:
+  - publishing leads and the sessions are listed once each
+  - a host that cannot publish shows no publish button
+  - a change without sessions offers nothing to publish
+  - a long branch opens with the first sessions
+requiredMutationNames:
+  - publishing is one more quiet button
+  - a session with two bindings counts twice
+  - the marks lose their colour
+mutations:
+  - name: publishing is one more quiet button
+    file: src/ui/graph/ChangeDetail.jsx
+    find: 'className="btn btn-primary btn-sm" onClick={() => onShare()}'
+    replace: 'className="btn btn-secondary btn-sm" onClick={() => onShare()}'
+    expectedDiagnostic: "the amber exits must be"
+  - name: a session with two bindings counts twice
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "[...new Map(payload.work.map((session) => [session.sessionId, session])).values()]"
+    replace: "payload.work"
+    expectedDiagnostic: "the exits must be"
+  - name: the marks lose their colour
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "<ProviderIcon harness={session.harness} accent label />"
+    replace: "<ProviderIcon harness={session.harness} label />"
+    expectedDiagnostic: "every harness mark must carry its colour"

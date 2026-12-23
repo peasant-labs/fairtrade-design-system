@@ -66,7 +66,7 @@ const STATE_META = {
      `visibility`, never from a missing count: a transcript no collective reads can still be public. */
   published: { icon: CircleCheck, text: ({ collectives, visibility }) => isPublic(visibility) ? 'published, public' : collectives ? `published to ${plural(collectives, 'collective', 'collectives')}` : visibilityWord(visibility) === 'private' ? 'published, private' : 'published', action: 'publish' },
   'new-turns': { icon: CircleFadingArrowUp, text: () => 'needs update', action: 'publish' },
-  'auto-publish': { icon: Repeat, text: ({ collective }) => (collective ? `auto-publish on, ${collective}` : 'auto-publish on'), action: 'publish' },
+  'auto-publish': { icon: Repeat, text: ({ collective }) => (collective ? `automatic publishing on, ${collective}` : 'automatic publishing on'), action: 'publish' },
   'outside-lists': { icon: ListX, text: () => 'not published, outside your saved lists', action: 'publish' },
 }
 
@@ -105,7 +105,7 @@ export function PublishStateLabel({ state, collectives, newTurns, collective, vi
 /**
  * PublishBar — the status and the one action for it, for a transcript header row. The action is
  * publish (not published, outside the saved lists) or update (published, new turns,
- * auto-publish on); while publishing it stays visible and busy.
+ * automatic publishing on); while publishing it stays visible and busy.
  *
  * @param {object} props
  * @param {PublishState} props.state - a PublishStateLabel state.
@@ -377,12 +377,12 @@ const ATTACH_COMMAND = '/peasant attach'
 
 /* who reads it beyond the collectives: everyone when it is public, else only the publisher. `later` is the line before
    publishing, where a collective can still be added. */
-function BeyondCollectives({ worldReadable, later = false }) {
+function BeyondCollectives({ worldReadable, unknown = false, later = false }) {
   const Icon = worldReadable ? Globe : Lock
   return (
     <p className="pub-line">
       <Icon aria-hidden="true" />
-      <span className="pub-line-text">{worldReadable ? 'it is public, so anyone can read it.' : later ? 'only you can read it until you add a collective.' : 'only you can read it.'}</span>
+      <span className="pub-line-text">{worldReadable ? 'it is public, so anyone can read it.' : unknown ? 'no collective can read it.' : later ? 'only you can read it until you add a collective.' : 'only you can read it.'}</span>
     </p>
   )
 }
@@ -644,6 +644,7 @@ export function PublishDialog({
     : stepping ? running
       : <>{verb} <span className="pub-title-content" title={title}>“{title}”</span></>
   const worldReadable = isPublic(visibility)
+  const unknownReach = updating && visibilityWord(visibility) === null
   // the consent says "privately" only when the rule is known to reach no collective
   const rulePrivate = !accessFailure && (autoPublish?.readers ?? readers.length) === 0
 
@@ -765,7 +766,7 @@ export function PublishDialog({
                     {picker && !publishing && <CollectivePicker {...picker} />}
                   </>
                 )}
-                {(worldReadable || readers.length === 0) && <BeyondCollectives worldReadable={worldReadable} later />}
+                {(worldReadable || readers.length === 0) && <BeyondCollectives worldReadable={worldReadable} unknown={unknownReach} later />}
                 {updating && audience.length > 0 && <p className="pub-hint">removing a collective takes the transcript back from it.</p>}
               </>
             )}
@@ -779,7 +780,7 @@ export function PublishDialog({
                   <label className="pub-section-title" id={`${sectionId}-auto`} htmlFor={autoId}>automatic publishing</label>
                   {/* on, the consent sentence is the component's own; off, what the switch does and the host's hint, if any */}
                   {autoPublish.checked ? (
-                    <span className="pub-hint pub-consent">on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review, {rulePrivate ? 'privately, only you can read them.' : "to this rule's collectives."}</span>
+                    <span className="pub-hint pub-consent">on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review{rulePrivate ? '. a new transcript is private to you, and an update keeps its readers.' : ", to this rule's collectives."}</span>
                   ) : (
                     <>
                       <span className="pub-auto-what">{autoPublish.description ?? "publish this repo's new sessions every time you git push."}</span>
@@ -814,7 +815,7 @@ export function PublishDialog({
               <span className="pub-line-text"><span className="pub-title-content">{joinNames(doneReaders)}</span> can read it.</span>
             </p>
           ) : null}
-          {worldReadable || !doneReaders.length ? <BeyondCollectives worldReadable={worldReadable} /> : null}
+          {worldReadable || !doneReaders.length ? <BeyondCollectives worldReadable={worldReadable} unknown={unknownReach} /> : null}
           {state === 'waits-approval' && pendingReaders.length ? (
             <p className="pub-line" role="status">{joinNames(pendingReaders)} {pendingReaders.length === 1 ? 'shows' : 'show'} it once {pendingReaders.length === 1 ? 'its owner approves' : 'their owners approve'}.</p>
           ) : null}

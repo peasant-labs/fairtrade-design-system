@@ -13,12 +13,13 @@ import {
   CornerDownRight,
   X,
   Box,
-  Share2,
+  Upload,
   FileText,
 } from 'lucide-react'
 import DiffView from '../DiffView.jsx'
+import { ProviderIcon } from '../ProviderIcon.jsx'
 import { assertChangeDetailPayloadEnums, assertChangeDiffPayloadEnums } from './types.js'
-import { formatCost, formatCount } from '../format.js'
+import { formatCost, formatCount, formatDate } from '../format.js'
 
 /* ChangeDetail — the lifted "one line of work, told in full" surface, lifted from the demo
    GraphMap.jsx ChangeDetailView and parameterised onto the cooked ChangeDetailPayload: a
@@ -40,7 +41,11 @@ function titleFromBranch(branch) {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-const fmtTokens = (n) => (n >= 1000 ? `≈${formatCount(n)}` : formatCount(n))
+/* a long branch opens with the first sessions; the rest are one press away. */
+const SESSIONS_SHOWN = 8
+/* what a caption number can jump to */
+const PROOF = Object.freeze({ files: 'files', sessions: 'sessions', connections: 'conn' })
+const sessionCount = (n) => `${n} ${n === 1 ? 'session' : 'sessions'}`
 
 /**
  * Map one wire ChangeDiffPayload hunk onto the kit <DiffView> hunk shape, deriving the
@@ -129,7 +134,8 @@ function DiffFile({ file, diff, open, onToggle }) {
  * @param {(value: string) => void} [props.onSaveAnnotation]
  * @param {() => void} [props.onRemoveAnnotation]
  * @param {() => void} [props.onOpenMap]    the "see this work on the code map" exit (host owns the route)
- * @param {() => void} [props.onShare]      the "share … conversations" exit (host owns share UX)
+ * @param {() => void} [props.onShare]      publishes the sessions behind the change (host owns the flow); without it, or with no sessions, the button is not drawn
+ * @param {(sessionId: string) => void} [props.onOpenSession]  opens one session from the list; without it the titles are plain text
  * @param {() => void} [props.onCopyRecap]  the "copy recap" exit (host owns the clipboard recap)
  * @param {Record<string, boolean>} [props.initialOpenFiles]  files open on first render (path → open?)
  * @param {import('react').ReactNode} [props.headerActions]  the host's own controls for the head row, at the crumb's end (a docs link, say)
@@ -143,6 +149,7 @@ export default function ChangeDetail({
   onRemoveAnnotation,
   onOpenMap,
   onShare,
+  onOpenSession,
   onCopyRecap,
   initialOpenFiles = {},
   headerActions,
@@ -152,11 +159,15 @@ export default function ChangeDetail({
   const [jumpTarget, setJumpTarget] = useState(/** @type {string | null} */ (null))
   const [annotOpen, setAnnotOpen] = useState(false)
   const [annotDraft, setAnnotDraft] = useState('')
+  const [allSessions, setAllSessions] = useState(false)
+  const sessionsRef = useRef(/** @type {HTMLDivElement | null} */ (null))
   const fileRefs = useRef(/** @type {Record<string, HTMLElement | null>} */ ({}))
   const scrollRef = useRef(/** @type {HTMLDivElement | null} */ (null))
 
   const displayTitle = title ?? titleFromBranch(payload.branch)
-  const conversations = payload.work.length
+  /* one session can carry several bindings to a branch; it is still one session. */
+  const sessions = [...new Map(payload.work.map((session) => [session.sessionId, session])).values()]
+  const shownSessions = allSessions ? sessions : sessions.slice(0, SESSIONS_SHOWN)
   const newConn = payload.newEdges.length
   const removedConn = payload.removedEdges.length
 
@@ -164,14 +175,12 @@ export default function ChangeDetail({
 
   function jumpTo(fragKey, filePath) {
     setJumpTarget(fragKey)
-    if (filePath) {
-      setOpenFiles((o) => ({ ...o, [filePath]: true }))
-      const el = fileRefs.current[filePath]
-      const scroller = scrollRef.current
-      if (el && scroller) {
-        const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        scroller.scrollTo({ top: el.offsetTop - 12, behavior: reduce ? 'auto' : 'smooth' })
-      }
+    if (filePath) setOpenFiles((o) => ({ ...o, [filePath]: true }))
+    const el = filePath ? fileRefs.current[filePath] : fragKey === PROOF.sessions ? sessionsRef.current : null
+    const scroller = scrollRef.current
+    if (el && scroller) {
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      scroller.scrollTo({ top: el.offsetTop - 12, behavior: reduce ? 'auto' : 'smooth' })
     }
   }
 
@@ -201,15 +210,15 @@ export default function ChangeDetail({
             no wire backing; see the ChangeDetailPayload delta table.) */}
         <p className="gmp-caption">
           this line of work touched{' '}
-          <button type="button" className={'gmp-frag' + (jumpTarget === 'files' ? ' gmp-frag-on' : '')} onClick={() => jumpTo('files', firstFilePath)}>
+          <button type="button" className={'gmp-frag' + (jumpTarget === PROOF.files ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.files, firstFilePath)}>
             {payload.filesChanged} files
           </button>{' '}
           across{' '}
-          <button type="button" className={'gmp-frag' + (jumpTarget === 'conversations' ? ' gmp-frag-on' : '')} onClick={() => jumpTo('conversations')}>
-            {conversations} conversations
+          <button type="button" className={'gmp-frag' + (jumpTarget === PROOF.sessions ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.sessions)}>
+            {sessionCount(sessions.length)}
           </button>
           , reshaping{' '}
-          <button type="button" className={'gmp-frag' + (jumpTarget === 'conn' ? ' gmp-frag-on' : '')} onClick={() => jumpTo('conn')}>
+          <button type="button" className={'gmp-frag' + (jumpTarget === PROOF.connections ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.connections)}>
             +{newConn}/−{removedConn} connections
           </button>
           .
@@ -222,7 +231,7 @@ export default function ChangeDetail({
         <div className="gmp-signals">
           {payload.frictions.map((f, i) => (
             <span key={i} className="gmp-signal">
-              <RotateCw size={14} aria-hidden="true" /> {f.label}, <span className="mono">{f.file}</span> <b className="tnum">{f.count}×</b> across {f.sessions} conversations
+              <RotateCw size={14} aria-hidden="true" /> {f.label}, <span className="mono">{f.file}</span> <b className="tnum">{f.count}×</b> across {sessionCount(f.sessions)}
             </span>
           ))}
           {payload.violations.length > 0 && (
@@ -244,8 +253,8 @@ export default function ChangeDetail({
         <span className="metaitem tnum">
           {/* outputTokens is the schema's wire int64 (bigint); token counts never
               approach Number.MAX_SAFE_INTEGER, so Number() is a safe conversion —
-              fmtTokens does real division/toFixed arithmetic bigint doesn't support. */}
-          <Hash size={14} aria-hidden="true" /> ai wrote {fmtTokens(Number(payload.outputTokens))} tokens
+              formatCount does real division/toFixed arithmetic bigint doesn't support. */}
+          <Hash size={14} aria-hidden="true" /> ai wrote {formatCount(Number(payload.outputTokens))} tokens
         </span>
         {payload.costUsd != null && (
           <span className="metaitem tnum">
@@ -270,6 +279,31 @@ export default function ChangeDetail({
           ))}
         </div>
       </div>
+
+      {sessions.length > 0 && (
+        <div className="gmp-detail-sec" ref={sessionsRef}>
+          <div className="sb-head gmp-detail-sechead">sessions behind it</div>
+          <ul className="gmp-change-sessions" role="list">
+            {shownSessions.map((session) => {
+              const name = session.title || session.sessionId
+              return (
+                <li key={session.sessionId} className="gmp-change-session">
+                  <ProviderIcon harness={session.harness} accent label />
+                  {onOpenSession
+                    ? <button type="button" className="gmp-change-session-name" onClick={() => onOpenSession(session.sessionId)}>{name}</button>
+                    : <span className="gmp-change-session-name">{name}</span>}
+                  {session.startMs != null && <span className="gmp-change-session-when tnum">{formatDate(Number(session.startMs))}</span>}
+                </li>
+              )
+            })}
+          </ul>
+          {sessions.length > SESSIONS_SHOWN && (
+            <button type="button" className="btn btn-ghost btn-sm" aria-expanded={allSessions} onClick={() => setAllSessions((all) => !all)}>
+              {allSessions ? 'show fewer' : `show all ${sessionCount(sessions.length)}`}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* inline annotation chip + popover (host-owned value) */}
       {(annotation || onSaveAnnotation) && <div className="gmp-detail-sec">
@@ -312,11 +346,13 @@ export default function ChangeDetail({
       {/* exits — the host owns each destination; dispatch via optional chaining so an
           un-wired host renders them inert rather than throwing. */}
       <div className="gmp-exits">
+        {onShare && sessions.length > 0 && (
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => onShare()}>
+            <Upload size={14} aria-hidden="true" /> publish {sessionCount(sessions.length)}
+          </button>
+        )}
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => onOpenMap?.()}>
           <Box size={14} aria-hidden="true" /> see this work on the code map
-        </button>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onShare?.()}>
-          <Share2 size={14} aria-hidden="true" /> share {conversations} conversations…
         </button>
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => onCopyRecap?.()}>
           <FileText size={14} aria-hidden="true" /> copy recap
@@ -324,7 +360,7 @@ export default function ChangeDetail({
         <code className="gmp-gitdiff mono">git diff {payload.defaultBranch}...{payload.branch}</code>
       </div>
       <p className="gmp-boundary mono">
-        shows what changed and the recorded work behind it, not whether the change is correct or secure.
+        shows what changed and the sessions behind it, not whether the change is correct or secure.
       </p>
     </div>
   )
