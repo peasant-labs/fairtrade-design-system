@@ -72,7 +72,7 @@ popup:
       collectives: []
     calls: []
     expect:
-      lines: [no collective can read it.]
+      lines: ["it is in no collective. who else can read it isn't known here."]
       absent: [only you can read it]
     steps: []
   # Nine collectives bring the filter; a checked one stays in the list whatever is typed.

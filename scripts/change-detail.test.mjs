@@ -49,7 +49,7 @@ await withMountedSource(async ({ load, mount, React, window }) => {
     }
     if (expect.primary.length) {
       await mounted.act(() => click(window, all('.gmp-exits .btn-primary')[0]))
-      is('the publish press', calls.pop(), ['onShare'])
+      is('the publish press', calls.pop(), ['onShare', expect.published ?? Array.from({ length: generate }, (_, index) => `s${index}`)])
     }
     if (expect.more) {
       const [label, count, back] = expect.more

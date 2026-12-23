@@ -57,6 +57,11 @@ function distinctSessions(work) {
 }
 
 const sessionCount = (n) => `${n} ${n === 1 ? 'session' : 'sessions'}`
+/* the proven sessions are the change's own; the possible ones are named beside them, never counted in. */
+function workCount(proven, possible) {
+  if (possible === 0) return sessionCount(proven)
+  return proven === 0 ? `${possible} possibly related ${possible === 1 ? 'session' : 'sessions'}` : `${sessionCount(proven)}, ${possible} possibly related`
+}
 
 /**
  * Map one wire ChangeDiffPayload hunk onto the kit <DiffView> hunk shape, deriving the
@@ -145,7 +150,8 @@ function DiffFile({ file, diff, open, onToggle }) {
  * @param {(value: string) => void} [props.onSaveAnnotation]
  * @param {() => void} [props.onRemoveAnnotation]
  * @param {() => void} [props.onOpenMap]    the "see this work on the code map" exit (host owns the route)
- * @param {() => void} [props.onShare]      publishes the sessions behind the change (host owns the flow); without it, or with no sessions, the button is not drawn
+ * @param {(sessionIds: string[]) => void} [props.onShare]  publishes the sessions proven to be behind the change, given their ids (host owns the flow);
+ *   a possibly related session is listed but never passed. Without it, or without a proven session, the button is not drawn
  * @param {(sessionId: string) => void} [props.onOpenSession]  opens one session from the list; without it the titles are plain text
  * @param {() => void} [props.onCopyRecap]  the "copy recap" exit (host owns the clipboard recap)
  * @param {Record<string, boolean>} [props.initialOpenFiles]  files open on first render (path → open?)
@@ -177,6 +183,7 @@ export default function ChangeDetail({
 
   const displayTitle = title ?? titleFromBranch(payload.branch)
   const sessions = distinctSessions(payload.work)
+  const boundIds = sessions.filter((session) => session.binding === ChangeBinding.Bound).map((session) => session.sessionId)
   const shownSessions = allSessions ? sessions : sessions.slice(0, SESSIONS_SHOWN)
   const newConn = payload.newEdges.length
   const removedConn = payload.removedEdges.length
@@ -225,7 +232,7 @@ export default function ChangeDetail({
           </button>{' '}
           across{' '}
           <button type="button" className={'gmp-frag' + (jumpTarget === PROOF.sessions ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.sessions)}>
-            {sessionCount(sessions.length)}
+            {workCount(boundIds.length, sessions.length - boundIds.length)}
           </button>
           , reshaping{' '}
           <button type="button" className={'gmp-frag' + (jumpTarget === PROOF.connections ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.connections)}>
@@ -355,11 +362,11 @@ export default function ChangeDetail({
       </div>}
 
       {/* exits — the host owns each destination; publishing is not drawn without a
-          host for it or without a session, and an un-wired map or recap exit is inert. */}
+          host for it or without a proven session, and an un-wired map or recap exit is inert. */}
       <div className="gmp-exits">
-        {onShare && sessions.length > 0 && (
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => onShare()}>
-            <Upload size={14} aria-hidden="true" /> publish {sessionCount(sessions.length)}
+        {onShare && boundIds.length > 0 && (
+          <button type="button" className="btn btn-primary btn-sm" onClick={() => onShare(boundIds)}>
+            <Upload size={14} aria-hidden="true" /> publish {sessionCount(boundIds.length)}
           </button>
         )}
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => onOpenMap?.()}>

@@ -306,7 +306,7 @@ popup:
     heading: updated
     primary: {label: done, enabled: true}
     rescan: null
-    lines: [no collective can read it., village.peasantlabs.org/transcripts/3f9c0a17]
+    lines: ["it is in no collective. who else can read it isn't known here.", village.peasantlabs.org/transcripts/3f9c0a17]
     absent: [published to]
     removeButtons: []
     steps: [{press: done, calls: [[onClose]]}]
@@ -368,13 +368,13 @@ update:
     primary: update and remove 1 collective
     enabled: true
     publishCalls: 1
-    lines: ['removing, loses access when you update', no collective can read it.]
+    lines: ['removing, loses access when you update', "it is in no collective. who else can read it isn't known here."]
   - name: update without readers sends the new turns
     access: []
     primary: update
     enabled: true
     publishCalls: 1
-    lines: [no collective can read it.]
+    lines: ["it is in no collective. who else can read it isn't known here."]
   - name: revoke final collective still requires a successful scan
     state: scan-failed
     access: [{id: platform, name: Acme Platform, pending: removal}]

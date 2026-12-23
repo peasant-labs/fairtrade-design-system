@@ -382,7 +382,7 @@ function BeyondCollectives({ worldReadable, unknown = false, later = false }) {
   return (
     <p className="pub-line">
       <Icon aria-hidden="true" />
-      <span className="pub-line-text">{worldReadable ? 'it is public, so anyone can read it.' : unknown ? 'no collective can read it.' : later ? 'only you can read it until you add a collective.' : 'only you can read it.'}</span>
+      <span className="pub-line-text">{worldReadable ? 'it is public, so anyone can read it.' : unknown ? "it is in no collective. who else can read it isn't known here." : later ? 'only you can read it until you add a collective.' : 'only you can read it.'}</span>
     </p>
   )
 }
@@ -521,7 +521,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {(id: string, checked: boolean) => void} [props.onToggleCollective]
  * @param {'public'|'private'} [props.visibility] - who can find an already published transcript beyond its collectives,
  *        as the host knows it. On a public one the popup never says that only the publisher can read it.
- *        An update without it has an audience nobody has read, so the popup claims only that no collective reads it.
+ *        An update without it has an audience nobody has read, so the popup says that who else can read it isn't known.
  * @param {{ checked: boolean, onChange: (checked: boolean) => void, description?: string, hint?: string, settingsHref?: string, readers?: number }} [props.autoPublish] - the
  *        "automatic publishing" switch. `description` says what it does while it is off; `hint` is one more line while
  *        off. While on, the consent sentence is always the component's own, and `settingsHref` links where to change it.

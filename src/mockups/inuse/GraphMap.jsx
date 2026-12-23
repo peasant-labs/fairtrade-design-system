@@ -1089,7 +1089,7 @@ const CHANGE_DETAIL_FIXTURE = {
   newNodes: [],
   removedNodes: [],
   violations: rep(3, (i) => ({ kind: 'cycle', from: `c${i}`, to: `d${i}` })),
-  work: rep(70, (i) => ({ sessionId: `sess-${i}`, title: `session ${i + 1}`, harness: 'claude-code', binding: 'bound', tasks: [] })),
+  work: rep(70, (i) => ({ sessionId: `sess-${i}`, title: `session ${i + 1}`, harness: 'claude-code', binding: i % 24 === 2 ? 'candidate' : 'bound', tasks: [] })),
   unrecordedCommits: [],
   unusual: [],
   frictions: [
