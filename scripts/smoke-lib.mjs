@@ -518,6 +518,7 @@ const expectedExports = [
   'normaliseSegments',
   'normalizeFilterIntent',
   'normalizeTranscriptInitialPosition',
+  'noteLinks',
   'notesFromAnnotations',
   'parseColumnAlign',
   'parseHistorySectionId',

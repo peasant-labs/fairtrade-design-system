@@ -4812,9 +4812,10 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-note-targets span { min-inline-size: 0; }
 .txn-note-targets b { display: block; color: var(--ink); overflow-wrap: anywhere; }
 .txn-note small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-label); color: var(--ink-3); }
-.txn-note-readers { margin: 0; padding: var(--sp-3); border: 0; border-block-end: var(--bd); }
+.txn-note-readers { min-inline-size: 0; margin: 0; padding: var(--sp-3); border: 0; border-block-end: var(--bd); }
 .txn-note-readers legend { float: inline-start; inline-size: 100%; padding: 0; color: var(--ink-3); }
 .txn-note-readers label { display: flex; clear: both; gap: var(--sp-2); padding-block: var(--sp-2); color: var(--ink-2); cursor: pointer; }
+.txn-note-readers label > span { min-inline-size: 0; }
 .txn-note-readers input { flex: none; inline-size: var(--sp-4); block-size: var(--sp-4); margin: var(--sp-1) 0 0; accent-color: var(--amber); }
 .txn-note-readers label > span { min-inline-size: 0; }
 .txn-note-readers .lucide { display: inline; vertical-align: text-bottom; }

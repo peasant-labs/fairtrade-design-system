@@ -411,7 +411,8 @@ export const COMPONENT_STORIES = Object.freeze([
     ]),
     gateTie: Object.freeze({ field: 'searchOpen', expectation: TRANSCRIPT_SEARCH_FOCUSED }),
     computed: Object.freeze([]),
-    floors: Object.freeze({ descendants: 400, textLength: 1200, ariaChars: 3000, screenshotBytes: 150000 }),
+    // Open search puts the title area and the filters away, so the frame holds less than the resting one.
+    floors: Object.freeze({ descendants: 400, textLength: 1200, ariaChars: 2500, screenshotBytes: 110000 }),
   }),
   Object.freeze({
     key: 'offline-banner',
