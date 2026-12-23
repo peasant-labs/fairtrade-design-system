@@ -8,7 +8,7 @@ requiredLabelNames:
   - published without a count
   - published privately
   - published publicly
-  - auto-publish on
+  - automatic publishing on
   - outside your saved lists
 requiredPopupNames:
   - full scan count with representative examples
@@ -125,9 +125,9 @@ mutations:
     expectedDiagnostic: "every access row's remove button is named remove <collective>"
   - name: auto-publish claims how it was published
     file: src/ui/Publish.jsx
-    find: "`auto-publish on, ${collective}`"
+    find: "`automatic publishing on, ${collective}`"
     replace: "`auto-published on git push, ${collective}`"
-    expectedDiagnostic: "auto-publish on: the label must read"
+    expectedDiagnostic: "automatic publishing on: the label must read"
   - name: a kept match reads as hidden
     file: src/ui/Publish.jsx
     find: "const kept = matches.filter((match) => match?.kept).length"

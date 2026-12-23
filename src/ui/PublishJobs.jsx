@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { AlertTriangle, ChevronDown, CircleCheck, Loader, X } from 'lucide-react'
+import { AlertTriangle, ChevronDown, CircleCheck, CircleSlash, Loader, X } from 'lucide-react'
 import { PublishTrack } from './PublishProgress.jsx'
 import { PublishJobState, parsePublishJobState } from './publish-values.js'
 import './Publish.css'
@@ -13,7 +13,7 @@ import './Publish.css'
  * @typedef {object} PublishJob
  * @property {string} id
  * @property {string} title - the session's title, kept in its case.
- * @property {'active'|'done'|'failed'|import('./publish-values.js').PublishJobState} state - a PublishJobState member or its wire value.
+ * @property {'active'|'done'|'failed'|'stopped'|import('./publish-values.js').PublishJobState} state - a PublishJobState member or its wire value.
  * @property {string} line - where it is, in words ("uploading, 36 of 72 MiB", "published").
  * @property {{ done: number, total: number }} [progress] - measured progress; without it no bar is drawn.
  * @property {string} [href] - where the session opens.
@@ -27,12 +27,14 @@ function summarize(jobs) {
   if (active > 0) return { state: PublishJobState.Active, text: `publishing ${plural(active, 'session', 'sessions')}` }
   const failed = jobs.filter((job) => job.state === PublishJobState.Failed).length
   if (failed > 0) return { state: PublishJobState.Failed, text: plural(failed, 'publish failed', 'publishes failed') }
-  return { state: PublishJobState.Done, text: 'published' }
+  if (jobs.some((job) => job.state === PublishJobState.Done)) return { state: PublishJobState.Done, text: 'published' }
+  return { state: PublishJobState.Stopped, text: 'stopped' }
 }
 
 function JobIcon({ state }) {
   if (state === PublishJobState.Active) return <Loader className="pub-spin" aria-hidden="true" />
   if (state === PublishJobState.Failed) return <AlertTriangle className="pub-job-failed" aria-hidden="true" />
+  if (state === PublishJobState.Stopped) return <CircleSlash aria-hidden="true" />
   return <CircleCheck className="pub-job-done" aria-hidden="true" />
 }
 

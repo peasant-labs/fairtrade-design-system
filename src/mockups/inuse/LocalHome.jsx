@@ -97,7 +97,7 @@ export function HomeView({ renderState = renderPublishState, offline = false }) 
       </div>
 
       <p className="iu-page-tip">
-        publish automatically: tick the auto-publish box the next time you publish, or run <code className="mono">/peasant auto</code> in <ProviderName harness="claude-code" />.
+        turn on automatic publishing the next time you publish, or run <code className="mono">/peasant auto</code> in <ProviderName harness="claude-code" />.
       </p>
 
       <fieldset className="iu-page-controls" aria-label="session search and filters" disabled={offline}>

@@ -41,6 +41,7 @@ requiredCaseNames:
   - the column picker and group-by picker are keyboard reachable
   - the table does not write window.location or localStorage
   - groupHeaderProps forwards data-* attributes to group header, continuation, and continues rows
+  - a note sits beside the group name and outside its toggle
   - groupHeaderProps ignores non-data props and preserves internal row attributes
   - groupHeaderProps is not called for the ungrouped group
 
@@ -86,6 +87,7 @@ requiredMutationNames:
   - continuationRow spreads headerAttrs after data-row-kind
   - continuesRow spreads headerAttrs after data-row-kind
   - groupHeaderProps is called for the ungrouped group
+  - a note is drawn for no group
 mutations:
   - name: a continued group renders a full header
     file: src/ui/TranscriptLibraryTable.jsx
@@ -159,7 +161,7 @@ mutations:
     expectedDiagnostic: "groupHeaderProps forwards data-* attributes to group header, continuation, and continues rows"
   - name: groupHeaderProps skips continuation header rows
     file: src/ui/TranscriptLibraryTable.jsx
-    find: "? continuationRow(group, columnCount, expanded, toggle, headerAttrs)"
+    find: "? continuationRow(group, columnCount, expanded, toggle, headerAttrs, note)"
     replace: "? continuationRow(group, columnCount, expanded, toggle)"
     expectedDiagnostic: "groupHeaderProps forwards data-* attributes to group header, continuation, and continues rows"
   - name: groupHeaderProps skips continues marker rows
@@ -192,3 +194,8 @@ mutations:
     find: "group.id !== '' && typeof groupHeaderProps === 'function'"
     replace: "typeof groupHeaderProps === 'function'"
     expectedDiagnostic: "groupHeaderProps is not called for the ungrouped group"
+  - name: a note is drawn for no group
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: "typeof groupNote === 'function' ? groupNote(group.id) : null"
+    replace: "typeof groupNote === 'function' ? null : null"
+    expectedDiagnostic: "a note sits beside the group name and outside its toggle"

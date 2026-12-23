@@ -545,6 +545,26 @@ cases:
       - { kind: group, text: 'project:beta' }
       - { kind: row, text: beta one }
 
+  - name: a note sits beside the group name and outside its toggle
+    rows:
+      - { key: a1, title: alpha one, turns: 3, projects: [alpha] }
+      - { key: b1, title: beta one, turns: 1, projects: [beta] }
+      - { key: c1, title: gamma one, turns: 1, projects: [gamma] }
+    nextGroupKeys: null
+    continuedGroupKeys: [alpha]
+    page: { index: 2, size: 25, total: 28 }
+    expectedPage: page 2 of 2
+    view: { groupBy: project, visibleColumns: [transcript, turns], collapsed: [] }
+    groupNotes: { 'project:alpha': automatic publishing on, 'project:gamma': automatic publishing on }
+    expectedNotes: [automatic publishing on, null, automatic publishing on]
+    expectedHeadLabels: ['project:alpha, continued', null, 'project:gamma']
+    expectedRows:
+      - { kind: continuation, text: 'project:alpha, continuedautomatic publishing on' }
+      - { kind: row, text: alpha one }
+      - { kind: group, text: 'project:beta' }
+      - { kind: row, text: beta one }
+      - { kind: group, text: 'project:gammaautomatic publishing on' }
+      - { kind: row, text: gamma one }
   - name: groupHeaderProps ignores non-data props and preserves internal row attributes
     rows:
       - { key: a1, title: alpha one, turns: 3, projects: [alpha] }

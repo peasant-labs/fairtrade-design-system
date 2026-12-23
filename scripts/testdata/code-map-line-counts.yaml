@@ -14,12 +14,12 @@ cases:
   - name: a measured count reads its lines
     component: navigator
     props: {}
-    expected: {internal: [820 lines, 63% recorded], docs: [0 lines, 0% recorded]}
+    expected: {internal: [820 lines, 63% ai-built], docs: [0 lines, 0% ai-built]}
   - name: unmeasured counts state no lines
     component: navigator
     props: {lineCounts: unknown}
-    expected: {internal: [63% recorded], docs: [0% recorded]}
+    expected: {internal: [63% ai-built], docs: [0% ai-built]}
   - name: the composition passes unmeasured counts on
     component: composition
     props: {lineCounts: unknown, presentation: navigator, defaultState: {grain: project}}
-    expected: {internal: [63% recorded], docs: [0% recorded]}
+    expected: {internal: [63% ai-built], docs: [0% ai-built]}

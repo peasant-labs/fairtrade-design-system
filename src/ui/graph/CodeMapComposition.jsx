@@ -236,7 +236,7 @@ export function DefaultMapLegend() {
       </span>
       <span className="gmp-legend-item gmp-legend-dim">
         <span className="gmp-map-swatch gmp-map-swatch--empty" aria-hidden="true" /> no saved
-        conversation behind it
+        session behind it
       </span>
       <span className="gmp-legend-item gmp-legend-dim">brighter = more of it built with AI on record</span>
       <span className="gmp-legend-item gmp-legend-dim">

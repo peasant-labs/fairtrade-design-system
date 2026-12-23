@@ -17,6 +17,7 @@ const PublishJobStateValues = Object.freeze({
   Active: closed('active', 'publishing'),
   Done: closed('done', 'published'),
   Failed: closed('failed', 'publish failed'),
+  Stopped: closed('stopped', 'stopped'),
 })
 
 /**
@@ -48,6 +49,7 @@ export const PUBLISH_JOB_STATES = Object.freeze([
   PublishJobState.Active,
   PublishJobState.Done,
   PublishJobState.Failed,
+  PublishJobState.Stopped,
 ])
 
 /** Built once. Membership is Map.has, so a prototype key cannot enter the set. */

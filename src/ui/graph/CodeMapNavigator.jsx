@@ -234,7 +234,7 @@ export default function CodeMapNavigator({
               </button>
             </>
           ) : (
-            <p className="gmp-navigator-empty">select an area to see its recorded work and map context</p>
+            <p className="gmp-navigator-empty">select an area to see the sessions behind it</p>
           )}
         </aside>
       </div>
@@ -308,5 +308,5 @@ function formatCount(value) {
 function formatCoverage(recorded, total) {
   const denominator = Number(total) || 0
   if (denominator <= 0) return 'no coverage data'
-  return `${Math.round(((Number(recorded) || 0) / denominator) * 100)}% recorded`
+  return `${Math.round(((Number(recorded) || 0) / denominator) * 100)}% ai-built`
 }
