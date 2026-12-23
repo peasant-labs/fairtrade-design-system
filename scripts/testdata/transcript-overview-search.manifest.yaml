@@ -25,7 +25,13 @@ requiredMutationNames:
   - the list ignores the kind
   - an unloaded match is dropped
   - a search of a part does not say so
+  - the box is ready a moment later
 mutations:
+  - name: the box is ready a moment later
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "    searchInputRef.current?.focus()\n  }"
+    replace: "    setTimeout(() => searchInputRef.current?.focus(), 0)\n  }"
+    expectedDiagnostic: "the box takes the very next key"
   - name: the whole copy keeps its own indexes
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "storedCopy && positionedRows ? atServedPositions(storedCopy) : storedCopy"

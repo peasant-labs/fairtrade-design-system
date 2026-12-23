@@ -100,6 +100,7 @@ requiredMutationNames:
   - the width handle straddles the text edge
   - the controlled reader width is rendered raw
   - the last crumb is the session id again
+  - the search key is named twice in the bottom bar
   - the bottom bar is hidden on touch
   - the zen root class is dropped
   - zen stays where there are no rails
@@ -180,6 +181,11 @@ mutations:
     find: "    { label: title },"
     replace: "    { label: session.id },"
     expectedDiagnostic: "the last crumb is the transcript title"
+  - name: the search key is named twice in the bottom bar
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "{!showSearchTrigger && <>"
+    replace: "{<>"
+    expectedDiagnostic: "the search key must be named once, on its button"
   - name: the bottom bar is hidden on touch
     file: src/index.css
     find: "  @media (pointer: coarse), (width < 768px) {\n    .txn-hint { display: none; }\n    .txn-foot-meta:not(:has(.txn-progress)) { display: none; }\n  }"

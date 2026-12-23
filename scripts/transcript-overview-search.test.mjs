@@ -65,7 +65,9 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const reading = []
     const mounted = await mount(viewer(row, asked, { onActiveTurnChange: (turn) => reading.push(turn) }))
     const $ = (selector) => mounted.container.querySelector(selector)
-    await mounted.act(() => click(window, $('.txn-search-trigger')))
+    let ready = false
+    await mounted.act(() => { click(window, $('.txn-search-trigger')); ready = window.document.activeElement === $('.txn-search-input') })
+    report.check(ready, `${row.name}: the box takes the very next key`)
     await mounted.settle()
     for (const [index, step] of row.steps.entries()) {
       const name = `${row.name}: step ${index + 1}`

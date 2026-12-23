@@ -1,6 +1,7 @@
 import { formatCount, formatInteger } from '../format.js'
 import { headingTag } from '../heading.js'
 import { Fragment, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import {
   ChevronRight, ChevronDown, ChevronUp, Clock, Coins, ShieldCheck, FileText,
   Search, Pencil, ListTree, LayoutList, SlidersHorizontal, Share2, Users, User, Wrench,
@@ -1842,9 +1843,12 @@ export default function TranscriptViewer({
   /* the one way search opens: the ⌘F shortcut and the optional header trigger share it, so the
      trigger does exactly what the shortcut does (open the bar on the trace tab, focus its field). */
   function openSearch() {
-    setSearchOpen(true); setSearchReading(false); selectTab('trace'); setViewMode('list')
-    setSearchNavigation(sequence => sequence + 1)
-    setTimeout(() => searchInputRef.current?.focus(), 0)
+    // drawn at once, so the key pressed right after the shortcut is already typed into the box
+    flushSync(() => {
+      setSearchOpen(true); setSearchReading(false); selectTab('trace'); setViewMode('list')
+      setSearchNavigation(sequence => sequence + 1)
+    })
+    searchInputRef.current?.focus()
   }
 
   function pickMatch(index) {
@@ -2920,7 +2924,7 @@ export default function TranscriptViewer({
               <div className="txn-hint">
                 {searchOpen
                   ? <><kbd className="kbd-key">↑</kbd><kbd className="kbd-key">↓</kbd> move, <kbd className="kbd-key">↵</kbd> open, <kbd className="kbd-key">esc</kbd> close</>
-                  : <><kbd className="kbd-key">⌘</kbd><kbd className="kbd-key">f</kbd> search, <kbd className="kbd-key">j</kbd>/<kbd className="kbd-key">k</kbd> step turns</>}
+                  : <>{!showSearchTrigger && <><kbd className="kbd-key">⌘</kbd><kbd className="kbd-key">f</kbd> search, </>}<kbd className="kbd-key">j</kbd>/<kbd className="kbd-key">k</kbd> step turns</>}
               </div>
             )}
             {footerProgress && (
