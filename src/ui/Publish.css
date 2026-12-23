@@ -181,6 +181,8 @@
 .pub-failure-action .pub-spin { width: var(--ic-sm); height: var(--ic-sm); }
 /* the checking state: the step, the measured bar and its words, and the note on why publish waits */
 .pub-checking { display: flex; flex-direction: column; gap: var(--sp-2); }
+/* why publish waits is a sentence, so it is set as one, across the section */
+.pub-checking .pub-hint { max-inline-size: none; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink-2); }
 /* a measured bar: one track, or one part per upload part with a gap between them */
 .pub-track { display: flex; gap: var(--sp-1); inline-size: 100%; block-size: var(--sp-1); }
 .pub-track-part { flex: 1 1 0; min-inline-size: 0; background: var(--rule); }
@@ -226,7 +228,7 @@
 }
 /* automatic publishing: what it does, and its switch at the row's end on the title's line */
 .pub-auto-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); }
-.pub-auto-row > .sw-field { flex: none; }
+.pub-auto-row > .sw-field { display: flex; flex: none; align-items: center; gap: var(--sp-2); }
 .pub-auto-text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); min-inline-size: 0; }
 .pub-auto-what,
 .pub-auto .pub-hint {
@@ -366,7 +368,7 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.pub-job-act[aria-disabled="true"] { color: var(--ink-3); cursor: progress; }
+.pub-job-act[aria-disabled="true"] { color: var(--ink-disabled); cursor: progress; }
 .pub-job-dismiss .lucide { width: var(--ic-sm); height: var(--ic-sm); }
 @media (pointer: coarse) {
   .pub-jobs-button,

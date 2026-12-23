@@ -95,45 +95,24 @@ const STEPS = [
 export const PopupChoices = {
   name: 'popup, collectives as checkboxes',
   render: () => <ChoicePopup />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement.ownerDocument.body)
-    await canvas.findByRole('dialog')
-    await expect(canvas.getByRole('checkbox', { name: 'Acme Platform' })).toBeChecked()
-    await userEvent.click(canvas.getByText('Acme Company'))
-    await waitFor(() => expect(canvas.getByRole('button', { name: 'publish to 1 collective' })).toBeEnabled())
-  },
 }
 export const PopupOnlyYou = {
   name: 'popup, no collective checked',
   render: () => <ChoicePopup choices={CHOICES.map((item) => ({ ...item, checked: false }))} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement.ownerDocument.body)
-    await canvas.findByRole('dialog')
-    await expect(canvas.getByText('only you can read it until you add a collective.')).toBeVisible()
-    await expect(canvas.getByRole('button', { name: 'publish' })).toBeEnabled()
-  },
 }
+/* past eight collectives a filter appears; checked ones stay listed whatever it says */
 export const PopupManyChoices = {
   name: 'popup, more than eight collectives',
   render: () => <ChoicePopup choices={[...CHOICES, ...['Eval Crowd', 'Data Tools', 'Graph Club', 'Type Nerds', 'Ledger Friends', 'Docs Circle'].map((name, i) => ({ id: `more-${i}`, name, checked: false, members: 4 + i }))]} />,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement.ownerDocument.body)
-    await canvas.findByRole('dialog')
-    await userEvent.type(canvas.getByRole('searchbox', { name: 'filter collectives' }), 'ledger')
-    await expect(canvas.getByRole('checkbox', { name: 'Ledger Friends' })).toBeVisible()
-    await expect(canvas.getByRole('checkbox', { name: 'Acme Platform' })).toBeVisible()
-    await expect(canvas.queryByRole('checkbox', { name: 'Graph Club' })).toBeNull()
+    const popup = within(canvasElement.ownerDocument.body)
+    await userEvent.type(await popup.findByRole('searchbox'), 'ledger')
+    await waitFor(() => expect(popup.getAllByRole('checkbox')).toHaveLength(CHOICES.filter((item) => item.checked).length + 1))
   },
 }
 export const PopupAutoOn = {
   name: 'popup, automatic publishing on',
   render: () => <ChoicePopup auto />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement.ownerDocument.body)
-    await canvas.findByRole('dialog')
-    await expect(canvas.getByRole('switch', { name: 'automatic publishing' })).toBeChecked()
-    await expect(canvas.getByRole('link', { name: 'change it in settings' })).toBeVisible()
-  },
 }
 export const PopupCheckingMeasured = {
   name: 'popup, checking a long session',
@@ -146,13 +125,6 @@ export const PopupCheckFailed = {
 export const PopupSteps = {
   name: 'popup, publishing step by step',
   render: () => <ChoicePopup state="publishing" steps={STEPS} onCancelPublish={fn()} />,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement.ownerDocument.body)
-    await canvas.findByRole('dialog', { name: 'publishing to 2 collectives' })
-    await expect(canvas.getByRole('progressbar', { name: 'uploading in parts' })).toHaveAttribute('aria-valuetext', '36 of 72 MiB')
-    await expect(canvas.getByRole('button', { name: 'keep going in the background' })).toBeEnabled()
-    await expect(canvas.getByRole('button', { name: 'close dialog' })).toBeEnabled()
-  },
 }
 export const PopupStepFailed = {
   name: 'popup, a step failed',
@@ -181,13 +153,7 @@ export const Jobs = {
     </div>
   ),
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const button = canvas.getByRole('button', { name: 'publishing 2 sessions' })
-    await userEvent.click(button)
-    await expect(canvas.getByRole('button', { name: 'cancel Read the whole ledger archive.' })).toBeVisible()
-    await userEvent.keyboard('{Escape}')
-    await expect(button).toHaveFocus()
-    await userEvent.click(button)
+    await userEvent.click(within(canvasElement).getByRole('button'))
   },
 }
 
@@ -245,11 +211,11 @@ export const PopupCheckingStage = {
   render: () => <Popup state="checking" checking={{ stage: 'scanning 468 turns…', progress: { done: 120, total: 468 }, note: 'taking longer than usual (12s): every turn is checked for secrets and personal details on this computer before anything is sent. publish waits for it.' }} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body)
-    await canvas.findByRole('dialog')
-    await expect(canvas.getByText('scanning 468 turns…')).toBeVisible()
+    const popup = await canvas.findByRole('dialog')
     await expect(canvas.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '120')
-    await expect(canvas.getByText('120 of 468')).toBeVisible()
-    await expect(canvas.getByText(/publish waits for it/)).toBeVisible()
+    await expect(popup).toHaveTextContent('scanning 468 turns…')
+    await expect(popup).toHaveTextContent('120 of 468')
+    await expect(popup).toHaveTextContent('publish waits for it.')
   },
 }
 

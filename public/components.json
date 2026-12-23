@@ -106,6 +106,7 @@
         "More",
         "Group",
         "Keys",
+        "KeyOnPrimary",
         "Chord",
         "Tags",
         "TagBrands",
@@ -1361,6 +1362,17 @@
       "doc": "PublishStateLabel — the transcript's publish state: an icon and its words.",
       "props": {},
       "stories": [
+        "PopupChoices",
+        "PopupOnlyYou",
+        "PopupManyChoices",
+        "PopupAutoOn",
+        "PopupCheckingMeasured",
+        "PopupCheckFailed",
+        "PopupSteps",
+        "PopupStepFailed",
+        "PopupDoneRepository",
+        "PopupDoneOnlyYou",
+        "Jobs",
         "BarStates",
         "Label",
         "PopupConnect",
@@ -1510,7 +1522,8 @@
       "stories": [
         "Forest",
         "KeyboardToggle",
-        "Preview"
+        "Preview",
+        "HostFolding"
       ]
     },
     {
@@ -1665,6 +1678,7 @@
       "stories": [
         "Default",
         "Indicator",
+        "WithoutCount",
         "Controlled",
         "LabelsInsideFrame",
         "LoneStep",

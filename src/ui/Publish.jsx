@@ -57,13 +57,14 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
 const countOf = (count, one, many) => (typeof count === 'number' ? plural(count, one, many) : null)
 /* the host's visibility, when it gives one; anything else says nothing */
 const visibilityWord = (visibility) => (visibility === 'public' || visibility === 'private' ? visibility : null)
+const isPublic = (visibility) => visibilityWord(visibility) === 'public'
 
 const STATE_META = {
   'not-published': { icon: CircleDashed, text: () => 'not published', action: 'publish' },
   publishing: { icon: Loader, text: ({ collectives }) => (collectives ? `publishing to ${plural(collectives, 'collective', 'collectives')}` : 'publishing'), action: 'publish' },
   /* up to date is the default, so it goes unsaid. "public" and "private" come only from the host's
      `visibility`, never from a missing count: a transcript no collective reads can still be public. */
-  published: { icon: CircleCheck, text: ({ collectives, visibility }) => visibilityWord(visibility) === 'public' ? 'published, public' : collectives ? `published to ${plural(collectives, 'collective', 'collectives')}` : visibilityWord(visibility) === 'private' ? 'published, private' : 'published', action: 'publish' },
+  published: { icon: CircleCheck, text: ({ collectives, visibility }) => isPublic(visibility) ? 'published, public' : collectives ? `published to ${plural(collectives, 'collective', 'collectives')}` : visibilityWord(visibility) === 'private' ? 'published, private' : 'published', action: 'publish' },
   'new-turns': { icon: CircleFadingArrowUp, text: () => 'needs update', action: 'publish' },
   'auto-publish': { icon: Repeat, text: ({ collective }) => (collective ? `auto-publish on, ${collective}` : 'auto-publish on'), action: 'publish' },
   'outside-lists': { icon: ListX, text: () => 'not published, outside your saved lists', action: 'publish' },
@@ -375,12 +376,12 @@ function FailureDetail({ detail }) {
 const ATTACH_COMMAND = '/peasant attach'
 
 /* no collective reads it. `later` is the line before publishing, where one can still be added. */
-function NoReader({ isPublic, later = false }) {
-  const Icon = isPublic ? Globe : Lock
+function NoReader({ worldReadable, later = false }) {
+  const Icon = worldReadable ? Globe : Lock
   return (
     <p className="pub-line">
       <Icon aria-hidden="true" />
-      <span className="pub-line-text">{isPublic ? 'it is public, so anyone can read it.' : later ? 'only you can read it until you add a collective.' : 'only you can read it.'}</span>
+      <span className="pub-line-text">{worldReadable ? 'it is public, so anyone can read it.' : later ? 'only you can read it until you add a collective.' : 'only you can read it.'}</span>
     </p>
   )
 }
@@ -590,7 +591,8 @@ export function PublishDialog({
   if (!PUBLISH_DIALOG_STATES.includes(state)) {
     throw new TypeError(`PublishDialog: unknown state ${JSON.stringify(state)}; use one of ${PUBLISH_DIALOG_STATES.join(', ')}.`)
   }
-  const verb = mode === 'update' ? 'update' : 'publish'
+  const updating = mode === 'update'
+  const verb = updating ? 'update' : 'publish'
   // the audience, from whichever list the host gave: the checked collectives, or the access rows
   const choices = Array.isArray(collectives) ? collectives : null
   const audience = choices ?? access
@@ -602,7 +604,7 @@ export function PublishDialog({
   const ready = state === 'ready' || state === 'no-collective'
   const adds = audience.filter((item) => item.pending === 'adding' || item.pending === 'approval').length
   const removes = audience.filter((item) => item.pending === 'removal').length
-  const derived = mode === 'update'
+  const derived = updating
     ? ['update', adds ? `add ${plural(adds, 'collective', 'collectives')}` : null, removes ? `remove ${plural(removes, 'collective', 'collectives')}` : null].filter(Boolean).join(' and ')
     : readers.length ? `publish to ${plural(readers.length, 'collective', 'collectives')}` : 'publish'
   const ambiguousRetry = !!onRecover && !!onRetry
@@ -635,12 +637,12 @@ export function PublishDialog({
 
   const doneReaders = done?.collectives ?? readers.map((item) => item.name)
   const pendingReaders = done?.pending ?? []
-  const running = mode === 'update' ? 'updating' : readers.length ? `publishing to ${plural(readers.length, 'collective', 'collectives')}` : 'publishing'
+  const running = updating ? 'updating' : readers.length ? `publishing to ${plural(readers.length, 'collective', 'collectives')}` : 'publishing'
   const heading = finished
-    ? mode === 'update' ? 'updated' : 'published'
+    ? updating ? 'updated' : 'published'
     : stepping ? running
       : <>{verb} <span className="pub-title-content" title={title}>“{title}”</span></>
-  const isPublic = visibilityWord(visibility) === 'public'
+  const worldReadable = isPublic(visibility)
   // the consent says "privately" only when the rule is known to reach no collective
   const rulePrivate = !accessFailure && (autoPublish?.readers ?? readers.length) === 0
 
@@ -733,7 +735,7 @@ export function PublishDialog({
 
       {!gate && !finished && !stepping && (
         <>
-          {mode === 'update' && changes && (
+          {updating && changes && (
             <section className="pub-section" aria-labelledby={`${sectionId}-changed`}>
               <p className="pub-section-title" id={`${sectionId}-changed`}>what changed</p>
               <p className="pub-line">{changes.summary}</p>
@@ -762,11 +764,11 @@ export function PublishDialog({
                     {picker && !publishing && <CollectivePicker {...picker} />}
                   </>
                 )}
-                {readers.length === 0 && <NoReader isPublic={isPublic} later />}
-                {mode === 'update' && audience.length > 0 && <p className="pub-hint">removing a collective takes the transcript back from it.</p>}
+                {readers.length === 0 && <NoReader worldReadable={worldReadable} later />}
+                {updating && audience.length > 0 && <p className="pub-hint">removing a collective takes the transcript back from it.</p>}
               </>
             )}
-            {mode === 'update' && accessSummary && <p className="pub-line pub-delta">{accessSummary}</p>}
+            {updating && accessSummary && <p className="pub-line pub-delta">{accessSummary}</p>}
           </section>
 
           {autoPublish && (
@@ -810,7 +812,7 @@ export function PublishDialog({
               <CircleCheck aria-hidden="true" />
               <span className="pub-line-text"><span className="pub-title-content">{joinNames(doneReaders)}</span> can read it.</span>
             </p>
-          ) : <NoReader isPublic={isPublic} />}
+          ) : <NoReader worldReadable={worldReadable} />}
           {state === 'waits-approval' && pendingReaders.length ? (
             <p className="pub-line" role="status">{joinNames(pendingReaders)} {pendingReaders.length === 1 ? 'shows' : 'show'} it once {pendingReaders.length === 1 ? 'its owner approves' : 'their owners approve'}.</p>
           ) : null}

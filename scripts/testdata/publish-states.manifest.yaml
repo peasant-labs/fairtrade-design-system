@@ -162,8 +162,8 @@ mutations:
     expectedDiagnostic: "ready with no collective: the primary button must be enabled"
   - name: a public transcript is called private
     file: src/ui/Publish.jsx
-    find: "const isPublic = visibilityWord(visibility) === 'public'"
-    replace: "const isPublic = false"
+    find: "const worldReadable = isPublic(visibility)"
+    replace: "const worldReadable = false"
     expectedDiagnostic: "no collective on a public transcript: the popup must read"
   - name: re-scan stays live while publishing
     file: src/ui/Publish.jsx

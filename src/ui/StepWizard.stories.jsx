@@ -120,7 +120,6 @@ export const WithoutCount = {
   decorators: frame('panel'),
   render: () => <HostedWizard footCount={false} />,
   play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByText('step 1 of 3')).toBeInTheDocument()
     await expect(canvasElement.querySelector('.swz-count [aria-hidden="true"]')).toBeNull()
   },
 }

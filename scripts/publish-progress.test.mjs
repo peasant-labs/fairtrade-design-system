@@ -6,7 +6,9 @@
    Run: pnpm test:publish-states; mutations: pnpm test:publish-states:mutations. */
 import { loadFixturePair, withMountedSource, createReport, assertExactNames, click, keydown } from './mounted-parts.mjs'
 
-const { fixture } = loadFixturePair('scripts/testdata/publish-progress.yaml', 'scripts/testdata/publish-progress.manifest.yaml', { popup: 'requiredPopupNames', refused: 'requiredRefusedNames', jobs: 'requiredJobNames' })
+const FIXTURE = 'scripts/testdata/publish-progress.yaml'
+const MANIFEST = 'scripts/testdata/publish-progress.manifest.yaml'
+const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { popup: 'requiredPopupNames', refused: 'requiredRefusedNames', jobs: 'requiredJobNames' })
 const report = createReport('publish progress')
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim()
