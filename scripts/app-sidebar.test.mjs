@@ -90,6 +90,12 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         report.check(!!frame?.querySelector('.asb-topbar')?.textContent.includes(row.expected.topBar), `${name}: top bar must be budgeted`)
         report.check(!!main?.querySelector('.asb-notice')?.textContent.includes(row.expected.notice), `${name}: notice must be budgeted in the main column`)
         await mounted.unmount()
+        report.check(!frame?.classList.contains('asb-layout-no-sidebar'), `${name}: a frame with a sidebar must keep the sidebar column`)
+        const bare = await mount(React.createElement(sidebar.AppSidebarLayout, {
+          viewport: true, mainAs: 'main', mainId: row.expected.mainId, sidebar: null, topBar: node(row.expected.topBar),
+        }, node(row.expected.body)))
+        report.check(!!bare.container.querySelector('.asb-layout-no-sidebar'), `${name}: a frame with no sidebar must drop the sidebar column, so the main column takes the full width`)
+        await bare.unmount()
       } else if (row.kind === 'items') {
         const mounted = await mount(React.createElement(AppSidebar, propsFor(row)))
         const root = mounted.container

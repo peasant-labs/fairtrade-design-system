@@ -737,7 +737,7 @@ export default function AppSidebar({
  */
 export function AppSidebarLayout({ sidebar, children, className = '', viewport = false, topBar, notice, mainAs: Main = 'div', mainId }) {
   return (
-    <div className={['asb-layout', viewport && 'asb-layout-viewport', topBar != null && 'asb-layout-has-topbar', className].filter(Boolean).join(' ')}>
+    <div className={['asb-layout', viewport && 'asb-layout-viewport', sidebar == null && 'asb-layout-no-sidebar', topBar != null && 'asb-layout-has-topbar', className].filter(Boolean).join(' ')}>
       {topBar != null && <div className="asb-topbar">{topBar}</div>}
       {sidebar}
       <Main className="asb-main" id={mainId}>

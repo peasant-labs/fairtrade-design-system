@@ -30,6 +30,8 @@
 
 /* the page frame: the sidebar column beside a main column that takes the rest */
 .asb-layout { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; align-content: start; min-height: 100dvh; }
+/* with no sidebar the main column is the only column, so it takes the full width instead of the auto column */
+.asb-layout-no-sidebar { grid-template-columns: minmax(0, 1fr); }
 /* --asb-page-pad is the page's inline padding. it is declared on the main column so the notice slot
    (.asb-notice, the page's sibling) reads the same value as the page, and a host's notice can line
    its content up with the page under it. .asb-page declares it too, so a page outside the layout
