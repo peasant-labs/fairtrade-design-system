@@ -30,8 +30,8 @@ requiredMutationNames:
 mutations:
   - name: a failed edit counts as an edit
     file: src/ui/transcript/insight.js
-    find: "call.group === 'edits' && !callFailed(call)"
-    replace: "call.group === 'edits'"
+    find: "call.group === ToolGroup.Edits && !callFailed(call)"
+    replace: "call.group === ToolGroup.Edits"
     expectedDiagnostic: "prompts, files, commands and the ending: steps"
   - name: a nested turn ends the session
     file: src/ui/transcript/insight.js
