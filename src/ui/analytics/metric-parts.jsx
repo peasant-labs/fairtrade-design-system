@@ -81,7 +81,7 @@ export function PeriodBars({ title, aside, bucket, periods, unit }) {
             </span>
           ))}
           {shown && (
-            <div className="gan-m-tip tnum" aria-hidden="true" data-side={active < periods.length / 3 ? 'start' : active > periods.length * 2 / 3 ? 'end' : undefined} style={{ '--at': (active + 0.5) / periods.length, '--up': shown.value / top }}>
+            <div className="gan-m-tip tnum" aria-hidden="true" style={{ '--at': (active + 0.5) / periods.length, '--up': shown.value / top }}>
               <b>{count(shown.value, unit)}</b><span>{[periodLabel(shown, bucket), shown.detail].filter(Boolean).join(', ')}</span>
             </div>
           )}

@@ -605,6 +605,14 @@
   },
   {
     "project": "dark",
+    "title": "page-frame.journey.mjs › page frame metrics desktop"
+  },
+  {
+    "project": "dark",
+    "title": "page-frame.journey.mjs › page frame metrics phone"
+  },
+  {
+    "project": "dark",
     "title": "page-frame.journey.mjs › page frame online transcripts desktop"
   },
   {
@@ -1026,6 +1034,38 @@
   {
     "project": "dark",
     "title": "transcript-nesting.journey.mjs › nested agent insets phone"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript graphs on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript graphs on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript notes on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript notes on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript overview on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript overview on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript search split on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript search split on a phone"
   },
   {
     "project": "dark",
@@ -1933,6 +1973,14 @@
   },
   {
     "project": "light",
+    "title": "page-frame.journey.mjs › page frame metrics desktop"
+  },
+  {
+    "project": "light",
+    "title": "page-frame.journey.mjs › page frame metrics phone"
+  },
+  {
+    "project": "light",
     "title": "page-frame.journey.mjs › page frame online transcripts desktop"
   },
   {
@@ -2354,6 +2402,38 @@
   {
     "project": "light",
     "title": "transcript-nesting.journey.mjs › nested agent insets phone"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript graphs on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript graphs on a phone"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript notes on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript notes on a phone"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript overview on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript overview on a phone"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript search split on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript search split on a phone"
   },
   {
     "project": "light",

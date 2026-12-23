@@ -201,9 +201,8 @@
 .gan-m-bars > span:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
 .gan-m-dates { position: relative; block-size: var(--sp-5); margin-block-start: var(--sp-2); text-transform: lowercase; }
 .gan-m-dates span { position: absolute; inset-inline-start: calc(var(--at) * 100%); transform: translateX(-50%); white-space: nowrap; }
-.gan-m-tip { position: absolute; z-index: 1; inset-block-end: calc(var(--up) * 100% + var(--sp-2)); inset-inline-start: calc(var(--at) * 100%); transform: translateX(-50%); display: grid; padding: var(--sp-2) var(--sp-3); border: var(--bd-strong); background: var(--surface-2); color: var(--ink-2); white-space: nowrap; pointer-events: none; }
-.gan-m-tip[data-side="start"] { transform: none; }
-.gan-m-tip[data-side="end"] { transform: translateX(-100%); }
+/* shifted by its own place along the plot, so it never leaves it */
+.gan-m-tip { position: absolute; z-index: 1; inset-block-end: calc(var(--up) * 100% + var(--sp-2)); inset-inline-start: calc(var(--at) * 100%); transform: translateX(calc(var(--at) * -100%)); display: grid; padding: var(--sp-2) var(--sp-3); border: var(--bd-strong); background: var(--surface-2); color: var(--ink-2); white-space: nowrap; pointer-events: none; }
 .gan-m-tip b { color: var(--ink-strong); }
 .gan-m-tip span { text-transform: lowercase; }
 

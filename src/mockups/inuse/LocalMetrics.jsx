@@ -15,21 +15,22 @@ export default function MetricsView({ theme }) {
   const shown = new URLSearchParams(window.location.search).get('metrics')
   const LinkComponent = ({ href, children }) => <a href={href} onClick={(event) => { event.preventDefault(); setProject(href.slice(1)) }}>{children}</a>
   if (shown === MetricsDemo.Overview.wire) return <AnalyticsView theme={theme} />
-  if (project) {
-    return (
-      <SessionMetrics
-        sessions={METRICS_SESSIONS} now={METRICS_NOW} projectKey={project}
-        title={METRICS_PROJECTS[project]} titleIsContent
-        breadcrumb={<Breadcrumb items={[{ label: 'metrics', href: '#metrics', onClick: (event) => { event.preventDefault(); setProject(null) } }, { label: METRICS_PROJECTS[project] }]} />}
-        editedFiles={EDITED_FILES} reeditedFiles={REEDITED_FILES}
-      />
-    )
-  }
   return (
-    <SessionMetrics
-      sessions={shown === MetricsDemo.Empty.wire ? [] : METRICS_SESSIONS} now={METRICS_NOW}
-      projectHref={(key) => `#${key}`} LinkComponent={LinkComponent}
-      empty={<><p>Your metrics start with the first session indexed on this computer.</p><Button>index your sessions</Button></>}
-    />
+    <div className="iu-page">
+      {project ? (
+        <SessionMetrics
+          sessions={METRICS_SESSIONS} now={METRICS_NOW} projectKey={project}
+          title={METRICS_PROJECTS[project]} titleIsContent
+          breadcrumb={<Breadcrumb items={[{ label: 'metrics', href: '#metrics', onClick: (event) => { event.preventDefault(); setProject(null) } }, { label: METRICS_PROJECTS[project] }]} />}
+          editedFiles={EDITED_FILES} reeditedFiles={REEDITED_FILES}
+        />
+      ) : (
+        <SessionMetrics
+          sessions={shown === MetricsDemo.Empty.wire ? [] : METRICS_SESSIONS} now={METRICS_NOW}
+          projectHref={(key) => `#${key}`} LinkComponent={LinkComponent}
+          empty={<><p>Your metrics start with the first session indexed on this computer.</p><Button>index your sessions</Button></>}
+        />
+      )}
+    </div>
   )
 }
