@@ -217,8 +217,8 @@ mutations:
     expectedDiagnostic: "the session views are the bottom bar's first row: the skip control must land on the active view"
   - name: graph mode never marks the bar
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "              <div className={\"txn-trace-head\" + (viewMode === 'graph' ? ' txn-trace-head-graph' : '')}>"
-    replace: "              <div className=\"txn-trace-head\">"
+    find: "              {!searchOpen && <div className={\"txn-trace-head\" + (viewMode === 'graph' ? ' txn-trace-head-graph' : '')}>"
+    replace: "              {!searchOpen && <div className=\"txn-trace-head\">"
     expectedDiagnostic: "graph mode keeps the view switch: graph mode must mark the turns bar"
   - name: the sidebar cards lose their inset
     file: src/index.css

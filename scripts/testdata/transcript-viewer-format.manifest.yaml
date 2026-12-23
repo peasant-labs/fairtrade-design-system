@@ -59,7 +59,7 @@ mutations:
     expectedDiagnostic: "a last crumb with an href is a link: crumbs"
   - name: every tab keeps the filters rail
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "  const tabHasFilters = tab === 'trace' || tab === 'highlights'"
+    find: "  const tabHasFilters = (tab === 'trace' && !graphsShown) || tab === 'highlights'"
     replace: "  const tabHasFilters = true"
     expectedDiagnostic: "a tab without filters has no filters rail: diffs"
   - name: a long diff line is clipped
