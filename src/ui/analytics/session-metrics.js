@@ -5,6 +5,7 @@
 
 import { closed } from '../closed-value.js'
 import { medianAndP90 } from './stats.js'
+import { isKnownTime } from '../transcript/time.js'
 
 const MetricsBucketValues = Object.freeze({
   Day: closed('day', 'day'),
@@ -143,7 +144,7 @@ function busiestOf(hours, sessions) {
 export function summarizeSessions(sessions, { range, now, harness = null, project = null }) {
   const timed = sessions.flatMap((session) => {
     const at = Date.parse(session.startTime)
-    return Number.isNaN(at) || at > now.getTime() ? [] : [{ session, at }]
+    return !isKnownTime(session.startTime) || at > now.getTime() ? [] : [{ session, at }]
   }).sort((a, b) => a.at - b.at)
   const { bucket, periods } = layPeriods(range, now, timed[0]?.at ?? now.getTime())
   const from = periods[0].start.getTime()

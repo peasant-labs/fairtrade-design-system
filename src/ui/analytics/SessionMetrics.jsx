@@ -42,8 +42,10 @@ function useChoice(given, onChange, initial) {
 export default function SessionMetrics({ sessions, title = 'metrics', titleIsContent = false, breadcrumb, actions, empty, now, range: givenRange, onRangeChange, harness: givenHarness, onHarnessChange, projectKey, projectHref, editedFiles, reeditedFiles, LinkComponent }) {
   const [range, setRange] = useChoice(givenRange, onRangeChange, MetricsRange.TwelveWeeks)
   const [harness, setHarness] = useChoice(givenHarness, onHarnessChange, null)
-  const [opened] = useState(() => new Date())
-  const at = now ?? opened
+  // a refreshed list can hold sessions newer than the page, so the clock is read again with it
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- sessions is the reason to read the clock, not an input to it
+  const read = useMemo(() => new Date(), [sessions])
+  const at = now ?? read
   const summary = useMemo(() => summarizeSessions(sessions, { range, now: at, harness, project: projectKey ?? null }), [sessions, range, at, harness, projectKey])
   const { totals, byHarness, byProject, usual } = summary
   const inRange = byHarness.reduce((sum, row) => sum + row.sessions, 0)

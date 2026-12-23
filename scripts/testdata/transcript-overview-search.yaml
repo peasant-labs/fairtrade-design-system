@@ -54,6 +54,21 @@ search:
     whole: idle
     steps:
       - {type: cursor, count: 1 of 12, note: this searches the loaded turns only. 30 of 69 turns are loaded.}
+  # recorded: the loaded rows sit at their place in the stored document, and the whole copy names the
+  # same turns by their recorded index (place times ten, plus five)
+  - name: a positioned part finds each turn once, at its own place
+    loaded: true
+    recorded: true
+    whole: ready
+    steps:
+      - {type: cursor, count: 1 of 27, asked: [], current: '#1a', place: 'planning › #1a'}
+      - {key: ArrowUp, count: 27 of 27, asked: [68], current: '#28b'}
+  - name: a host that cannot bring turns in says what is searched
+    loaded: true
+    window: false
+    whole: ready
+    steps:
+      - {type: cursor, count: 1 of 12, note: this searches the loaded turns only. 30 of 69 turns are loaded.}
   - name: a match past the loaded part asks for its turns
     loaded: true
     whole: ready

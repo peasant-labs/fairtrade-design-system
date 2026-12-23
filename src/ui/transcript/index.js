@@ -137,7 +137,12 @@ export {
 } from './positioned-read.js'
 export { historySectionId, parseHistorySectionId } from './history-section-id.js'
 export { WholeDocumentStatus } from './whole-document.js'
-export { NOTE_TYPE_ID, NoteReader, NoteTargetKind, notesFromAnnotations } from './notes.js'
+/** @typedef {import('./whole-document.js').WholeDocument} WholeDocument */
+/** @typedef {import('./transcript-notes.js').TranscriptNotes} TranscriptNotes */
+/** @typedef {import('./transcript-notes.js').TranscriptNote} TranscriptNote */
+/** @typedef {import('./transcript-notes.js').NoteDraft} NoteDraft */
+/** @typedef {import('./transcript-notes.js').NoteTarget} NoteTarget */
+export { NOTE_TYPE_ID, NoteReader, NoteTargetKind, notesFromAnnotations } from './transcript-notes.js'
 export { TranscriptScrollCause, isTranscriptScrollCause } from './scroll-restore.js'
 export { default as TranscriptScorecard } from './Scorecard.jsx'
 export { default as TranscriptLabelPopover } from './LabelPopover.jsx'

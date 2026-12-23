@@ -13,7 +13,7 @@ const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null
 const same = (label, actual, expected) => report.check(JSON.stringify(actual) === JSON.stringify(expected), `${label}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`)
 
 await withMountedSource(async ({ load, mount, window, React }) => {
-  const { NoteReader, NoteTargetKind, notesFromAnnotations, openLink, insertLink } = await load('/src/ui/transcript/notes.js')
+  const { NoteReader, NoteTargetKind, notesFromAnnotations, openLink, insertLink } = await load('/src/ui/transcript/transcript-notes.js')
   const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
   const { DEFAULT_TRANSCRIPT_FILTERS } = await load('/src/ui/transcript/filters.js')
   const { longSessionViewModel: viewModel } = await load('/src/mockups/inuse/longSession.js')
@@ -31,20 +31,25 @@ await withMountedSource(async ({ load, mount, window, React }) => {
 
   const elsewhere = { ...fixture.elsewhere, kind: Object.values(NoteTargetKind).find((kind) => kind.wire === fixture.elsewhere.kind) }
   for (const row of fixture.viewer) {
-    const saves = [], removes = []
+    const saves = [], removes = [], waiting = []
+    const slow = () => (row.slow ? new Promise((resolve) => waiting.push(resolve)) : undefined)
     const items = (row.notes ?? []).map((name) => ({ ...fixture.notes[name], reader: readerOf(fixture.notes[name].reader) }))
     const notes = row.host === null ? undefined : {
       items,
       ...(row.readers ? { readers: row.readers.map((wire) => ({ reader: readerOf(wire) })) } : {}),
       ...(row.readOnly ? {} : {
-        save: async (draft) => { if (row.fails) throw new Error('refused'); saves.push(plain(draft)) },
-        remove: async (id) => { removes.push(id) },
+        save: async (draft) => { if (row.fails) throw new Error('refused'); saves.push(plain(draft)); await slow() },
+        remove: async (id) => { removes.push(id); await slow() },
         search: async (query) => (elsewhere.title.toLowerCase().includes(query.toLowerCase()) ? [elsewhere] : []),
       }),
       linkedFrom: { root: [elsewhere] },
     }
     const filters = row.filters ? { ...DEFAULT_TRANSCRIPT_FILTERS, categories: { ...DEFAULT_TRANSCRIPT_FILTERS.categories, ...row.filters } } : undefined
-    const mounted = await mount(React.createElement(TranscriptViewer, { viewModel, capabilities: CAPABILITIES, notes, anchorHref: (at) => `/s?turn=${at}`, ...(filters ? { filters } : {}) }))
+    const { turns } = viewModel, piece = (index, from, to) => ({ index, firstTurn: from, lastTurn: to, byteLength: 1000, conversationTurns: { before: from, count: to - from + 1 }, turns: turns.slice(from, to + 1) })
+    const pieces = row.loaded ? [piece(0, 0, row.loaded - 1), piece(1, row.loaded, turns.length - 1)] : []
+    const part = row.loaded ? { segments: [pieces[0]], onLoadSegment: () => {}, directory: { sessionId: viewModel.session.id, revision: 'r1', complete: true, totalTurns: turns.length, totalSegments: 2, totalConversationTurns: turns.length, segments: pieces.map(({ turns: _turns, ...ref }) => ref) } } : {}
+    const element = (session = viewModel.session.id) => React.createElement(TranscriptViewer, { viewModel: { ...viewModel, session: { ...viewModel.session, id: session } }, capabilities: CAPABILITIES, showSearchTrigger: true, notes, anchorHref: (at) => `/s?turn=${at}`, ...(filters ? { filters } : {}), ...part })
+    const mounted = await mount(element())
     const $ = (selector) => mounted.container.querySelector(selector)
     const all = (selector) => [...mounted.container.querySelectorAll(selector)]
     const nameOf = (node) => node.getAttribute('aria-label') ?? text(node)
@@ -68,8 +73,18 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         await mounted.settle(20)
       }
       if (step.reader) await press($(`.txn-note-readers input[value="${step.reader}"]`), step.reader)
-      if (step.key) { await mounted.act(async () => { keydown(window, area, step.key) }); await mounted.settle(20) }
+      if (step.key) { await mounted.act(async () => { if (step.composing) area.dispatchEvent(new window.KeyboardEvent('keydown', { key: step.key, bubbles: true, cancelable: true, isComposing: true })); else keydown(window, area, step.key) }); await mounted.settle(20) }
       if (step.save) await press(all('.txn-note footer button')[0], 'save')
+      if (step.answer) { await mounted.act(async () => { for (const answer of waiting.splice(0)) answer() }); await mounted.settle(40) }
+      if (step.session) { await mounted.rerender(element(step.session)); await mounted.settle(20) }
+      if (step.unfocused) await mounted.act(async () => { window.document.activeElement?.blur() })
+      if (step.search !== undefined) await press($(step.search ? '.txn-search-trigger' : '.txn-search-x'), 'search')
+      if (step.focus !== undefined) {
+        await mounted.settle(60)
+        const held = window.document.activeElement
+        same(`${name}: focus`, held === window.document.body ? null : held.dataset.note ?? nameOf(held), step.focus)
+      }
+      if (step.locked) report.check(area.readOnly, `${name}: the text is locked`)
 
       if (step.toggle !== undefined) same(`${name}: toggle`, text($('.txn-notes-toggle')), step.toggle)
       if (step.buttons !== undefined) same(`${name}: turns with a control`, all('.txn-note-add').length, step.buttons)

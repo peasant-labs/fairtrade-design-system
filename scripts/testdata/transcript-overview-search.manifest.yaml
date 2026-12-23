@@ -9,6 +9,8 @@ requiredOverviewNames:
   - the whole copy fills it in
   - a part with no way to the rest shows nothing
 requiredSearchNames:
+  - a positioned part finds each turn once, at its own place
+  - a host that cannot bring turns in says what is searched
   - the matches, their kinds and the current one
   - a kind narrows the list and the count
   - a kind with nothing in the next word falls back to every match
@@ -18,11 +20,17 @@ requiredSearchNames:
   - a loaded part says it is a part
   - a match past the loaded part asks for its turns
 requiredMutationNames:
+  - the whole copy keeps its own indexes
   - a part is shown as the whole
   - the list ignores the kind
   - an unloaded match is dropped
   - a search of a part does not say so
 mutations:
+  - name: the whole copy keeps its own indexes
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "storedCopy && positionedRows ? atServedPositions(storedCopy) : storedCopy"
+    replace: "storedCopy"
+    expectedDiagnostic: "a positioned part finds each turn once, at its own place"
   - name: a part is shown as the whole
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "insight={partial ? null : insight}"
@@ -40,6 +48,6 @@ mutations:
     expectedDiagnostic: "a match past the loaded part asks for its turns"
   - name: a search of a part does not say so
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "note={partialRead && <WholeDocumentNote lead=\"this searches"
+    find: "note={searchRead && <WholeDocumentNote lead=\"this searches"
     replace: "note={null && <WholeDocumentNote lead=\"this searches"
     expectedDiagnostic: "a loaded part says it is a part"

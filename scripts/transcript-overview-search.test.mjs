@@ -23,12 +23,22 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const pieces = [piece(0, 0, SPLIT - 1), piece(1, SPLIT, turns.length - 1)]
   const directory = { sessionId: viewModel.session.id, revision: 'r1', complete: true, totalTurns: turns.length, totalSegments: 2, totalConversationTurns: turns.length, segments: pieces.map(({ turns: _turns, ...ref }) => ref) }
 
+  /* One session read both ways: rows at their place in the stored document, and the whole copy by recorded index. */
+  const recordedAt = (place) => place * 10 + 5
+  const rows = pieces[0].turns.map((turn, place) => ({ ...turn, position: place, sourcePosition: place, recordedIndex: recordedAt(place) }))
+  const stored = {
+    ...viewModel,
+    turns: turns.map((turn, place) => ({ ...turn, index: recordedAt(place), sourcePosition: place })),
+    tasks: viewModel.tasks.map((task) => ({ ...task, turnIndices: task.turnIndices.map(recordedAt) })),
+    analytics: { ...viewModel.analytics, phases: viewModel.analytics.phases.map((phase) => ({ ...phase, from: recordedAt(phase.from), to: recordedAt(phase.to) })) },
+  }
+
   const viewer = (row, asked, extra = {}) => {
     const status = Object.values(WholeDocumentStatus).find((entry) => entry.wire === row.whole)
     return React.createElement(TranscriptViewer, {
       viewModel, capabilities: CAPABILITIES, showSearchTrigger: true, ...row.props,
-      ...(row.loaded ? { directory, segments: [pieces[0]], onLoadSegment: () => {}, onLoadWindow: (turn) => { asked.push(turn) } } : {}),
-      ...(status ? { wholeDocument: { status, viewModel: status === WholeDocumentStatus.Ready ? viewModel : null, load: () => asked.push('whole') } } : {}),
+      ...(row.loaded ? { directory, segments: [row.recorded ? { ...pieces[0], turns: rows } : pieces[0]], onLoadSegment: () => {}, ...(row.window === false ? {} : { onLoadWindow: (turn) => { asked.push(turn) } }) } : {}),
+      ...(status ? { wholeDocument: { status, viewModel: status === WholeDocumentStatus.Ready ? (row.recorded ? stored : viewModel) : null, load: () => asked.push('whole') } } : {}),
       ...extra,
     })
   }

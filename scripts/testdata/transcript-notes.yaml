@@ -92,7 +92,57 @@ viewer:
     notes: [root]
     steps:
       - {press: notes 1, toggle: notes 1, cards: []}
+  - name: a new note is only yours whatever order the host lists
+    readers: [readers, only-you]
+    steps:
+      - {add: turn 18a, chosen: only-you}
+  # slow: the host answers when the step says so
+  - name: a slow save closes only its own editor
+    slow: true
+    steps:
+      - {add: turn 18a, type: first, save: true}
+      - {add: turn 19, type: second}
+      - {answer: true, text: second}
+  - name: a slow delete leaves a new note alone
+    slow: true
+    notes: [root]
+    steps:
+      - {open: '#18a–18b', press: delete note}
+      - {press: delete}
+      - {add: turn 19, type: second}
+      - {answer: true, text: second}
+  - name: text cannot change while it is being saved
+    slow: true
+    steps:
+      - {add: turn 18a, type: first, save: true, locked: true}
+  - name: Enter while composing a word is not a command
+    steps:
+      - {add: turn 18a, type: 'as in [[checklist', targets: [Checklist]}
+      - {key: Enter, composing: true, text: 'as in [[checklist'}
+  - name: closing a note gives focus back to it
+    notes: [root]
+    steps:
+      - {open: '#18a–18b', focus: close}
+      - {press: close, focus: root}
+  - name: closing search leaves the reader where they are
+    notes: [root]
+    steps:
+      - {open: '#18a–18b', focus: close}
+      - {search: true, focus: search transcript}
+      - {unfocused: true, search: false, cards: [], focus: full trace turns}
+  - name: another session starts without this one's draft
+    steps:
+      - {add: turn 18a, type: only for this one}
+      - {session: another, text: null}
+      - {add: turn 18a, text: ''}
+  - name: a note that runs past the loaded turns says so
+    notes: [root, lint, far]
+    loaded: 49
+    steps:
+      - toggle: notes 2 of 3
+        cards: ['#18a–18b, 2 messages | only you | Root cause: the cursor compared only occurred_at.', 'from #21, 1 loaded message | everyone who can read this transcript | Same tie as #18a.']
 notes:
+  far: {id: far, turnIndex: 60, endTurnIndex: 60, text: Later, reader: only-you, mine: true}
   root: {id: root, turnIndex: 42, endTurnIndex: 43, text: 'Root cause: the cursor compared only `occurred_at`.', reader: only-you, mine: true}
   lint: {id: lint, turnIndex: 48, endTurnIndex: 50, text: 'Same tie as [#18a](</s?turn=42>).', reader: readers, mine: true}
   theirs: {id: theirs, turnIndex: 42, endTurnIndex: 42, text: From a teammate, reader: readers, mine: false, author: alice-demo}

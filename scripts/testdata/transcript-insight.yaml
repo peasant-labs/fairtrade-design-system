@@ -20,6 +20,19 @@ sessions:
     turns:
       - {assistant: Continuing the earlier work., tools: [{tool: Bash, command: ls -la}], at: 0}
       - {user: Thanks., at: 10}
+  before-the-prompt:
+    turns:
+      - {system: Session resumed., at: 0}
+      - {assistant: '', tools: [{tool: Edit, file: src/a.ts}, {tool: Bash, command: make}], at: 1}
+      - {user: Go on., at: 2}
+      - {assistant: Done., at: 3}
+  no-prompt:
+    turns:
+      - {system: A scheduled run., at: 0}
+      - {assistant: Checked., tools: [{tool: Edit, file: src/a.ts}], at: 1}
+  no-spaces:
+    turns:
+      - {user: まず最初に確認したいのは一覧の並び順についてです。カーソルは作成日時だけを比較しているので同じ行がもう一度返ってきます。修正してください。, at: 0}
   no-reply:
     turns:
       - {user: Hello., at: 0}
@@ -77,6 +90,26 @@ insights:
     commands: [ls 1]
     commandFailures: {}
     ending: {turn: 0, text: Continuing the earlier work.}
+  - name: work before the first prompt still counts
+    session: before-the-prompt
+    steps:
+      - {label: null, turn: 1, turns: 1, failed: 0, edits: 1, phase: null}
+      - {label: '2', turn: 2, turns: 2, failed: 0, edits: 0, phase: null}
+    groups: ['null 2']
+    counts: {edits: 1, files: 1, commands: 1, failed: 0}
+    files: [a.ts 1]
+    commands: [make 1]
+    commandFailures: {}
+    ending: {turn: 3, text: Done.}
+  - name: a session with no prompt still has its work
+    session: no-prompt
+    steps: [{label: null, turn: 1, turns: 1, failed: 0, edits: 1, phase: null}]
+    groups: ['null 1']
+    counts: {edits: 1, files: 1, commands: 0, failed: 0}
+    files: [a.ts 1]
+    commands: []
+    commandFailures: {}
+    ending: {turn: 1, text: Checked.}
   - name: a session with no reply states no ending
     session: no-reply
     steps: [{label: '1', turn: 0, turns: 1, failed: 0, edits: 0, phase: null}]
@@ -124,6 +157,13 @@ searches:
     kind: errors
     results: ['4:tool 1']
     snippets: ['cd web && CI=1 pnpm test [cursor] test failed']
+  - name: text without spaces keeps the words around the match
+    session: no-spaces
+    query: カーソル
+    kinds: {all: 1, in-prompts: 1, replies: 0, tools: 0, thinking: 0, errors: 0}
+    kind: all
+    results: ['0:body 1']
+    snippets: ['まず最初に確認したいのは一覧の並び順についてです。[カーソル]は作成日時だけを比較しているので同じ行がもう一度返ってきます。修正してください。']
   - name: no match
     session: export
     query: postgres

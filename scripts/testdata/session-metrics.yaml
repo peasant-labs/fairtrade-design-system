@@ -9,6 +9,8 @@ sessions:
   - {id: first day of twelve weeks, startTime: '2026-09-21T08:00:00', harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
   - {id: a year ago, startTime: '2026-01-01T08:00:00', harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
   - {id: before the year, startTime: '2025-12-31T23:00:00', harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
+  - {id: go zero time, startTime: '0001-01-01T00:00:00Z', harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
+  - {id: epoch, startTime: '1970-01-01T00:00:00Z', harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
   - {id: no time, startTime: not a time, harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
 summaries:
   - name: four weeks is 28 days that end today

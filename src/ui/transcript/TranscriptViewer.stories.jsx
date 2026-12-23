@@ -1,5 +1,5 @@
 import { longSessionNotes, longSessionViewModel } from '../../mockups/inuse/longSession.js'
-import { NoteReader } from './notes.js'
+import { NoteReader } from './transcript-notes.js'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 import TranscriptViewer from './TranscriptViewer.jsx'
 import { frame } from '../story-frame.jsx'

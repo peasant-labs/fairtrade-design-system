@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { NoteButton, TurnNotes } from './Notes.jsx'
-import { NoteReader, noteTurns } from './notes.js'
+import { NoteReader, noteTurns } from './transcript-notes.js'
 import { recordedTurnIndex } from './recorded-turn.js'
+import { formatInteger } from '../format.js'
 
-/** @typedef {import('./notes.js').NoteDraft} NoteDraft */
+/** @typedef {import('./transcript-notes.js').NoteDraft} NoteDraft */
 
-const draftKey = (draft) => draft.id ?? `new-${draft.turnIndex}`
+const draftKey = (session, draft) => JSON.stringify([session, draft.id ?? null, draft.turnIndex])
+/* "only you" is where a note starts whenever the host can keep one private, whatever order it lists. */
+const firstReader = (readers) => (!readers?.length || readers.some(({ reader }) => reader.wire === NoteReader.OnlyYou.wire) ? NoteReader.OnlyYou : readers[0].reader)
 
 /* Beside the text a row's notes take no height, so opening one never moves the transcript. A note that
    would run into the one below pushes it down instead. Under the text they are ordinary content. */
@@ -28,12 +31,22 @@ function separate(stream) {
 
 /* The notes of the transcript on screen: whether their margin is open, which one is, and the draft
    being written. The viewer places what this returns; the host's `notes` owns the data. */
-export default function useTurnNotes({ notes, hidden, turns, visibleTurns, systemGroups, anchorHref, readerAnchor, scrollRef, copied, onCopy }) {
+export default function useTurnNotes({ notes, sessionId, complete, hidden, turns, visibleTurns, systemGroups, anchorHref, readerAnchor, scrollRef, copied, onCopy }) {
   // null until the reader decides: a transcript with notes opens with them beside it
   const [choice, setChoice] = useState(null)
   const [openId, setOpenId] = useState(null)
   const [draft, setDraft] = useState(null)
+  // every unsaved text, stored as it is typed, so nothing that closes an editor can drop it
   const keptRef = useRef(new Map())
+  // set when the reader opens a note; the note then takes focus once, and never when it is only drawn again
+  const arrivingRef = useRef(false)
+  const [owner, setOwner] = useState(sessionId)
+  if (owner !== sessionId) {
+    setOwner(sessionId)
+    setChoice(null)
+    setOpenId(null)
+    setDraft(null)
+  }
   const items = notes?.items
   const open = !!notes && !hidden && (choice ?? items.length > 0)
 
@@ -80,35 +93,59 @@ export default function useTurnNotes({ notes, hidden, turns, visibleTurns, syste
     setChoice(next)
     readerAnchor.finish()
   }
-  function keep(current) {
-    if (!current) return
-    if (current.text.trim()) keptRef.current.set(draftKey(current), current)
-    else keptRef.current.delete(draftKey(current))
+  /** The draft changed. @param {NoteDraft} next */
+  function type(next) {
+    if (next.text.trim()) keptRef.current.set(draftKey(sessionId, next), next)
+    else keptRef.current.delete(draftKey(sessionId, next))
+    setDraft(next)
   }
   /** Opens a draft, with whatever was left unsaved in it. @param {NoteDraft} next */
   function write(next) {
-    keep(draft)
+    arrivingRef.current = true
     setOpenId(null)
-    setDraft(keptRef.current.get(draftKey(next)) ?? next)
+    setDraft(keptRef.current.get(draftKey(sessionId, next)) ?? next)
+  }
+  /** @param {string} id */
+  function openNote(id) {
+    arrivingRef.current = true
+    setDraft(null)
+    setOpenId(id)
+  }
+  /* What had focus is gone with the note it was in. Focus moves on only when nothing else took it. */
+  function focusNext(at, noteId) {
+    requestAnimationFrame(() => {
+      if (document.activeElement && document.activeElement !== document.body) return
+      const stream = scrollRef.current
+      const card = [...(stream?.querySelectorAll('[data-note]') ?? [])].find((node) => node.dataset.note === noteId)
+      ;(card ?? stream?.querySelector(`[data-note-turn="${at}"]`))?.focus({ preventScroll: true })
+    })
   }
   function press(at) {
     const written = items.find((note) => note.turnIndex === at)
     const wasOpen = open
     if (!wasOpen) show(true)
-    if (written && (!wasOpen || !notes.save)) { keep(draft); setDraft(null); setOpenId(written.id) }
-    else if (notes.save) write({ turnIndex: at, endTurnIndex: at, text: '', reader: notes.readers?.[0]?.reader ?? NoteReader.OnlyYou })
+    if (written && (!wasOpen || !notes.save)) openNote(written.id)
+    else if (notes.save) write({ turnIndex: at, endTurnIndex: at, text: '', reader: firstReader(notes.readers) })
   }
-  function done(saved) {
-    if (saved) keptRef.current.delete(draftKey(draft))
-    else keep(draft)
-    const at = draft.turnIndex
-    setDraft(null)
-    requestAnimationFrame(() => scrollRef.current?.querySelector(`[data-note-turn="${at}"]`)?.focus({ preventScroll: true }))
+  /* A save or a delete can finish after the reader has moved on. It closes only what it was about. */
+  function done(saved, finished) {
+    const key = draftKey(sessionId, finished)
+    if (saved && keptRef.current.get(key) === finished) keptRef.current.delete(key)
+    setDraft((current) => (current === finished ? null : current))
+    focusNext(finished.turnIndex, finished.id)
+  }
+  function close(note) {
+    setOpenId((current) => (current === note.id ? null : current))
+    focusNext(note.turnIndex, note.id)
   }
 
-  const session = notes ? { turns, notes: items, hrefOf: (at) => (anchorHref ? anchorHref(at) : `#turn-${at}`) } : null
+  const loaded = useMemo(() => (items ? items.filter((note) => noteTurns(note, turns).length > 0).length : 0), [items, turns])
+  const session = notes ? { turns, complete, notes: items, hrefOf: (at) => (anchorHref ? anchorHref(at) : `#turn-${at}`) } : null
   return {
     open,
+    /** "5", or "2 of 5" while the turns of the others are not loaded. */
+    count: notes ? (loaded < items.length ? `${formatInteger(loaded)} of ${formatInteger(items.length)}` : formatInteger(items.length)) : '',
+    missing: notes ? items.length - loaded : 0,
     show,
     covers: (turn) => covered.has(turn.index),
     button(turn) {
@@ -127,8 +164,8 @@ export default function useTurnNotes({ notes, hidden, turns, visibleTurns, syste
       return (
         <TurnNotes
           items={here} notes={notes} session={session}
-          openId={openId} onOpen={(id) => { keep(draft); setDraft(null); setOpenId(id) }}
-          draft={drafted} onEdit={write} onDraft={setDraft} onDone={done}
+          openId={openId} onOpen={openNote} onClose={close} arrivingRef={arrivingRef}
+          draft={drafted} onEdit={write} onDraft={type} onDone={done}
           onCopy={onCopy} copied={copied}
         />
       )

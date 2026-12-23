@@ -1,6 +1,6 @@
 /* A made-up session of 28 prompts: long enough for the overview, the search split and the graphs to
    have something to say. Nothing in it comes from a real transcript. */
-import { NoteReader } from '../../ui/transcript/notes.js'
+import { NoteReader } from '../../ui/transcript/transcript-notes.js'
 import { adaptTranscript } from '../../ui/transcript/index.js'
 import { transcriptPayload } from './session-rows.js'
 

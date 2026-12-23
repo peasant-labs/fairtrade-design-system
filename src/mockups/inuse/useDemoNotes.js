@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { NoteReader, NoteTargetKind } from '../../ui/transcript/notes.js'
+import { NoteReader, NoteTargetKind } from '../../ui/transcript/transcript-notes.js'
 import { longSessionNotes } from './longSession.js'
 
 const OTHER_SESSIONS = [

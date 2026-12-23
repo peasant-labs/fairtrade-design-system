@@ -1,4 +1,6 @@
 requiredInsightNames:
+  - work before the first prompt still counts
+  - a session with no prompt still has its work
   - prompts, files, commands and the ending
   - a session that opens with the assistant has no invented prompt
   - a session with no reply states no ending
@@ -17,6 +19,7 @@ requiredCommandNames:
   - only a folder change
   - nothing recorded
 requiredSearchNames:
+  - text without spaces keeps the words around the match
   - a word in replies, tools and thinking
   - only failed calls count as errors
   - no match
@@ -40,7 +43,7 @@ mutations:
     expectedDiagnostic: "a nested turn is never the ending: ending"
   - name: an assistant opening is shown as a prompt
     file: src/ui/transcript/insight.js
-    find: "const prompted = first.role === Role.User"
+    find: "const prompted = span.prompt !== null && first.role === Role.User"
     replace: "const prompted = true"
     expectedDiagnostic: "a session that opens with the assistant has no invented prompt: steps"
   - name: every tool match counts as an error

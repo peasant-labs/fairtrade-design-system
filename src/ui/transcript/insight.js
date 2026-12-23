@@ -128,8 +128,8 @@ function fileUses(turns) {
 }
 
 /**
- * The session's steps, one per prompt. They follow the view model's task groups, which already
- * leave out a leading run of harness bookkeeping.
+ * The session's steps, one per prompt. They follow the view model's task groups; a leading run of
+ * harness bookkeeping is no step.
  * @param {TranscriptViewModel} viewModel
  * @returns {SessionStep[]}
  */
@@ -138,20 +138,29 @@ export function sessionSteps(viewModel) {
   const phases = viewModel.analytics?.phases ?? []
   /** @type {SessionStep[]} */
   const steps = []
-  for (const task of viewModel.tasks ?? []) {
-    const turns = /** @type {TurnVM[]} */ (task.turnIndices.map((index) => byIndex.get(index)).filter(Boolean))
+  const tasks = viewModel.tasks ?? []
+  /* Work recorded before the first prompt, or in a session with none, belongs to no task. It is still
+     work the session did, so it opens the session as a step without a prompt. */
+  const inTask = new Set(tasks.flatMap((task) => task.turnIndices))
+  const loose = viewModel.turns.filter((turn) => !inTask.has(turn.index))
+  const opensAt = loose.findIndex((turn) => turn.role !== Role.System)
+  const spans = [
+    ...(opensAt < 0 ? [] : [{ id: 'opening', prompt: null, durationMs: undefined, turns: loose.slice(opensAt) }]),
+    ...tasks.map((task) => ({ id: task.id, prompt: task.displayPrompt ?? task.prompt, durationMs: task.durationMs, turns: /** @type {TurnVM[]} */ (task.turnIndices.map((index) => byIndex.get(index)).filter(Boolean)) })),
+  ]
+  for (const { turns, ...span } of spans) {
     const first = turns[0]
     if (!first) continue
-    const prompted = first.role === Role.User
+    const prompted = span.prompt !== null && first.role === Role.User
     const calls = turns.flatMap((turn) => turn.toolCalls ?? [])
     const files = fileUses(turns)
     steps.push({
-      id: task.id,
+      id: span.id,
       label: prompted && !first.numberAbsent ? first.label : null,
       turn: first.index,
-      prompt: prompted ? task.displayPrompt ?? task.prompt : '',
+      prompt: prompted ? span.prompt ?? '' : '',
       turns,
-      ...(task.durationMs ? { durationMs: task.durationMs } : {}),
+      ...(span.durationMs ? { durationMs: span.durationMs } : {}),
       edits: calls.filter((call) => call.group === ToolGroup.Edits && !callFailed(call)).length,
       commands: calls.filter((call) => call.group === ToolGroup.Bash).length,
       calls: calls.length,

@@ -80,7 +80,7 @@ import WholeDocumentNote from './WholeDocumentNote.jsx'
 import useTurnNotes from './useTurnNotes.jsx'
 import SessionGraphs from './graphs/SessionGraphs.jsx'
 import { GraphView } from './graphs/views.js'
-import { WholeDocumentStatus } from './whole-document.js'
+import { WholeDocumentStatus, atServedPositions } from './whole-document.js'
 import { recordedTurnIndex } from './recorded-turn.js'
 import { attachStreamScrollObserver, createTranscriptScrollHandle } from './scroll-restore.js'
 
@@ -1146,7 +1146,7 @@ export default function TranscriptViewer({
     return turns.map((turn) => projectTurn(turn, revealFilters, ctx)).filter((turn) => turn != null && !shown.has(turn.index))
   }, [turns, filters, commits, vm, visibleTurns])
   const readerAnchor = useReaderWidthAnchor({ readerPx, scrollRef, activeTurnRef, turnRefs, actionRefs, actionLayout, visibleTurns, ledger, sessionId: session.id, tab, viewMode, onSettle: () => { if (scrollRef.current) syncScrollChrome(scrollRef.current) } })
-  const turnNotes = useTurnNotes({ notes, hidden: searchOpen, turns, visibleTurns, systemGroups, anchorHref, readerAnchor, scrollRef, copied: copiedTurn, onCopy: allowClipboard ? copyAnchor : undefined })
+  const turnNotes = useTurnNotes({ notes, sessionId: session.id, complete: !segmentMode || scope?.complete === true, hidden: searchOpen, turns, visibleTurns, systemGroups, anchorHref, readerAnchor, scrollRef, copied: copiedTurn, onCopy: allowClipboard ? copyAnchor : undefined })
   useEffect(() => {
     readerDragRef.current = null
     setReaderDragWidth(null)
@@ -1385,7 +1385,9 @@ export default function TranscriptViewer({
 
   /* A session read in pieces is whole once every piece is in hand, or once the host has read the
      stored copy. Until then nothing here is presented as the session's own total. */
-  const wholeRead = segmentMode && !scope?.complete && wholeDocument?.status.wire === WholeDocumentStatus.Ready.wire ? wholeDocument.viewModel ?? null : null
+  const storedCopy = segmentMode && !scope?.complete && wholeDocument?.status.wire === WholeDocumentStatus.Ready.wire ? wholeDocument.viewModel ?? null : null
+  const positionedRows = turns.some((turn) => turn.position !== undefined)
+  const wholeRead = useMemo(() => (storedCopy && positionedRows ? atServedPositions(storedCopy) : storedCopy), [storedCopy, positionedRows])
   const partial = segmentMode && !scope?.complete && !wholeRead
   const graphsShown = showGraphs && tab === 'trace' && viewMode === 'graph' && !searchOpen
   const insightNeeded = graphsShown || (onList && (showOverview || searchOpen))
@@ -1405,6 +1407,9 @@ export default function TranscriptViewer({
   const picked = graphPick?.session === session.id ? graphPick : null
   const pickedSteps = useMemo(() => (picked ? new Set(picked.steps) : null), [picked])
   const partialRead = partial ? { loaded: conversationTurns.length, total: scope?.totalConversationTurns ?? null, wholeDocument } : undefined
+  // search reaches past the loaded turns only when the host can bring a match in
+  const searchesPart = wholeRead !== null && typeof onLoadWindow !== 'function'
+  const searchRead = searchesPart ? { loaded: conversationTurns.length, total: scope?.totalConversationTurns ?? null } : partialRead
 
   /* search matches: substring across turn content + tool previews/output. */
   const unloadedTurns = useMemo(() => {
@@ -1451,6 +1456,8 @@ export default function TranscriptViewer({
     if (!page?.hasAttribute('data-band') || page.hasAttribute('data-past') || leavingOverviewRef.current) return
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     leavingOverviewRef.current = smooth && !reduce
+    // a scroll the reader interrupts has ended, so the next jump can leave the band again
+    if (leavingOverviewRef.current) for (const end of ['scrollend', 'wheel', 'touchstart']) page.addEventListener(end, () => { leavingOverviewRef.current = false }, { once: true, passive: true })
     page.scrollTo?.({ top: page.scrollHeight, behavior: leavingOverviewRef.current ? 'smooth' : 'auto' })
   }, [])
   useLayoutEffect(() => {
@@ -2261,7 +2268,7 @@ export default function TranscriptViewer({
           marked={markedTurns}
           currentTurn={currentMatch?.turn}
           onJump={jumpFromStrip}
-          note={partialRead && <WholeDocumentNote lead="this searches the loaded turns only." {...partialRead} />}
+          note={searchRead && <WholeDocumentNote lead="this searches the loaded turns only." {...searchRead} />}
         />
       )}
 
@@ -2360,7 +2367,7 @@ export default function TranscriptViewer({
                 <span className="txn-trace-count tnum">{traceCountText}</span>
                 <div className="txn-trace-actions">
                   {notes && viewMode === 'list' && (
-                    <button type="button" className="txn-notes-toggle tnum" aria-pressed={turnNotes.open} onClick={() => turnNotes.show(!turnNotes.open)}><StickyNote size={14} aria-hidden="true" /> notes {notes.items.length.toLocaleString()}</button>
+                    <button type="button" className="txn-notes-toggle tnum" aria-pressed={turnNotes.open} title={turnNotes.missing > 0 ? 'the others are on turns that are not loaded yet' : undefined} onClick={() => turnNotes.show(!turnNotes.open)}><StickyNote size={14} aria-hidden="true" /> notes {turnNotes.count}</button>
                   )}
                   <div className="bs-seg txn-viewtoggle" role="group" aria-label="view mode">
                     <button type="button" className="bs-seg-opt" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}><List size={14} aria-hidden="true" /> list</button>
@@ -2380,7 +2387,7 @@ export default function TranscriptViewer({
                         picked={picked?.id ?? null}
                         onPick={(id, steps) => setGraphPick(id === null ? null : { session: session.id, id, steps })}
                         onRead={(turn) => jumpTo(turn, { switchTab: false })}
-                        flow={graphSlot?.({ viewModel: vm, activeTurn, onSelectTurn: (idx) => setActiveTurn(idx) })}
+                        flow={graphSlot?.({ viewModel: wholeRead ?? vm, activeTurn, onSelectTurn: (idx) => setActiveTurn(idx) })}
                         waiting={graphsWait}
                         note={partialRead && <WholeDocumentNote lead={graphsWait ? 'the graphs draw the whole session.' : 'this draws the loaded turns only.'} {...partialRead} />}
                         heading={PhaseHeading}

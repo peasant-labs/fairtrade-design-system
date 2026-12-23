@@ -1,16 +1,17 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Check, CornerDownRight, Link as LinkIcon, Lock, Minus, Pencil, Plus, ScrollText, StickyNote, Trash2, Users, X } from 'lucide-react'
 import { formatDateLong } from './time.js'
+import { formatInteger } from '../format.js'
 import Markdown from './Markdown.jsx'
 import { plainTextPreview } from './plain-text.js'
 import { recordedTurnIndex } from './recorded-turn.js'
-import { NoteReader, NoteTargetKind, insertLink, linkedFromHere, noteRange, noteTurns, openLink, targetsHere } from './notes.js'
+import { NoteReader, NoteTargetKind, insertLink, linkedFromHere, noteRange, noteTurns, openLink, rangeLoaded, targetsHere } from './transcript-notes.js'
 
 /* The margin beside the turns. A note sits next to the first turn it covers; the open one shows its
    whole text, who can read it, and what links to it. */
 
-/** @typedef {import('./notes.js').TranscriptNote} TranscriptNote */
-/** @typedef {import('./notes.js').NoteDraft} NoteDraft */
+/** @typedef {import('./transcript-notes.js').TranscriptNote} TranscriptNote */
+/** @typedef {import('./transcript-notes.js').NoteDraft} NoteDraft */
 
 /* Focus, then bring the note into the transcript's own view: the browser's scrolling would move every
    scroller around it. The note's top stays in sight. */
@@ -22,11 +23,19 @@ function reveal(note, target) {
   if (box.top < view.top) stream.scrollTop -= view.top - box.top + EDGE
   else if (box.bottom > view.bottom) stream.scrollTop += Math.min(box.bottom - view.bottom, box.top - view.top) + EDGE
 }
+/* Once, for the note the reader just opened. A note drawn again, after a search or another tab, stays where it is. */
+function useArrival(arrivingRef, ref) {
+  useEffect(() => {
+    if (!arrivingRef.current) return
+    arrivingRef.current = false
+    reveal(ref.current?.closest('.txn-note'), ref.current)
+  }, [arrivingRef, ref])
+}
 const EDGE = 8
 
 const ONLY_YOU = Object.freeze([{ reader: NoteReader.OnlyYou }])
 const TARGET_ICONS = { [NoteTargetKind.Session.wire]: ScrollText, [NoteTargetKind.Turn.wire]: CornerDownRight, [NoteTargetKind.Note.wire]: StickyNote }
-const messages = (count) => `${count.toLocaleString()} ${count === 1 ? 'message' : 'messages'}`
+const messages = ({ count, whole }) => `${formatInteger(count)} ${whole ? '' : 'loaded '}${count === 1 ? 'message' : 'messages'}`
 const isReader = (a, b) => a.wire === b.wire
 
 const ReaderIcon = ({ reader }) => (isReader(reader, NoteReader.OnlyYou) ? <Lock size={14} aria-hidden="true" /> : <Users size={14} aria-hidden="true" />)
@@ -68,7 +77,7 @@ function useTargets(query, session, search) {
  * @param {() => void} props.onClose
  * @param {() => void} props.onSaved
  */
-function NoteEditor({ draft, onChange, onClose, onSaved, notes, session, range, canGrow, canShrink, onResize }) {
+function NoteEditor({ draft, arrivingRef, onChange, onClose, onSaved, notes, session, range, canGrow, canShrink, onResize }) {
   const [caret, setCaret] = useState(draft.text.length)
   const [at, setAt] = useState(0)
   const [state, setState] = useState({ saving: false, failed: false })
@@ -78,7 +87,7 @@ function NoteEditor({ draft, onChange, onClose, onSaved, notes, session, range, 
   const open = openLink(draft.text, caret)
   const targets = useTargets(open && open.start !== dismissed ? open.query : null, session, notes.search)
   const current = Math.min(at, targets.length - 1)
-  useEffect(() => { reveal(ref.current?.closest('.txn-note'), ref.current) }, [])
+  useArrival(arrivingRef, ref)
 
   function pick(target) {
     const next = insertLink(draft.text, caret, target)
@@ -98,6 +107,8 @@ function NoteEditor({ draft, onChange, onClose, onSaved, notes, session, range, 
     }
   }
   function onKeyDown(event) {
+    // a key that belongs to the word being composed is never a command
+    if (event.nativeEvent.isComposing) return
     if (targets.length > 0) {
       const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
       if (step) { event.preventDefault(); setAt((current + step + targets.length) % targets.length); return }
@@ -115,9 +126,9 @@ function NoteEditor({ draft, onChange, onClose, onSaved, notes, session, range, 
         <span className="txn-note-tools"><button type="button" aria-label="close" title="close" onClick={onClose}><X size={14} aria-hidden="true" /></button></span>
       </header>
       <div className="txn-note-size">
-        <span className="tnum" aria-live="polite">covers {messages(range.count)}</span>
-        <button type="button" aria-label="cover one message less" disabled={!canShrink} onClick={() => onResize(-1)}><Minus size={14} aria-hidden="true" /></button>
-        <button type="button" aria-label="cover one message more" disabled={!canGrow} onClick={() => onResize(1)}><Plus size={14} aria-hidden="true" /></button>
+        <span className="tnum" aria-live="polite">covers {messages(range)}</span>
+        <button type="button" aria-label="cover one message less" disabled={!canShrink || state.saving} onClick={() => onResize(-1)}><Minus size={14} aria-hidden="true" /></button>
+        <button type="button" aria-label="cover one message more" disabled={!canGrow || state.saving} onClick={() => onResize(1)}><Plus size={14} aria-hidden="true" /></button>
       </div>
       <textarea
         ref={ref}
@@ -125,6 +136,7 @@ function NoteEditor({ draft, onChange, onClose, onSaved, notes, session, range, 
         placeholder="write a note. type [[ to link."
         value={draft.text}
         rows={4}
+        readOnly={state.saving}
         role={targets.length > 0 ? 'combobox' : undefined}
         aria-expanded={targets.length > 0 ? true : undefined}
         aria-controls={targets.length > 0 ? listId : undefined}
@@ -153,10 +165,10 @@ function NoteEditor({ draft, onChange, onClose, onSaved, notes, session, range, 
   )
 }
 
-function OpenNote({ note, range, notes, session, copied, onCopy, onEdit, onClose }) {
+function OpenNote({ note, arrivingRef, range, notes, session, copied, onCopy, onEdit, onClose }) {
   const [removing, setRemoving] = useState({ asked: false, busy: false, failed: false })
   const closeRef = useRef(null)
-  useEffect(() => { reveal(closeRef.current?.closest('.txn-note'), closeRef.current) }, [])
+  useArrival(arrivingRef, closeRef)
   const from = [...linkedFromHere(note, session), ...(notes.linkedFrom?.[note.id] ?? [])]
   async function remove() {
     setRemoving({ asked: true, busy: true, failed: false })
@@ -201,19 +213,27 @@ function OpenNote({ note, range, notes, session, copied, onCopy, onEdit, onClose
  * The notes that sit beside one row of the transcript.
  * @param {object} props
  * @param {TranscriptNote[]} props.items
- * @param {import('./notes.js').TranscriptNotes} props.notes
- * @param {{ turns: import('./view-model.js').TurnVM[], notes: TranscriptNote[], hrefOf: (turnIndex: number) => string }} props.session
+ * @param {import('./transcript-notes.js').TranscriptNotes} props.notes
+ * @param {{ turns: import('./view-model.js').TurnVM[], complete: boolean, notes: TranscriptNote[], hrefOf: (turnIndex: number) => string }} props.session
  * @param {string | null} props.openId
- * @param {(id: string | null) => void} props.onOpen
+ * @param {(id: string) => void} props.onOpen
+ * @param {(note: TranscriptNote) => void} props.onClose  the open note was closed or deleted
+ * @param {React.RefObject<boolean>} props.arrivingRef  true until the note the reader just opened has taken focus
  * @param {NoteDraft | null} props.draft        the draft that starts here
  * @param {(draft: NoteDraft) => void} props.onEdit   opens a saved note as a draft
  * @param {(draft: NoteDraft) => void} props.onDraft  the draft changed
- * @param {(saved: boolean) => void} props.onDone  the editor closed, with the text saved or kept as a draft
+ * @param {(saved: boolean, draft: NoteDraft) => void} props.onDone  this draft was saved, or its editor was closed
  * @param {(turnIndex: number) => void} [props.onCopy]
  * @param {number | null} [props.copied]        the turn whose link was just copied
  */
-export function TurnNotes({ items, notes, session, openId, onOpen, draft, onEdit, onDraft, onDone, onCopy, copied }) {
-  const rangeOf = (span) => { const covered = noteTurns(span, session.turns); return { label: noteRange(covered) || 'this turn', count: covered.length } }
+export function TurnNotes({ items, notes, session, openId, onOpen, onClose, arrivingRef, draft, onEdit, onDraft, onDone, onCopy, copied }) {
+  const rangeOf = (span) => {
+    const covered = noteTurns(span, session.turns), whole = session.complete || rangeLoaded(span, session.turns)
+    // a range that goes on past the loaded turns names only where it starts
+    const goesOn = !whole && covered.every((turn) => (recordedTurnIndex(turn) ?? 0) < span.endTurnIndex)
+    const label = noteRange(goesOn ? covered.slice(0, 1) : covered)
+    return { label: label ? `${goesOn ? 'from ' : ''}${label}` : 'this turn', count: covered.length, whole }
+  }
   // a range ends on a turn that has an address, so it can be stored and found again
   const ends = draft ? noteTurns({ turnIndex: draft.turnIndex, endTurnIndex: Infinity }, session.turns).map(recordedTurnIndex) : []
   const end = draft ? ends.indexOf(draft.endTurnIndex) : -1
@@ -222,20 +242,20 @@ export function TurnNotes({ items, notes, session, openId, onOpen, draft, onEdit
       {items.map((note) => {
         if (draft?.id === note.id) return null
         const range = rangeOf(note)
-        if (note.id === openId) return <OpenNote key={note.id} note={note} range={range} notes={notes} session={session} copied={copied === note.turnIndex} onCopy={onCopy && (() => onCopy(note.turnIndex))} onEdit={() => onEdit({ id: note.id, turnIndex: note.turnIndex, endTurnIndex: note.endTurnIndex, text: note.text, reader: note.reader })} onClose={() => onOpen(null)} />
+        if (note.id === openId) return <OpenNote key={note.id} note={note} arrivingRef={arrivingRef} range={range} notes={notes} session={session} copied={copied === note.turnIndex} onCopy={onCopy && (() => onCopy(note.turnIndex))} onEdit={() => onEdit({ id: note.id, turnIndex: note.turnIndex, endTurnIndex: note.endTurnIndex, text: note.text, reader: note.reader })} onClose={() => onClose(note)} />
         return (
-          <button key={note.id} type="button" className="txn-note" aria-expanded="false" onClick={() => onOpen(note.id)}>
-            <span className="txn-note-where tnum">{range.label}, {messages(range.count)} <span className="txn-note-who" title={note.reader.label}><ReaderIcon reader={note.reader} /></span></span>
+          <button key={note.id} type="button" className="txn-note" data-note={note.id} aria-expanded="false" onClick={() => onOpen(note.id)}>
+            <span className="txn-note-where tnum">{range.label}, {messages(range)} <span className="txn-note-who" title={note.reader.label}><ReaderIcon reader={note.reader} /></span></span>
             <span className="txn-note-peek">{plainTextPreview(note.text)}</span>
           </button>
         )
       })}
       {draft && (
         <NoteEditor
-          key={draft.id ?? 'new'} draft={draft} range={rangeOf(draft)} notes={notes} session={session}
+          key={draft.id ?? `new-${draft.turnIndex}`} draft={draft} arrivingRef={arrivingRef} range={rangeOf(draft)} notes={notes} session={session}
           canGrow={end >= 0 && end < ends.length - 1} canShrink={end > 0}
           onResize={(step) => onDraft({ ...draft, endTurnIndex: ends[end + step] })}
-          onChange={onDraft} onClose={() => onDone(false)} onSaved={() => onDone(true)}
+          onChange={onDraft} onClose={() => onDone(false, draft)} onSaved={() => onDone(true, draft)}
         />
       )}
     </div>

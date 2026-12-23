@@ -68,7 +68,7 @@ export const NOTE_TYPE_ID = 'user.custom_label'
  * then show with no control to change them.
  * @typedef {object} TranscriptNotes
  * @property {TranscriptNote[]} items
- * @property {{ reader: NoteReader, detail?: string }[]} [readers]  the choices a new note has, the first one preselected; only-you alone when left out
+ * @property {{ reader: NoteReader, detail?: string }[]} [readers]  the choices a new note has; only-you alone when left out. A new note starts as only-you whenever that is one of them
  * @property {(draft: NoteDraft) => Promise<unknown>} [save]
  * @property {(id: string) => Promise<unknown>} [remove]
  * @property {(query: string) => Promise<NoteTarget[]>} [search]    other sessions and their notes, for `[[`; this session's turns and notes are always offered
@@ -107,6 +107,17 @@ export const noteTurns = (note, turns) => turns.filter((turn) => {
   const at = recordedTurnIndex(turn)
   return at !== undefined && at >= note.turnIndex && at <= note.endTurnIndex
 })
+
+/**
+ * Whether every turn of a note is in hand. A long session is loaded in pieces, so a note can start
+ * in one that is loaded and end in one that is not.
+ * @param {{ turnIndex: number, endTurnIndex: number }} note @param {TurnVM[]} turns
+ */
+export function rangeLoaded(note, turns) {
+  const covered = noteTurns(note, turns), first = covered[0], last = covered[covered.length - 1]
+  if (!first || !turns.some((turn) => (recordedTurnIndex(turn) ?? -1) >= note.endTurnIndex)) return false
+  return first.position === undefined || last.position === undefined || last.position - first.position + 1 === covered.length
+}
 
 /** "#18a", or "#18a–18b" for a run. @param {TurnVM[]} covered */
 export function noteRange(covered) {

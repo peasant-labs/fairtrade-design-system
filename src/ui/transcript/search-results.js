@@ -122,6 +122,9 @@ export const matchCounts = (matches) => new Map(SEARCH_KINDS.map((kind) => [kind
 const LEAD = 48
 const SNIPPET = 200
 
+/** Moves a cut off the middle of a character stored as two units. @param {string} text @param {number} at */
+const wholeCharacter = (text, at) => (/^[\uDC00-\uDFFF]/.test(text.slice(at, at + 1)) ? at + 1 : at)
+
 /**
  * The words around the first match, cut at word edges, with every match marked.
  * @param {string} source
@@ -135,9 +138,13 @@ export function searchSnippet(source, query) {
   const text = readable.search(needle) >= 0 ? readable : source.replace(/\s+/g, ' ').trim()
   const at = Math.max(0, text.search(needle))
   const space = at > LEAD ? text.indexOf(' ', at - LEAD) : -1
-  const start = space >= 0 && space < at ? space + 1 : at > LEAD ? at : 0
+  /* text without spaces (Chinese, minified code) is cut by length, never down to the bare match */
+  const start = space >= 0 && space < at ? space + 1 : wholeCharacter(text, Math.max(0, at - LEAD))
   let end = Math.min(text.length, start + SNIPPET)
-  if (end < text.length) end = Math.max(text.lastIndexOf(' ', end), Math.min(text.length, at + query.length))
+  if (end < text.length) {
+    const edge = text.lastIndexOf(' ', end)
+    end = edge > at + query.length ? edge : wholeCharacter(text, Math.max(end, at + query.length))
+  }
   const shown = text.slice(start, end)
   /** @type {SnippetPart[]} */
   const parts = []

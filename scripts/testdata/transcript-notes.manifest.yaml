@@ -25,32 +25,53 @@ requiredViewerNames:
   - two brackets link to a turn or another session
   - a note on a hidden turn moves to the row above
   - hiding the margin keeps the count
+  - a new note is only yours whatever order the host lists
+  - a slow save closes only its own editor
+  - a slow delete leaves a new note alone
+  - text cannot change while it is being saved
+  - Enter while composing a word is not a command
+  - closing a note gives focus back to it
+  - closing search leaves the reader where they are
+  - another session starts without this one's draft
+  - a note that runs past the loaded turns says so
 requiredMutationNames:
+  - a late save closes the open editor
+  - a draft follows the reader to another session
   - a new note starts shared
   - a failed save drops the text
   - the range end is dropped
   - closing the editor drops the text
   - someone else's note can be edited
 mutations:
+  - name: a late save closes the open editor
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "setDraft((current) => (current === finished ? null : current))"
+    replace: "setDraft(null)"
+    expectedDiagnostic: "a slow save closes only its own editor"
+  - name: a draft follows the reader to another session
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "  if (owner !== sessionId) {"
+    replace: "  if (false) {"
+    expectedDiagnostic: "another session starts without this one's draft"
   - name: a new note starts shared
     file: src/ui/transcript/useTurnNotes.jsx
-    find: "notes.readers?.[0]?.reader ?? NoteReader.OnlyYou"
-    replace: "NoteReader.Readers"
-    expectedDiagnostic: "a new note is only yours unless you say otherwise"
+    find: "? NoteReader.OnlyYou : readers[0].reader"
+    replace: "? readers?.[0]?.reader ?? NoteReader.OnlyYou : readers[0].reader"
+    expectedDiagnostic: "a new note is only yours whatever order the host lists"
   - name: a failed save drops the text
     file: src/ui/transcript/Notes.jsx
     find: "      setState({ saving: false, failed: true })\n"
     replace: "      onSaved()\n"
     expectedDiagnostic: "a failed save keeps the text"
   - name: the range end is dropped
-    file: src/ui/transcript/notes.js
+    file: src/ui/transcript/transcript-notes.js
     find: "Math.max(entry.targetEntryIndex, entry.targetEntryEndIndex ?? entry.targetEntryIndex)"
     replace: "entry.targetEntryIndex"
     expectedDiagnostic: "the range, the author and the time survive"
   - name: closing the editor drops the text
     file: src/ui/transcript/useTurnNotes.jsx
-    find: "    else keep(draft)\n"
-    replace: ""
+    find: "if (next.text.trim()) keptRef"
+    replace: "if (false) keptRef"
     expectedDiagnostic: "closing the editor keeps what was typed"
   - name: someone else's note can be edited
     file: src/ui/transcript/Notes.jsx
