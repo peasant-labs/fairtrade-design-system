@@ -11,6 +11,7 @@
    Cases: scripts/testdata/app-sidebar.yaml (+ .manifest.yaml).
    Run: node scripts/app-sidebar.test.mjs; mutations: node scripts/parts-mutations.mjs
    scripts/app-sidebar.test.mjs scripts/testdata/app-sidebar.manifest.yaml. */
+import { readFileSync } from 'node:fs'
 import { loadFixturePair, withMountedSource, click, keydown, createReport } from './mounted-parts.mjs'
 import { closed } from '../src/ui/closed-value.js'
 
@@ -285,14 +286,18 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         report.check(same(actual, row.expected), `${name}: the gear must be ${JSON.stringify(row.expected)}, received ${JSON.stringify(actual)}`)
         await mounted.unmount()
       } else if (row.kind === 'brand') {
+        // the drawn mark is the app-icon family's stalk with the row's number of awn pairs
+        const family = JSON.parse(readFileSync('brand/app-icons.json', 'utf8'))
+        const stalk = [family.stem, ...family.branchPairs.slice(0, row.awnPairs).flat()]
+        const expected = row.expected.map(({ visibleText, ...brand }) => ({ ...brand, mark: stalk, visibleText }))
         const mounted = await mount(React.createElement(AppSidebar, propsFor(row)))
         const brands = [...mounted.container.querySelectorAll('.asb-brand')]
         const looks = brands.map((brand) => {
           const shown = brand.cloneNode(true)
           shown.querySelectorAll('.asb-sr, [aria-hidden="true"]').forEach((hidden) => hidden.remove())
-          return { tag: brand.tagName, name: spoken(brand), title: brand.getAttribute('title'), mark: !!brand.querySelector('svg.asb-mark'), visibleText: shown.textContent.trim() }
+          return { tag: brand.tagName, name: spoken(brand), title: brand.getAttribute('title'), mark: [...brand.querySelectorAll('svg.asb-mark path')].map((path) => path.getAttribute('d')), visibleText: shown.textContent.trim() }
         })
-        report.check(same(looks, row.expected), `${name}: the brand is the mark alone, expected ${JSON.stringify(row.expected)}, received ${JSON.stringify(looks)}`)
+        report.check(same(looks, expected), `${name}: the brand is the mark alone, expected ${JSON.stringify(expected)}, received ${JSON.stringify(looks)}`)
         await mounted.unmount()
       } else if (row.kind === 'collapse') {
         const calls = []

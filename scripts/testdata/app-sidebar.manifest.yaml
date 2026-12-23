@@ -57,6 +57,7 @@ requiredMutationNames:
   - the switcher lists the current app
   - another app opens in the same tab
   - the brand shows the wordmark
+  - the mark grows a third pair of awns
   - the collapse handle leaves the brand row
   - the footer loses the theme toggle
   - search leaves the sidebar
@@ -113,6 +114,11 @@ mutations:
     file: src/ui/AppSidebar.jsx
     find: '<span className="asb-sr">{brand}</span>'
     replace: '<span className="asb-wordmark">{brand}</span>'
+    expectedDiagnostic: "the brand is the mark alone: the brand is the mark alone"
+  - name: the mark grows a third pair of awns
+    file: src/ui/brand-geometry.js
+    find: "'M9 11l4-3'])"
+    replace: "'M9 11l4-3', 'M9 15l-4-3', 'M9 15l4-3'])"
     expectedDiagnostic: "the brand is the mark alone: the brand is the mark alone"
   - name: the collapse handle leaves the brand row
     file: src/ui/AppSidebar.jsx

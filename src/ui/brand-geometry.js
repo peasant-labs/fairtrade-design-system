@@ -78,9 +78,14 @@ export function brandViewBox(key) {
   return BRAND_VIEW_BOX[key] ?? '0 0 24 24'
 }
 
-/* the wheat stalk: a 32x32 stroke drawing (round caps, no fill) in currentColor. */
+/* the wheat stalk every app draws as its logo: a stroke drawing in currentColor, square caps, two
+   pairs of awns. The geometry is the app-icon family's (brand/app-icons.json), where the number of
+   pairs tells one app's favicon from another's; inside an app the mark always has two.
+   scripts/app-sidebar.test.mjs fails if the two sources drift. The stalk is drawn on an 18x22 grid;
+   the view box squares it so a caller can size it with one number. */
 export const WHEAT_LOGO = Object.freeze({
-  viewBox: '0 0 32 32',
-  strokeWidth: 2.1,
-  paths: Object.freeze(['M16 27V8', 'M16 21l-5.5-6', 'M16 21l5.5-6', 'M16 15l-5-5.5', 'M16 15l5-5.5']),
+  viewBox: '-2 0 22 22',
+  strokeWidth: 1.6,
+  strokeLinecap: 'square',
+  paths: Object.freeze(['M9 21V3', 'M9 7 5 4', 'M9 7l4-3', 'M9 11 5 8', 'M9 11l4-3']),
 })

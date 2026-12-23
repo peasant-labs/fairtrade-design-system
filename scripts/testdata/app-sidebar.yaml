@@ -94,9 +94,11 @@ cases:
   - name: the brand is the mark alone
     kind: brand
     props: {app: online, homeHref: /}
+    # two pairs of awns inside every app; the pair count differs only between favicons
+    awnPairs: 2
     expected:
-      - {tag: A, name: peasant, title: peasant, mark: true, visibleText: ''}
-      - {tag: A, name: peasant, title: peasant, mark: true, visibleText: ''}
+      - {tag: A, name: peasant, title: peasant, visibleText: ''}
+      - {tag: A, name: peasant, title: peasant, visibleText: ''}
   # The switcher: the docs and community. The app the reader is in is left out (it is not a
   # destination), online and local never appear in any app, and an entry with no href is left out;
   # every listed app is a link that opens in a new tab unless its entry names a target.

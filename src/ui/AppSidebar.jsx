@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { AppWindow, BookOpen, ChevronLeft, ExternalLink, Globe, Laptop, MessagesSquare, Moon, Search, Settings, Sun } from 'lucide-react'
 import Menu from './Menu.jsx'
+import { WHEAT_LOGO } from './brand-geometry.js'
 import './AppSidebar.css'
 
 /* the shared app sidebar every peasant app screen mounts: the hosted app (online), the local app
@@ -197,16 +198,13 @@ function offsetWithin(el, container) {
   return { top, left }
 }
 
+/* the logo cropped to its own width, so the mark's left edge sits on the column's edge */
+const WHEAT_MARK_VIEW_BOX = '0 0 18 22'
+
 function WheatMark() {
   return (
-    <svg className="asb-mark" viewBox="0 0 18 22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square">
-      <path d="M9 21V3" />
-      <path d="M9 7 5 4" />
-      <path d="M9 7l4-3" />
-      <path d="M9 11 5 8" />
-      <path d="M9 11l4-3" />
-      <path d="M9 15l-4-3" />
-      <path d="M9 15l4-3" />
+    <svg className="asb-mark" viewBox={WHEAT_MARK_VIEW_BOX} aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth={WHEAT_LOGO.strokeWidth} strokeLinecap={WHEAT_LOGO.strokeLinecap}>
+      {WHEAT_LOGO.paths.map((d) => <path key={d} d={d} />)}
     </svg>
   )
 }
