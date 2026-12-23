@@ -26,7 +26,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   }
   for (const row of fixture.links) {
     same(row.name, openLink(row.text, row.caret)?.query ?? null, row.query)
-    if (row.inserted) same(`${row.name}: inserted`, insertLink(row.text, row.caret, { title: 'a [title]', href: '/s?turn=1' }).text, row.inserted)
+    if (row.inserted) same(`${row.name}: inserted`, insertLink(row.text, row.caret, { title: 'what only the writer sees', linkText: row.linkText, kind: NoteTargetKind.Note, href: '/s?turn=1' }).text, row.inserted)
   }
 
   const elsewhere = { ...fixture.elsewhere, kind: Object.values(NoteTargetKind).find((kind) => kind.wire === fixture.elsewhere.kind) }
@@ -38,7 +38,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       items,
       ...(row.readers ? { readers: row.readers.map((wire) => ({ reader: readerOf(wire) })) } : {}),
       ...(row.readOnly ? {} : {
-        save: async (draft) => { if (row.fails) throw new Error('refused'); saves.push(plain(draft)); await slow() },
+        save: async (draft) => { if (!row.fails) saves.push(plain(draft)); await slow(); if (row.fails) throw new Error('refused') },
         remove: async (id) => { removes.push(id); await slow() },
         search: async (query) => (elsewhere.title.toLowerCase().includes(query.toLowerCase()) ? [elsewhere] : []),
       }),
@@ -85,6 +85,9 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         const held = window.document.activeElement
         same(`${name}: focus`, held === window.document.body ? null : held.dataset.note ?? nameOf(held), step.focus)
       }
+      if (step.unsaved) same(`${name}: not saved`, all('[role="alert"] button.txn-note[data-unsaved]').map((card) => [text(card.querySelector('.txn-note-where')), text(card.querySelector('.txn-note-peek'))].join(' | ')), step.unsaved)
+      if (step.cannotSave) report.check($('.txn-note footer button').disabled, `${name}: it cannot be saved yet`)
+      if (step.asks) same(`${name}: the question`, text($('.txn-note-readers legend')), step.asks)
       if (step.locked) report.check(area.readOnly, `${name}: the text is locked`)
 
       if (step.toggle !== undefined) same(`${name}: toggle`, text($('.txn-notes-toggle')), step.toggle)
@@ -94,7 +97,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       if (step.covers) same(`${name}: turns marked`, all('.txn-turnrow[data-noted] [id^="turn-"]').map((node) => Number(node.id.slice(5))), step.covers)
       if (step.from) same(`${name}: linked from`, all('.txn-note-from a').map(text), step.from)
       if (step.choices) same(`${name}: choices`, all('.txn-note-readers label').map(text), step.choices)
-      if (step.chosen) same(`${name}: chosen`, $('.txn-note-readers input:checked')?.value, step.chosen)
+      if (step.chosen !== undefined) same(`${name}: chosen`, $('.txn-note-readers input:checked')?.value ?? null, step.chosen)
       if (step.controls) same(`${name}: controls`, all('.txn-note.is-open button').map(nameOf), step.controls)
       if (step.targets) same(`${name}: link targets`, all('.txn-note-targets b').map(text), step.targets)
       if (step.text !== undefined) same(`${name}: the text`, $('.txn-note textarea')?.value ?? null, step.text)

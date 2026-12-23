@@ -7,6 +7,7 @@ requiredAdapterNames:
   - a replaced note is gone
 requiredLinkNames:
   - the link being typed
+  - a title the host did not clear stays out of the link
   - a closed link is left alone
   - a new line ends it
 requiredViewerNames:
@@ -24,12 +25,19 @@ requiredViewerNames:
   - someone else's note cannot be changed
   - a reader who cannot write only reads
   - two brackets link to a turn or another session
+  - a link to a private note is named by its turns
+  - a link to a note others can read keeps its words
+  - a note is never shared without a choice
   - a link in a note keeps the host's lasting address
   - a note on a hidden turn moves to the row above
   - hiding the margin keeps the count
   - a new note is only yours whatever order the host lists
   - a slow save closes only its own editor
   - a slow delete leaves a new note alone
+  - a save refused after the note was closed is still shown
+  - a save refused after the margin was closed opens it again
+  - a refused save stays with its session
+  - a link cannot be picked while the note is being saved
   - text cannot change while it is being saved
   - Enter while composing a word is not a command
   - closing a note gives focus back to it
@@ -45,10 +53,46 @@ requiredMutationNames:
   - a range covers one turn too many
   - closing the editor drops the text
   - someone else's note can be edited
+  - a private note's words reach the link
+  - a target's own title reaches the link
+  - others can read it without a choice
+  - a refusal after closing is dropped
+  - a refusal follows the reader to another session
+  - a link changes the note being saved
 mutations:
+  - name: a private note's words reach the link
+    file: src/ui/transcript/transcript-notes.js
+    find: "note.reader.wire === NoteReader.Readers.wire ? title : range"
+    replace: "title"
+    expectedDiagnostic: "a link to a private note is named by its turns"
+  - name: a target's own title reaches the link
+    file: src/ui/transcript/transcript-notes.js
+    find: "target.linkText || target.kind.label"
+    replace: "target.linkText || target.title"
+    expectedDiagnostic: "a title the host did not clear stays out of the link"
+  - name: others can read it without a choice
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "? NoteReader.OnlyYou : null)"
+    replace: "? NoteReader.OnlyYou : readers[0].reader)"
+    expectedDiagnostic: "a note is never shared without a choice"
+  - name: a refusal after closing is dropped
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "mark(key, { ...state, saving: false, failed: true })"
+    replace: "mark(key, null)"
+    expectedDiagnostic: "a save refused after the note was closed is still shown"
+  - name: a refusal follows the reader to another session
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "save.failed && save.session === sessionId &&"
+    replace: "save.failed &&"
+    expectedDiagnostic: "a refused save stays with its session"
+  - name: a link changes the note being saved
+    file: src/ui/transcript/Notes.jsx
+    find: "open.start !== dismissed && !state.saving ?"
+    replace: "open.start !== dismissed ?"
+    expectedDiagnostic: "a link cannot be picked while the note is being saved"
   - name: a late save closes the open editor
     file: src/ui/transcript/useTurnNotes.jsx
-    find: "setDraft((current) => (current === finished ? null : current))"
+    find: "setDraft((current) => (current && draftKey(sessionRef.current, current) === key ? null : current))"
     replace: "setDraft(null)"
     expectedDiagnostic: "a slow save closes only its own editor"
   - name: a draft follows the reader to another session
@@ -58,13 +102,13 @@ mutations:
     expectedDiagnostic: "another session starts without this one's draft"
   - name: a new note starts shared
     file: src/ui/transcript/useTurnNotes.jsx
-    find: "? NoteReader.OnlyYou : readers[0].reader"
-    replace: "? readers?.[0]?.reader ?? NoteReader.OnlyYou : readers[0].reader"
+    find: "? NoteReader.OnlyYou : null)"
+    replace: "? readers?.[0]?.reader ?? NoteReader.OnlyYou : null)"
     expectedDiagnostic: "a new note is only yours whatever order the host lists"
   - name: a failed save drops the text
-    file: src/ui/transcript/Notes.jsx
-    find: "      setState({ saving: false, failed: true })\n"
-    replace: "      onSaved()\n"
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "      if (sessionRef.current === sessionId) show(true)\n      return\n"
+    replace: ""
     expectedDiagnostic: "a failed save keeps the text"
   - name: the range end is dropped
     file: src/ui/transcript/transcript-notes.js

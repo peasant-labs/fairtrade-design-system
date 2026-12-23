@@ -58,7 +58,8 @@ export const NOTE_TYPE_ID = 'user.custom_label'
  * @typedef {object} NoteTarget
  * @property {string} id
  * @property {NoteTargetKind} kind
- * @property {string} title
+ * @property {string} title             what the writer sees while choosing it
+ * @property {string} [linkText]        the words the link then shows, to everyone who can read the note. Give the title here only when all of them may read what it goes to; without it the link says only what kind of thing that is
  * @property {string} [detail]
  * @property {string} href
  */
@@ -68,7 +69,7 @@ export const NOTE_TYPE_ID = 'user.custom_label'
  * then show with no control to change them.
  * @typedef {object} TranscriptNotes
  * @property {TranscriptNote[]} items
- * @property {{ reader: NoteReader, detail?: string }[]} [readers]  the choices a new note has; only-you alone when left out. A new note starts as only-you whenever that is one of them
+ * @property {{ reader: NoteReader, detail?: string }[]} [readers]  the choices a new note has; only-you alone when left out. A new note starts as only-you when that is one of them; otherwise nothing is chosen, and it cannot be saved until its writer chooses
  * @property {(draft: NoteDraft) => Promise<unknown>} [save]
  * @property {(id: string) => Promise<unknown>} [remove]
  * @property {(query: string) => Promise<NoteTarget[]>} [search]    other sessions and their notes, for `[[`; this session's turns and notes are always offered
@@ -139,11 +140,11 @@ export function openLink(text, caret) {
   return /[\]\n]/.test(query) ? null : { start, query }
 }
 
-/** Replaces the open `[[…` with a link. @param {string} text @param {number} caret @param {NoteTarget} target */
+/** Replaces the open `[[…` with a link. The target's own title stays out of the text. @param {string} text @param {number} caret @param {NoteTarget} target */
 export function insertLink(text, caret, target) {
   const open = openLink(text, caret)
   if (!open) return { text, caret }
-  const link = `[${target.title.replace(/[[\]\\]/g, '\\$&')}](<${target.href.replace(/[<>\n]/g, encodeURIComponent)}>)`
+  const link = `[${(target.linkText || target.kind.label).replace(/[[\]\\]/g, '\\$&')}](<${target.href.replace(/[<>\n]/g, encodeURIComponent)}>)`
   return { text: text.slice(0, open.start) + link + text.slice(caret), caret: open.start + link.length }
 }
 
@@ -159,12 +160,15 @@ export function targetsHere({ query, turns, notes, hrefOf }) {
   const found = []
   for (const note of notes) {
     const text = plainTextPreview(note.text)
-    if (wanted && text.toLowerCase().includes(wanted)) found.push({ id: `note-${note.id}`, kind: NoteTargetKind.Note, title: text.slice(0, 80), detail: noteRange(noteTurns(note, turns)), href: hrefOf(note.turnIndex) })
+    if (!wanted || !text.toLowerCase().includes(wanted)) continue
+    const title = text.slice(0, 80), range = noteRange(noteTurns(note, turns))
+    // the note being written can be shared later, so a private one is only ever named by its turns
+    found.push({ id: `note-${note.id}`, kind: NoteTargetKind.Note, title, linkText: note.reader.wire === NoteReader.Readers.wire ? title : range, detail: range, href: hrefOf(note.turnIndex) })
   }
   for (const turn of turns) {
     const at = recordedTurnIndex(turn), text = plainTextPreview(turn.displayContent ?? turn.content)
     if (at === undefined || turn.numberAbsent || !text) continue
-    if (turn.label.toLowerCase().startsWith(wanted) || (wanted.length > 1 && text.toLowerCase().includes(wanted))) found.push({ id: `turn-${turn.index}`, kind: NoteTargetKind.Turn, title: `#${turn.label}`, detail: text.slice(0, 120), href: hrefOf(at) })
+    if (turn.label.toLowerCase().startsWith(wanted) || (wanted.length > 1 && text.toLowerCase().includes(wanted))) found.push({ id: `turn-${turn.index}`, kind: NoteTargetKind.Turn, title: `#${turn.label}`, linkText: `#${turn.label}`, detail: text.slice(0, 120), href: hrefOf(at) })
   }
   return found.slice(0, TARGET_LIMIT)
 }

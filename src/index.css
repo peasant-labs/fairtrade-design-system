@@ -4794,6 +4794,7 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 .txn-notes { position: relative; block-size: 0; display: grid; align-content: start; gap: var(--sp-4); min-inline-size: 0; font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
 .txn-note { display: block; min-inline-size: 0; }
 button.txn-note { inline-size: 100%; padding: 0 0 0 var(--sp-3); border: 0; border-inline-start: var(--bd-strong); background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+button.txn-note[data-unsaved] .txn-note-where { color: var(--danger); }
 button.txn-note:hover { border-inline-start-color: var(--ink-2); }
 button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-note-where { display: flex; align-items: center; min-block-size: var(--target-min); }

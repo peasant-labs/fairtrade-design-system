@@ -16,7 +16,8 @@ adapter:
   - {name: a note on the session as a whole has no turn to sit beside, annotation: {id: a4, typeId: user.custom_label, value: whole, createdAt: 0}, note: null}
   - {name: a replaced note is gone, annotation: {id: a5, typeId: user.custom_label, targetEntryIndex: 4, value: old, createdAt: 0, supersededBy: a6}, note: null}
 links:
-  - {name: the link being typed, text: 'see [[cur', caret: 9, query: cur, inserted: 'see [a \[title\]](</s?turn=1>)'}
+  - {name: the link being typed, text: 'see [[cur', caret: 9, query: cur, linkText: 'a [title]', inserted: 'see [a \[title\]](</s?turn=1>)'}
+  - {name: a title the host did not clear stays out of the link, text: 'see [[cur', caret: 9, query: cur, inserted: 'see [note](</s?turn=1>)'}
   - {name: a closed link is left alone, text: 'see [[cur]] and', caret: 15, query: null}
   - {name: a new line ends it, text: "see [[cur\nand", caret: 13, query: null}
 # readers is what the host offers; saves lists what the host was asked to store.
@@ -88,6 +89,23 @@ viewer:
     steps:
       - {add: turn 18a, type: 'as in [[checklist', targets: [Checklist]}
       - {key: Enter, text: 'as in [Checklist](</other?turn=52>)'}
+  - name: a link to a private note is named by its turns
+    notes: [root]
+    readers: [only-you, readers]
+    steps:
+      - {add: turn 19, reader: readers, type: 'see [[root cause', targets: ['Root cause: the cursor compared only occurred_at.']}
+      - {key: Enter, text: 'see [#18a–18b](</s?turn=42>)'}
+  - name: a link to a note others can read keeps its words
+    notes: [lint]
+    steps:
+      - {add: turn 19, type: 'see [[same tie', targets: ['Same tie as #18a.']}
+      - {key: Enter, text: 'see [Same tie as #18a.](</s?turn=48>)'}
+  - name: a note is never shared without a choice
+    readers: [readers]
+    steps:
+      - {add: turn 18a, type: for whom, chosen: null, asks: choose who can read this note, cannotSave: true}
+      - {reader: readers, chosen: readers, asks: who can read this note}
+      - {save: true, saves: [{turnIndex: 42, endTurnIndex: 42, text: for whom, reader: readers}]}
   - name: a link in a note keeps the host's lasting address
     turnHref: true
     steps:
@@ -121,10 +139,42 @@ viewer:
       - {press: delete}
       - {add: turn 19, type: second}
       - {answer: true, text: second}
+  - name: a save refused after the note was closed is still shown
+    slow: true
+    fails: true
+    steps:
+      - {add: turn 18a, type: do not lose me, save: true}
+      - {key: Escape, text: null, unsaved: []}
+      - {answer: true, unsaved: ['#18a, not saved | do not lose me']}
+      - {open: '#18a, not saved', text: do not lose me, alert: could not save this note. your text is still here., unsaved: []}
+      - {key: Escape, unsaved: ['#18a, not saved | do not lose me']}
+  - name: a save refused after the margin was closed opens it again
+    slow: true
+    fails: true
+    notes: [root]
+    steps:
+      - {add: turn 19, type: do not lose me, save: true}
+      - {press: notes 1, text: null}
+      - {answer: true, alert: could not save this note. your text is still here., text: do not lose me}
+  - name: a refused save stays with its session
+    slow: true
+    fails: true
+    steps:
+      - {add: turn 18a, type: only for this one, save: true}
+      - {session: another}
+      - {answer: true, unsaved: [], text: null}
+      - {session: demo-activity-export, unsaved: ['#18a, not saved | only for this one']}
+  - name: a link cannot be picked while the note is being saved
+    slow: true
+    steps:
+      - {add: turn 18a, type: 'as in [[checklist', targets: [Checklist]}
+      - {save: true, targets: []}
+      - {key: Enter, text: 'as in [[checklist'}
+      - {answer: true, saves: [{turnIndex: 42, endTurnIndex: 42, text: 'as in [[checklist', reader: only-you}]}
   - name: text cannot change while it is being saved
     slow: true
     steps:
-      - {add: turn 18a, type: first, save: true, locked: true}
+      - {add: turn 18a, type: first, save: true, locked: true, focus: note}
   - name: Enter while composing a word is not a command
     steps:
       - {add: turn 18a, type: 'as in [[checklist', targets: [Checklist]}
@@ -156,4 +206,4 @@ notes:
   root: {id: root, turnIndex: 42, endTurnIndex: 43, text: 'Root cause: the cursor compared only `occurred_at`.', reader: only-you, mine: true}
   lint: {id: lint, turnIndex: 48, endTurnIndex: 50, text: 'Same tie as [#18a](</s?turn=42>).', reader: readers, mine: true}
   theirs: {id: theirs, turnIndex: 42, endTurnIndex: 42, text: From a teammate, reader: readers, mine: false, author: alice-demo}
-elsewhere: {id: check, kind: note, title: Checklist, detail: 'Building a REST API, #52', href: '/other?turn=52'}
+elsewhere: {id: check, kind: note, title: Checklist, linkText: Checklist, detail: 'Building a REST API, #52', href: '/other?turn=52'}

@@ -131,12 +131,18 @@ the real viewer for every case. No wire field is involved.
   `notesFromAnnotations(annotations, { reader, mine })` makes them from the free-text turn
   annotations (`NOTE_TYPE_ID`) both backends store. The caller states who can read them, because
   that is a fact of where the list was read from.
-- `readers` are the choices a new note has, the first one preselected. Without it a note is
-  `NoteReader.OnlyYou`. A host must never send an only-you note off the computer it was written on.
-- `save(draft)` and `remove(id)` return promises. A rejected save keeps the text and says so.
+- `readers` are the choices a new note has. Only-you is chosen at the start whenever it is one of
+  them, in any order. When it isn't, nothing is chosen and the note can't be saved until its writer
+  chooses. Without `readers` a note is `NoteReader.OnlyYou`. A host must never send an only-you note
+  off the computer it was written on.
+- `save(draft)` and `remove(id)` return promises. A rejected save keeps the text and says
+  so, also when the writer has closed the note by then.
   Without `save` the notes are read only.
 - `search(query)` offers other sessions and notes after `[[`; this session's own turns and notes are
-  always offered. A link is ordinary Markdown to the host's `anchorHref`.
+  always offered. A link is ordinary Markdown to the host's `anchorHref`. The writer sees a target's
+  `title` while choosing; the link in the note shows its `linkText`, which everyone who can read the
+  note sees. Give `linkText` only when all of them may read the target. Without it the link says
+  "session" or "note". An only-you note of this session is named by its turns.
 - `linkedFrom` names the places outside this session that link to a note. Links between notes of
   this session are worked out in the page.
 

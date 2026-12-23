@@ -36,17 +36,18 @@ const EDGE = 8
 const ONLY_YOU = Object.freeze([{ reader: NoteReader.OnlyYou }])
 const TARGET_ICONS = { [NoteTargetKind.Session.wire]: ScrollText, [NoteTargetKind.Turn.wire]: CornerDownRight, [NoteTargetKind.Note.wire]: StickyNote }
 const messages = ({ count, whole }) => `${formatInteger(count)} ${whole ? '' : 'loaded '}${count === 1 ? 'message' : 'messages'}`
-const isReader = (a, b) => a.wire === b.wire
+const isReader = (a, b) => a?.wire === b?.wire
 
 const ReaderIcon = ({ reader }) => (isReader(reader, NoteReader.OnlyYou) ? <Lock size={14} aria-hidden="true" /> : <Users size={14} aria-hidden="true" />)
 
-/** One explicit choice per note. With a single choice there is nothing to pick, so it is stated. */
+/** One explicit choice per note. A note that can only be private has nothing to pick, so that is stated;
+    anything that lets others read it is picked by its writer, even when it is the only choice. */
 function ReaderChoice({ choices, value, onChange, disabled }) {
   const name = useId()
-  if (choices.length === 1) return <p className="txn-note-reader"><ReaderIcon reader={value} /> {value.label}</p>
+  if (value && choices.length === 1 && isReader(choices[0].reader, NoteReader.OnlyYou)) return <p className="txn-note-reader"><ReaderIcon reader={value} /> {value.label}</p>
   return (
     <fieldset className="txn-note-readers" disabled={disabled}>
-      <legend>who can read this note</legend>
+      <legend>{value ? 'who can read this note' : 'choose who can read this note'}</legend>
       {choices.map(({ reader, detail }) => (
         <label key={reader.wire}>
           <input type="radio" name={name} value={reader.wire} checked={isReader(reader, value)} onChange={() => onChange(reader)} />
@@ -71,40 +72,48 @@ function useTargets(query, session, search) {
 }
 
 /**
+ * The text lives here while it is typed, so a key press draws this note and not the transcript.
  * @param {object} props
- * @param {NoteDraft} props.draft
+ * @param {() => NoteDraft} props.latest          the draft as it was last typed
+ * @param {{ saving: boolean, failed: boolean }} props.state
  * @param {(draft: NoteDraft) => void} props.onChange
+ * @param {(draft: NoteDraft) => void} props.onSave
  * @param {() => void} props.onClose
- * @param {() => void} props.onSaved
  */
-function NoteEditor({ draft, arrivingRef, onChange, onClose, onSaved, notes, session, range, canGrow, canShrink, onResize }) {
+function NoteEditor({ latest, state, arrivingRef, onChange, onSave, onClose, notes, session, range, ends }) {
+  const [draft, setDraft] = useState(latest)
   const [caret, setCaret] = useState(draft.text.length)
   const [at, setAt] = useState(0)
-  const [state, setState] = useState({ saving: false, failed: false })
   const [dismissed, setDismissed] = useState(-1)
   const ref = useRef(null)
   const listId = useId()
   const open = openLink(draft.text, caret)
-  const targets = useTargets(open && open.start !== dismissed ? open.query : null, session, notes.search)
+  // what is being saved cannot change, so nothing is offered to put in it
+  const targets = useTargets(open && open.start !== dismissed && !state.saving ? open.query : null, session, notes.search)
   const current = Math.min(at, targets.length - 1)
+  const end = ends.indexOf(draft.endTurnIndex)
+  const ready = !state.saving && !!draft.reader && draft.text.trim() !== ''
   useArrival(arrivingRef, ref)
 
+  function change(part) {
+    if (state.saving) return
+    const next = { ...draft, ...part }
+    setDraft(next)
+    onChange(next)
+  }
   function pick(target) {
+    if (state.saving) return
     const next = insertLink(draft.text, caret, target)
-    onChange({ ...draft, text: next.text })
+    change({ text: next.text })
     setCaret(next.caret)
     setAt(0)
     requestAnimationFrame(() => { ref.current?.focus({ preventScroll: true }); ref.current?.setSelectionRange(next.caret, next.caret) })
   }
-  async function save() {
-    if (!draft.text.trim() || state.saving) return
-    setState({ saving: true, failed: false })
-    try {
-      await notes.save({ ...draft, text: draft.text.trim() })
-      onSaved()
-    } catch {
-      setState({ saving: false, failed: true })
-    }
+  function save() {
+    if (!ready) return
+    // the button is off while it saves, and a key pressed on it then would go nowhere
+    ref.current?.focus({ preventScroll: true })
+    onSave(draft)
   }
   function onKeyDown(event) {
     // a key that belongs to the word being composed is never a command
@@ -127,8 +136,8 @@ function NoteEditor({ draft, arrivingRef, onChange, onClose, onSaved, notes, ses
       </header>
       <div className="txn-note-size">
         <span className="tnum" aria-live="polite">covers {messages(range)}</span>
-        <button type="button" aria-label="cover one message less" disabled={!canShrink || state.saving} onClick={() => onResize(-1)}><Minus size={14} aria-hidden="true" /></button>
-        <button type="button" aria-label="cover one message more" disabled={!canGrow || state.saving} onClick={() => onResize(1)}><Plus size={14} aria-hidden="true" /></button>
+        <button type="button" aria-label="cover one message less" disabled={end <= 0 || state.saving} onClick={() => change({ endTurnIndex: ends[end - 1] })}><Minus size={14} aria-hidden="true" /></button>
+        <button type="button" aria-label="cover one message more" disabled={end < 0 || end >= ends.length - 1 || state.saving} onClick={() => change({ endTurnIndex: ends[end + 1] })}><Plus size={14} aria-hidden="true" /></button>
       </div>
       <textarea
         ref={ref}
@@ -141,7 +150,7 @@ function NoteEditor({ draft, arrivingRef, onChange, onClose, onSaved, notes, ses
         aria-expanded={targets.length > 0 ? true : undefined}
         aria-controls={targets.length > 0 ? listId : undefined}
         aria-activedescendant={targets.length > 0 ? `${listId}-${current}` : undefined}
-        onChange={(event) => { onChange({ ...draft, text: event.target.value }); setCaret(event.target.selectionStart); setAt(0); setDismissed(-1) }}
+        onChange={(event) => { change({ text: event.target.value }); setCaret(event.target.selectionStart); setAt(0); setDismissed(-1) }}
         onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
         onKeyDown={onKeyDown}
       />
@@ -158,9 +167,9 @@ function NoteEditor({ draft, arrivingRef, onChange, onClose, onSaved, notes, ses
           })}
         </ul>
       )}
-      <ReaderChoice choices={notes.readers ?? ONLY_YOU} value={draft.reader} disabled={state.saving} onChange={(reader) => onChange({ ...draft, reader })} />
+      <ReaderChoice choices={notes.readers ?? ONLY_YOU} value={draft.reader} disabled={state.saving} onChange={(reader) => change({ reader })} />
       {state.failed && <p className="txn-note-failed" role="alert">could not save this note. your text is still here.</p>}
-      <footer><button type="button" className="btn btn-primary btn-sm" aria-keyshortcuts="Meta+Enter Control+Enter" disabled={state.saving || !draft.text.trim()} onClick={save}>{state.saving ? 'saving…' : 'save'}</button></footer>
+      <footer><button type="button" className="btn btn-primary btn-sm" aria-keyshortcuts="Meta+Enter Control+Enter" disabled={!ready} onClick={save}>{state.saving ? 'saving…' : 'save'}</button></footer>
     </section>
   )
 }
@@ -222,11 +231,15 @@ function OpenNote({ note, arrivingRef, range, notes, session, copied, onCopy, on
  * @param {NoteDraft | null} props.draft        the draft that starts here
  * @param {(draft: NoteDraft) => void} props.onEdit   opens a saved note as a draft
  * @param {(draft: NoteDraft) => void} props.onDraft  the draft changed
- * @param {(saved: boolean, draft: NoteDraft) => void} props.onDone  this draft was saved, or its editor was closed
+ * @param {(draft: NoteDraft) => NoteDraft} props.latestOf  a draft as it was last typed
+ * @param {{ saving: boolean, failed: boolean }} props.saveState  of the draft that starts here
+ * @param {NoteDraft[]} props.unsaved           drafts of this row whose save failed after their editor was closed
+ * @param {(draft: NoteDraft) => void} props.onSave
+ * @param {(draft: NoteDraft) => void} props.onDone  the draft's editor was closed
  * @param {(turnIndex: number) => void} [props.onCopy]
  * @param {number | null} [props.copied]        the turn whose link was just copied
  */
-export function TurnNotes({ items, notes, session, openId, onOpen, onClose, arrivingRef, draft, onEdit, onDraft, onDone, onCopy, copied }) {
+export function TurnNotes({ items, notes, session, openId, onOpen, onClose, arrivingRef, draft, latestOf, saveState, unsaved, onEdit, onDraft, onSave, onDone, onCopy, copied }) {
   const rangeOf = (span) => {
     const covered = noteTurns(span, session.turns), whole = session.complete || rangeLoaded(span, session.turns)
     // a range that goes on past the loaded turns names only where it starts
@@ -236,7 +249,6 @@ export function TurnNotes({ items, notes, session, openId, onOpen, onClose, arri
   }
   // a range ends on a turn that has an address, so it can be stored and found again
   const ends = draft ? noteTurns({ turnIndex: draft.turnIndex, endTurnIndex: Infinity }, session.turns).map(recordedTurnIndex) : []
-  const end = draft ? ends.indexOf(draft.endTurnIndex) : -1
   return (
     <div className="txn-notes">
       {items.map((note) => {
@@ -250,12 +262,18 @@ export function TurnNotes({ items, notes, session, openId, onOpen, onClose, arri
           </button>
         )
       })}
+      {unsaved.map((failed) => (
+        <div key={`unsaved-${failed.id ?? `new-${failed.turnIndex}`}`} role="alert">
+          <button type="button" className="txn-note" data-unsaved onClick={() => onEdit(failed)}>
+            <span className="txn-note-where tnum">{rangeOf(failed).label}, not saved</span>
+            <span className="txn-note-peek">{plainTextPreview(failed.text)}</span>
+          </button>
+        </div>
+      ))}
       {draft && (
         <NoteEditor
-          key={draft.id ?? `new-${draft.turnIndex}`} draft={draft} arrivingRef={arrivingRef} range={rangeOf(draft)} notes={notes} session={session}
-          canGrow={end >= 0 && end < ends.length - 1} canShrink={end > 0}
-          onResize={(step) => onDraft({ ...draft, endTurnIndex: ends[end + step] })}
-          onChange={onDraft} onClose={() => onDone(false, draft)} onSaved={() => onDone(true, draft)}
+          key={draft.id ?? `new-${draft.turnIndex}`} latest={() => latestOf(draft)} state={saveState} arrivingRef={arrivingRef} range={rangeOf(draft)} ends={ends} notes={notes} session={session}
+          onChange={onDraft} onSave={onSave} onClose={() => onDone(draft)}
         />
       )}
     </div>

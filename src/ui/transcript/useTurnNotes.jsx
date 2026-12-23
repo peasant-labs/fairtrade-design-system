@@ -7,8 +7,10 @@ import { formatInteger } from '../format.js'
 /** @typedef {import('./transcript-notes.js').NoteDraft} NoteDraft */
 
 const draftKey = (session, draft) => JSON.stringify([session, draft.id ?? null, draft.turnIndex])
-/* "only you" is where a note starts whenever the host can keep one private, whatever order it lists. */
-const firstReader = (readers) => (!readers?.length || readers.some(({ reader }) => reader.wire === NoteReader.OnlyYou.wire) ? NoteReader.OnlyYou : readers[0].reader)
+/* "only you" is where a note starts whenever the host can keep one private, whatever order it lists.
+   When it can't, nothing is chosen: a note others can read is always the writer's own choice. */
+const firstReader = (readers) => (!readers?.length || readers.some(({ reader }) => reader.wire === NoteReader.OnlyYou.wire) ? NoteReader.OnlyYou : null)
+const IDLE = Object.freeze({ saving: false, failed: false })
 
 /* Beside the text a row's notes take no height, so opening one never moves the transcript. A note that
    would run into the one below pushes it down instead. Under the text they are ordinary content. */
@@ -32,12 +34,16 @@ function separate(stream) {
 /* The notes of the transcript on screen: whether their margin is open, which one is, and the draft
    being written. The viewer places what this returns; the host's `notes` owns the data. */
 export default function useTurnNotes({ notes, sessionId, complete, hidden, turns, visibleTurns, systemGroups, anchorHref, readerAnchor, scrollRef, copied, onCopy }) {
-  // null until the reader decides: a transcript with notes opens with them beside it
+  // null until the reader decides: a transcript with notes, or with one that was not saved, opens with them beside it
   const [choice, setChoice] = useState(null)
   const [openId, setOpenId] = useState(null)
   const [draft, setDraft] = useState(null)
   // every unsaved text, stored as it is typed, so nothing that closes an editor can drop it
   const keptRef = useRef(new Map())
+  // the saves that are running or were refused, by draft. They outlive the editor that started them
+  const [saves, setSaves] = useState(() => new Map())
+  const sessionRef = useRef(sessionId)
+  useLayoutEffect(() => { sessionRef.current = sessionId }, [sessionId])
   // set when the reader opens a note; the note then takes focus once, and never when it is only drawn again
   const arrivingRef = useRef(false)
   const [owner, setOwner] = useState(sessionId)
@@ -48,13 +54,17 @@ export default function useTurnNotes({ notes, sessionId, complete, hidden, turns
     setDraft(null)
   }
   const items = notes?.items
-  const open = !!notes && !hidden && (choice ?? items.length > 0)
+  const unsaved = useMemo(() => {
+    const writing = draft && draftKey(sessionId, draft)
+    return [...saves].filter(([key, save]) => save.failed && save.session === sessionId && key !== writing).map(([, save]) => save.draft)
+  }, [saves, draft, sessionId])
+  const open = !!notes && !hidden && (choice ?? (items.length > 0 || unsaved.length > 0))
 
   /* A note sits beside the row its first turn is in. When a filter or a fold hides that turn, it
      moves to the row above, so no note disappears with the turn it was written on. */
   const newDraft = draft && !draft.id ? draft : null
   const rows = useMemo(() => {
-    const placed = { notes: new Map(), draft: null }
+    const placed = { notes: new Map(), unsaved: new Map(), draft: null }
     if (!open) return placed
     const shown = visibleTurns.filter((turn) => { const group = systemGroups.get(turn.index); return !group || group.owner.index === turn.index })
     const rowOf = (span) => {
@@ -65,9 +75,13 @@ export default function useTurnNotes({ notes, sessionId, complete, hidden, turns
       const row = rowOf(note)
       if (row) placed.notes.set(row.index, [...(placed.notes.get(row.index) ?? []), note])
     }
+    for (const failed of unsaved) {
+      const row = rowOf(failed)
+      if (row) placed.unsaved.set(row.index, [...(placed.unsaved.get(row.index) ?? []), failed])
+    }
     placed.draft = newDraft ? rowOf(newDraft)?.index ?? null : null
     return placed
-  }, [open, items, newDraft, visibleTurns, systemGroups, turns])
+  }, [open, items, newDraft, unsaved, visibleTurns, systemGroups, turns])
 
   const covered = useMemo(() => {
     const spans = open ? [draft ?? items.find((note) => note.id === openId)].filter(Boolean) : []
@@ -85,7 +99,7 @@ export default function useTurnNotes({ notes, sessionId, complete, hidden, turns
     for (const note of stream.querySelectorAll('.txn-note')) observer?.observe(note)
     stream.addEventListener('transitionend', place)
     return () => { observer?.disconnect(); stream.removeEventListener('transitionend', place) }
-  }, [open, items, openId, draft, scrollRef])
+  }, [open, items, openId, draft, unsaved, scrollRef])
 
   // the text column narrows for the margin, so the line being read is held in place
   function show(next) {
@@ -93,17 +107,29 @@ export default function useTurnNotes({ notes, sessionId, complete, hidden, turns
     setChoice(next)
     readerAnchor.finish()
   }
-  /** The draft changed. @param {NoteDraft} next */
-  function type(next) {
-    if (next.text.trim()) keptRef.current.set(draftKey(sessionId, next), next)
-    else keptRef.current.delete(draftKey(sessionId, next))
-    setDraft(next)
+  /** @param {string} key @param {{ session: string, draft: NoteDraft, saving: boolean, failed: boolean } | null} state */
+  function mark(key, state) {
+    setSaves((current) => {
+      const next = new Map(current)
+      if (state) next.set(key, state)
+      else next.delete(key)
+      return next
+    })
   }
+  /** The draft changed. Its text is the editor's; the transcript only draws which turns it covers. @param {NoteDraft} next */
+  function type(next) {
+    const key = draftKey(sessionId, next)
+    if (next.text.trim()) keptRef.current.set(key, next)
+    else keptRef.current.delete(key)
+    if (saves.get(key)?.failed) mark(key, next.text.trim() ? { ...saves.get(key), draft: next } : null)
+    setDraft((current) => (current?.endTurnIndex === next.endTurnIndex ? current : next))
+  }
+  const latestOf = (/** @type {NoteDraft} */ of) => keptRef.current.get(draftKey(sessionId, of)) ?? of
   /** Opens a draft, with whatever was left unsaved in it. @param {NoteDraft} next */
   function write(next) {
     arrivingRef.current = true
     setOpenId(null)
-    setDraft(keptRef.current.get(draftKey(sessionId, next)) ?? next)
+    setDraft(latestOf(next))
   }
   /** @param {string} id */
   function openNote(id) {
@@ -128,11 +154,26 @@ export default function useTurnNotes({ notes, sessionId, complete, hidden, turns
     else if (notes.save) write({ turnIndex: at, endTurnIndex: at, text: '', reader: firstReader(notes.readers) })
   }
   /* A save or a delete can finish after the reader has moved on. It closes only what it was about. */
-  function done(saved, finished) {
+  function done(finished) {
     const key = draftKey(sessionId, finished)
-    if (saved && keptRef.current.get(key) === finished) keptRef.current.delete(key)
-    setDraft((current) => (current === finished ? null : current))
-    focusNext(finished.turnIndex, finished.id)
+    setDraft((current) => (current && draftKey(sessionRef.current, current) === key ? null : current))
+    if (sessionRef.current === sessionId) focusNext(finished.turnIndex, finished.id)
+  }
+  /** @param {NoteDraft} written */
+  async function save(written) {
+    const key = draftKey(sessionId, written), state = { session: sessionId, draft: written }
+    mark(key, { ...state, saving: true, failed: false })
+    try {
+      await notes.save({ ...written, text: written.text.trim() })
+    } catch {
+      // the writer may have closed the note or the margin: open it, so the refusal is seen
+      mark(key, { ...state, saving: false, failed: true })
+      if (sessionRef.current === sessionId) show(true)
+      return
+    }
+    keptRef.current.delete(key)
+    mark(key, null)
+    done(written)
   }
   function close(note) {
     setOpenId((current) => (current === note.id ? null : current))
@@ -158,14 +199,15 @@ export default function useTurnNotes({ notes, sessionId, complete, hidden, turns
     /* undefined without notes, so a host that has none keeps its rows as they were */
     aside(turn) {
       if (!notes) return undefined
-      const here = rows.notes.get(turn.index) ?? []
+      const here = rows.notes.get(turn.index) ?? [], failed = rows.unsaved.get(turn.index) ?? []
       const drafted = draft && (draft.id ? here.some((note) => note.id === draft.id) : rows.draft === turn.index) ? draft : null
-      if (here.length === 0 && !drafted) return null
+      if (here.length === 0 && failed.length === 0 && !drafted) return null
       return (
         <TurnNotes
           items={here} notes={notes} session={session}
           openId={openId} onOpen={openNote} onClose={close} arrivingRef={arrivingRef}
-          draft={drafted} onEdit={write} onDraft={type} onDone={done}
+          draft={drafted} latestOf={latestOf} saveState={(drafted && saves.get(draftKey(sessionId, drafted))) || IDLE} unsaved={failed}
+          onEdit={write} onDraft={type} onSave={save} onDone={done}
           onCopy={onCopy} copied={copied}
         />
       )

@@ -3,8 +3,8 @@ import { NoteReader, NoteTargetKind } from '../../ui/transcript/transcript-notes
 import { longSessionNotes } from './longSession.js'
 
 const OTHER_SESSIONS = [
-  { id: 'other-rest', kind: NoteTargetKind.Session, title: 'Building a REST API', detail: 'orders-service, nov 21', href: '#other-rest' },
-  { id: 'other-queries', kind: NoteTargetKind.Note, title: 'One IN query per page instead of one per row', detail: 'on Optimizing query count, #12', href: '#other-queries' },
+  { id: 'other-rest', kind: NoteTargetKind.Session, title: 'Building a REST API', linkText: 'Building a REST API', detail: 'orders-service, nov 21', href: '#other-rest' },
+  { id: 'other-queries', kind: NoteTargetKind.Note, title: 'One IN query per page instead of one per row', linkText: 'One IN query per page instead of one per row', detail: 'on Optimizing query count, #12', href: '#other-queries' },
 ]
 const READERS = [{ reader: NoteReader.OnlyYou, detail: 'it stays on this computer' }, { reader: NoteReader.Readers, detail: 'today: Acme Platform' }]
 const LINKED_FROM = { 'note-root-cause': [{ id: 'other-checklist', kind: NoteTargetKind.Note, title: 'Checklist for any paginated read', detail: 'Building a REST API, #52', href: '#other-checklist' }] }
