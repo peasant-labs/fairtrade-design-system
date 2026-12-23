@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { AppWindow, BookOpen, ChevronLeft, ExternalLink, Globe, Laptop, MessagesSquare, Moon, Search, Settings, Sun } from 'lucide-react'
 import Menu from './Menu.jsx'
+import { Kbd } from './Avatar.jsx'
 import { WHEAT_LOGO } from './brand-geometry.js'
 import './AppSidebar.css'
 
@@ -107,6 +108,9 @@ import './AppSidebar.css'
  * @property {string} [homeHref]                    the brand links here.
  * @property {string} [brand]                       the brand's accessible name and tooltip, default 'peasant'.
  * @property {AppSidebarSearch} [search]           the app's search, the first shortcut above the footer.
+ * @property {AppSidebarItem[]} [shortcuts]         things to do inside the app (feedback), listed after search and
+ *                                                  before the docs. An item with `onSelect` and no `href` is a
+ *                                                  button. None of them carries the external marker.
  * @property {AppSidebarItem[]} [elsewhere]         the app's links that leave it (collectives online, from the local app),
  *                                                  listed in the shortcuts after the docs. An `external`
  *                                                  item in `groups` moves there too.
@@ -329,20 +333,26 @@ function SearchItem({ search, onNavigate, collapsed }) {
     >
       <span className="asb-ic" aria-hidden="true"><Search /></span>
       <span className="asb-label">{label}</span>
-      {search.shortcut ? <kbd className="asb-kbd" aria-hidden="true">{search.shortcut}</kbd> : null}
+      {search.shortcut ? <Kbd className="asb-kbd" aria-hidden="true">{search.shortcut}</Kbd> : null}
     </button>
   )
 }
 
-/* the shortcuts below the pages, above the footer: search, then the docs, then the app's own
-   links that leave it (collectives online, from the local app) */
-function Shortcuts({ search, entries, elsewhere, Link, onNavigate, collapsed, currentId, startIndex = 0 }) {
-  if (!search && entries.length === 0 && elsewhere.length === 0) return null
+/* the shortcuts below the pages, above the footer: search, then what the app offers in place
+   (feedback), then the docs, then the app's own links that leave it (collectives online, from the
+   local app) */
+function Shortcuts({ search, actions, entries, elsewhere, Link, onNavigate, collapsed, currentId, startIndex = 0 }) {
+  if (!search && actions.length === 0 && entries.length === 0 && elsewhere.length === 0) return null
   let index = startIndex
   return (
     <nav className="asb-group asb-utils" aria-label="shortcuts">
       <ul className="asb-list">
         {search ? <li style={{ '--asb-i': index++ }}><SearchItem search={search} onNavigate={onNavigate} collapsed={collapsed} /></li> : null}
+        {actions.map((item) => (
+          <li key={`action-${item.id}`} style={{ '--asb-i': index++ }}>
+            <SidebarItem item={{ ...item, external: false }} current={item.id === currentId} Link={Link} onNavigate={onNavigate} collapsed={collapsed} />
+          </li>
+        ))}
         {entries.map((entry) => <li key={`app-${entry.id}`} style={{ '--asb-i': index++ }}><SwitcherEntry entry={entry} Link={Link} onNavigate={onNavigate} collapsed={collapsed} /></li>)}
         {elsewhere.map((item) => (
           <li key={`link-${item.id}`} style={{ '--asb-i': index++ }}>
@@ -420,6 +430,7 @@ export default function AppSidebar({
   homeHref,
   brand = 'peasant',
   search,
+  shortcuts = [],
   elsewhere = [],
   settingsHref,
   theme,
@@ -691,8 +702,8 @@ export default function AppSidebar({
             </nav>
           ))}
 
-          {/* 3. the shortcuts: search, the docs, then the app's links that leave it */}
-          <Shortcuts startIndex={listIndex} search={search} entries={entries} elsewhere={links} Link={Link} onNavigate={onNavigate} collapsed={collapsed} currentId={currentId} />
+          {/* 3. the shortcuts: search, the app's own actions, the docs, then its links that leave it */}
+          <Shortcuts startIndex={listIndex} search={search} actions={shortcuts} entries={entries} elsewhere={links} Link={Link} onNavigate={onNavigate} collapsed={collapsed} currentId={currentId} />
 
         </div>
 

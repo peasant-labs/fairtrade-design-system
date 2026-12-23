@@ -95,6 +95,16 @@ export const Keys = {
   ),
 }
 
+/* on the amber fill the key takes the button's own ink */
+export const KeyOnPrimary = {
+  render: () => (
+    <div className="akt-row">
+      <button type="button" className="btn btn-primary">continue <Kbd>enter</Kbd></button>
+      <button type="button" className="btn btn-secondary">back <Kbd>esc</Kbd></button>
+    </div>
+  ),
+}
+
 export const Chord = {
   render: () => (
     <div className="akt-row">

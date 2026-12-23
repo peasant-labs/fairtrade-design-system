@@ -12,6 +12,8 @@ requiredCaseNames:
   - a button item reports its id
   - group labels and landmarks
   - the sidebar keeps one order
+  - an in-app shortcut sits between search and the docs
+  - in-app shortcuts show without search or the docs
   - a settings page becomes the footer gear
   - the theme toggle names the theme it switches to
   - search opens the app's search

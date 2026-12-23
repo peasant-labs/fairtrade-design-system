@@ -16,10 +16,10 @@ cases:
     key: Tab
     target: {name: primary, selector: .pub-primary, count: 1}
     after: [{name: close focused, selector: '.dlg-head button', focused: true}]
-  - name: checkbox shows component-owned checked consent
+  - name: the switch shows component-owned checked consent
     kind: key
     key: Space
-    target: {name: auto publish checkbox, selector: '.pub-auto input', count: 1}
+    target: {name: automatic publishing switch, selector: '.pub-auto [role="switch"]', count: 1}
     after:
       - name: mandatory consent
         selector: .pub-auto .pub-hint
@@ -51,7 +51,7 @@ cases:
     kind: observe
     after:
       - {name: done focused, selector: '.dlg-foot .btn-primary', text: done, focused: true}
-      - {name: published heading, selector: '.dlg-head h3', text: published to Acme Platform and Acme Company}
+      - {name: published heading, selector: '.dlg-head h3', text: published}
   - name: done forward tab wraps to close
     kind: key
     key: Tab

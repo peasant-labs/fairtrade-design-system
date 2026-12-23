@@ -86,7 +86,7 @@ for (const row of spec.cases) {
     await dialog.locator(spec.mobile.labelSelector).first().evaluate((el, text) => { el.textContent = text }, spec.mobile.longRepositoryLabel)
     const target = await opener.evaluate((el) => ({ height: el.getBoundingClientRect().height, token: parseFloat(getComputedStyle(el).getPropertyValue('--control-h')) }))
     expect(target.height).toBeGreaterThanOrEqual(target.token)
-    await dialog.locator('.pub-auto input').check()
+    await dialog.locator('.pub-auto [role="switch"]').click()
     await expect(dialog.locator('.pub-auto .pub-hint')).toHaveText(consent.checkedSentence)
     await dialog.locator('.pub-auto .pub-hint').scrollIntoViewIfNeeded()
     await page.screenshot({ path: testInfo.outputPath(`consent-${row.theme}-${row.width}.png`), fullPage: false })

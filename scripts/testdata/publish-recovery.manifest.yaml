@@ -8,16 +8,16 @@ requiredCaseNames:
   - recover missing matches
   - recover null scan
   - recover unsupported category
-  - retry needs scan and audience
+  - retry needs a scan
   - retry needs scan with audience
-  - retry needs audience after scan
+  - retry needs no audience after scan
   - retry valid publication
   - retry explicit failure with matches
   - both callbacks before prerequisites
   - both callbacks after prerequisites
 requiredTransitionNames:
   - stale recovery sees unsupported scan
-  - stale retry sees absent audience
+  - stale retry sees absent scan
   - stale recovery sees ambiguity
   - stale recovery uses latest callback
   - stale retry uses latest callback

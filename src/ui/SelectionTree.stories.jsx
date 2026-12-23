@@ -176,3 +176,37 @@ function KeyboardForest() {
     />
   )
 }
+
+const FOLDED_NODES = [
+  { id: 'project-ledger', kind: kind(SelectionNodeKind.Project), state: state(SelectionNodeState.All), label: 'ledger', facts: '2 Git branches, 24 sessions' },
+  { id: 'session-round', parentId: 'project-ledger', kind: kind(SelectionNodeKind.Session), state: state(SelectionNodeState.All), label: 'Fix the ledger rounding', harness: 'claude', facts: '2 hours ago' },
+  { id: 'project-site', kind: kind(SelectionNodeKind.Project), state: state(SelectionNodeState.None), label: 'marketing-site', facts: '1 Git branch, 2 sessions' },
+  { id: 'session-footer', parentId: 'project-site', kind: kind(SelectionNodeKind.Session), state: state(SelectionNodeState.None), label: 'Try a darker footer', harness: 'codex', facts: 'yesterday' },
+]
+const FoldLabel = Object.freeze({ Expand: 'expand all', Collapse: 'collapse all' })
+const PROJECT_IDS = ['project-ledger', 'project-site']
+
+function FoldingTree() {
+  const [collapsedIds, setCollapsedIds] = useState(/** @type {readonly string[]} */ ([]))
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
+      <div style={{ display: 'flex', gap: 'var(--sp-2)' }}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCollapsedIds([])}>{FoldLabel.Expand}</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCollapsedIds(PROJECT_IDS)}>{FoldLabel.Collapse}</button>
+      </div>
+      <SelectionTree ariaLabel="sessions" nodes={FOLDED_NODES} value={['session-round']} collapsedIds={collapsedIds} onCollapsedChange={setCollapsedIds} />
+    </div>
+  )
+}
+
+/** The host folds every row at once and says each row's facts in its own words. */
+export const HostFolding = {
+  render: () => <FoldingTree />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(canvas.getByText(FoldLabel.Collapse))
+    await expect(canvas.queryByText(FOLDED_NODES[1].label)).toBeNull()
+    await userEvent.click(canvas.getByText(FoldLabel.Expand))
+    await expect(canvas.getByText(FOLDED_NODES[1].label)).toBeVisible()
+  },
+}

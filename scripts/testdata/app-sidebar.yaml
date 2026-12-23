@@ -57,6 +57,30 @@ cases:
     props: {app: online, theme: light, account: {handle: mira}}
     search: {label: search, shortcut: '⌘K', keyShortcuts: Meta+K}
     expected: [top, 'nav:peasant sections', 'nav:help', 'shortcuts:search+docs+collectives', 'foot:account+theme']
+  # What the app offers in place (feedback) sits between search and the docs. With a handler and no
+  # href it is a button that reports its id, and it never carries the external marker.
+  - name: an in-app shortcut sits between search and the docs
+    kind: shortcuts
+    props: {app: online}
+    search: {label: search}
+    shortcuts: [{id: feedback, label: feedback, onSelect: true, external: true}, {id: news, label: news, href: /news}]
+    click: feedback
+    expected:
+      order: [search, feedback, news, docs, collectives]
+      rows:
+        - {label: feedback, tag: BUTTON, external: false, text: feedback}
+        - {label: news, tag: A, external: false, text: news}
+      selected: [feedback]
+  - name: in-app shortcuts show without search or the docs
+    kind: shortcuts
+    props: {app: docs, apps: [], groups: []}
+    shortcuts: [{id: feedback, label: feedback, onSelect: true}]
+    click: feedback
+    expected:
+      order: [feedback]
+      rows:
+        - {label: feedback, tag: BUTTON, external: false, text: feedback}
+      selected: [feedback]
   # The same slots in the same order in every app, whatever the app passes: each config below is
   # one app's data (its own groups, search, theme and account); the slot order must not differ.
   - name: every app gets the same slot order

@@ -8,17 +8,19 @@ await withMountedSource(async ({ load, mount, React, window }) => {
     let changed
     const props = {
       open: true, onClose() {}, title: 'Recorded Session', state: 'ready',
-      scan: { matches: [] }, access: [{ id: 'c', name: 'Readers' }],
-      autoPublish: { checked: row.checked, hint: row.hint ?? undefined, onChange(value) { changed = value } },
+      scan: { matches: [] }, access: row.readers ?? [{ id: 'c', name: 'Readers' }],
+      ...(row.accessFailure ? { accessFailure: { line: row.accessFailure } } : {}),
+      autoPublish: { checked: row.checked, hint: row.hint ?? undefined, readers: row.ruleReaders, onChange(value) { changed = value } },
     }
     const mounted = await mount(React.createElement(PublishDialog, props))
-    report.check(mounted.document.body.querySelector('.pub-auto .check')?.textContent.trim() === fixture.label, `${row.name}: exact checkbox label`)
+    report.check(mounted.document.body.querySelector('.pub-auto label')?.textContent.trim() === fixture.label, `${row.name}: exact switch label`)
     report.check((mounted.document.body.querySelector('.pub-auto .pub-hint')?.textContent ?? null) === row.expected, `${row.name}: exact consent must read ${JSON.stringify(row.expected)}`)
-    const checkbox = mounted.document.body.querySelector('input[type="checkbox"]')
-    await mounted.act(() => click(window, checkbox))
-    report.check(changed === !row.checked, `${row.name}: checkbox calls the host with the next state`)
+    const control = mounted.document.body.querySelector('.pub-auto [role="switch"]')
+    report.check(mounted.document.body.querySelector('.pub-auto label')?.htmlFor === control?.id, `${row.name}: the title names the switch`)
+    await mounted.act(() => click(window, control))
+    report.check(changed === !row.checked, `${row.name}: the switch calls the host with the next state`)
     await mounted.rerender(React.createElement(PublishDialog, { ...props, autoPublish: { ...props.autoPublish, checked: true } }))
-    report.check(mounted.document.body.querySelector('.pub-auto .pub-hint')?.textContent === fixture.checkedSentence, `${row.name}: checking visibly renders canonical consent`)
+    report.check(mounted.document.body.querySelector('.pub-auto .pub-hint')?.textContent === (row.checked ? row.expected : fixture.checkedSentence), `${row.name}: checking visibly renders canonical consent`)
     await mounted.unmount()
   }
 })

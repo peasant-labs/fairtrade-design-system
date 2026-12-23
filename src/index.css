@@ -1201,6 +1201,8 @@
      nav-only margin-left so it stands alone or composes into a chord */
   .kbd-key { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-2); background: var(--surface-2); border: var(--bd-strong); border-bottom-width: var(--stroke-emphasis); padding: 0 var(--sp-1); line-height: var(--lh-mono); min-width: var(--target-min); text-align: center; display: inline-flex; align-items: center; justify-content: center; }
   .kbd-key .lucide { width: var(--ic-sm); height: var(--ic-sm); }
+  /* on the amber fill the key is drawn in the button's own ink, so it reads as part of the label */
+  .btn-primary .kbd-key { color: inherit; background: transparent; border-color: currentColor; font-weight: inherit; }
   /* a chord groups keys with a faint "+" joiner that is not itself a key */
   .kbd-chord { display: inline-flex; align-items: center; gap: var(--sp-1); }
   .kbd-chord .kbd-plus { color: var(--ink-4); font-family: var(--font-mono); font-size: var(--fs-label); }

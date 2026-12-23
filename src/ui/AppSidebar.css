@@ -276,18 +276,8 @@ span.asb-item { cursor: default; }
 }
 .asb-theme:focus-visible .asb-tip, .asb-settings:focus-visible .asb-tip { opacity: 1; }
 
-/* the search item's key hint: quiet mono text, not a boxed key */
-.asb-kbd {
-  flex: none;
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: var(--fs-label);
-  letter-spacing: 0;
-  color: var(--ink-4);
-  background: none;
-  border: 0;
-  padding: 0;
-}
+/* the search item's key hint: the shared key box, at the row's end */
+.asb-kbd { flex: none; margin-left: auto; }
 .asb-account {
   display: flex;
   align-items: center;

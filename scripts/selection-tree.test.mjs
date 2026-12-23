@@ -56,6 +56,11 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       props.onPreview = (id) => { previews.push(id) }
       if (row.preview.previewId) props.previewId = row.preview.previewId
     }
+    const folds = []
+    if (row.folding) {
+      props.onCollapsedChange = (ids) => { folds.push([...ids]) }
+      if (row.folding.collapsedIds) props.collapsedIds = row.folding.collapsedIds
+    }
     const mounted = await mount(React.createElement(SelectionTree, props))
     const root = mounted.container
     const expected = row.expect
@@ -186,6 +191,13 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         report.check(folded === expected.foldedAnchors, `${row.name}: rail anchors after folding ${row.rail.fold} expected ${expected.foldedAnchors}, received ${folded}`)
         report.check(root.querySelectorAll(`[data-node-id="${row.rail.fold}"] .st-children`).length === 0, `${row.name}: a folded row mounts no children`)
       }
+    }
+    if (row.folding) {
+      const caret = root.querySelector(`[data-node-id="${row.folding.press}"] > .st-row > button.st-disclosure`)
+      await mounted.act(() => caret.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true })))
+      report.check(JSON.stringify(folds) === JSON.stringify([row.folding.expectReported]), `${row.name}: reported folds expected ${JSON.stringify([row.folding.expectReported])}, received ${JSON.stringify(folds)}`)
+      const openIds = [...root.querySelectorAll('button.st-disclosure[aria-expanded="true"]')].map((button) => button.closest('[data-node-id]').getAttribute('data-node-id'))
+      report.check(JSON.stringify(openIds) === JSON.stringify(row.folding.expectOpenAfterPress), `${row.name}: open rows after the press expected ${JSON.stringify(row.folding.expectOpenAfterPress)}, received ${JSON.stringify(openIds)}`)
     }
     if (row.preview?.click) {
       const target = root.querySelector(`[data-node-id="${row.preview.target}"] > .st-row`)
