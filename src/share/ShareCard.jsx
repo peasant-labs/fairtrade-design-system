@@ -250,7 +250,7 @@ function WheatLogo({ size, nodeKey }) {
   return (
     <svg key={nodeKey} width={size} height={size} viewBox={WHEAT_LOGO.viewBox} aria-hidden="true" focusable="false">
       {WHEAT_LOGO.paths.map((d) => (
-        <path key={d} d={d} fill="none" stroke={C.amber} strokeWidth={WHEAT_LOGO.strokeWidth} strokeLinecap="round" />
+        <path key={d} d={d} fill="none" stroke={C.amber} strokeWidth={WHEAT_LOGO.strokeWidth} strokeLinecap={WHEAT_LOGO.strokeLinecap} />
       ))}
     </svg>
   )

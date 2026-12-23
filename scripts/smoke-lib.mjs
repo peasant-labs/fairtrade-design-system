@@ -456,6 +456,7 @@ const expectedExports = [
   'VillageObservations',
   'VisibilityEye',
   'VisibilitySegmented',
+  'WHEAT_LOGO',
   'WhereDoesThisGo',
   'adaptTranscript',
   'advanceTranscriptInitialPositionConsumption',
