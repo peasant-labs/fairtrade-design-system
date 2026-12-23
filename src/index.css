@@ -2443,7 +2443,8 @@
   .txn-trace-count { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); }
   .txn-viewtoggle .bs-seg-opt { height: var(--control-h-sm); }
 
-  .txn-stream { flex: 1; min-height: 0; overflow: auto; padding: var(--sp-3) var(--sp-4) var(--sp-7); }
+  /* positioned, so the hidden turn headings inside it scroll with it and stretch nothing outside */
+  .txn-stream { position: relative; flex: 1; min-height: 0; overflow: auto; padding: var(--sp-3) var(--sp-4) var(--sp-7); }
   .txn-stream-prelude { margin-bottom: var(--sp-4); }
 
   /* phase divider (tier 3) sticks to the top of the scroller. the scroller already
@@ -2586,6 +2587,7 @@
   .txn-tc-head:hover { background: var(--surface-hover); }
   .txn-tc-chev { color: var(--ink-4); flex: none; }
   .txn-tc-head .kind { color: var(--olive); }
+  .txn-tc-head .chip { flex: none; white-space: nowrap; }
   .txn-tc-head .path { font-size: var(--fs-label); }
   .txn-tc-dur { color: var(--ink-4); white-space: nowrap; overflow-wrap: normal; word-break: normal; flex-shrink: 0; }
 
@@ -4768,6 +4770,74 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 .txn-strip-label { display: block; margin-block-start: var(--sp-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
 /* a sliver of a phase keeps its cells and gives up a label nobody could read */
 @container (width < 4rem) { .txn-strip-label { visibility: hidden; } }
+
+/* ---- notes: a margin beside the turns ----
+   Each note is in the row of its turn, so it scrolls with it and two notes never overlap. */
+.txn-noterow { display: contents; }
+.txn-stream[data-notes] { container: txn-notes / inline-size; --txn-notes-w: 17rem; }
+.txn-ledger .txn-stream[data-notes] { padding-inline-start: var(--sp-4); }
+.txn-stream[data-notes] .txn-noterow { display: grid; grid-template-columns: minmax(0, 1fr) var(--txn-notes-w); column-gap: var(--sp-5); max-inline-size: calc(var(--txn-reader-width, 840px) + var(--txn-notes-w) + var(--sp-5)); margin-inline: auto; }
+.txn-streamwrap:has(> .txn-stream[data-notes]) ~ .txn-reader-handle { display: none; }
+.txn-turnrow[data-noted] .txn-turnwrap { box-shadow: inset var(--stroke-emphasis) 0 0 var(--amber); background: var(--surface-2); }
+.txn-anchor[data-noted] { color: var(--amber); }
+.txn-notes-toggle { display: inline-flex; align-items: center; gap: var(--sp-2); block-size: var(--control-h-sm); padding: 0 var(--sp-3); border: var(--bd-strong); background: transparent; color: var(--ink-2); font: var(--fs-label)/1 var(--font-mono); cursor: pointer; }
+.txn-notes-toggle:hover { background: var(--surface-hover); color: var(--ink); }
+.txn-notes-toggle[aria-pressed="true"] { color: var(--ink-strong); box-shadow: inset 0 calc(-1 * var(--stroke-emphasis)) 0 var(--amber); }
+.txn-notes { position: relative; block-size: 0; display: grid; align-content: start; gap: var(--sp-4); min-inline-size: 0; font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
+.txn-note { display: block; min-inline-size: 0; }
+button.txn-note { inline-size: 100%; padding: 0 0 0 var(--sp-3); border: 0; border-inline-start: var(--bd-strong); background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+button.txn-note:hover { border-inline-start-color: var(--ink-2); }
+button.txn-note:hover .txn-note-peek { color: var(--ink); }
+.txn-note-where { display: flex; align-items: center; min-block-size: var(--target-min); }
+.txn-note-who { display: inline-flex; margin-inline-start: auto; }
+.txn-note-peek { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink-2); }
+.txn-note.is-open { position: relative; z-index: 1; margin: 0; padding: 0; border: 1px solid var(--amber); background: var(--surface); }
+.txn-note-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3); border-block-end: var(--bd); color: var(--ink-2); white-space: nowrap; }
+.txn-note-head > .lucide { flex: none; }
+.txn-note-head button, .txn-note-size button { display: grid; place-items: center; flex: none; inline-size: var(--target-min); block-size: var(--target-min); padding: 0; border: 0; background: transparent; color: var(--ink-3); cursor: pointer; }
+.txn-note-head button:hover, .txn-note-size button:hover { color: var(--ink); }
+.txn-note-size button:disabled { color: var(--ink-disabled); cursor: default; }
+.txn-note-tools { display: flex; align-items: center; margin-inline-start: auto; }
+.txn-note-size { display: flex; align-items: center; padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3); border-block-end: var(--bd); }
+.txn-note-size > span { margin-inline-end: auto; }
+.txn-note textarea { display: block; inline-size: 100%; min-block-size: calc(var(--sp-8) * 2); padding: var(--sp-3); border: 0; border-block-end: var(--bd); background: transparent; color: var(--ink); font: var(--fs-body)/var(--lh-body) var(--font-body); resize: vertical; field-sizing: content; }
+.txn-note textarea:focus-visible, .txn-note button:focus-visible, .txn-notes-toggle:focus-visible, button.txn-note:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
+.txn-note textarea::placeholder { color: var(--ink-3); opacity: 1; }
+.txn-note-targets { list-style: none; margin: 0; padding: 0; border-block-end: var(--bd); }
+.txn-note-targets li { display: flex; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); cursor: pointer; }
+.txn-note-targets li > .lucide, .txn-note-from .lucide { flex: none; margin-block-start: var(--sp-1); }
+.txn-note-targets li[aria-selected="true"] { background: var(--surface-hover); box-shadow: inset var(--stroke-emphasis) 0 0 var(--amber); }
+.txn-note-targets span { min-inline-size: 0; }
+.txn-note-targets b { display: block; color: var(--ink); overflow-wrap: anywhere; }
+.txn-note small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-label); color: var(--ink-3); }
+.txn-note-readers { margin: 0; padding: var(--sp-3); border: 0; border-block-end: var(--bd); }
+.txn-note-readers legend { float: inline-start; inline-size: 100%; padding: 0; color: var(--ink-3); }
+.txn-note-readers label { display: flex; clear: both; gap: var(--sp-2); padding-block: var(--sp-2); color: var(--ink-2); cursor: pointer; }
+.txn-note-readers input { flex: none; inline-size: var(--sp-4); block-size: var(--sp-4); margin: var(--sp-1) 0 0; accent-color: var(--amber); }
+.txn-note-readers label > span { min-inline-size: 0; }
+.txn-note-readers .lucide { display: inline; vertical-align: text-bottom; }
+.txn-note-reader { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: var(--sp-3) var(--sp-3) 0; }
+.txn-note-reader .lucide { flex: none; }
+.txn-note-time { display: block; padding: 0 var(--sp-3); text-transform: lowercase; }
+.txn-note-text { padding: var(--sp-3); overflow-wrap: anywhere; font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink); }
+.txn-note-text > :first-child, .txn-note-text > :first-child > :first-child { margin-block-start: 0; padding-block-start: 0; }
+.txn-note-text ul { list-style: disc; }
+.txn-note-text ol { list-style: decimal; }
+.txn-note footer { display: flex; justify-content: flex-end; padding: var(--sp-2) var(--sp-3); }
+.txn-note-failed { margin: 0; padding: var(--sp-2) var(--sp-3) 0; font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--danger); }
+.txn-note-remove { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-3); border-block-end: var(--bd); }
+.txn-note-remove p { flex: 1 1 100%; margin: 0; font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink); }
+.txn-note-from { padding: var(--sp-3); border-block-start: var(--bd); }
+.txn-note-from p { margin: 0 0 var(--sp-1); }
+.txn-note-from ul { list-style: none; display: grid; gap: var(--sp-2); margin: 0; padding: 0; }
+.txn-note-from li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-2); }
+.txn-note-from a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); text-decoration: underline; text-underline-offset: var(--sp-1); }
+.txn-note-from small { grid-column: 2; }
+@container txn-notes (width < 44rem) {
+  .txn-stream[data-notes] .txn-noterow { grid-template-columns: minmax(0, 1fr); }
+  .txn-notes { block-size: auto; padding-block: var(--sp-3); padding-inline-start: var(--sp-4); }
+}
+@media (pointer: coarse) { .txn-note-head button, .txn-note-size button, .txn-note-add { inline-size: var(--target-comfortable); block-size: var(--target-comfortable); } }
 
 /* ---- the graphs: one session drawn seven ways ----
    Marks say what they are in shape, pattern or text before colour. Amber is the pick and nothing

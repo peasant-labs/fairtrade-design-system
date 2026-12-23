@@ -162,6 +162,8 @@
     "test:transcript-overview-search:mutations": "node scripts/parts-mutations.mjs scripts/transcript-overview-search.test.mjs scripts/testdata/transcript-overview-search.manifest.yaml",
     "test:transcript-graphs": "node scripts/transcript-graphs.test.mjs",
     "test:transcript-graphs:mutations": "node scripts/parts-mutations.mjs scripts/transcript-graphs.test.mjs scripts/testdata/transcript-graphs.manifest.yaml",
+    "test:transcript-notes": "node scripts/transcript-notes.test.mjs",
+    "test:transcript-notes:mutations": "node scripts/parts-mutations.mjs scripts/transcript-notes.test.mjs scripts/testdata/transcript-notes.manifest.yaml",
     "test:transcript-viewer-chrome": "node scripts/transcript-viewer-chrome.test.mjs",
     "test:transcript-viewer-chrome:mutations": "node scripts/parts-mutations.mjs scripts/transcript-viewer-chrome.test.mjs scripts/testdata/transcript-viewer-chrome.manifest.yaml",
     "test:transcript-integrity": "node scripts/transcript-integrity.test.mjs",

@@ -10,3 +10,7 @@ searches:
 graphs:
   - {name: on a desktop, viewport: {width: 1440, height: 900}, inTools: false, pick: src/activity/repository.ts, step: 2, turn: 28}
   - {name: on a phone, viewport: {width: 390, height: 844}, inTools: true, pick: src/activity/repository.ts, step: 2, turn: 28}
+# note is the first message of the note's label; the turns it covers are 42 and 43.
+notes:
+  - {name: on a desktop, viewport: {width: 1440, height: 900}, inTools: false, beside: true, note: '#18a–18b', turn: 42}
+  - {name: on a phone, viewport: {width: 390, height: 844}, inTools: true, beside: false, note: '#18a–18b', turn: 42}

@@ -1,3 +1,4 @@
+import { useDemoNotes } from './useDemoNotes.js'
 import { useEffect, useMemo, useState } from 'react'
 import { longSessionViewModel } from './longSession.js'
 import {
@@ -1153,6 +1154,7 @@ ${mermaidGlyphs.source}
   const [sidebarLayout, setSidebarLayout] = useState({ outline: true, filters: true, host: true })
   // the local app owns the header row: the publish bar (status, one action, more) and its popup.
   const publish = usePublishFlow(vm)
+  const notes = useDemoNotes(search === 'ledger-long')
   return (
     <>
       <TranscriptViewer
@@ -1164,6 +1166,7 @@ ${mermaidGlyphs.source}
         showSearchTrigger
         showOverview={!search || search === 'ledger-long'}
         showGraphs={!search || search === 'ledger-long'}
+        notes={notes}
         presentation={ledger ? 'ledger' : 'classic'}
         {...(search === 'ledger-compaction' ? { filters: compactionFilters, onFiltersChange: setCompactionFilters } : {})}
         {...(flagged ? integrityBoundProps : {})}

@@ -1,3 +1,6 @@
 requiredScrollNames: [on a desktop, on a phone]
 requiredSearchNames: [on a desktop, on a phone]
 requiredGraphNames: [on a desktop, on a phone]
+requiredNoteNames:
+  - on a desktop
+  - on a phone

@@ -1,9 +1,9 @@
-/* The overview band scrolls away into the transcript, the search sits beside it, and the graphs fit
-   the room they have. All of it is layout and native scrolling, which JSDOM cannot run. */
+/* The overview band scrolls away into the transcript, the search sits beside it, the graphs fit
+   the room they have, and a note opens without moving the text. All of it is layout and native scrolling, which JSDOM cannot run. */
 import { test, expect } from '@playwright/test'
 import { loadFixturePair } from '../mounted-parts.mjs'
 
-const { fixture } = loadFixturePair('scripts/testdata/transcript-overview-browser.yaml', 'scripts/testdata/transcript-overview-browser.manifest.yaml', { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', graphs: 'requiredGraphNames' })
+const { fixture } = loadFixturePair('scripts/testdata/transcript-overview-browser.yaml', 'scripts/testdata/transcript-overview-browser.manifest.yaml', { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
 
 async function open(page, theme, viewport) {
@@ -105,4 +105,41 @@ for (const row of fixture.graphs) test(`transcript graphs ${row.name}`, async ({
   // reading lands in the transcript, not back on the band above it
   await expect(page.locator(`#turn-${row.turn}`)).toBeInViewport()
   expect((await place(page)).left).toBe(0)
+})
+
+for (const row of fixture.notes) test(`transcript notes ${row.name}`, async ({ page }, info) => {
+  await open(page, info.project.name, row.viewport)
+  const stream = page.locator('.txn-stream'), turn = page.locator(`#turn-${row.turn}`)
+  await page.locator('.txn-strip-cell').nth(17).click()
+  await expect(turn).toBeInViewport()
+  const card = page.locator('button.txn-note', { hasText: row.note })
+  await card.scrollIntoViewIfNeeded()
+  // the text a note is about does not move or change width when the note opens beside it
+  const from = await turn.evaluate((node) => { const box = node.getBoundingClientRect(), view = document.querySelector('.txn-stream'); return { top: Math.round(box.top + view.scrollTop), width: Math.round(box.width) } })
+  await card.click()
+  const note = page.getByRole('region', { name: `note on ${row.note}` })
+  await expect(note).toBeInViewport()
+  const now = await turn.evaluate((node) => { const box = node.getBoundingClientRect(), view = document.querySelector('.txn-stream'); return { top: Math.round(box.top + view.scrollTop), width: Math.round(box.width) } })
+  expect(now).toEqual(from)
+  const text = await turn.boundingBox(), margin = await note.boundingBox()
+  if (row.beside) expect(margin.x).toBeGreaterThanOrEqual(text.x + text.width)
+  else expect(margin.y).toBeGreaterThanOrEqual(text.y + text.height - 1)
+  await note.getByRole('button', { name: 'edit note' }).click()
+  const editor = page.getByRole('textbox', { name: 'note', exact: true })
+  await expect(editor).toBeFocused()
+  await editor.fill(Array.from({ length: 24 }, (_, line) => `line ${line}`).join('\n'))
+  // a note that grows pushes the next one down, and nothing in it is cut off
+  await expect.poll(() => page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('.txn-note')].map((node) => node.getBoundingClientRect())
+    return boxes.slice(1).filter((box, index) => box.top < boxes[index].bottom).length
+  })).toBe(0)
+  expect(await page.evaluate(() => {
+    const open = document.querySelector('.txn-note.is-open'), edge = open.getBoundingClientRect()
+    return [...open.querySelectorAll('*')].filter((node) => node.getBoundingClientRect().right > edge.right + 1).map((node) => node.className || node.tagName)
+  })).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  if (row.inTools) await page.getByRole('button', { name: 'transcript tools', exact: true }).click()
+  await page.getByRole('button', { name: row.inTools ? 'notes' : /^notes \d/, exact: row.inTools }).click()
+  await expect(page.locator('.txn-note')).toHaveCount(0)
+  await expect(stream).toBeVisible()
 })

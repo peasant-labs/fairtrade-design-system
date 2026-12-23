@@ -1,5 +1,6 @@
 /* A made-up session of 28 prompts: long enough for the overview, the search split and the graphs to
    have something to say. Nothing in it comes from a real transcript. */
+import { NoteReader } from '../../ui/transcript/notes.js'
 import { adaptTranscript } from '../../ui/transcript/index.js'
 import { transcriptPayload } from './session-rows.js'
 
@@ -72,3 +73,9 @@ export const longSessionPayload = transcriptPayload(rows, {
 const cooked = adaptTranscript(longSessionPayload)
 /** The cooked session, with the demo's own phase names in place of the detected ones. */
 export const longSessionViewModel = { ...cooked, session: { ...cooked.session, title: 'Build a resumable activity export' }, analytics: { ...cooked.analytics, phases } }
+
+/* Two notes on the demo session, kept in the page only. */
+export const longSessionNotes = [
+  { id: 'note-root-cause', turnIndex: 42, endTurnIndex: 43, text: 'Root cause: the cursor compared only `occurred_at`, so rows with equal timestamps came back twice.\n\n- fixed in [#19](<#turn-44>)\n- the page-size-one test is what caught it', reader: NoteReader.OnlyYou, mine: true, createdAt: '2026-12-08T10:12:00Z' },
+  { id: 'note-lint', turnIndex: 48, endTurnIndex: 50, text: 'Lint caught the stale cursor copy the refactor left behind. Same tie as [#18a](<#turn-42>).', reader: NoteReader.Readers, mine: true, createdAt: '2026-12-08T10:20:00Z' },
+]

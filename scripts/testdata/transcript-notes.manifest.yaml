@@ -1,0 +1,59 @@
+requiredAdapterNames:
+  - the range, the author and the time survive
+  - a note on one turn ends where it starts
+  - another kind of annotation is not a note
+  - a note on the session as a whole has no turn to sit beside
+  - a replaced note is gone
+requiredLinkNames:
+  - the link being typed
+  - a closed link is left alone
+  - a new line ends it
+requiredViewerNames:
+  - a host without notes gets no control
+  - notes sit beside their turn and say who can read them
+  - an open note shows its text and what links to it
+  - a new note is only yours unless you say otherwise
+  - sharing is chosen on the note itself
+  - a host that can only keep notes offers no choice
+  - a note can cover the messages after it
+  - a failed save keeps the text
+  - closing the editor keeps what was typed
+  - editing sends the same note back
+  - deleting asks first
+  - someone else's note cannot be changed
+  - a reader who cannot write only reads
+  - two brackets link to a turn or another session
+  - a note on a hidden turn moves to the row above
+  - hiding the margin keeps the count
+requiredMutationNames:
+  - a new note starts shared
+  - a failed save drops the text
+  - the range end is dropped
+  - closing the editor drops the text
+  - someone else's note can be edited
+mutations:
+  - name: a new note starts shared
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "notes.readers?.[0]?.reader ?? NoteReader.OnlyYou"
+    replace: "NoteReader.Readers"
+    expectedDiagnostic: "a new note is only yours unless you say otherwise"
+  - name: a failed save drops the text
+    file: src/ui/transcript/Notes.jsx
+    find: "      setState({ saving: false, failed: true })\n"
+    replace: "      onSaved()\n"
+    expectedDiagnostic: "a failed save keeps the text"
+  - name: the range end is dropped
+    file: src/ui/transcript/notes.js
+    find: "Math.max(entry.targetEntryIndex, entry.targetEntryEndIndex ?? entry.targetEntryIndex)"
+    replace: "entry.targetEntryIndex"
+    expectedDiagnostic: "the range, the author and the time survive"
+  - name: closing the editor drops the text
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "    else keep(draft)\n"
+    replace: ""
+    expectedDiagnostic: "closing the editor keeps what was typed"
+  - name: someone else's note can be edited
+    file: src/ui/transcript/Notes.jsx
+    find: "{note.mine && notes.save &&"
+    replace: "{notes.save &&"
+    expectedDiagnostic: "someone else's note cannot be changed"

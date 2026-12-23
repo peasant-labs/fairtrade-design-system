@@ -8,7 +8,7 @@ import {
   GitCommitHorizontal, List, Network, Eye,
   Filter as FilterIcon, FileSearch, Sparkles, Flag, Play, RefreshCw, RotateCcw,
   CornerDownRight, Check, X, PanelLeftClose, PanelLeftOpen,
-  PanelRightClose, PanelRightOpen, Menu as MenuIcon,
+  PanelRightClose, PanelRightOpen, Menu as MenuIcon, StickyNote,
 } from 'lucide-react'
 import { isConversationTurn, Role } from '@peasant-labs/schema'
 import { TranscriptContinuationState, TranscriptContinuationLabels } from './continuation-values.js'
@@ -77,6 +77,7 @@ import { SearchPlace, SearchResults, SearchTop } from './SearchPanel.jsx'
 import { sessionInsight } from './insight.js'
 import SessionOverview, { hasOverview } from './SessionOverview.jsx'
 import WholeDocumentNote from './WholeDocumentNote.jsx'
+import useTurnNotes from './useTurnNotes.jsx'
 import SessionGraphs from './graphs/SessionGraphs.jsx'
 import { GraphView } from './graphs/views.js'
 import { WholeDocumentStatus } from './whole-document.js'
@@ -295,6 +296,11 @@ function CheckpointMarker({ commit }) {
   )
 }
 
+/** A row of the transcript with its margin. A host without notes gets the row alone. */
+function NoteRow({ aside, children }) {
+  return aside === undefined ? children : <div className="txn-noterow">{children}{aside}</div>
+}
+
 /**
  * @param {TranscriptViewerProps} props
  */
@@ -356,6 +362,7 @@ export default function TranscriptViewer({
   overviewOpen: overviewOpenProp,
   onOverviewOpenChange,
   wholeDocument,
+  notes,
   footer,
   presentation = Presentation.Ledger,
   subtitle,
@@ -1138,6 +1145,7 @@ export default function TranscriptViewer({
     return turns.map((turn) => projectTurn(turn, revealFilters, ctx)).filter((turn) => turn != null && !shown.has(turn.index))
   }, [turns, filters, commits, vm, visibleTurns])
   const readerAnchor = useReaderWidthAnchor({ readerPx, scrollRef, activeTurnRef, turnRefs, actionRefs, actionLayout, visibleTurns, ledger, sessionId: session.id, tab, viewMode, onSettle: () => { if (scrollRef.current) syncScrollChrome(scrollRef.current) } })
+  const turnNotes = useTurnNotes({ notes, hidden: searchOpen, turns, visibleTurns, systemGroups, anchorHref, readerAnchor, scrollRef, copied: copiedTurn, onCopy: allowClipboard ? copyAnchor : undefined })
   useEffect(() => {
     readerDragRef.current = null
     setReaderDragWidth(null)
@@ -2350,6 +2358,9 @@ export default function TranscriptViewer({
               {!searchOpen && <div className={"txn-trace-head" + (viewMode === 'graph' ? ' txn-trace-head-graph' : '')}>
                 <span className="txn-trace-count tnum">{traceCountText}</span>
                 <div className="txn-trace-actions">
+                  {notes && viewMode === 'list' && (
+                    <button type="button" className="txn-notes-toggle tnum" aria-pressed={turnNotes.open} onClick={() => turnNotes.show(!turnNotes.open)}><StickyNote size={14} aria-hidden="true" /> notes {notes.items.length.toLocaleString()}</button>
+                  )}
                   <div className="bs-seg txn-viewtoggle" role="group" aria-label="view mode">
                     <button type="button" className="bs-seg-opt" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}><List size={14} aria-hidden="true" /> list</button>
                     <button type="button" className="bs-seg-opt" aria-pressed={viewMode === 'graph'} onClick={() => setViewMode('graph')}><Network size={14} aria-hidden="true" /> {showGraphs ? 'graphs' : 'graph'}</button>
@@ -2381,6 +2392,7 @@ export default function TranscriptViewer({
               ) : (
                 <div className="txn-streamwrap">
                   <div className="txn-stream" ref={scrollRef} role="region" aria-label="full trace turns"
+                    data-notes={turnNotes.open || undefined}
                     data-mounted-turn-bound={segmentMode ? loadedTurnBound : undefined}
                     data-positioned-read={positionedRead ? positionedRead.failure?.kind ?? positionedRead.status : undefined}
                     data-segment-boundaries={segmentMode ? boundaryPlacement.count : undefined}
@@ -2479,6 +2491,7 @@ export default function TranscriptViewer({
                             registerRef={registerRef}
                             onLabel={labelTurn}
                             renderActions={renderTurnActions}
+                            noteAction={turnNotes.button(t)}
                             imageUrl={resolvedImageUrl}
                             savedLabel={savedLabels[recordedTurnIndex(t)]}
                             compact={filters.views.compact}
@@ -2556,7 +2569,8 @@ export default function TranscriptViewer({
                                 </>
                               )}
                               {heldBefore(t.index)}
-                              <div className={ledger ? 'txn-turnrow' : undefined}>
+                              <NoteRow aside={turnNotes.aside(t)}>
+                              <div className={ledger ? 'txn-turnrow' : undefined} data-noted={turnNotes.covers(t) || undefined}>
                                 {showPhase && <PhaseDivider phase={phase} heading={PhaseHeading} />}
                                 {/* in ledger a faint rule marks where the role changes; classic gains none */}
                                 {ledger && !showPhase && prev && prev.role !== t.role && <hr className="txn-turn-rule" aria-hidden="true" />}
@@ -2589,6 +2603,7 @@ export default function TranscriptViewer({
                                 {renderTurnPanel ? renderTurnPanel(t) : null}
                                 {turnCommits.map((c) => <CheckpointMarker key={c.hash} commit={c} />)}
                               </div>
+                              </NoteRow>
                               {internal && heldBefore(internal.firstTurn)}
                               {internal && <TranscriptBoundary boundary={internal} loading={loadingSegment === internal.loadSegment} onLoadMore={() => loadBoundary(internal)} />}
                               {segmentMode && internal && isWordlessAssistant(firstVisibleAfter(internal.lastTurn)) && continuation('from the unloaded turns between')}
@@ -2869,6 +2884,7 @@ export default function TranscriptViewer({
           {mobile && utilityActions}
           {mobile && showTail && moreActions}
           <button className="txn-mobile-rail-button" ref={mobileOutlineRef} type="button" aria-label="user turns" title="user turns" aria-controls={mobileDrawerId} aria-expanded={mobileDrawer === 'outline'} onClick={() => { mobileOpenerRef.current = mobileToolsRef.current; setMobileToolsOpen(false); setMobileDrawer('outline') }}><LayoutList size={14} aria-hidden="true" /></button>
+          {notes && tab === 'trace' && viewMode === 'list' && !searchOpen && <button className="txn-mobile-rail-button" type="button" aria-label="notes" title="notes" aria-pressed={turnNotes.open} onClick={() => { setMobileToolsOpen(false); turnNotes.show(!turnNotes.open) }}><StickyNote size={14} aria-hidden="true" /></button>}
           {showGraphs && !graphsShown && <button className="txn-mobile-rail-button" type="button" aria-label="graphs" title="graphs" onClick={() => { setMobileToolsOpen(false); selectTab('trace'); setViewMode('graph') }}><Network size={14} aria-hidden="true" /></button>}
           {tabHasFilters && <button className="txn-mobile-rail-button" ref={mobileFiltersRef} type="button" aria-label="filters" title="filters" aria-controls={mobileDrawerId} aria-expanded={mobileDrawer === 'filters'} onClick={() => { mobileOpenerRef.current = mobileToolsRef.current; setMobileToolsOpen(false); setMobileDrawer('filters') }}><SlidersHorizontal size={14} aria-hidden="true" /></button>}
         </div>
