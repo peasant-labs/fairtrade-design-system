@@ -47,7 +47,8 @@ function scrollParent(node) {
 /* the ledger's user-turn cards. The rail follows the reader: when the task holding the active
    turn changes, its card is scrolled into the rail's view (the nearest edge, instantly), so a deep
    transcript never leaves the current card out of sight. Only the rail scrolls; the page and the
-   trace stay where the reader put them. */
+   trace stay where the reader put them. A rail shorter than the card, as while the page is still
+   laying out, stops at the card's top. */
 function LedgerTurnCards({ viewModel, activeTurn, onJump, only, onClearOnly }) {
   const listRef = useRef(null)
   const turns = viewModel?.turns ?? []
@@ -62,7 +63,7 @@ function LedgerTurnCards({ viewModel, activeTurn, onJump, only, onClearOnly }) {
     const view = scroller.getBoundingClientRect()
     const box = card.getBoundingClientRect()
     if (box.top < view.top) scroller.scrollTop -= view.top - box.top
-    else if (box.bottom > view.bottom) scroller.scrollTop += box.bottom - view.bottom
+    else if (box.bottom > view.bottom) scroller.scrollTop += Math.min(box.bottom - view.bottom, box.top - view.top)
   }, [activeKey])
   const shown = only ? tasks.filter((task) => only.has(task.id)) : tasks
   return (
