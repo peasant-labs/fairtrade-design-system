@@ -7,7 +7,7 @@ import { transcriptPayload } from '../src/mockups/inuse/session-rows.js'
 
 const CASES = 'scripts/testdata/transcript-graphs.yaml'
 const REQUIRED = 'scripts/testdata/transcript-graphs.manifest.yaml'
-const { fixture } = loadFixturePair(CASES, REQUIRED, { prompts: 'requiredPromptNames', topics: 'requiredTopicNames', layouts: 'requiredLayoutNames', graphs: 'requiredGraphNames' })
+const { fixture } = loadFixturePair(CASES, REQUIRED, { prompts: 'requiredPromptNames', topics: 'requiredTopicNames', folders: 'requiredFolderNames', layouts: 'requiredLayoutNames', graphs: 'requiredGraphNames' })
 const report = createReport('transcript graphs')
 const CAPABILITIES = { canLabel: false, canContribute: false, canEdit: false, canExport: false, canChangeVisibility: false }
 const SPLIT = 30
@@ -56,6 +56,10 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const names = marks.map((mark) => { const at = placed.at.get(mark.id); return { ...mark, x: at.x - mark.width / 2, y: at.y - mark.height / 2 } })
     report.check(everyPair(names, apart), `${row.name}: no two names touch`)
     report.check(names.every((name) => name.x >= -1 && name.x + name.width <= row.width + 1 && name.y >= -1 && name.y + name.height <= placed.height + 1), `${row.name}: every name is inside the drawing`)
+  }
+  for (const row of fixture.folders) {
+    const files = row.files.map((title) => ({ id: title, title, steps: [{ id: title }], uses: new Map() }))
+    same(`folders: ${row.name}`, row.files.map((title) => packFolders(files, 1400).boxes.find((box) => box.files.some((file) => file.topic.title === title)).name).filter((name, index, all) => all.indexOf(name) === index), row.shown)
   }
   // a band is as thick as the prompts it stands for, wherever it runs
   const [one, two, three] = demo.steps

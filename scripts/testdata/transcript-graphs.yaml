@@ -22,6 +22,14 @@ topics:
     tools: [Read 2, pnpm test 1, Edit 2]
     ms: {'file:src/a.ts': 80000}
     handovers: [Read to pnpm test 1, pnpm test to Edit 1 after a failure, Edit to pnpm test 1, pnpm test to Edit 1, Edit to Edit 1 after a failure, Edit to Read 1]
+# The folder names over the files. What every recorded path starts with says nothing, so it goes.
+folders:
+  - {name: absolute paths lose the folder they all sit in, files: [/work/app/src/a.ts, /work/app/src/routes/b.ts, /work/app/README.md], shown: [src/, src/routes/, ./]}
+  - {name: one folder keeps its own name, files: [/work/app/src/a.ts, /work/app/src/b.ts], shown: [src/]}
+  - {name: relative paths stay as recorded, files: [src/a.ts, src/routes/b.ts], shown: [src/, src/routes/]}
+  - {name: paths with nothing in common stay whole, files: [/etc/hosts, notes/a.md], shown: [/etc/, notes/]}
+  - {name: a folder name is not cut in the middle of a match, files: [/work/app/a.ts, /work/apple/b.ts], shown: [app/, apple/]}
+  - {name: a long folder keeps its end, files: [packages/transcript-viewer/src/a.ts, b.ts], shown: ['…ript-viewer/src/', ./]}
 # The demo session at each width: nothing leaves the drawing, no two names touch.
 layouts:
   - {name: a phone, width: 340}

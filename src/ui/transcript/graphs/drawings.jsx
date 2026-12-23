@@ -51,7 +51,7 @@ export function EffortGraph({ topics, width, picked, onPick }) {
       {layout.boxes.map((box) => (
         <g key={box.folder}>
           <rect className="txn-gr-box" x={box.x + 0.5} y={box.y + 0.5} width={box.width - 1} height={box.height - 1} />
-          <text className="txn-gr-quiet" x={box.x + 16} y={box.y + 22}>{fit(`${box.folder || '.'}/`, box.width - 32)}</text>
+          <text className="txn-gr-quiet" x={box.x + 16} y={box.y + 22}>{box.name}</text>
         </g>
       ))}
       {links.map(({ from, to, shared }) => {

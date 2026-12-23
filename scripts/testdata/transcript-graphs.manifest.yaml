@@ -5,6 +5,13 @@ requiredPromptNames:
   - another language
 requiredTopicNames:
   - the files, words and commands of a session
+requiredFolderNames:
+  - absolute paths lose the folder they all sit in
+  - one folder keeps its own name
+  - relative paths stay as recorded
+  - paths with nothing in common stay whole
+  - a folder name is not cut in the middle of a match
+  - a long folder keeps its end
 requiredLayoutNames:
   - a phone
   - a half window
@@ -26,7 +33,13 @@ requiredMutationNames:
   - a pick leaves the rail alone
   - a failure does not start a new line
   - two names touch
+  - every folder starts with the same path
 mutations:
+  - name: every folder starts with the same path
+    file: src/ui/transcript/graphs/layout.js
+    find: "  while (shared < shortest"
+    replace: "  while (false && shared < shortest"
+    expectedDiagnostic: "absolute paths lose the folder they all sit in"
   - name: a part is drawn as the whole while the rest loads
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "waiting={graphsWait}"

@@ -19,6 +19,12 @@ export function fit(text, width) {
   return text.length <= most ? text : `${text.slice(0, most - 1)}…`
 }
 
+/** A path says most at its end. @param {string} text @param {number} width */
+export function fitEnd(text, width) {
+  const most = Math.max(3, Math.floor(width / CHAR))
+  return text.length <= most ? text : `…${text.slice(1 - most)}`
+}
+
 /**
  * @template T, K
  * @param {readonly T[]} list @param {(entry: T) => K} keyOf @returns {Map<K, T[]>}
@@ -41,6 +47,7 @@ const CELL = { width: 148, height: 112, pad: 16, head: 32, gap: 16 }
 /**
  * @typedef {object} FolderBox
  * @property {string} folder
+ * @property {string} name  the folder as it is drawn
  * @property {number} x
  * @property {number} y
  * @property {number} width
@@ -50,6 +57,20 @@ const CELL = { width: 148, height: 112, pad: 16, head: 32, gap: 16 }
 
 /** @param {Topic} topic */
 const folderOf = (topic) => topic.title.split('/').slice(0, -1).join('/')
+
+/**
+ * How many leading parts every folder shares when the paths are absolute: the place the project sits
+ * in on one computer. A single folder keeps its own name.
+ * @param {string[]} folders
+ */
+function sharedParts(folders) {
+  if (!folders.every((folder) => folder.startsWith('/'))) return 0
+  const split = folders.map((folder) => folder.split('/'))
+  const shortest = Math.min(...split.map((parts) => parts.length))
+  let shared = 0
+  while (shared < shortest && split.every((parts) => parts[shared] === split[0][shared])) shared += 1
+  return split.length === 1 ? shared - 1 : shared
+}
 
 /**
  * The folders as boxes on shelves, the busiest first; a square's area is the time of its prompts,
@@ -65,6 +86,7 @@ export function packFolders(files, width) {
     .map(([folder, members]) => ({ folder, members: [...members].sort((a, b) => weigh(b) - weigh(a)) }))
     .sort((a, b) => b.members.reduce((sum, file) => sum + weigh(file), 0) - a.members.reduce((sum, file) => sum + weigh(file), 0))
   const fits = Math.max(1, Math.floor((width - CELL.pad * 2) / CELL.width))
+  const shared = sharedParts(folders.map(({ folder }) => folder))
   /** @type {FolderBox[]} */
   const boxes = []
   let x = 0, y = 0, shelf = 0
@@ -74,6 +96,7 @@ export function packFolders(files, width) {
     if (x > 0 && x + box.width > width) { x = 0; y += shelf + CELL.gap; shelf = 0 }
     boxes.push({
       folder, x, y, ...box,
+      name: fitEnd(`${folder.split('/').slice(shared).join('/') || '.'}/`, box.width - CELL.pad * 2),
       files: members.map((topic, index) => ({
         topic,
         x: x + CELL.pad + (index % columns + 0.5) * CELL.width,
