@@ -3,7 +3,7 @@ import {
   AlertTriangle,
   CircleCheck,
   CircleDashed,
-  CircleFadingArrowUp,
+  CircleFadingArrowUp, CircleHelp,
   ExternalLink,
   GitPullRequest,
   Globe,
@@ -378,7 +378,7 @@ const ATTACH_COMMAND = '/peasant attach'
 /* who reads it beyond the collectives: everyone when it is public, else only the publisher. `later` is the line before
    publishing, where a collective can still be added. */
 function BeyondCollectives({ worldReadable, unknown = false, later = false }) {
-  const Icon = worldReadable ? Globe : Lock
+  const Icon = worldReadable ? Globe : unknown ? CircleHelp : Lock
   return (
     <p className="pub-line">
       <Icon aria-hidden="true" />
@@ -521,6 +521,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {(id: string, checked: boolean) => void} [props.onToggleCollective]
  * @param {'public'|'private'} [props.visibility] - who can find an already published transcript beyond its collectives,
  *        as the host knows it. On a public one the popup never says that only the publisher can read it.
+ *        An update without it has an audience nobody has read, so the popup claims only that no collective reads it.
  * @param {{ checked: boolean, onChange: (checked: boolean) => void, description?: string, hint?: string, settingsHref?: string, readers?: number }} [props.autoPublish] - the
  *        "automatic publishing" switch. `description` says what it does while it is off; `hint` is one more line while
  *        off. While on, the consent sentence is always the component's own, and `settingsHref` links where to change it.
@@ -645,7 +646,7 @@ export function PublishDialog({
       : <>{verb} <span className="pub-title-content" title={title}>“{title}”</span></>
   const worldReadable = isPublic(visibility)
   const unknownReach = updating && visibilityWord(visibility) === null
-  // the consent says "privately" only when the rule is known to reach no collective
+  // the consent calls new transcripts private only when the rule is known to reach no collective
   const rulePrivate = !accessFailure && (autoPublish?.readers ?? readers.length) === 0
 
   // A state change may disable or remove the focused close, checkbox or audience control.

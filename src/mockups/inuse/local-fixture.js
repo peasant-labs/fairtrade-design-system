@@ -57,7 +57,7 @@ export const SETTINGS_GROUPS = Object.freeze([
   },
   {
     id: 'auto-publish',
-    label: 'auto-publish',
+    label: 'automatic publishing',
     open: true,
     description: 'these folders publish redacted on git push. you agree once.',
     rows: [

@@ -36,7 +36,7 @@ export default meta
 export const Playground = {}
 
 export const On = {
-  args: { label: 'auto-publish to commons', defaultChecked: true },
+  args: { label: 'automatic publishing', defaultChecked: true },
   play: async ({ canvasElement }) => {
     // on is amber like every other selected control, never the white ink
     const track = canvasElement.querySelector('.sw')

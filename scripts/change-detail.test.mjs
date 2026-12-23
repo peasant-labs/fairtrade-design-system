@@ -34,6 +34,7 @@ await withMountedSource(async ({ load, mount, React, window }) => {
         row.querySelector('[role="img"]')?.getAttribute('aria-label'),
         text(row.querySelector('.gmp-change-session-name')),
         text(row.querySelector('.gmp-change-session-when')) ?? null,
+        text(row.querySelector('.gmp-change-session-maybe')) ?? null,
       ]), expect.sessions.map(([harness, ...rest]) => [providerDisplayName(harness), ...rest]))
     }
     if (expect.shown) is('the sessions shown', all('.gmp-change-session').length, expect.shown)

@@ -7,6 +7,7 @@ requiredMutationNames:
   - publishing is one more quiet button
   - a session with two bindings counts twice
   - the marks lose their colour
+  - a possible binding outranks a proven one
 mutations:
   - name: publishing is one more quiet button
     file: src/ui/graph/ChangeDetail.jsx
@@ -15,7 +16,7 @@ mutations:
     expectedDiagnostic: "the amber exits must be"
   - name: a session with two bindings counts twice
     file: src/ui/graph/ChangeDetail.jsx
-    find: "[...new Map(payload.work.map((session) => [session.sessionId, session])).values()]"
+    find: "distinctSessions(payload.work)"
     replace: "payload.work"
     expectedDiagnostic: "the exits must be"
   - name: the marks lose their colour
@@ -23,3 +24,8 @@ mutations:
     find: "<ProviderIcon harness={session.harness} accent label />"
     replace: "<ProviderIcon harness={session.harness} label />"
     expectedDiagnostic: "every harness mark must carry its colour"
+  - name: a possible binding outranks a proven one
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "!byId.has(session.sessionId) || session.binding === ChangeBinding.Bound"
+    replace: "true"
+    expectedDiagnostic: "the sessions must be"

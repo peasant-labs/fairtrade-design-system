@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import DiffView from '../DiffView.jsx'
 import { ProviderIcon } from '../ProviderIcon.jsx'
+import { ChangeBinding } from '@peasant-labs/schema'
 import { assertChangeDetailPayloadEnums, assertChangeDiffPayloadEnums } from './types.js'
 import { formatCost, formatCount, formatDate } from '../format.js'
 
@@ -45,6 +46,16 @@ function titleFromBranch(branch) {
 const SESSIONS_SHOWN = 8
 /* what a caption number can jump to */
 const PROOF = Object.freeze({ files: 'files', sessions: 'sessions', connections: 'conn' })
+/* one session can carry several bindings to a branch; it is still one session, and a proven
+   binding outranks a possible one. */
+function distinctSessions(work) {
+  const byId = new Map()
+  for (const session of work) {
+    if (!byId.has(session.sessionId) || session.binding === ChangeBinding.Bound) byId.set(session.sessionId, session)
+  }
+  return [...byId.values()]
+}
+
 const sessionCount = (n) => `${n} ${n === 1 ? 'session' : 'sessions'}`
 
 /**
@@ -165,8 +176,7 @@ export default function ChangeDetail({
   const scrollRef = useRef(/** @type {HTMLDivElement | null} */ (null))
 
   const displayTitle = title ?? titleFromBranch(payload.branch)
-  /* one session can carry several bindings to a branch; it is still one session. */
-  const sessions = [...new Map(payload.work.map((session) => [session.sessionId, session])).values()]
+  const sessions = distinctSessions(payload.work)
   const shownSessions = allSessions ? sessions : sessions.slice(0, SESSIONS_SHOWN)
   const newConn = payload.newEdges.length
   const removedConn = payload.removedEdges.length
@@ -292,6 +302,7 @@ export default function ChangeDetail({
                   {onOpenSession
                     ? <button type="button" className="gmp-change-session-name" onClick={() => onOpenSession(session.sessionId)}>{name}</button>
                     : <span className="gmp-change-session-name">{name}</span>}
+                  {session.binding === ChangeBinding.Candidate && <span className="gmp-change-session-maybe">possibly related</span>}
                   {session.startMs != null && <span className="gmp-change-session-when tnum">{formatDate(Number(session.startMs))}</span>}
                 </li>
               )
@@ -343,8 +354,8 @@ export default function ChangeDetail({
         </div>
       </div>}
 
-      {/* exits — the host owns each destination; dispatch via optional chaining so an
-          un-wired host renders them inert rather than throwing. */}
+      {/* exits — the host owns each destination; publishing is not drawn without a
+          host for it or without a session, and an un-wired map or recap exit is inert. */}
       <div className="gmp-exits">
         {onShare && sessions.length > 0 && (
           <button type="button" className="btn btn-primary btn-sm" onClick={() => onShare()}>

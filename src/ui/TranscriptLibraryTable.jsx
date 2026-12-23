@@ -82,7 +82,7 @@ export { groupPageRows, groupKeysFor } from './groupPageRows.js'
  * @property {(row: Row) => readonly string[]} groupKeys bare keys, such as [row.projectHash].
  * @property {(groupId: string) => string} groupLabel receives `${groupBy.wire}:${key}`.
  * @property {(groupId: string) => import('./data-attributes.js').DataAttributes} [groupHeaderProps] receives `${groupBy.wire}:${key}`; returns `data-*` attributes spread on every row that shows the group label (header, continuation, and "continues" rows).
- * @property {(groupId: string) => import('react').ReactNode} [groupNote] receives `${groupBy.wire}:${key}`; a short note beside the group name on its header and continuation rows, outside the toggle and its accessible name. Nothing draws for null or undefined.
+ * @property {(groupId: string) => import('react').ReactNode} [groupNote] receives `${groupBy.wire}:${key}`; a short note beside the group name on its header and continuation rows, outside the toggle; neither the toggle nor the group's header cell is named by it. Nothing draws for null or undefined.
  * @property {readonly string[] | null} nextGroupKeys bare keys from `page.nextItems`, or null.
  * @property {readonly string[] | null} continuedGroupKeys bare keys from the previous page, or null.
  * @property {TranscriptLibraryPage | null} page
@@ -333,7 +333,7 @@ export function TranscriptLibraryTable({
 function headerRow(group, columnCount, expanded, onToggle, headerAttrs, note) {
   return (
     <tr {...headerAttrs} className="libt-group" data-row-kind="group">
-      <th scope="rowgroup" colSpan={columnCount}>
+      <th scope="rowgroup" colSpan={columnCount} aria-label={hasNote(note) ? group.label : undefined}>
         <GroupHead note={note}><GroupToggle groupId={group.id} label={group.label} expanded={expanded} onToggle={onToggle} /></GroupHead>
       </th>
     </tr>
@@ -355,12 +355,15 @@ function headerRow(group, columnCount, expanded, onToggle, headerAttrs, note) {
 function continuationRow(group, columnCount, expanded, onToggle, headerAttrs, note) {
   return (
     <tr {...headerAttrs} className="libt-continuation" data-row-kind="continuation">
-      <th scope="rowgroup" colSpan={columnCount}>
+      <th scope="rowgroup" colSpan={columnCount} aria-label={hasNote(note) ? `${group.label}, continued` : undefined}>
         <GroupHead note={note}><GroupToggle groupId={group.id} label={`${group.label}, continued`} expanded={expanded} onToggle={onToggle} /></GroupHead>
       </th>
     </tr>
   )
 }
+
+/** @param {import('react').ReactNode} note */
+const hasNote = (note) => note !== null && note !== undefined && note !== false
 
 /**
  * The group name with the host's note beside it. Without a note the name stands
@@ -371,7 +374,7 @@ function continuationRow(group, columnCount, expanded, onToggle, headerAttrs, no
  * @param {import('react').ReactNode} props.children
  */
 function GroupHead({ note, children }) {
-  if (note === null || note === undefined || note === false) return children
+  if (!hasNote(note)) return children
   return (
     <span className="libt-group-head">
       {children}

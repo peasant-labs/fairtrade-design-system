@@ -1,6 +1,6 @@
 # Cases for one change's page (scripts/change-detail.test.mjs). The gate mounts the REAL ChangeDetail
 # with `payload` plus the case's `work`, and reads the exits, the sessions behind the change and the
-# words. `sessions` is [harness mark's name, title, day] per row; `more` presses the disclosure.
+# words. `sessions` is [harness mark's name, title, day, doubt] per row; a proven binding outranks a possible one; `more` presses the disclosure.
 payload:
   baseRef: base
   branch: feature
@@ -30,7 +30,7 @@ cases:
       exits: [publish 2 sessions, see this work on the code map, copy recap]
       primary: [publish 2 sessions]
       caption: 2 sessions
-      sessions: [[claude-code, Read the whole ledger archive., 'dec 22, 2025'], [codex, Fix the rounding., null]]
+      sessions: [[claude-code, Read the whole ledger archive., 'dec 22, 2025', null], [codex, Fix the rounding., null, possibly related]]
       open: s1
       lines: [ai wrote 12.4k tokens, across 2 sessions, the sessions behind it]
       absent: [≈, conversation, recorded work]
@@ -41,7 +41,7 @@ cases:
       exits: [see this work on the code map, copy recap]
       primary: []
       caption: 1 session
-      sessions: [[claude-code, s1, null]]
+      sessions: [[claude-code, s1, null, null]]
       open: null
       lines: []
       absent: [1 sessions]

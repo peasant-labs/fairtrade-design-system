@@ -557,6 +557,7 @@ cases:
     view: { groupBy: project, visibleColumns: [transcript, turns], collapsed: [] }
     groupNotes: { 'project:alpha': automatic publishing on, 'project:gamma': automatic publishing on }
     expectedNotes: [automatic publishing on, null, automatic publishing on]
+    expectedHeadLabels: ['project:alpha, continued', null, 'project:gamma']
     expectedRows:
       - { kind: continuation, text: 'project:alpha, continuedautomatic publishing on' }
       - { kind: row, text: alpha one }
