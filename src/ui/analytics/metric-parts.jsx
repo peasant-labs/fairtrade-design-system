@@ -144,7 +144,7 @@ export function WorkHours({ title, hours, busiest }) {
     <section className="gan-m-part" aria-labelledby={id}>
       <PartHead title={title} id={id}><span className="gan-m-legend tnum" aria-hidden="true">0 {[0, 1, 2, 3, 4].map((level) => <i key={level} data-level={level} />)} {formatInteger(Math.max(LEVELS, most))}</span></PartHead>
       <table className="gan-m-hours tnum" aria-labelledby={id}>
-        <thead><tr><td />{clock.map((hour) => <th key={hour} scope="col" aria-label={`${hour}:00`}>{hour % 3 === 0 && <span>{hour}:00</span>}</th>)}</tr></thead>
+        <thead><tr><td />{clock.map((hour) => <th key={hour} scope="col" aria-label={`${hour}:00`}>{hour % 3 === 0 && <span data-minor={hour % 6 !== 0 || undefined}>{hour}:00</span>}</th>)}</tr></thead>
         <tbody>{hours.map((day, weekday) => (
           <tr key={WEEKDAYS[weekday]}>
             <th scope="row">{WEEKDAYS[weekday]}</th>

@@ -256,4 +256,6 @@
   .gan-m-grid, .gan-m-bars { block-size: 12rem; }
   .gan-m-dates span:nth-child(even) { display: none; }
   .gan-m-hours { border-spacing: 1px; }
+  /* three columns are narrower than one label here, so every sixth hour is named */
+  .gan-m-hours thead th span[data-minor] { display: none; }
 }
