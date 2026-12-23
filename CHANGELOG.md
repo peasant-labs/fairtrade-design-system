@@ -4,6 +4,11 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.10.0
+
+- draw switches and the timeline marker in amber, and one two-awn wheat mark (#410)
+- publish without a collective, background publishes, and host-folded setup trees (#412)
+
 ## 0.9.2
 
 - full-width main column when AppSidebarLayout has no sidebar (#406)
