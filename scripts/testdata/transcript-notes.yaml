@@ -1,12 +1,17 @@
 # Notes on the demo's 28-prompt session. Turn indexes: 42 is #18a, 43 is #18b, 44 is #19.
+# An annotation's range ends before targetEntryEndIndex; a note names the last turn it covers.
 adapter:
   - name: the range, the author and the time survive
     annotation: {id: a1, typeId: user.custom_label, targetEntryIndex: 4, targetEntryEndIndex: 6, value: look here, annotatorName: alice-demo, createdAt: 1765188720000}
-    note: {id: a1, turnIndex: 4, endTurnIndex: 6, text: look here, reader: readers, mine: false, author: alice-demo, createdAt: '2025-12-08T10:12:00.000Z'}
+    note: {id: a1, turnIndex: 4, endTurnIndex: 5, text: look here, reader: readers, mine: false, author: alice-demo, createdAt: '2025-12-08T10:12:00.000Z'}
   - name: a note on one turn ends where it starts
-    annotation: {id: a2, typeId: user.custom_label, targetEntryIndex: 0, value: first, annotatorName: me, createdAt: 0}
+    annotation: {id: a2, typeId: user.custom_label, targetEntryIndex: 0, targetEntryEndIndex: 1, value: first, annotatorName: me, createdAt: 0}
     mine: true
     note: {id: a2, turnIndex: 0, endTurnIndex: 0, text: first, reader: readers, mine: true}
+  - name: a range left out is one turn
+    annotation: {id: a6, typeId: user.custom_label, targetEntryIndex: 3, value: short, annotatorName: me, createdAt: 0}
+    mine: true
+    note: {id: a6, turnIndex: 3, endTurnIndex: 3, text: short, reader: readers, mine: true}
   - {name: another kind of annotation is not a note, annotation: {id: a3, typeId: quality.turn_outcome, targetEntryIndex: 4, value: good, createdAt: 0}, note: null}
   - {name: a note on the session as a whole has no turn to sit beside, annotation: {id: a4, typeId: user.custom_label, value: whole, createdAt: 0}, note: null}
   - {name: a replaced note is gone, annotation: {id: a5, typeId: user.custom_label, targetEntryIndex: 4, value: old, createdAt: 0, supersededBy: a6}, note: null}
@@ -83,6 +88,11 @@ viewer:
     steps:
       - {add: turn 18a, type: 'as in [[checklist', targets: [Checklist]}
       - {key: Enter, text: 'as in [Checklist](</other?turn=52>)'}
+  - name: a link in a note keeps the host's lasting address
+    turnHref: true
+    steps:
+      - {add: turn 18a, type: 'as in [[#19', targets: ['#19', '#19a']}
+      - {key: Enter, text: 'as in [#19](</kept?turn=44>)'}
   - name: a note on a hidden turn moves to the row above
     notes: [root]
     filters: {responses: false, toolcalls: false}

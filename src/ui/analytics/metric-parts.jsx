@@ -1,11 +1,12 @@
 import { useId, useState } from 'react'
 import { formatDuration } from './format.js'
 import { MetricsBucket } from './session-metrics.js'
+import { formatCount, formatInteger } from '../format.js'
 
 /* The drawings of the metrics pages: a row of totals, bars over time, ranked bars, the hours of a
    week, and a usual session. One amber hue throughout; every number a mark shows is also text. */
 
-const count = (value, [one, many]) => `${value.toLocaleString('en-US')} ${value === 1 ? one : many}`
+const count = (value, [one, many]) => `${formatInteger(value)} ${value === 1 ? one : many}`
 const DAY = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
 const DAY_YEAR = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'short' })
@@ -68,7 +69,7 @@ export function PeriodBars({ title, aside, bucket, periods, unit }) {
     <section className="gan-m-part" aria-labelledby={id}>
       <PartHead title={title} id={id}>{aside && <span className="gan-m-aside tnum">{aside}</span>}</PartHead>
       <div className="gan-m-plot" style={{ '--gan-m-count': periods.length }}>
-        <div className="gan-m-grid" aria-hidden="true">{ticks.map((tick) => <span key={tick} style={{ '--at': tick / top }}><i className="tnum">{tick.toLocaleString('en-US')}</i></span>)}</div>
+        <div className="gan-m-grid" aria-hidden="true">{ticks.map((tick) => <span key={tick} style={{ '--at': tick / top }}><i className="tnum">{formatInteger(tick)}</i></span>)}</div>
         <div className="gan-m-bars" role="group" aria-label={title} onKeyDown={onKeyDown} onPointerLeave={() => setActive(-1)}>
           {periods.map((period, index) => (
             <span
@@ -113,7 +114,7 @@ export function RankedBars({ title, aside, rows, limit = 6, wide = false, LinkCo
       <PartHead title={title} id={id}>{aside && <span className="gan-m-aside tnum">{aside}</span>}</PartHead>
       <ul className="gan-m-ranked" data-wide={wide || undefined}>
         {rows.slice(0, cut).map((row) => {
-          const body = <><span className="gan-m-name" data-chrome={row.chrome || undefined} title={row.label}>{row.icon}<bdi>{row.label}</bdi></span> <span className="gan-m-value tnum">{row.value.toLocaleString('en-US')}</span><i style={{ '--at': row.value / most }} /></>
+          const body = <><span className="gan-m-name" data-chrome={row.chrome || undefined} title={row.label}>{row.icon}<bdi>{row.label}</bdi></span> <span className="gan-m-value tnum">{formatInteger(row.value)}</span><i style={{ '--at': row.value / most }} /></>
           return (
             <li key={row.key} data-muted={row.muted || undefined}>
               {row.href ? <LinkComponent href={row.href}>{body}</LinkComponent>
@@ -122,7 +123,7 @@ export function RankedBars({ title, aside, rows, limit = 6, wide = false, LinkCo
             </li>
           )
         })}
-        {rest.length > 0 && <li><button type="button" className="gan-m-more" onClick={() => setAll(true)}><span className="gan-m-name" data-chrome="">{rest.length.toLocaleString('en-US')} more</span> <span className="gan-m-value tnum">{rest.reduce((sum, row) => sum + row.value, 0).toLocaleString('en-US')}</span></button></li>}
+        {rest.length > 0 && <li><button type="button" className="gan-m-more" onClick={() => setAll(true)}><span className="gan-m-name" data-chrome="">{formatInteger(rest.length)} more</span> <span className="gan-m-value tnum">{formatInteger(rest.reduce((sum, row) => sum + row.value, 0))}</span></button></li>}
       </ul>
     </section>
   )
@@ -141,7 +142,7 @@ export function WorkHours({ title, hours, busiest }) {
   const clock = Array.from({ length: 24 - from }, (_, index) => from + index)
   return (
     <section className="gan-m-part" aria-labelledby={id}>
-      <PartHead title={title} id={id}><span className="gan-m-legend tnum" aria-hidden="true">0 {[0, 1, 2, 3, 4].map((level) => <i key={level} data-level={level} />)} {Math.max(LEVELS, most).toLocaleString('en-US')}</span></PartHead>
+      <PartHead title={title} id={id}><span className="gan-m-legend tnum" aria-hidden="true">0 {[0, 1, 2, 3, 4].map((level) => <i key={level} data-level={level} />)} {formatInteger(Math.max(LEVELS, most))}</span></PartHead>
       <table className="gan-m-hours tnum" aria-labelledby={id}>
         <thead><tr><td />{clock.map((hour) => <th key={hour} scope="col" aria-label={`${hour}:00`}>{hour % 3 === 0 && <span>{hour}:00</span>}</th>)}</tr></thead>
         <tbody>{hours.map((day, weekday) => (
@@ -157,8 +158,7 @@ export function WorkHours({ title, hours, busiest }) {
 }
 const WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
-const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
-const usualValue = (key, value) => (key === 'time' ? formatDuration(value) : compact.format(Math.round(value)).toLowerCase())
+const usualValue = (key, value) => (key === 'time' ? formatDuration(value) : formatCount(Math.round(value)))
 
 /** @param {{ rows: import('./session-metrics.js').UsualRow[] }} props */
 export function UsualSession({ rows }) {

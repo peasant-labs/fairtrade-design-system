@@ -4,6 +4,7 @@ import { stepCells } from '../insight.js'
 import { TopicKind, topicMs, topicTotal } from './topics.js'
 import { FlowLinkKind, bandPath, closestPairs, fit, layFlow, layTools, packFolders, pairs, settle, sharedSteps, textWidth, toolLine } from './layout.js'
 import { Mark, Named, counted, isPicked, litOf, stepName } from './marks.jsx'
+import { formatInteger } from '../../format.js'
 
 /* The seven drawings. Each takes the same topics, the width it has and the current pick, and returns
    the sentence that answers its question, the drawing, and the key to read it by. Marks carry their
@@ -178,7 +179,7 @@ export function MatrixGraph({ topics, width, picked, onPick }) {
   return (
     <Frame
       label="topics by turn" width={width} height={layout.height}
-      says={<><Named topic={top} /> comes up in {counted(top.steps.length, 'turn')}{failed > 0 && <>, {failed.toLocaleString()} of them with a failure</>}.</>}
+      says={<><Named topic={top} /> comes up in {counted(top.steps.length, 'turn')}{failed > 0 && <>, {formatInteger(failed)} of them with a failure</>}.</>}
       keys={<><Key kind="once">once</Key><Key kind="twice">twice</Key><Key kind="often">3 times or more</Key><Key kind="column">turn with a failure</Key></>}
     >
       <ColumnNumbers columns={columns} wide={wide} y={16} />
@@ -224,7 +225,7 @@ export function WordsGraph({ topics, width, picked, onPick }) {
   return (
     <Frame
       label="words of the prompts" width={width} height={layout.height}
-      says={<><Named topic={top} /> is in {top.steps.length.toLocaleString()} of {counted(topics.steps.length, 'prompt')}.</>}
+      says={<><Named topic={top} /> is in {formatInteger(top.steps.length)} of {counted(topics.steps.length, 'prompt')}.</>}
       keys={<><Key kind="word">word</Key><Key kind="hollow">code name</Key><Key>number: prompts that use it</Key><Key>line: used together most</Key></>}
     >
       {layout.links.map(({ from, to }) => {
@@ -270,7 +271,7 @@ export function ToolsGraph({ topics, width, picked, onPick, id }) {
     <Frame
       label="tools in the order they ran" width={width} height={height}
       says={failures > 0
-        ? <><Named topic={failing} /> failed {failures.toLocaleString()} of the {counted(topicTotal(failing, 'times'), 'time')} it ran.</>
+        ? <><Named topic={failing} /> failed {formatInteger(failures)} of the {counted(topicTotal(failing, 'times'), 'time')} it ran.</>
         : often ? <><Named topic={at.get(often.to).topic} /> ran right after <Named topic={at.get(often.from).topic} /> {counted(often.times, 'time')}.</> : 'one tool did all of it.'}
       keys={<><Key kind="arrow">ran next</Key><Key kind="arrow-failed">ran after a failure</Key><Key>#n: the prompt it happened in</Key>{topics.tools.length > tools.length && <Key>{tools.length} of {counted(topics.tools.length, 'tool')}</Key>}</>}
     >
@@ -306,7 +307,7 @@ function withRest(list, limit, column, one) {
   const shown = list.slice(0, list.length === limit + 1 ? limit + 1 : limit)
   const rest = list.slice(shown.length)
   const nodes = shown.map((topic) => ({ id: topic.id, label: topic.label, topic, members: [topic], column }))
-  return rest.length === 0 ? nodes : [...nodes, { id: `rest-${column}`, label: `${rest.length.toLocaleString()} more ${one}s`, topic: null, members: rest, column }]
+  return rest.length === 0 ? nodes : [...nodes, { id: `rest-${column}`, label: `${formatInteger(rest.length)} more ${one}s`, topic: null, members: rest, column }]
 }
 
 /** Every step the two rows share, by what happened to the file in it. */
@@ -349,7 +350,7 @@ export function NetworkGraph({ topics, width, picked, onPick, id }) {
   return (
     <Frame
       label="turns, files and words joined by bands" width={width} height={flow.height + top + 8}
-      says={<><Named topic={widest} /> was worked on in {spread(widest).toLocaleString()} of {counted(topics.phases.length, phased ? 'phase' : 'part')} of the session.</>}
+      says={<><Named topic={widest} /> was worked on in {formatInteger(spread(widest))} of {counted(topics.phases.length, phased ? 'phase' : 'part')} of the session.</>}
       keys={<><Key kind="solid">edited</Key><Key kind="read">read</Key><Key kind="mentioned">word in the same prompt</Key><Key kind="failed-band">failed</Key><Key>thicker: more prompts</Key></>}
     >
       <defs>

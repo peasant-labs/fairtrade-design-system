@@ -72,12 +72,14 @@ export const NOTE_TYPE_ID = 'user.custom_label'
  * @property {(draft: NoteDraft) => Promise<unknown>} [save]
  * @property {(id: string) => Promise<unknown>} [remove]
  * @property {(query: string) => Promise<NoteTarget[]>} [search]    other sessions and their notes, for `[[`; this session's turns and notes are always offered
+ * @property {(turnIndex: number) => string} [turnHref]             the lasting address of a turn, which a link in a note keeps. The transcript's own turn links when left out; give it when those also carry the state of the page
  * @property {Record<string, NoteTarget[]>} [linkedFrom]            note id to the places outside this session that link to it
  */
 
 /**
  * The notes in a list of annotations. Who can read them is a fact of where the list was read from,
- * so the caller states it.
+ * so the caller states it. An annotation's range ends before `targetEntryEndIndex`; a note names the
+ * last turn it covers, so a host that saves one sends `endTurnIndex + 1`.
  * @param {readonly import('@peasant-labs/schema').AnnotationSummary[] | null | undefined} annotations
  * @param {{ reader: NoteReader, mine: (annotation: import('@peasant-labs/schema').AnnotationSummary) => boolean }} source
  * @returns {TranscriptNote[]}
@@ -87,11 +89,11 @@ export function notesFromAnnotations(annotations, { reader, mine }) {
   const notes = []
   for (const entry of annotations ?? []) {
     if (entry.typeId !== NOTE_TYPE_ID || entry.targetEntryIndex == null || entry.supersededBy) continue
-    const own = mine(entry), created = Number(entry.createdAt)
+    const own = mine(entry), created = Number(entry.createdAt), start = entry.targetEntryIndex
     notes.push({
       id: entry.id,
-      turnIndex: entry.targetEntryIndex,
-      endTurnIndex: Math.max(entry.targetEntryIndex, entry.targetEntryEndIndex ?? entry.targetEntryIndex),
+      turnIndex: start,
+      endTurnIndex: Math.max(start, (entry.targetEntryEndIndex ?? start + 1) - 1),
       text: entry.value,
       reader,
       mine: own,

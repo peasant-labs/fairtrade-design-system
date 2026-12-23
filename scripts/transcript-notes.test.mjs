@@ -43,6 +43,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         search: async (query) => (elsewhere.title.toLowerCase().includes(query.toLowerCase()) ? [elsewhere] : []),
       }),
       linkedFrom: { root: [elsewhere] },
+      ...(row.turnHref ? { turnHref: (at) => `/kept?turn=${at}` } : {}),
     }
     const filters = row.filters ? { ...DEFAULT_TRANSCRIPT_FILTERS, categories: { ...DEFAULT_TRANSCRIPT_FILTERS.categories, ...row.filters } } : undefined
     const { turns } = viewModel, piece = (index, from, to) => ({ index, firstTurn: from, lastTurn: to, byteLength: 1000, conversationTurns: { before: from, count: to - from + 1 }, turns: turns.slice(from, to + 1) })

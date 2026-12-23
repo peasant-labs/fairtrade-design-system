@@ -1,6 +1,7 @@
 requiredAdapterNames:
   - the range, the author and the time survive
   - a note on one turn ends where it starts
+  - a range left out is one turn
   - another kind of annotation is not a note
   - a note on the session as a whole has no turn to sit beside
   - a replaced note is gone
@@ -23,6 +24,7 @@ requiredViewerNames:
   - someone else's note cannot be changed
   - a reader who cannot write only reads
   - two brackets link to a turn or another session
+  - a link in a note keeps the host's lasting address
   - a note on a hidden turn moves to the row above
   - hiding the margin keeps the count
   - a new note is only yours whatever order the host lists
@@ -40,6 +42,7 @@ requiredMutationNames:
   - a new note starts shared
   - a failed save drops the text
   - the range end is dropped
+  - a range covers one turn too many
   - closing the editor drops the text
   - someone else's note can be edited
 mutations:
@@ -65,9 +68,14 @@ mutations:
     expectedDiagnostic: "a failed save keeps the text"
   - name: the range end is dropped
     file: src/ui/transcript/transcript-notes.js
-    find: "Math.max(entry.targetEntryIndex, entry.targetEntryEndIndex ?? entry.targetEntryIndex)"
-    replace: "entry.targetEntryIndex"
+    find: "Math.max(start, (entry.targetEntryEndIndex ?? start + 1) - 1)"
+    replace: "start"
     expectedDiagnostic: "the range, the author and the time survive"
+  - name: a range covers one turn too many
+    file: src/ui/transcript/transcript-notes.js
+    find: "(entry.targetEntryEndIndex ?? start + 1) - 1"
+    replace: "entry.targetEntryEndIndex ?? start"
+    expectedDiagnostic: "a note on one turn ends where it starts"
   - name: closing the editor drops the text
     file: src/ui/transcript/useTurnNotes.jsx
     find: "if (next.text.trim()) keptRef"

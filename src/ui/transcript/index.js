@@ -142,7 +142,7 @@ export { WholeDocumentStatus } from './whole-document.js'
 /** @typedef {import('./transcript-notes.js').TranscriptNote} TranscriptNote */
 /** @typedef {import('./transcript-notes.js').NoteDraft} NoteDraft */
 /** @typedef {import('./transcript-notes.js').NoteTarget} NoteTarget */
-export { NOTE_TYPE_ID, NoteReader, NoteTargetKind, notesFromAnnotations } from './transcript-notes.js'
+export { NOTE_TYPE_ID, NoteReader, NoteTargetKind, noteLinks, notesFromAnnotations } from './transcript-notes.js'
 export { TranscriptScrollCause, isTranscriptScrollCause } from './scroll-restore.js'
 export { default as TranscriptScorecard } from './Scorecard.jsx'
 export { default as TranscriptLabelPopover } from './LabelPopover.jsx'

@@ -198,7 +198,7 @@ function OpenNote({ note, arrivingRef, range, notes, session, copied, onCopy, on
       <div className="txn-note-text"><Markdown text={note.text} /></div>
       {from.length > 0 && (
         <div className="txn-note-from">
-          <p>linked from {from.length.toLocaleString()}</p>
+          <p>linked from {formatInteger(from.length)}</p>
           <ul>{from.map((target) => {
             const Icon = TARGET_ICONS[target.kind.wire]
             return <li key={target.id}><Icon size={14} aria-hidden="true" /><a href={target.href}>{target.title}</a>{target.detail && <small>{target.detail}</small>}</li>

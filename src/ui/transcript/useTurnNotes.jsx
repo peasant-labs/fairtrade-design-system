@@ -140,7 +140,7 @@ export default function useTurnNotes({ notes, sessionId, complete, hidden, turns
   }
 
   const loaded = useMemo(() => (items ? items.filter((note) => noteTurns(note, turns).length > 0).length : 0), [items, turns])
-  const session = notes ? { turns, complete, notes: items, hrefOf: (at) => (anchorHref ? anchorHref(at) : `#turn-${at}`) } : null
+  const session = notes ? { turns, complete, notes: items, hrefOf: notes.turnHref ?? ((at) => (anchorHref ? anchorHref(at) : `#turn-${at}`)) } : null
   return {
     open,
     /** "5", or "2 of 5" while the turns of the others are not loaded. */

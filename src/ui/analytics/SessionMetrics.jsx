@@ -7,6 +7,7 @@ import { providerDisplayName } from '../provider-policy.js'
 import { formatDuration, formatTokens } from './format.js'
 import { MetricTotals, PeriodBars, RankedBars, UsualSession, WorkHours } from './metric-parts.jsx'
 import { METRICS_RANGES, MetricsRange, metricsRangeOf, summarizeSessions } from './session-metrics.js'
+import { formatInteger } from '../format.js'
 
 const RANGE_OPTIONS = METRICS_RANGES.map((range) => ({ value: range.wire, label: range.label }))
 const SESSION = /** @type {[string, string]} */ (['session', 'sessions'])
@@ -73,17 +74,17 @@ export default function SessionMetrics({ sessions, title = 'metrics', titleIsCon
       ) : (
         <>
           <MetricTotals items={[
-            { value: totals.sessions.toLocaleString('en-US'), label: totals.sessions === 1 ? 'session' : 'sessions' },
+            { value: formatInteger(totals.sessions), label: totals.sessions === 1 ? 'session' : 'sessions' },
             { value: formatDuration(totals.minutes), label: 'in sessions' },
             ...(totals.outputTokens === null ? [] : [{ value: formatTokens(totals.outputTokens), label: 'tokens written' }]),
-            ...(totals.toolCalls === null ? [] : [{ value: totals.toolCalls.toLocaleString('en-US'), label: totals.toolCalls === 1 ? 'tool call' : 'tool calls' }]),
-            ...(totals.withCommit === null ? [] : [{ value: totals.withCommit.toLocaleString('en-US'), label: 'linked to a commit' }]),
+            ...(totals.toolCalls === null ? [] : [{ value: formatInteger(totals.toolCalls), label: totals.toolCalls === 1 ? 'tool call' : 'tool calls' }]),
+            ...(totals.withCommit === null ? [] : [{ value: formatInteger(totals.withCommit), label: 'linked to a commit' }]),
           ]} />
           <div className="gan-m-body">
             <PeriodBars key={range.wire} title={`sessions per ${summary.bucket.label}`} bucket={summary.bucket} unit={SESSION} periods={summary.periods.map((period) => ({ start: period.start, end: period.end, value: period.sessions, ...(period.sessions > 0 ? { detail: formatDuration(period.minutes) } : {}) }))} />
             <WorkHours title="when you work" hours={summary.hours} busiest={summary.busiest} />
             <div className="gan-m-pair">
-              <RankedBars title="by harness" aside={harness === null ? undefined : `${totals.sessions.toLocaleString('en-US')} of ${inRange.toLocaleString('en-US')}`} rows={byHarness.map((row) => ({ key: row.key, label: harnessName(row.key), chrome: true, value: row.sessions, icon: harnessIcon(row.key), pressed: row.key === harness, muted: harness !== null && row.key !== harness, onPress: () => setHarness(row.key === harness ? null : row.key) }))} />
+              <RankedBars title="by harness" aside={harness === null ? undefined : `${formatInteger(totals.sessions)} of ${formatInteger(inRange)}`} rows={byHarness.map((row) => ({ key: row.key, label: harnessName(row.key), chrome: true, value: row.sessions, icon: harnessIcon(row.key), pressed: row.key === harness, muted: harness !== null && row.key !== harness, onPress: () => setHarness(row.key === harness ? null : row.key) }))} />
               {projectKey === undefined && <RankedBars title="by project" LinkComponent={LinkComponent} rows={byProject.map((row) => ({ key: row.key, label: row.label, value: row.sessions, ...(projectHref ? { href: projectHref(row.key) } : {}) }))} />}
               {projectKey !== undefined && reeditedFiles && reeditedFiles.length > 0 && <RankedBars title="edited again in the same session" aside="times" rows={reeditedFiles.map((file) => ({ key: file.path, label: file.path, value: file.times }))} />}
             </div>

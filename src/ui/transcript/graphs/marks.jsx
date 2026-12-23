@@ -1,5 +1,6 @@
 import { stepRange } from '../insight.js'
 import { sharedSteps } from './layout.js'
+import { formatInteger } from '../../format.js'
 
 /* What every graph shares: a mark a reader can pick, and how a pick lights the rest. */
 
@@ -46,7 +47,7 @@ export const isPicked = (a, b) => !!a && a.id === b?.id
 export const stepName = (step) => stepRange([step]) || 'start'
 
 /** "3 prompts", with the number the reader's locale writes. */
-export const counted = (count, one, many = `${one}s`) => `${count.toLocaleString()} ${count === 1 ? one : many}`
+export const counted = (count, one, many = `${one}s`) => `${formatInteger(count)} ${count === 1 ? one : many}`
 
 /** A name out of the session, never lowercased. */
 export const Named = ({ topic }) => <strong className="txn-gr-name" title={topic.title}>{topic.label}</strong>
