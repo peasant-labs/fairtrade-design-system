@@ -17,7 +17,7 @@ rules:
     packages/fairtest/test/evidence.test.mjs: 4
     packages/fairtest/test/host-contract.type-test.mjs: 1
     playwright.journey.config.mjs: 1
-    scripts/app-sidebar.test.mjs: 10
+    scripts/app-sidebar.test.mjs: 6
     scripts/change-annotation-capabilities.test.mjs: 1
     scripts/code-map-interactions.test.mjs: 15
     scripts/code-map-state.test.mjs: 3

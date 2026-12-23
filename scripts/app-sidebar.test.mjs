@@ -12,11 +12,29 @@
    Run: node scripts/app-sidebar.test.mjs; mutations: node scripts/parts-mutations.mjs
    scripts/app-sidebar.test.mjs scripts/testdata/app-sidebar.manifest.yaml. */
 import { loadFixturePair, withMountedSource, click, keydown, createReport } from './mounted-parts.mjs'
+import { closed } from '../src/ui/closed-value.js'
 
 const FIXTURE = 'scripts/testdata/app-sidebar.yaml'
 const MANIFEST = 'scripts/testdata/app-sidebar.manifest.yaml'
 const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { cases: 'requiredCaseNames' })
 const report = createReport('app sidebar')
+
+/* How a sidebar-column row passes the sidebar: the fixture's `sidebar` value. `value` builds the
+   prop; Absent omits it, so the prop is undefined. */
+const SidebarPassed = Object.freeze({
+  Element: closed('element', 'an element', { value: (/** @type {any} */ React) => React.createElement('div', null, 'navigation') }),
+  Absent: closed('absent', 'the prop omitted', { value: () => undefined }),
+  Null: closed('null', 'null', { value: () => null }),
+  False: closed('false', 'false', { value: () => false }),
+})
+const ALL_SIDEBAR_PASSED = Object.freeze([SidebarPassed.Element, SidebarPassed.Absent, SidebarPassed.Null, SidebarPassed.False])
+
+/* Where a frame-css row expects its rule: outside any media rule, or inside the narrow media rule. */
+const RulePlace = Object.freeze({
+  Top: closed('none', 'outside any media rule'),
+  Narrow: closed('(width < 768px)', 'inside @media (width < 768px)'),
+})
+const ALL_RULE_PLACES = Object.freeze([RulePlace.Top, RulePlace.Narrow])
 
 /* the accessible text of a node: its text without aria-hidden subtrees */
 const spoken = (node) => {
@@ -91,10 +109,11 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         report.check(!!main?.querySelector('.asb-notice')?.textContent.includes(row.expected.notice), `${name}: notice must be budgeted in the main column`)
         await mounted.unmount()
       } else if (row.kind === 'sidebar-column') {
-        const passed = { element: React.createElement('div', null, 'navigation'), null: null, false: false }
-        if (row.sidebar !== 'absent' && !(row.sidebar in passed)) throw new Error(`${FIXTURE}: ${name}: unknown sidebar ${row.sidebar}`)
+        const passed = ALL_SIDEBAR_PASSED.find((member) => member.wire === row.sidebar)
+        if (!passed) throw new Error(`${FIXTURE}: ${name}: unknown sidebar ${row.sidebar}; expected one of ${ALL_SIDEBAR_PASSED.map(String).join(', ')}`)
+        /** @type {Record<string, unknown>} */
         const props = { viewport: true, mainAs: 'main', topBar: React.createElement('div', null, 'top bar') }
-        if (row.sidebar !== 'absent') props.sidebar = passed[row.sidebar]
+        if (passed !== SidebarPassed.Absent) props.sidebar = passed.value(React)
         const mounted = await mount(React.createElement(sidebar.AppSidebarLayout, props, React.createElement('div', null, 'body')))
         const frame = mounted.container.querySelector('.asb-layout')
         const marked = !!frame?.classList.contains('asb-layout-no-sidebar')
@@ -106,13 +125,15 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         // A proxy: it proves the rules exist in the stylesheet, not the layout (jsdom has no layout).
         // The source loads through vite (?raw), so a mutation of the stylesheet reaches this check.
         const css = (await load('/src/ui/AppSidebar.css?raw')).default.replace(/\/\*[\s\S]*?\*\//g, '')
-        const narrowAt = css.indexOf('@media (width < 768px)')
+        const narrowAt = css.indexOf(`@media ${RulePlace.Narrow.wire}`)
         const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
         for (const rule of row.rules) {
+          const place = ALL_RULE_PLACES.find((member) => member.wire === rule.media)
+          if (!place) throw new Error(`${FIXTURE}: ${name}: unknown media ${rule.media}; expected one of ${ALL_RULE_PLACES.map(String).join(', ')}`)
           const pattern = new RegExp(`(^|[\\s}])${escape(rule.selector)}\\s*\\{[^}]*${escape(rule.property)}\\s*:\\s*${escape(rule.value)}\\s*;`, 'g')
           const hits = [...css.matchAll(pattern)].map((match) => match.index)
-          const placed = hits.filter((at) => rule.media === 'none' ? narrowAt < 0 || at < narrowAt : narrowAt >= 0 && at > narrowAt)
-          report.check(placed.length > 0, `${name}: ${rule.selector} must set ${rule.property}: ${rule.value} (${rule.media === 'none' ? 'outside any media rule' : `inside @media ${rule.media}`})`)
+          const placed = hits.filter((at) => place === RulePlace.Top ? narrowAt < 0 || at < narrowAt : narrowAt >= 0 && at > narrowAt)
+          report.check(placed.length > 0, `${name}: ${rule.selector} must set ${rule.property}: ${rule.value} (${place.label})`)
         }
       } else if (row.kind === 'items') {
         const mounted = await mount(React.createElement(AppSidebar, propsFor(row)))
