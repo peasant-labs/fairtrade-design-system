@@ -4082,7 +4082,7 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
    bar (teal), an agent turn is a 4px centred band (amber), and a tool turn is a 2px centred band
    in ink-4 (which clears the 3:1 floor in both themes). A segment not on screen is hollow (the
    preview tail's look), so loaded versus not loaded is a shape difference, never hue alone. A
-   loaded span whose turns are all filtered out is a thin centred line. The ink-strong cursor
+   loaded span whose turns are all filtered out is a thin centred line. The amber cursor
    marks the active position for any turn count. */
 .txn-minimap {
   position: relative;
@@ -4183,7 +4183,7 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
   top: calc(50% - var(--sp-3) / 2);
   width: var(--stroke-emphasis);
   height: var(--sp-3);
-  background: var(--ink-strong);
+  background: var(--amber);
   /* a hairline ground halo: the cursor crosses the teal and amber fills, so its adjacent colour
      is the bar's own surface at every point and the marker never sits under the 3:1 floor. */
   box-shadow: 0 0 0 var(--stroke-hairline) var(--surface);

@@ -82,16 +82,16 @@ async function play({ canvasElement }) {
   for (const kind of ['user', 'agent', 'tool']) {
     expect(height(kind), `the ${kind} turn must render a visible bar`).toBeGreaterThan(0)
   }
-  // the position cursor is a painted ink-strong line that stands taller than the bar, so it reads
+  // the position cursor is a painted amber line that stands taller than the bar, so it reads
   // against both the teal and the amber fills in either theme. The probe sits in the same themed
   // subtree as the slider, so it resolves the same token value.
   const cursor = getComputedStyle(slider.querySelector('.txn-minimap-cursor'))
   const probe = canvasElement.ownerDocument.createElement('span')
-  probe.style.background = 'var(--ink-strong)'
+  probe.style.background = 'var(--amber)'
   slider.parentElement.appendChild(probe)
-  const inkStrong = getComputedStyle(probe).backgroundColor
+  const amber = getComputedStyle(probe).backgroundColor
   probe.remove()
-  expect(cursor.backgroundColor).toBe(inkStrong)
+  expect(cursor.backgroundColor).toBe(amber)
   expect(cursor.backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
   // a 1px ground halo, so the cursor's adjacent colour is the bar's surface where it crosses the
   // teal and amber fills (both themes).

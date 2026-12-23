@@ -17,6 +17,7 @@ import { closed } from '../src/ui/closed-value.js'
 
 const FIXTURE = 'scripts/testdata/app-sidebar.yaml'
 const MANIFEST = 'scripts/testdata/app-sidebar.manifest.yaml'
+const APP_ICONS = 'brand/app-icons.json'
 const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { cases: 'requiredCaseNames' })
 const report = createReport('app sidebar')
 
@@ -287,7 +288,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         await mounted.unmount()
       } else if (row.kind === 'brand') {
         // the drawn mark is the app-icon family's stalk with the row's number of awn pairs
-        const family = JSON.parse(readFileSync('brand/app-icons.json', 'utf8'))
+        const family = JSON.parse(readFileSync(APP_ICONS, 'utf8'))
         const stalk = [family.stem, ...family.branchPairs.slice(0, row.awnPairs).flat()]
         const expected = row.expected.map(({ visibleText, ...brand }) => ({ ...brand, mark: stalk, visibleText }))
         const mounted = await mount(React.createElement(AppSidebar, propsFor(row)))
