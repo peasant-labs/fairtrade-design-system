@@ -700,7 +700,7 @@ function ProjectRail({ tasks, total, showAll, onShowAll, filter, onFilter }) {
       </div>
 
       <div className="sb-sec">
-        <div className="sb-head">recent ai conversations</div>
+        <div className="sb-head">recent sessions</div>
         <ul className="gmp-tasklist">
           {tasks.slice(0, showAll ? tasks.length : 3).map((t) => (
             <li key={t.id}>
@@ -715,7 +715,7 @@ function ProjectRail({ tasks, total, showAll, onShowAll, filter, onFilter }) {
       </div>
 
       <div className="sb-sec">
-        <div className="sb-head">all conversations</div>
+        <div className="sb-head">all sessions</div>
         <div className="gmp-rail-pad">
           <div className="input-ico gmp-rail-filter">
             <Search size={14} aria-hidden="true" className="lucide" />
@@ -724,14 +724,14 @@ function ProjectRail({ tasks, total, showAll, onShowAll, filter, onFilter }) {
               type="text"
               value={filter}
               onChange={(e) => onFilter(e.target.value)}
-              placeholder="filter conversations…"
-              aria-label="filter conversations"
+              placeholder="filter sessions…"
+              aria-label="filter sessions"
             />
           </div>
         </div>
         {!showAll && (
           <button type="button" className="gmp-showall" onClick={onShowAll}>
-            show all {total} conversations <ArrowRight size={14} aria-hidden="true" />
+            show all {total} sessions <ArrowRight size={14} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -802,14 +802,14 @@ function NodeRail({ node, detail, onSelectNode }) {
               <span style={{ width: Math.round(cov * 100) + '%' }} />
             </div>
             <div className="gmp-coverage-sub mono">
-              {detail.sessions} conversations, {detail.convos.filter((c) => c.kind === 'task').reduce((s, c) => s + c.requests, 0)} requests, last touch 5h ago
+              {detail.sessions} sessions, {detail.convos.filter((c) => c.kind === 'task').reduce((s, c) => s + c.requests, 0)} requests, last touch 5h ago
             </div>
           </div>
         </div>
       </div>
 
       <div className="sb-sec">
-        <div className="sb-head">conversations that built this</div>
+        <div className="sb-head">sessions that built this</div>
         <ul className="gmp-convos">
           {detail.convos.map((c, i) =>
             c.kind === 'commit' ? (
@@ -1089,7 +1089,7 @@ const CHANGE_DETAIL_FIXTURE = {
   newNodes: [],
   removedNodes: [],
   violations: rep(3, (i) => ({ kind: 'cycle', from: `c${i}`, to: `d${i}` })),
-  work: rep(70, (i) => ({ sessionId: `sess-${i}`, title: `conversation ${i}`, harness: 'claude-code', binding: 'bound', tasks: [] })),
+  work: rep(70, (i) => ({ sessionId: `sess-${i}`, title: `session ${i + 1}`, harness: 'claude-code', binding: i % 24 === 2 ? 'candidate' : 'bound', tasks: [] })),
   unrecordedCommits: [],
   unusual: [],
   frictions: [
@@ -1114,6 +1114,7 @@ export function ChangeDetailView({ theme }) {
       annotation={annotation}
       onSaveAnnotation={setAnnotation}
       onRemoveAnnotation={() => setAnnotation('')}
+      onShare={() => {}}
     />
   )
 }

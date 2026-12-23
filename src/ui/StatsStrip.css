@@ -16,6 +16,7 @@
 }
 .sst-pair {
   display: inline-flex;
+  flex-wrap: wrap; /* a long pair breaks instead of widening a narrow page */
   align-items: baseline;
   gap: var(--sp-1);
   white-space: nowrap;

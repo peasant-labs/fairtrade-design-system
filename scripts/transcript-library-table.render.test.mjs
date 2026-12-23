@@ -125,6 +125,7 @@ await withMountedSource(async ({ load, mount, React, window }) => {
           }
         },
       } : {}),
+      ...(row.groupNotes ? { groupNote: (id) => row.groupNotes[id] } : {}),
       nextGroupKeys: row.nextGroupKeys ?? null,
       continuedGroupKeys: row.continuedGroupKeys ?? null,
       page: row.page ?? null,
@@ -163,6 +164,12 @@ await withMountedSource(async ({ load, mount, React, window }) => {
       }
       if (row.expectedLabels) {
         assert.deepEqual(calls.labels, row.expectedLabels, `${row.name}: groupLabel receives the qualified id exactly once per group`)
+      }
+      if (row.expectedNotes) {
+        const heads = [...container.querySelectorAll('tbody tr.libt-group, tbody tr.libt-continuation')]
+        assert.deepEqual(heads.map((tr) => tr.querySelector('.libt-group-note')?.textContent ?? null), row.expectedNotes, `${row.name}: the notes beside the group names`)
+        assert.equal(container.querySelector('.libt-group-toggle .libt-group-note'), null, `${row.name}: a note stays out of the toggle and its name`)
+        assert.deepEqual(heads.map((tr) => tr.querySelector('th').getAttribute('aria-label')), row.expectedHeadLabels, `${row.name}: a note does not join the header cell's name`)
       }
       if (row.groupHeaderData) {
         assert.deepEqual(calls.headerIds, row.expectedHeaderIds, `${row.name}: groupHeaderProps receives the qualified id once per header`)
