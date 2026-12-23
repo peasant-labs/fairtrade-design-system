@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.11.0
+
+- stopped publishes, notes beside groups, and publishing first on a change (#416)
+
 ## 0.10.0
 
 - draw switches and the timeline marker in amber, and one two-awn wheat mark (#410)
