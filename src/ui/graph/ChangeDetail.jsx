@@ -42,8 +42,8 @@ function titleFromBranch(branch) {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-/* a long branch opens with the first sessions; the rest are one press away. */
-const SESSIONS_SHOWN = 8
+/* one page of sessions, the size the session lists use; a longer branch folds the rest. */
+const SESSIONS_SHOWN = 25
 /* what a caption number can jump to */
 const PROOF = Object.freeze({ files: 'files', sessions: 'sessions', connections: 'conn' })
 /* one session can carry several bindings to a branch; it is still one session, and a proven

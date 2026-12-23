@@ -58,13 +58,13 @@ cases:
       absent: []
   - name: a long branch opens with the first sessions
     host: [onShare]
-    generate: 10
+    generate: 30
     expect:
-      exits: [publish 10 sessions, see this work on the code map, copy recap]
-      primary: [publish 10 sessions]
-      caption: 10 sessions
-      shown: 8
-      more: [show all 10 sessions, 10, show fewer]
+      exits: [publish 30 sessions, see this work on the code map, copy recap]
+      primary: [publish 30 sessions]
+      caption: 30 sessions
+      shown: 25
+      more: [show all 30 sessions, 30, show fewer]
       open: null
       lines: []
       absent: []
