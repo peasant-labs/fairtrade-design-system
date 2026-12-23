@@ -126,7 +126,8 @@ function Result({ result, query, current, onPick }) {
  */
 export function SearchResults({ results, query, current, total, kind, onPick, onClearKind, onClearFilters }) {
   const [limit, setLimit] = useState(PAGE)
-  const at = results.findLastIndex((result) => result.first <= current)
+  // results are in match order, so the current one is the last that starts at or before it
+  const at = results.filter((result) => result.first <= current).length - 1
   // the current result is always in the list, however far the reader has stepped
   const shown = Math.max(limit, Math.ceil((at + 1) / PAGE) * PAGE)
   const narrowed = kind !== SearchKind.All

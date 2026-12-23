@@ -1,9 +1,9 @@
-/* The overview band scrolls away into the transcript, and the search sits beside it. Both are
-   layout and native scrolling, which JSDOM cannot run. */
+/* The overview band scrolls away into the transcript, the search sits beside it, and the graphs fit
+   the room they have. All of it is layout and native scrolling, which JSDOM cannot run. */
 import { test, expect } from '@playwright/test'
 import { loadFixturePair } from '../mounted-parts.mjs'
 
-const { fixture } = loadFixturePair('scripts/testdata/transcript-overview-browser.yaml', 'scripts/testdata/transcript-overview-browser.manifest.yaml', { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames' })
+const { fixture } = loadFixturePair('scripts/testdata/transcript-overview-browser.yaml', 'scripts/testdata/transcript-overview-browser.manifest.yaml', { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', graphs: 'requiredGraphNames' })
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
 
 async function open(page, theme, viewport) {
@@ -70,4 +70,39 @@ for (const row of fixture.searches) test(`transcript search split ${row.name}`, 
   await page.getByRole('textbox', { name: 'search transcript', exact: true }).press('Enter')
   await expect(page.locator('.txn-search-top')).toHaveCount(0)
   await expect(page.locator(`#turn-${row.turn}`)).toBeInViewport()
+})
+
+for (const row of fixture.graphs) test(`transcript graphs ${row.name}`, async ({ page }, info) => {
+  await open(page, info.project.name, row.viewport)
+  if (row.inTools) await page.getByRole('button', { name: 'transcript tools', exact: true }).click()
+  await page.getByRole('button', { name: 'graphs', exact: true }).click()
+  const tabs = page.locator('.txn-graphs [role="tab"]')
+  const first = tabs.first()
+  for (let index = 0; index < await tabs.count() - 1; index++) {
+    await tabs.nth(index).click()
+    await expect(page.locator('.txn-gr-svg')).toBeVisible()
+    const faults = await page.evaluate(() => {
+      const drawing = document.querySelector('.txn-gr-svg'), edge = drawing.getBoundingClientRect(), found = []
+      for (const mark of drawing.querySelectorAll('[data-mark]')) {
+        const box = mark.getBoundingClientRect(), name = mark.getAttribute('aria-label')
+        if (box.height < 24 || box.width < 24) found.push(`${name} is ${box.width} by ${box.height}`)
+      }
+      for (const text of drawing.querySelectorAll('text')) {
+        const box = text.getBoundingClientRect()
+        if (box.left < edge.left - 1 || box.right > edge.right + 1) found.push(`${text.textContent} leaves the drawing`)
+      }
+      if (document.documentElement.scrollWidth > document.documentElement.clientWidth) found.push('the page scrolls sideways')
+      return found
+    })
+    expect(faults, await tabs.nth(index).innerText()).toEqual([])
+  }
+  await first.click()
+  await page.locator(`[data-mark][aria-label^="${row.pick},"]`).click()
+  // the arrow keys move between the marks, from the one that is picked
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('[data-mark]:focus')).toHaveCount(1)
+  await page.locator('.txn-gr-step').nth(row.step).click()
+  // reading lands in the transcript, not back on the band above it
+  await expect(page.locator(`#turn-${row.turn}`)).toBeInViewport()
+  expect((await place(page)).left).toBe(0)
 })

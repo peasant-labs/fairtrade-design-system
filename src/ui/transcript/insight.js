@@ -209,7 +209,7 @@ export function sessionInsight(viewModel) {
   }
   const files = editedFiles(steps)
   const sum = (/** @type {'edits' | 'commands' | 'failed'} */ key) => steps.reduce((total, step) => total + step[key], 0)
-  const reply = viewModel.turns.findLast((turn) => turn.role === Role.Assistant && turn.depth === 0 && plainTextPreview(turn.displayContent ?? turn.content) !== '')
+  const reply = [...viewModel.turns].reverse().find((turn) => turn.role === Role.Assistant && turn.depth === 0 && plainTextPreview(turn.displayContent ?? turn.content) !== '')
   return {
     steps,
     groups,
@@ -239,6 +239,25 @@ export function stepRange(steps) {
  * @property {number} failed
  */
 
+/** @param {SessionStep[]} steps @param {number} size @returns {StripCell[]} */
+function cellsOf(steps, size) {
+  /** @type {StripCell[]} */
+  const cells = []
+  for (let at = 0; at < steps.length; at += size) {
+    const shared = steps.slice(at, at + size)
+    cells.push({ steps: shared, range: stepRange(shared), failed: shared.reduce((total, step) => total + step.failed, 0) })
+  }
+  return cells
+}
+
+/**
+ * The steps in at most `limit` cells: one each, or neighbours sharing one.
+ * @param {SessionStep[]} steps
+ * @param {number} limit
+ * @returns {StripCell[]}
+ */
+export const stepCells = (steps, limit) => cellsOf(steps, Math.max(1, Math.ceil(steps.length / Math.max(1, limit))))
+
 /**
  * The strip's cells. Up to `limit` prompts get a cell each; past that, neighbours in one group
  * share a cell, so the strip always fits its width.
@@ -249,13 +268,5 @@ export function stepRange(steps) {
 export function stripCells(groups, limit) {
   const total = groups.reduce((sum, group) => sum + group.steps.length, 0)
   const size = Math.max(1, Math.ceil(total / limit))
-  return groups.map((group) => {
-    /** @type {StripCell[]} */
-    const cells = []
-    for (let at = 0; at < group.steps.length; at += size) {
-      const shared = group.steps.slice(at, at + size)
-      cells.push({ steps: shared, range: stepRange(shared), failed: shared.reduce((total, step) => total + step.failed, 0) })
-    }
-    return { label: group.label, range: stepRange(group.steps), cells }
-  })
+  return groups.map((group) => ({ label: group.label, range: stepRange(group.steps), cells: cellsOf(group.steps, size) }))
 }

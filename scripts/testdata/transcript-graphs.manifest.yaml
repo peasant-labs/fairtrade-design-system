@@ -1,0 +1,54 @@
+requiredPromptNames:
+  - words that carry the topic
+  - code names keep their case
+  - paths, links and pasted code are not words
+  - another language
+requiredTopicNames:
+  - the files, words and commands of a session
+requiredLayoutNames:
+  - a phone
+  - a half window
+  - a wide window
+requiredGraphNames:
+  - a host that does not ask for them keeps its own graph
+  - every view is a tab, and the host's graph is the last one
+  - without a host graph there is no flow tab
+  - a pick lists its turns, narrows the rail and opens the transcript
+  - picking the same mark again lets it go
+  - a turn of the pick opens there
+  - opening them on a part of a session reads the rest first
+  - a failed read draws the loaded part and says so
+  - a part with no way to the rest says so
+  - the whole copy draws every turn
+requiredMutationNames:
+  - a part is drawn as the whole while the rest loads
+  - a drawn part does not say so
+  - a pick leaves the rail alone
+  - a failure does not start a new line
+  - two names touch
+mutations:
+  - name: a part is drawn as the whole while the rest loads
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "waiting={graphsWait}"
+    replace: "waiting={false}"
+    expectedDiagnostic: "opening them on a part of a session reads the rest first"
+  - name: a drawn part does not say so
+    file: src/ui/transcript/graphs/SessionGraphs.jsx
+    find: "      {note}\n"
+    replace: ""
+    expectedDiagnostic: "a failed read draws the loaded part and says so"
+  - name: a pick leaves the rail alone
+    file: src/ui/transcript/OutlineRail.jsx
+    find: "tasks.filter((task) => only.has(task.id))"
+    replace: "tasks"
+    expectedDiagnostic: "a pick lists its turns, narrows the rail and opens the transcript"
+  - name: a failure does not start a new line
+    file: src/ui/transcript/graphs/topics.js
+    find: "JSON.stringify([previous, id])"
+    replace: "JSON.stringify([previous.id, id])"
+    expectedDiagnostic: "handovers"
+  - name: two names touch
+    file: src/ui/transcript/graphs/layout.js
+    find: "+ 20 - Math.abs(a.y - b.y)"
+    replace: "- 20 - Math.abs(a.y - b.y)"
+    expectedDiagnostic: "no two names touch"

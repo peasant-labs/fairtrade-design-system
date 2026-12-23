@@ -6,3 +6,7 @@ scrolls:
 searches:
   - {name: on a desktop, viewport: {width: 1440, height: 900}, query: cursor, pick: 3, sideBySide: true, turn: 11}
   - {name: on a phone, viewport: {width: 390, height: 844}, query: cursor, pick: 3, sideBySide: false, turn: 11}
+# Each graph is opened, its marks measured, and `pick` is picked in the first one.
+graphs:
+  - {name: on a desktop, viewport: {width: 1440, height: 900}, inTools: false, pick: src/activity/repository.ts, step: 2, turn: 28}
+  - {name: on a phone, viewport: {width: 390, height: 844}, inTools: true, pick: src/activity/repository.ts, step: 2, turn: 28}

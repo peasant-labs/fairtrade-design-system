@@ -57,7 +57,7 @@ const callText = (call) => {
   const output = typeof call.output === 'string' ? call.output : call.output != null ? JSON.stringify(call.output) : ''
   return [call.preview, output].filter(Boolean).join(' ')
 }
-/** @param {ToolCallVM} call */
+/** A call without an id is named by its place in the turn. @param {ToolCallVM & { sourceIndex?: number }} call */
 const callPart = (call) => call.id || (call.sourceIndex != null ? `source:${call.sourceIndex}` : '')
 
 /**
@@ -68,6 +68,7 @@ const callPart = (call) => call.id || (call.sourceIndex != null ? `source:${call
 function turnParts(turn) {
   const system = turn.role === Role.System
   const prose = system ? null : turn.role === Role.User ? SearchKind.Prompts : SearchKind.Replies
+  /** @type {{ where: string, text: string, kind: SearchKind | null, failed: boolean }[]} */
   const parts = [
     { where: BODY_PART, text: turn.displayContent ?? turn.content ?? '', kind: prose, failed: false },
     { where: THINKING_PART, text: turn.thinking?.text ?? '', kind: system ? null : SearchKind.Thinking, failed: false },

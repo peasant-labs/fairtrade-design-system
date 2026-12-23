@@ -1,0 +1,83 @@
+# What the graphs draw, worked out from compact sessions (see src/mockups/inuse/session-rows.js).
+prompts:
+  - {name: words that carry the topic, prompt: Please fix the cursor and the pages before you test., words: [cursor, pages, test], names: []}
+  - {name: code names keep their case, prompt: Rename occurred_at to occurredAt in ExportRoute., words: [rename], names: [occurred_at, occurredAt, ExportRoute]}
+  - {name: 'paths, links and pasted code are not words', prompt: "Look at src/a/b.ts and https://example.com/x\n```\nconst cursor = 1\n```", words: [], names: []}
+  - {name: another language, prompt: カーソル、修正。, words: [カーソル, 修正], names: []}
+sessions:
+  work:
+    turns:
+      - {user: Test the cursor., at: 0}
+      - {assistant: '', tools: [{tool: Read, file: src/a.ts}, {tool: Bash, command: pnpm test, exit: 1}, {tool: Edit, file: src/a.ts}, {tool: Bash, command: pnpm test}], at: 60}
+      - {user: The cursors again., at: 100}
+      - {assistant: '', tools: [{tool: Edit, file: lib/a.ts, failed: true}, {tool: Edit, file: lib/a.ts}], at: 130}
+      - {user: Document the cursor., at: 200}
+      - {assistant: '', tools: [{tool: Read, file: src/a.ts}], at: 220}
+topics:
+  - name: the files, words and commands of a session
+    session: work
+    files: [src/a.ts 2, lib/a.ts 1]
+    words: [cursor 3]
+    commands: [pnpm test 1]
+    tools: [Read 2, pnpm test 1, Edit 2]
+    ms: {'file:src/a.ts': 80000}
+    handovers: [Read to pnpm test 1, pnpm test to Edit 1 after a failure, Edit to pnpm test 1, pnpm test to Edit 1, Edit to Edit 1 after a failure, Edit to Read 1]
+# The demo session at each width: nothing leaves the drawing, no two names touch.
+layouts:
+  - {name: a phone, width: 340}
+  - {name: a half window, width: 700}
+  - {name: a wide window, width: 1400}
+# The graphs in the viewer. `whole` is the state of the host's read of the full session.
+graphs:
+  - name: a host that does not ask for them keeps its own graph
+    props: {showGraphs: false}
+    hostGraph: true
+    toggle: graph
+    steps:
+      - {tabs: [], drawn: false}
+  - name: every view is a tab, and the host's graph is the last one
+    hostGraph: true
+    steps:
+      - {tabs: [effort, over time, words, tools, network, turns ↔ topics, matrix, flow], ask: 'where did this session spend its effort?', says: 'export.ts took the most: 10m 20s over 6 prompts.'}
+      - {tab: over time, ask: 'when was each file worked on?', says: 'export.ts came back 5 times after #1.'}
+      - {tab: words, ask: 'what did the prompts keep asking about?', says: test is in 6 of 28 prompts.}
+      - {tab: tools, ask: 'what ran after what?', says: pnpm test failed 1 of the 3 times it ran.}
+      - {tab: network, ask: 'how do the turns, files and words connect?', says: export.ts was worked on in 3 of 4 phases of the session.}
+      - {tab: turns ↔ topics, ask: 'which turns share a topic?', says: 'export.ts joins 6 turns, from #1 to #22.'}
+      - {tab: matrix, ask: 'which topics come back across turns?', says: export.ts comes up in 6 turns.}
+      - {tab: flow, drawn: false, host: true}
+  - name: without a host graph there is no flow tab
+    steps:
+      - {tabs: [effort, over time, words, tools, network, turns ↔ topics, matrix]}
+  - name: a pick lists its turns, narrows the rail and opens the transcript
+    steps:
+      - {pick: src/activity/repository.ts, facts: 'repository.ts 8m 20s, 3 edits, 1 read', turns: ['#1', '#7', '#12', '#19'], rail: 4 of 28 match, railTurns: ['#1', '#7', '#12', '#19']}
+      - {tab: matrix, facts: 'repository.ts 8m 20s, 3 edits, 1 read', rail: 4 of 28 match}
+      - {press: read 4 turns, list: true, reading: 0, rail: 4 of 28 match}
+  - name: picking the same mark again lets it go
+    steps:
+      - {pick: src/activity/repository.ts, rail: 4 of 28 match}
+      - {pick: src/activity/repository.ts, facts: null, rail: null}
+  - name: a turn of the pick opens there
+    steps:
+      - {tab: tools, pick: pnpm test, facts: 'pnpm test ran 3 times, 1 failed', turns: ['#18', '#20', '#23']}
+      - {turn: '#20', list: true, reading: 46}
+  - name: opening them on a part of a session reads the rest first
+    loaded: true
+    whole: idle
+    steps:
+      - {asked: [whole], drawn: false, note: the graphs draw the whole session. 30 of 69 turns are loaded.}
+  - name: a failed read draws the loaded part and says so
+    loaded: true
+    whole: failed
+    steps:
+      - {asked: [], drawn: true, note: this draws the loaded turns only. could not load the rest.}
+  - name: a part with no way to the rest says so
+    loaded: true
+    steps:
+      - {drawn: true, note: this draws the loaded turns only. 30 of 69 turns are loaded.}
+  - name: the whole copy draws every turn
+    loaded: true
+    whole: ready
+    steps:
+      - {drawn: true, note: null, says: 'export.ts took the most: 10m 20s over 6 prompts.', pick: src/activity/repository.ts, rail: 4 of 28 match}

@@ -1163,6 +1163,7 @@ ${mermaidGlyphs.source}
         showOutcome={false}
         showSearchTrigger
         showOverview={!search || search === 'ledger-long'}
+        showGraphs={!search || search === 'ledger-long'}
         presentation={ledger ? 'ledger' : 'classic'}
         {...(search === 'ledger-compaction' ? { filters: compactionFilters, onFiltersChange: setCompactionFilters } : {})}
         {...(flagged ? integrityBoundProps : {})}

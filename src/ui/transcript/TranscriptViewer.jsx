@@ -77,6 +77,8 @@ import { SearchPlace, SearchResults, SearchTop } from './SearchPanel.jsx'
 import { sessionInsight } from './insight.js'
 import SessionOverview, { hasOverview } from './SessionOverview.jsx'
 import WholeDocumentNote from './WholeDocumentNote.jsx'
+import SessionGraphs from './graphs/SessionGraphs.jsx'
+import { GraphView } from './graphs/views.js'
 import { WholeDocumentStatus } from './whole-document.js'
 import { recordedTurnIndex } from './recorded-turn.js'
 import { attachStreamScrollObserver, createTranscriptScrollHandle } from './scroll-restore.js'
@@ -350,6 +352,7 @@ export default function TranscriptViewer({
   showOutcome = true,
   showSearchTrigger = false,
   showOverview = false,
+  showGraphs = false,
   overviewOpen: overviewOpenProp,
   onOverviewOpenChange,
   wholeDocument,
@@ -767,6 +770,10 @@ export default function TranscriptViewer({
   const scrollRef = useRef(null)
   const pageRef = useRef(null)
   const leavingOverviewRef = useRef(false)
+  // a jump made while the band was not mounted: the reader lands in the body, not back on the band
+  const landInBodyRef = useRef(false)
+  const [graphView, setGraphView] = useState(GraphView.Effort.wire)
+  const [graphPick, setGraphPick] = useState(null)
   const pendingSearchRef = useRef(null)
   const headerRef = useRef(null)
   const heroHeightRef = useRef(0)
@@ -1371,11 +1378,23 @@ export default function TranscriptViewer({
      stored copy. Until then nothing here is presented as the session's own total. */
   const wholeRead = segmentMode && !scope?.complete && wholeDocument?.status.wire === WholeDocumentStatus.Ready.wire ? wholeDocument.viewModel ?? null : null
   const partial = segmentMode && !scope?.complete && !wholeRead
-  const insightNeeded = tab === 'trace' && viewMode === 'list' && (showOverview || searchOpen)
+  const graphsShown = showGraphs && tab === 'trace' && viewMode === 'graph' && !searchOpen
+  const insightNeeded = graphsShown || (tab === 'trace' && viewMode === 'list' && (showOverview || searchOpen))
   const insight = useMemo(
     () => (insightNeeded ? sessionInsight(wholeRead ?? railViewModel) : null),
     [insightNeeded, wholeRead, railViewModel],
   )
+  /* The graphs draw the whole session, so opening them asks for the rest of it. A failed read stays
+     failed until the reader asks again; the graphs then draw the loaded part and say so. */
+  const wholeStatus = wholeDocument?.status.wire
+  const readWhole = wholeDocument?.load
+  useEffect(() => {
+    if (graphsShown && partial && wholeStatus === WholeDocumentStatus.Idle.wire) readWhole?.()
+  }, [graphsShown, partial, wholeStatus, readWhole])
+  const graphsWait = partial && !!wholeDocument && wholeStatus !== WholeDocumentStatus.Failed.wire
+  // a pick belongs to one session, and to the turns it names
+  const picked = graphPick?.session === session.id ? graphPick : null
+  const pickedSteps = useMemo(() => (picked ? new Set(picked.steps) : null), [picked])
   const partialRead = partial ? { loaded: conversationTurns.length, total: scope?.totalConversationTurns ?? null, wholeDocument } : undefined
 
   /* search matches: substring across turn content + tool previews/output. */
@@ -1409,7 +1428,7 @@ export default function TranscriptViewer({
      scroller. Until the band has left, the transcript's own scroller is held still by CSS, so a
      wheel, a swipe or a key over it moves the page; after it, the transcript scrolls as always.
      `data-past` is written on the element, not through state, so passing the band renders nothing. */
-  const bandShown = insightNeeded && showOverview && !searchOpen && !zenActive && positionedSettled && turns.length > 0
+  const bandShown = insightNeeded && !graphsShown && showOverview && !searchOpen && !zenActive && positionedSettled && turns.length > 0
     && (partial ? !!wholeDocument : hasOverview(insight))
   const markOverview = useCallback(() => {
     const page = pageRef.current
@@ -1429,7 +1448,8 @@ export default function TranscriptViewer({
     const page = pageRef.current
     leavingOverviewRef.current = false
     if (!page || !bandShown) { page?.removeAttribute('data-past'); return undefined }
-    if ((scrollRef.current?.scrollTop ?? 0) > 0) leaveOverview(false)
+    if (landInBodyRef.current || (scrollRef.current?.scrollTop ?? 0) > 0) leaveOverview(false)
+    landInBodyRef.current = false
     markOverview()
     // the band can grow after the reader has passed it (the rest of a session arriving): stay in the body
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
@@ -1480,6 +1500,7 @@ export default function TranscriptViewer({
       skipTraceRestoreRef.current = true
       setTab('trace')
     }
+    landInBodyRef.current = tab !== 'trace' || viewMode !== 'list'
     setViewMode('list')
     leaveOverview(true)
     /* A jump to a turn the viewer has not loaded asks the host for that turn's window
@@ -1992,7 +2013,8 @@ export default function TranscriptViewer({
     { label: title },
   ])
 
-  const tabHasFilters = tab === 'trace' || tab === 'highlights'
+  // the graphs count the whole session, so no filter would change them
+  const tabHasFilters = (tab === 'trace' && !graphsShown) || tab === 'highlights'
   const zenControl = ledger && (
     <button
       type="button"
@@ -2281,7 +2303,7 @@ export default function TranscriptViewer({
               </button>
             </div>
             <div className="txn-rail-body" id="txn-rail-left-body">
-              <OutlineRail viewModel={railViewModel} tab={tab} presentation={presentation} activeTurn={activeTurn} onJump={(idx) => jumpTo(idx, { switchTab: false })} />
+              <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} tab={tab} presentation={presentation} activeTurn={activeTurn} onJump={(idx) => jumpTo(idx, { switchTab: false })} />
             </div>
             </>)}
           </Collapsible>
@@ -2330,14 +2352,29 @@ export default function TranscriptViewer({
                 <div className="txn-trace-actions">
                   <div className="bs-seg txn-viewtoggle" role="group" aria-label="view mode">
                     <button type="button" className="bs-seg-opt" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}><List size={14} aria-hidden="true" /> list</button>
-                    <button type="button" className="bs-seg-opt" aria-pressed={viewMode === 'graph'} onClick={() => setViewMode('graph')}><Network size={14} aria-hidden="true" /> graph</button>
+                    <button type="button" className="bs-seg-opt" aria-pressed={viewMode === 'graph'} onClick={() => setViewMode('graph')}><Network size={14} aria-hidden="true" /> {showGraphs ? 'graphs' : 'graph'}</button>
                   </div>
                 </div>
               </div>}
 
               {viewMode === 'graph' ? (
                 <div className="txn-graphslot">
-                  {graphSlot
+                  {showGraphs
+                    ? insight && (
+                      <SessionGraphs
+                        insight={insight}
+                        view={graphView}
+                        onViewChange={setGraphView}
+                        picked={picked?.id ?? null}
+                        onPick={(id, steps) => setGraphPick(id === null ? null : { session: session.id, id, steps })}
+                        onRead={(turn) => jumpTo(turn, { switchTab: false })}
+                        flow={graphSlot?.({ viewModel: vm, activeTurn, onSelectTurn: (idx) => setActiveTurn(idx) })}
+                        waiting={graphsWait}
+                        note={partialRead && <WholeDocumentNote lead={graphsWait ? 'the graphs draw the whole session.' : 'this draws the loaded turns only.'} {...partialRead} />}
+                        heading={PhaseHeading}
+                      />
+                    )
+                    : graphSlot
                     ? graphSlot({ viewModel: vm, activeTurn, onSelectTurn: (idx) => setActiveTurn(idx) })
                     : <div className="empty"><div className="ring"><Network size={20} aria-hidden="true" /></div><EmptyHeading>no graph engine</EmptyHeading><p>pass a <code>graphSlot</code> render-prop to plug a trajectory graph.</p></div>}
                 </div>
@@ -2810,7 +2847,7 @@ export default function TranscriptViewer({
           <div className="txn-mobile-drawer-body">
             {mobileDrawer === 'filters' && directory?.complete === false && <p className="txn-scope">in the loaded part of the session</p>}
             {(mobileDrawer || exitingMobileDrawer) === 'outline'
-              ? <OutlineRail viewModel={railViewModel} tab={tab} presentation={presentation} activeTurn={activeTurn} onJump={(idx) => { jumpTo(idx, { switchTab: false }); closeMobileDrawer() }} />
+              ? <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} tab={tab} presentation={presentation} activeTurn={activeTurn} onJump={(idx) => { jumpTo(idx, { switchTab: false }); closeMobileDrawer() }} />
               : <FiltersRail tab={tab} filters={filters} onFiltersChange={setFilters} counts={counts} checkpoints={commits} filtersActive={filtersActive}
                 onClear={() => setFilters(DEFAULT_FILTERS)}
                 onJumpStart={() => { jumpTo(navigableTurns[0]?.index ?? 0, { switchTab: false }); closeMobileDrawer() }}
@@ -2832,6 +2869,7 @@ export default function TranscriptViewer({
           {mobile && utilityActions}
           {mobile && showTail && moreActions}
           <button className="txn-mobile-rail-button" ref={mobileOutlineRef} type="button" aria-label="user turns" title="user turns" aria-controls={mobileDrawerId} aria-expanded={mobileDrawer === 'outline'} onClick={() => { mobileOpenerRef.current = mobileToolsRef.current; setMobileToolsOpen(false); setMobileDrawer('outline') }}><LayoutList size={14} aria-hidden="true" /></button>
+          {showGraphs && !graphsShown && <button className="txn-mobile-rail-button" type="button" aria-label="graphs" title="graphs" onClick={() => { setMobileToolsOpen(false); selectTab('trace'); setViewMode('graph') }}><Network size={14} aria-hidden="true" /></button>}
           {tabHasFilters && <button className="txn-mobile-rail-button" ref={mobileFiltersRef} type="button" aria-label="filters" title="filters" aria-controls={mobileDrawerId} aria-expanded={mobileDrawer === 'filters'} onClick={() => { mobileOpenerRef.current = mobileToolsRef.current; setMobileToolsOpen(false); setMobileDrawer('filters') }}><SlidersHorizontal size={14} aria-hidden="true" /></button>}
         </div>
         </Collapsible>

@@ -40,6 +40,6 @@ mutations:
     expectedDiagnostic: "a match past the loaded part asks for its turns"
   - name: a search of a part does not say so
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "note={partialRead &&"
-    replace: "note={null &&"
+    find: "note={partialRead && <WholeDocumentNote lead=\"this searches"
+    replace: "note={null && <WholeDocumentNote lead=\"this searches"
     expectedDiagnostic: "a loaded part says it is a part"
