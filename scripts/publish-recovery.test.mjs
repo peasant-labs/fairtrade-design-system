@@ -26,7 +26,7 @@ await withMountedSource(async ({ load, mount, React, window }) => {
     await mounted.act(() => handler(button)())
     report.check(JSON.stringify(calls) === JSON.stringify(row.allowed ? [row.callback] : []), `${row.name}: direct callback guard`)
     if (row.refused) {
-      report.check(!!mounted.document.body.querySelector('[role="alert"]') && !mounted.document.body.textContent.includes('all redacted'), `${row.name}: explicit review refusal remains visible`)
+      report.check(!!mounted.document.body.querySelector('[role="alert"]') && !mounted.document.body.textContent.includes('hidden'), `${row.name}: explicit review refusal remains visible`)
     }
     await mounted.unmount()
   }

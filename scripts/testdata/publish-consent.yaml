@@ -1,4 +1,4 @@
-label: publish this repo automatically on git push
+label: automatic publishing
 checkedSentence: "on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review, to this rule's collectives."
 cases:
   - name: unchecked default consent
@@ -16,4 +16,21 @@ cases:
   - name: peasant hint cannot suppress checked consent
     checked: true
     hint: selected collectives · overlapping rules still apply · change them in settings
+    expected: "on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review, to this rule's collectives."
+  - name: no collective makes the consent private
+    checked: true
+    hint: null
+    readers: []
+    expected: "on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review, privately, only you can read them."
+  - name: a rule that reaches collectives never claims to be private
+    checked: true
+    hint: null
+    readers: []
+    ruleReaders: 2
+    expected: "on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review, to this rule's collectives."
+  - name: collectives that cannot load leave the audience unclaimed
+    checked: true
+    hint: null
+    readers: []
+    accessFailure: can't load your collectives right now
     expected: "on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review, to this rule's collectives."

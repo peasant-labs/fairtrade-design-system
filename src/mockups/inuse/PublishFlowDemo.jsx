@@ -18,21 +18,23 @@ const SCAN = {
     { id: 'm3', category: RedactionCategory.Paths, confidence: 0.91, before: '/Users/alice/work/acme/ingest-api', after: '/Users/<USER>/work/acme/ingest-api' },
   ],
 }
-const SUGGESTED = [
-  { id: 'platform', name: 'Acme Platform', members: 12, note: 'suggested, repo acme/ingest-api is linked' },
-  { id: 'company', name: 'Acme Company', members: 87, note: 'suggested, github org acme' },
+/* every collective this person can publish to. a suggested one starts checked; one whose owner
+   approves first joins only once they do. */
+const COLLECTIVES = [
+  { id: 'platform', name: 'Acme Platform', members: 12, note: 'linked to acme/ingest-api', suggested: true },
+  { id: 'company', name: 'Acme Company', members: 87, note: 'github org acme', suggested: true },
+  { id: 'ml', name: 'ML Reading Group', members: 38, note: 'an owner approves first', approves: true },
 ]
-const OTHERS = [
-  { id: 'ml', name: 'ML Reading Group', members: 21, note: 'curated, waits for the owner’s approval', curated: true },
-]
-const DONE = { url: 'https://village.peasantlabs.org/transcripts/3f9c0a17', pullRequest: { number: 42, branch: 'fix/flaky-ingest', href: '?app=commons&commons=pull-request#inuse' } }
+const DONE = { url: 'https://village.peasantlabs.org/transcripts/3f9c0a17', pullRequest: { number: 42, repository: 'acme/ingest-api', href: '?app=commons&commons=pull-request#inuse' } }
 
-/* In update mode the access list names collectives that already read the transcript, so the
-   picker's "suggested" reason no longer describes why they are on the row. The row states the
-   name and the member count; the picker below keeps its own, still true, suggestion notes.
-   A collective added while this update is open is the exception: nothing has read it yet, so the
-   row keeps the reason it was picked for. */
-const withoutSuggestionNote = ({ note, ...item }) => item
+/* one moment of a publish, as the real host would report it: the check is over, the upload is halfway */
+const stepsFor = (names, mode) => [
+  { id: 'check', label: 'privacy check, 9 matches hidden', state: 'done' },
+  { id: 'upload', label: mode === 'update' ? 'uploading the new turns' : 'uploading', state: 'active', progress: { done: 1, total: 2 }, facts: { start: '1 of 2 MiB' } },
+  ...(names.length ? [{ id: 'share', label: `share with ${names.join(' and ')}`, state: 'waiting' }] : []),
+]
+
+const PUBLISHED = ['published', 'new-turns', 'auto-publish']
 
 function initial() {
   const params = new URLSearchParams(window.location.search)
@@ -40,6 +42,8 @@ function initial() {
   const bar = params.get('bar')
   return {
     popup: PUBLISH_DIALOG_STATES.includes(popup) ? popup : null,
+    // an update is a publish of something already published; the popup keeps the mode it opened in
+    mode: PUBLISHED.includes(bar) ? 'update' : 'publish',
     bar: popup === 'done' || popup === 'waits-approval' ? 'published' : popup === 'publishing' ? 'publishing' : PUBLISH_STATES.includes(bar) ? bar : 'not-published',
   }
 }
@@ -61,34 +65,43 @@ export function usePublishFlow(viewModel) {
   const [bar, setBar] = useState(start.bar)
   const [popup, setPopup] = useState(start.popup)
   const [connected, setConnected] = useState(start.popup !== 'connect' && start.popup !== 'waiting-github')
-  const [access, setAccess] = useState(SUGGESTED)
-  const [query, setQuery] = useState('')
+  // who reads it now (after a publish) and who is checked in the popup
+  const [granted, setGranted] = useState(() => (start.mode === 'update' ? ['platform', 'company'] : []))
+  const [checked, setChecked] = useState(() => COLLECTIVES.filter((item) => item.suggested).map((item) => item.id))
   const [auto, setAuto] = useState(false)
   const timer = useRef(null)
+  const beforePublish = useRef('not-published')
   useEffect(() => () => clearTimeout(timer.current), [])
   const later = (ms, next) => { clearTimeout(timer.current); timer.current = setTimeout(next, ms) }
 
-  const published = bar === 'published' || bar === 'new-turns' || bar === 'auto-publish'
-  const mode = published ? 'update' : 'publish'
+  const [mode, setMode] = useState(start.mode)
   const scan = () => { setPopup('checking'); later(1200, () => setPopup('ready')) }
-  const open = () => { if (!connected) setPopup('connect'); else scan() }
-  const close = () => { clearTimeout(timer.current); setPopup(null) }
+  const open = () => { setMode(PUBLISHED.includes(bar) ? 'update' : 'publish'); if (!connected) setPopup('connect'); else scan() }
+  // the publish goes on without the popup; anything else stops with it
+  const close = () => { if (popup !== 'publishing') clearTimeout(timer.current); setPopup(null) }
   const publish = () => {
+    beforePublish.current = bar === 'publishing' ? 'not-published' : bar
     setPopup('publishing')
     setBar('publishing')
     later(1500, () => {
-      const waiting = access.some((item) => item.pending === 'approval')
-      setAccess((items) => items.filter((item) => item.pending !== 'removal').map((item) => (item.pending === 'adding' ? { ...item, pending: undefined } : item)))
+      const waiting = pending.length > 0
+      setGranted(checked)
       setBar('published')
-      setPopup(waiting ? 'waits-approval' : 'done')
+      // a popup closed meanwhile stays closed: the bar says it is published
+      setPopup((current) => (current === null ? null : waiting ? 'waits-approval' : 'done'))
     })
   }
-  const readers = access.filter((item) => item.pending !== 'removal' && item.pending !== 'approval').map((item) => item.name)
-  const pending = access.filter((item) => item.pending === 'approval').map((item) => item.name)
-  const readerRows = published ? access.map((item) => (item.pending === 'adding' || item.pending === 'approval') ? item : withoutSuggestionNote(item)) : access
-  const suggestions = [...SUGGESTED, ...OTHERS]
-    .filter((item) => !access.some((entry) => entry.id === item.id))
-    .filter((item) => !query.trim() || item.name.toLowerCase().includes(query.trim().toLowerCase()))
+  const cancelPublish = () => { clearTimeout(timer.current); setBar(beforePublish.current); setPopup(null) }
+  const named = (test) => COLLECTIVES.filter(test).map((item) => item.name)
+  const waits = (item) => item.approves && checked.includes(item.id) && !granted.includes(item.id)
+  const readers = named((item) => checked.includes(item.id) && !waits(item))
+  const pending = named(waits)
+  const choices = COLLECTIVES.map(({ suggested, approves, ...item }) => {
+    const on = checked.includes(item.id)
+    const reads = granted.includes(item.id)
+    const change = mode !== 'update' || on === reads ? undefined : on ? (approves ? 'approval' : 'adding') : 'removal'
+    return { ...item, checked: on, pending: change }
+  })
 
   const barNode = (
     <PublishBar
@@ -116,37 +129,17 @@ export function usePublishFlow(viewModel) {
       scan={SCAN}
       onRescan={scan}
       changes={{ summary: '6 new turns since you published, 1 new match, redacted' }}
-      access={readerRows}
-      onRemove={(id) => setAccess((items) => (published
-        ? items.map((item) => (item.id === id ? { ...item, pending: 'removal' } : item))
-        : items.filter((item) => item.id !== id)))}
-      onRestore={(id) => setAccess((items) => items.map((item) => (item.id === id ? { ...item, pending: undefined } : item)))}
-      picker={{
-        suggestions,
-        query,
-        onQueryChange: setQuery,
-        onAdd: (id) => {
-          const found = [...SUGGESTED, ...OTHERS].find((item) => item.id === id)
-          if (found) setAccess((items) => [...items, { ...found, pending: found.curated ? 'approval' : published ? 'adding' : undefined }])
-          setQuery('')
-        },
-      }}
-      autoPublish={{ checked: auto, onChange: setAuto }}
-      accessSummary={published ? summarizeChange(access) : undefined}
+      collectives={choices}
+      onToggleCollective={(id, on) => setChecked((ids) => (on ? [...ids, id] : ids.filter((entry) => entry !== id)))}
+      autoPublish={{ checked: auto, onChange: setAuto, settingsHref: '?app=graph&section=settings#inuse' }}
       onPublish={publish}
       onConnect={() => { setPopup('waiting-github'); later(1500, () => { setConnected(true); scan() }) }}
-      joinHref="?app=commons&commons=collectives#inuse"
+      steps={stepsFor([...readers, ...pending], mode)}
+      onCancelPublish={cancelPublish}
       stoppedAt="setting who can read it"
       onRetry={publish}
       done={{ ...DONE, collectives: readers, pending }}
     />
   )
   return { bar: barNode, utility: utilityNode, dialog: dialogNode, toast: copied ? <Toast className="txn-copy-toast" title={copied} /> : null }
-}
-
-function summarizeChange(access) {
-  const adds = access.filter((item) => item.pending === 'adding' || item.pending === 'approval').map((item) => item.name)
-  const removes = access.filter((item) => item.pending === 'removal').map((item) => item.name)
-  if (!adds.length && !removes.length) return 'leave access as it is and update just sends the new turns.'
-  return `${adds.length ? `adds ${adds.join(', ')}` : 'adds nothing'}, ${removes.length ? `removes ${removes.join(', ')}` : 'removes nothing'}`
 }

@@ -3,15 +3,20 @@ requiredCaseNames:
   - checked canonical consent
   - peasant hint replaces only unchecked consent
   - peasant hint cannot suppress checked consent
+  - no collective makes the consent private
+  - a rule that reaches collectives never claims to be private
+  - collectives that cannot load leave the audience unclaimed
 requiredMutationNames:
   - checked hint suppresses canonical consent
   - checked sentence loses existing session updates
   - unchecked default claims selected collectives
+  - the consent ignores the rule's own collectives
+  - an unreadable audience is called private
 mutations:
   - name: checked hint suppresses canonical consent
     file: src/ui/Publish.jsx
-    find: "autoPublish.checked ?"
-    replace: "autoPublish.checked && !autoPublish.hint ?"
+    find: "{autoPublish.checked ? ("
+    replace: "{autoPublish.checked && !autoPublish.hint ? ("
     expectedDiagnostic: "peasant hint cannot suppress checked consent: exact consent"
   - name: checked sentence loses existing session updates
     file: src/ui/Publish.jsx
@@ -23,3 +28,13 @@ mutations:
     find: "autoPublish.hint ? <span className=\"pub-hint\">{autoPublish.hint}</span> : null"
     replace: "<span className=\"pub-hint\">{autoPublish.hint ?? 'same collectives · change it in settings'}</span>"
     expectedDiagnostic: "unchecked default consent: exact consent"
+  - name: the consent ignores the rule's own collectives
+    file: src/ui/Publish.jsx
+    find: "(autoPublish?.readers ?? readers.length) === 0"
+    replace: "readers.length === 0"
+    expectedDiagnostic: "a rule that reaches collectives never claims to be private: exact consent"
+  - name: an unreadable audience is called private
+    file: src/ui/Publish.jsx
+    find: "const rulePrivate = !accessFailure && "
+    replace: "const rulePrivate = "
+    expectedDiagnostic: "collectives that cannot load leave the audience unclaimed: exact consent"

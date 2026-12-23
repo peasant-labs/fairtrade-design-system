@@ -15,8 +15,8 @@ requiredCaseNames:
   - local transcript replaces archived app name
   - village title follows transcript fixture
   - direct publish success also sets published bar
-  - update mode keeps no suggestion note on a collective that already reads
-  - first publish keeps the picker suggestion note on a reader row
+  - update mode starts from the collectives that already read
+  - first publish lists every collective with its reason
   - transcript demo defaults to ledger
   - transcript demo supports explicit classic
   - transcript demo opts into the ledger presentation
@@ -39,8 +39,8 @@ requiredMutationNames:
   - archived app title
   - false village title
   - success leaves unpublished bar
-  - update mode keeps the picker note on a reader row
-  - first publish loses the picker note on a reader row
+  - an update counts its present readers as additions
+  - a collective loses its reason
 mutations:
   - name: stale published vocabulary
     file: src/ui/PromptDigest.jsx
@@ -122,16 +122,16 @@ mutations:
     find: "popup === 'done' || popup === 'waits-approval' ? 'published'"
     replace: "popup === 'done' || popup === 'waits-approval' ? 'not-published'"
     expectedDiagnostic: direct publish success also sets published bar
-  - name: update mode keeps the picker note on a reader row
+  - name: an update counts its present readers as additions
     file: src/mockups/inuse/PublishFlowDemo.jsx
-    find: "const readerRows = published ? access.map((item) => (item.pending === 'adding' || item.pending === 'approval') ? item : withoutSuggestionNote(item)) : access"
-    replace: 'const readerRows = access'
-    expectedDiagnostic: update mode keeps no suggestion note on a collective that already reads
-  - name: first publish loses the picker note on a reader row
+    find: "start.mode === 'update' ? ['platform', 'company'] : []"
+    replace: '[]'
+    expectedDiagnostic: update mode starts from the collectives that already read
+  - name: a collective loses its reason
     file: src/mockups/inuse/PublishFlowDemo.jsx
-    find: "const readerRows = published ? access.map((item) => (item.pending === 'adding' || item.pending === 'approval') ? item : withoutSuggestionNote(item)) : access"
-    replace: 'const readerRows = access.map(withoutSuggestionNote)'
-    expectedDiagnostic: first publish keeps the picker suggestion note on a reader row
+    find: "note: 'linked to acme/ingest-api', "
+    replace: ''
+    expectedDiagnostic: first publish lists every collective with its reason
   - name: the typical pair is slashed
     file: src/ui/analytics/ProjectOverview.jsx
     find: '<span className="gan-typmed tnum">{median}<span className="gan-typsep">,</span></span>'

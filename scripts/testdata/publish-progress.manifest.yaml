@@ -1,0 +1,62 @@
+# Required-NAME manifest for publish-progress.yaml, and the production breaks the gate must catch.
+requiredPopupNames:
+  - collectives are checkboxes and the checked ones are the readers
+  - unchecked collectives leave a private publish
+  - no collectives at all draws no list
+  - an update states what each collective gains and loses
+  - the filter never hides a checked collective
+  - a filter with no match says so and keeps the checked collective
+  - the check draws the bar its host measured
+  - an unmeasured check draws no bar
+  - a publish shows its steps and measured parts
+  - a cancel in flight is busy and fires once
+  - steps without a cancel keep the popup until the result
+  - an unmeasured step draws no bar
+  - a failed step is named and spoken
+  - the pull request is named by its repository
+requiredRefusedNames:
+  - an unknown step state is refused
+  - an unknown job state is refused
+requiredJobNames:
+  - no jobs render nothing
+  - running publishes are counted, cancelled and opened
+  - a failed publish outranks a finished one
+  - finished publishes say published
+requiredMutationNames:
+  - the filter hides a checked collective
+  - the popup stays shut in the background
+  - every byte is spoken
+  - an unmeasured step gets a bar
+  - a cancel in flight fires again
+  - Escape leaves the publishes open
+mutations:
+  - name: the filter hides a checked collective
+    file: src/ui/Publish.jsx
+    find: "choices.filter((choice) => choice.checked || choice.pending || found(choice))"
+    replace: "choices.filter(found)"
+    expectedDiagnostic: "the filter never hides a checked collective: the choices must be"
+  - name: the popup stays shut in the background
+    file: src/ui/Publish.jsx
+    find: "const dismissible = !publishing || background"
+    replace: "const dismissible = !publishing"
+    expectedDiagnostic: "a publish shows its steps and measured parts: close dialog must call"
+  - name: every byte is spoken
+    file: src/ui/PublishProgress.jsx
+    find: "`${spoken.label}, ${spoken.state.label}`"
+    replace: "`${spoken.label}, ${spoken.facts?.start}`"
+    expectedDiagnostic: "a publish shows its steps and measured parts: the live regions must say"
+  - name: an unmeasured step gets a bar
+    file: src/ui/PublishProgress.jsx
+    find: "if (!measured(progress)) return null"
+    replace: "progress = measured(progress) ? progress : { done: 1, total: 2 }"
+    expectedDiagnostic: "an unmeasured step draws no bar: the bars must be"
+  - name: a cancel in flight fires again
+    file: src/ui/Publish.jsx
+    find: "if (!cancelling) onCancelPublish()"
+    replace: "onCancelPublish()"
+    expectedDiagnostic: "a cancel in flight is busy and fires once: cancelling must call"
+  - name: Escape leaves the publishes open
+    file: src/ui/PublishJobs.jsx
+    find: "event.key !== 'Escape' || !open"
+    replace: "true"
+    expectedDiagnostic: "Escape must close the list"

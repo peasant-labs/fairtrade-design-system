@@ -83,7 +83,7 @@ const CONTROLLED_STEPS = [
   { id: 'review', label: 'review' },
 ]
 
-function HostedWizard() {
+function HostedWizard(props) {
   const [current, setCurrent] = useState('choose')
   const index = CONTROLLED_STEPS.findIndex((step) => step.id === current)
   const completed = new Set(CONTROLLED_STEPS.slice(0, index).map((step) => step.id))
@@ -91,6 +91,7 @@ function HostedWizard() {
   const last = index === CONTROLLED_STEPS.length - 1
   return (
     <StepWizardFrame
+      {...props}
       steps={CONTROLLED_STEPS}
       current={current}
       completed={completed}
@@ -112,6 +113,16 @@ function HostedWizard() {
       <p>{CONTROLLED_STEPS[index].label}: the body is whatever the host renders for this step.</p>
     </StepWizardFrame>
   )
+}
+
+/* the rail already shows the position, so the host hides the visible count; it is still spoken */
+export const WithoutCount = {
+  decorators: frame('panel'),
+  render: () => <HostedWizard footCount={false} />,
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getByText('step 1 of 3')).toBeInTheDocument()
+    await expect(canvasElement.querySelector('.swz-count [aria-hidden="true"]')).toBeNull()
+  },
 }
 
 export const Controlled = {

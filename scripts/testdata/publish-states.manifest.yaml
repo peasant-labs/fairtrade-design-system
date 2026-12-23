@@ -28,7 +28,10 @@ requiredPopupNames:
   - stopped without an automatic recovery
   - update done without collective readers
   - done awaiting its only collective
-  - first publish cannot remove its only collective
+  - first publish without its only collective stays private
+  - ready with no collective
+  - no collective on a public transcript
+  - done without collective readers
   - stopped with a detail
   - collectives cannot load
   - a note on the scanned copy
@@ -37,7 +40,7 @@ requiredUpdateNames:
   - update removes one collective
 
   - update revokes its final collective
-  - update without readers or removals remains off
+  - update without readers sends the new turns
 
   - revoke final collective still requires a successful scan
 requiredTransitionNames:
@@ -62,13 +65,14 @@ requiredMutationNames:
   - a failed scan turns re-scan off
   - the remove button loses the collective's name
   - auto-publish claims how it was published
-  - a kept match reads as all redacted
+  - a kept match reads as hidden
   - a missing scan leaves publish on
   - remove stays offered while publishing
   - publishing lets the popup close
   - re-scan calls nothing
   - a read-only card keeps its first decision
-  - final collective removal stays blocked
+  - an empty audience holds publishing back
+  - a public transcript is called private
   - re-scan stays live while publishing
   - a stopped publish claims no village changes
   - finished focus falls outside the popup
@@ -78,7 +82,7 @@ requiredMutationNames:
 mutations:
   - name: publishing invokes the publication callback again
     file: src/ui/Publish.jsx
-    find: "if (latest?.open && latest.state === 'ready' && !latest.blocked) latest.onPublish?.()"
+    find: "if (latest?.open && latest.ready && !latest.blocked) latest.onPublish?.()"
     replace: 'if (latest?.open) latest.onPublish?.()'
     expectedDiagnostic: 'publishing: publish to 2 collectives must call []'
   - name: recovery ignores explicit review refusal
@@ -121,15 +125,15 @@ mutations:
     find: "`auto-publish on, ${collective}`"
     replace: "`auto-published on git push, ${collective}`"
     expectedDiagnostic: "auto-publish on: the label must read"
-  - name: a kept match reads as all redacted
+  - name: a kept match reads as hidden
     file: src/ui/Publish.jsx
     find: "const kept = matches.filter((match) => match?.kept).length"
     replace: "const kept = 0"
     expectedDiagnostic: "ready with a match kept un-redacted: the popup must read"
   - name: a missing scan leaves publish on
     file: src/ui/Publish.jsx
-    find: "|| (readers.length === 0 && !(mode === 'update' && removes > 0)) || scan === undefined || reviewRefused(scan)"
-    replace: "|| (readers.length === 0 && !(mode === 'update' && removes > 0))"
+    find: "publishing || scan === undefined || reviewRefused(scan)"
+    replace: "publishing"
     expectedDiagnostic: "ready before any scan: the primary button must be disabled"
   - name: remove stays offered while publishing
     file: src/ui/Publish.jsx
@@ -138,7 +142,7 @@ mutations:
     expectedDiagnostic: "publishing: every access row's remove button is named remove <collective>"
   - name: publishing lets the popup close
     file: src/ui/Publish.jsx
-    find: "const dismissible = !publishing"
+    find: "const dismissible = !publishing || background"
     replace: "const dismissible = true"
     expectedDiagnostic: "publishing: close dialog must call []"
   - name: re-scan calls nothing
@@ -151,11 +155,16 @@ mutations:
     find: "const kept = isControlled || readOnly ? Boolean(keptProp) : internalKept"
     replace: "const kept = isControlled ? Boolean(keptProp) : internalKept"
     expectedDiagnostic: "a read-only review follows a changed decision"
-  - name: final collective removal stays blocked
+  - name: an empty audience holds publishing back
     file: src/ui/Publish.jsx
-    find: "(readers.length === 0 && !(mode === 'update' && removes > 0))"
-    replace: "readers.length === 0"
-    expectedDiagnostic: "update revokes its final collective: update primary must be enabled"
+    find: "const blocked = state === 'checking' || "
+    replace: "const blocked = readers.length === 0 || state === 'checking' || "
+    expectedDiagnostic: "ready with no collective: the primary button must be enabled"
+  - name: a public transcript is called private
+    file: src/ui/Publish.jsx
+    find: "const isPublic = visibilityWord(visibility) === 'public'"
+    replace: "const isPublic = false"
+    expectedDiagnostic: "no collective on a public transcript: the popup must read"
   - name: re-scan stays live while publishing
     file: src/ui/Publish.jsx
     find: "onClick={onRescan} disabled={checking || state === 'publishing'}"

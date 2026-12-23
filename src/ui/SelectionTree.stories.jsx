@@ -176,3 +176,38 @@ function KeyboardForest() {
     />
   )
 }
+
+const FOLDED_NODES = [
+  { id: 'project-ledger', kind: kind(SelectionNodeKind.Project), state: state(SelectionNodeState.All), label: 'ledger', facts: '2 Git branches, 24 sessions' },
+  { id: 'session-round', parentId: 'project-ledger', kind: kind(SelectionNodeKind.Session), state: state(SelectionNodeState.All), label: 'Fix the ledger rounding', harness: 'claude', facts: '2 hours ago' },
+  { id: 'project-site', kind: kind(SelectionNodeKind.Project), state: state(SelectionNodeState.None), label: 'marketing-site', facts: '1 Git branch, 2 sessions' },
+  { id: 'session-footer', parentId: 'project-site', kind: kind(SelectionNodeKind.Session), state: state(SelectionNodeState.None), label: 'Try a darker footer', harness: 'codex', facts: 'yesterday' },
+]
+const PROJECT_IDS = ['project-ledger', 'project-site']
+
+function FoldingTree() {
+  const [collapsedIds, setCollapsedIds] = useState(/** @type {readonly string[]} */ ([]))
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
+      <div style={{ display: 'flex', gap: 'var(--sp-2)' }}>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCollapsedIds([])}>expand all</button>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCollapsedIds(PROJECT_IDS)}>collapse all</button>
+      </div>
+      <SelectionTree ariaLabel="sessions" nodes={FOLDED_NODES} value={['session-round']} collapsedIds={collapsedIds} onCollapsedChange={setCollapsedIds} />
+    </div>
+  )
+}
+
+/** The host folds every row at once and says each row's facts in its own words. */
+export const HostFolding = {
+  render: () => <FoldingTree />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByText('2 Git branches, 24 sessions')).toBeVisible()
+    await userEvent.click(canvas.getByRole('button', { name: 'collapse all' }))
+    await expect(canvas.queryByText('Fix the ledger rounding')).toBeNull()
+    await userEvent.click(canvas.getByRole('button', { name: 'show ledger' }))
+    await expect(canvas.getByText('Fix the ledger rounding')).toBeVisible()
+    await expect(canvas.queryByText('Try a darker footer')).toBeNull()
+  },
+}

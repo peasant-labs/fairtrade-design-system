@@ -1,0 +1,256 @@
+# What a publish shows around the popup's states: the collectives as checkboxes, the measured check,
+# the step list, closing while it runs, the finished links, and the publishes that go on in the
+# background. scripts/publish-progress.test.mjs mounts the REAL parts. All names are demo data.
+#
+# popup rows: props go to PublishDialog as given, `also` on top of them; `calls` names the callbacks the host passes and
+# records. steps press a control by its accessible name or text (or a key, or `scrim: true`), then
+# read the exact callbacks as [name, ...arguments]. `type` fills the filter first.
+session: Read the whole ledger archive.
+scan: {matches: [{id: m1, category: secrets, confidence: 0.99, before: AKIAIOSFODNN7EXAMPLE, after: <AWS_ACCESS_KEY>}], matchCount: 14}
+
+popup:
+  - name: collectives are checkboxes and the checked ones are the readers
+    props: &choices
+      state: ready
+      collectives:
+        - {id: platform, name: Acme Platform, checked: true, members: 12, note: linked to acme/ingest-api}
+        - {id: company, name: Acme Company, checked: true, members: 87}
+        - {id: ml, name: ML Reading Group, checked: false, members: 38, note: an owner approves first}
+    calls: [onToggleCollective, onPublish]
+    expect:
+      choices: [Acme Platform, Acme Company, ML Reading Group]
+      checked: [Acme Platform, Acme Company]
+      primary: publish to 2 collectives
+      lines: [linked to acme/ingest-api, 87 members, an owner approves first]
+      absent: [filter collectives, only you can read it]
+      filter: false
+    steps:
+      - {press: ML Reading Group, calls: [[onToggleCollective, ml, true]]}
+      - {press: Acme Platform, calls: [[onToggleCollective, platform, false]]}
+      - {press: publish to 2 collectives, calls: [[onPublish]]}
+  - name: unchecked collectives leave a private publish
+    props:
+      state: ready
+      collectives: [{id: platform, name: Acme Platform, checked: false, members: 1}]
+    calls: [onPublish]
+    expect:
+      choices: [Acme Platform]
+      checked: []
+      primary: publish
+      lines: [1 member, only you can read it until you add a collective.]
+    steps:
+      - {press: publish, calls: [[onPublish]]}
+  - name: no collectives at all draws no list
+    props: {state: ready, collectives: []}
+    calls: [onPublish]
+    expect:
+      choices: []
+      checked: []
+      primary: publish
+      lines: [only you can read it until you add a collective.]
+    steps:
+      - {press: publish, calls: [[onPublish]]}
+  - name: an update states what each collective gains and loses
+    props:
+      state: ready
+      mode: update
+      collectives:
+        - {id: platform, name: Acme Platform, checked: true, pending: adding}
+        - {id: company, name: Acme Company, checked: false, note: github org acme, pending: removal}
+    calls: [onPublish]
+    expect:
+      choices: [Acme Platform, Acme Company]
+      checked: [Acme Platform]
+      primary: update and add 1 collective and remove 1 collective
+      lines: [loses access when you update]
+      absent: [github org acme]
+    steps: []
+  # Nine collectives bring the filter; a checked one stays in the list whatever is typed.
+  - name: the filter never hides a checked collective
+    props: &many
+      state: ready
+      collectives:
+        - {id: c1, name: Acme Platform, checked: true}
+        - {id: c2, name: Acme Company, checked: false}
+        - {id: c3, name: Acme Design, checked: false}
+        - {id: c4, name: ML Reading Group, checked: false}
+        - {id: c5, name: Eval Crowd, checked: false}
+        - {id: c6, name: Data Tools, checked: false}
+        - {id: c7, name: Graph Club, checked: false}
+        - {id: c8, name: Type Nerds, checked: false}
+        - {id: c9, name: Ledger Friends, checked: false}
+    calls: []
+    type: ledger
+    expect:
+      choices: [Acme Platform, Ledger Friends]
+      checked: [Acme Platform]
+      primary: publish to 1 collective
+      absent: [no collective matches that name]
+      filter: true
+    steps: []
+  - name: a filter with no match says so and keeps the checked collective
+    props: *many
+    calls: []
+    type: zebra
+    expect:
+      choices: [Acme Platform]
+      checked: [Acme Platform]
+      primary: publish to 1 collective
+      lines: [no collective matches that name.]
+      filter: true
+    steps: []
+
+  - name: the check draws the bar its host measured
+    props:
+      state: checking
+      checking: {stage: checking for secrets and personal details, time: '4 min so far, about 1 min left', note: this is a long session., progress: {done: 58, total: 72, label: 58 of 72 MiB}}
+    calls: [onClose]
+    expect:
+      lines: [checking for secrets and personal details, 58 of 72 MiB, '4 min so far, about 1 min left', this is a long session.]
+      bars: [{label: checking for secrets and personal details, now: '58', max: '72', text: 58 of 72 MiB, parts: 1}]
+      spoken: [checking for secrets and personal details, this is a long session.]
+    steps:
+      - {press: close, calls: [[onClose]]}
+  - name: an unmeasured check draws no bar
+    props:
+      state: checking
+      checking: {stage: checking for secrets and personal details, time: 20 seconds so far}
+    calls: []
+    expect:
+      lines: [20 seconds so far]
+      absent: ['%']
+      bars: []
+    steps: []
+
+  - name: a publish shows its steps and measured parts
+    props: &running
+      state: publishing
+      collectives:
+        - {id: platform, name: Acme Platform, checked: true}
+        - {id: company, name: Acme Company, checked: true}
+      steps:
+        - {id: check, label: 'privacy check, 14 matches hidden', state: done}
+        - {id: upload, label: uploading in parts, state: active, aside: part 3 of 5, progress: {done: 36, total: 72, segments: 5}, facts: {start: 36 of 72 MiB, end: about 1 min left}}
+        - {id: share, label: share with Acme Platform and Acme Company, state: waiting}
+    calls: [onClose, onCancelPublish, onPublish]
+    expect:
+      heading: publishing to 2 collectives
+      stepStates: [done, active, waiting]
+      marks: [lucide-check, lucide-loader, '3']
+      current: uploading in parts
+      lines: [part 3 of 5, 36 of 72 MiB, about 1 min left, you can close this.]
+      absent: [who can read it, automatic publishing, what leaves your machine]
+      bars: [{label: uploading in parts, now: '36', max: '72', text: 36 of 72 MiB, parts: 5, widths: ['100%', '100%', '50%', '0%', '0%']}]
+      spoken: ['uploading in parts, in progress']
+    steps:
+      - {press: cancel publish, calls: [[onCancelPublish]]}
+      - {press: keep going in the background, calls: [[onClose]]}
+      - {press: close dialog, calls: [[onClose]]}
+      - {key: Escape, calls: [[onClose]]}
+      - {scrim: true, calls: [[onClose]]}
+  - name: a cancel in flight is busy and fires once
+    props: *running
+    also: {cancelling: true}
+    calls: [onClose, onCancelPublish]
+    expect:
+      heading: publishing to 2 collectives
+      busy: cancelling
+    steps:
+      - {press: cancelling, calls: []}
+      - {press: keep going in the background, calls: [[onClose]]}
+  - name: steps without a cancel keep the popup until the result
+    props: *running
+    calls: [onClose]
+    expect:
+      heading: publishing to 2 collectives
+      absent: [cancel publish, you can close this.]
+    steps:
+      - {press: close dialog, calls: []}
+      - {key: Escape, calls: []}
+      - {scrim: true, calls: []}
+  - name: an unmeasured step draws no bar
+    props:
+      state: publishing
+      collectives: []
+      steps: [{id: upload, label: uploading, state: active}, {id: finish, label: finish, state: waiting}]
+    calls: []
+    expect:
+      heading: publishing
+      stepStates: [active, waiting]
+      marks: [lucide-loader, '2']
+      absent: ['%']
+      bars: []
+    steps: []
+  - name: a failed step is named and spoken
+    props:
+      state: publishing
+      mode: update
+      collectives: []
+      steps: [{id: check, label: privacy check, state: done}, {id: upload, label: uploading, state: failed}]
+    calls: []
+    expect:
+      heading: updating
+      stepStates: [done, failed]
+      marks: [lucide-check, lucide-triangle-alert]
+      spoken: ['uploading, failed']
+    steps: []
+
+  - name: the pull request is named by its repository
+    props:
+      state: done
+      done: {url: 'https://village.example.org/transcripts/3f9c0a17', collectives: [Acme Platform], pullRequest: {number: 42, repository: acme/ingest-api, href: 'https://github.example.org/acme/ingest-api/pull/42'}}
+    calls: [onClose]
+    expect:
+      heading: published
+      lines: [Acme Platform can read it., 'link it to pull request #42 in acme/ingest-api', 'post this as a comment on the pull request, on github.', 'open #42']
+    steps:
+      - {press: done, calls: [[onClose]]}
+
+refused:
+  - {name: an unknown step state is refused, part: steps, state: stalled}
+  - {name: an unknown job state is refused, part: jobs, state: stalled}
+
+jobs:
+  - name: no jobs render nothing
+    jobs: []
+    expect: null
+  - name: running publishes are counted, cancelled and opened
+    jobs:
+      - {id: a, title: Read the whole ledger archive., state: active, line: 'uploading, 36 of 72 MiB', progress: {done: 36, total: 72}, href: /s/a}
+      - {id: b, title: Add a CSV export., state: active, line: 'privacy check, 2 of 6 MiB', cancelling: true}
+      - {id: c, title: Fix the rounding., state: done, line: published, href: /s/c}
+    note: you can close this tab. it keeps going.
+    dismiss: true
+    expect:
+      button: publishing 2 sessions
+      icon: lucide-loader
+      titles: [Read the whole ledger archive., Add a CSV export., Fix the rounding.]
+      note: you can close this tab. it keeps going.
+      bars: 1
+      links: [open Read the whole ledger archive., open Fix the rounding.]
+      presses:
+        - {press: cancel Read the whole ledger archive., calls: [[onCancel, a]]}
+        - {press: cancelling Add a CSV export., calls: []}
+        - {press: clear Fix the rounding., calls: [[onDismiss, c]]}
+  - name: a failed publish outranks a finished one
+    jobs:
+      - {id: a, title: Read the whole ledger archive., state: failed, line: the upload stopped}
+      - {id: c, title: Fix the rounding., state: done, line: published}
+    expect:
+      button: 1 publish failed
+      icon: lucide-triangle-alert
+      titles: [Read the whole ledger archive., Fix the rounding.]
+      note: null
+      bars: 0
+      links: []
+      presses: []
+  - name: finished publishes say published
+    jobs: [{id: c, title: Fix the rounding., state: done, line: published}]
+    expect:
+      button: published
+      icon: lucide-circle-check
+      titles: [Fix the rounding.]
+      note: null
+      bars: 0
+      links: []
+      presses: []

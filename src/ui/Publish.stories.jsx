@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { RedactionCategory } from '@peasant-labs/schema'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import { PublishStateLabel, PublishBar, AccessList, CollectivePicker, PublishDialog, PublishDialogCopy, PUBLISH_STATES } from './Publish.jsx'
+import PublishJobs from './PublishJobs.jsx'
 import { frame } from './story-frame.jsx'
 import YAML from 'yaml'
 import mountedSource from '../../scripts/testdata/publish-mounted.yaml?raw'
@@ -60,6 +61,136 @@ function Popup({ state, mode = 'publish', access = ACCESS, done = DONE, ...rest 
   )
 }
 
+/* the collectives as checkboxes, held the way a host holds them */
+const CHOICES = [
+  { id: 'platform', name: 'Acme Platform', checked: true, members: 12, note: 'linked to acme/ingest-api' },
+  { id: 'company', name: 'Acme Company', checked: true, members: 87, note: 'github org acme' },
+  { id: 'ml', name: 'ML Reading Group', checked: false, members: 38, note: 'an owner approves first' },
+]
+function ChoicePopup({ choices = CHOICES, state = 'ready', auto: autoStart = false, ...rest }) {
+  const [items, setItems] = useState(choices)
+  const [auto, setAuto] = useState(autoStart)
+  return (
+    <PublishDialog
+      open
+      onClose={fn()}
+      title="Fix the ledger rounding when a discount applies after tax."
+      state={state}
+      scan={{ ...SCAN, matchCount: 10 }}
+      collectives={items}
+      onToggleCollective={(id, checked) => setItems((list) => list.map((item) => (item.id === id ? { ...item, checked } : item)))}
+      autoPublish={{ checked: auto, onChange: setAuto, description: 'publish ledger’s new sessions every time you git push.', settingsHref: '#settings' }}
+      onPublish={fn()}
+      done={{ ...DONE, pullRequest: { number: 42, repository: 'acme/ingest-api', href: '#pull-request' } }}
+      {...rest}
+    />
+  )
+}
+const STEPS = [
+  { id: 'check', label: 'privacy check, 14 matches hidden', state: 'done' },
+  { id: 'upload', label: 'uploading in parts', state: 'active', aside: 'part 3 of 5', progress: { done: 36, total: 72, segments: 5 }, facts: { start: '36 of 72 MiB', end: 'about 1 min left' } },
+  { id: 'share', label: 'share with Acme Platform and Acme Company', state: 'waiting' },
+]
+
+export const PopupChoices = {
+  name: 'popup, collectives as checkboxes',
+  render: () => <ChoicePopup />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body)
+    await canvas.findByRole('dialog')
+    await expect(canvas.getByRole('checkbox', { name: 'Acme Platform' })).toBeChecked()
+    await userEvent.click(canvas.getByText('Acme Company'))
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'publish to 1 collective' })).toBeEnabled())
+  },
+}
+export const PopupOnlyYou = {
+  name: 'popup, no collective checked',
+  render: () => <ChoicePopup choices={CHOICES.map((item) => ({ ...item, checked: false }))} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body)
+    await canvas.findByRole('dialog')
+    await expect(canvas.getByText('only you can read it until you add a collective.')).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'publish' })).toBeEnabled()
+  },
+}
+export const PopupManyChoices = {
+  name: 'popup, more than eight collectives',
+  render: () => <ChoicePopup choices={[...CHOICES, ...['Eval Crowd', 'Data Tools', 'Graph Club', 'Type Nerds', 'Ledger Friends', 'Docs Circle'].map((name, i) => ({ id: `more-${i}`, name, checked: false, members: 4 + i }))]} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body)
+    await canvas.findByRole('dialog')
+    await userEvent.type(canvas.getByRole('searchbox', { name: 'filter collectives' }), 'ledger')
+    await expect(canvas.getByRole('checkbox', { name: 'Ledger Friends' })).toBeVisible()
+    await expect(canvas.getByRole('checkbox', { name: 'Acme Platform' })).toBeVisible()
+    await expect(canvas.queryByRole('checkbox', { name: 'Graph Club' })).toBeNull()
+  },
+}
+export const PopupAutoOn = {
+  name: 'popup, automatic publishing on',
+  render: () => <ChoicePopup auto />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body)
+    await canvas.findByRole('dialog')
+    await expect(canvas.getByRole('switch', { name: 'automatic publishing' })).toBeChecked()
+    await expect(canvas.getByRole('link', { name: 'change it in settings' })).toBeVisible()
+  },
+}
+export const PopupCheckingMeasured = {
+  name: 'popup, checking a long session',
+  render: () => <ChoicePopup state="checking" checking={{ stage: 'checking for secrets and personal details', time: '4 min so far, about 1 min left', note: 'this is a long session, so it takes a few minutes. it won’t time out.', progress: { done: 58, total: 72, label: '58 of 72 MiB' } }} />,
+}
+export const PopupCheckFailed = {
+  name: 'popup, the check cannot read this session',
+  render: () => <ChoicePopup state="scan-failed" scan={{ ...SCAN, failure: 'the check can’t read this session yet. an older version of peasant indexed it.', failureHint: 're-index it here and the check starts again by itself. nothing was sent.', failureAction: { label: 're-index and check again', onSelect: fn() }, failureDetail: 'the stored index is from an older release.' }} />,
+}
+export const PopupSteps = {
+  name: 'popup, publishing step by step',
+  render: () => <ChoicePopup state="publishing" steps={STEPS} onCancelPublish={fn()} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body)
+    await canvas.findByRole('dialog', { name: 'publishing to 2 collectives' })
+    await expect(canvas.getByRole('progressbar', { name: 'uploading in parts' })).toHaveAttribute('aria-valuetext', '36 of 72 MiB')
+    await expect(canvas.getByRole('button', { name: 'keep going in the background' })).toBeEnabled()
+    await expect(canvas.getByRole('button', { name: 'close dialog' })).toBeEnabled()
+  },
+}
+export const PopupStepFailed = {
+  name: 'popup, a step failed',
+  render: () => <ChoicePopup state="publishing" onCancelPublish={fn()} cancelling steps={[STEPS[0], { id: 'upload', label: 'uploading in parts', state: 'failed', aside: 'part 3 of 5' }, STEPS[2]]} />,
+}
+export const PopupDoneRepository = { name: 'popup, done, with a pull request', render: () => <ChoicePopup state="done" /> }
+export const PopupDoneOnlyYou = { name: 'popup, done, no collective', render: () => <ChoicePopup state="done" done={{ url: DONE.url, collectives: [] }} /> }
+
+/* the publishes that go on after their popup closed */
+export const Jobs = {
+  name: 'background publishes',
+  parameters: { layout: 'fullscreen' },
+  render: () => (
+    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', minHeight: '100vh', padding: 'var(--sp-4)' }}>
+      <PublishJobs
+        jobs={[
+          { id: 'a', title: 'Read the whole ledger archive.', state: 'active', line: 'uploading, 36 of 72 MiB', progress: { done: 36, total: 72 }, href: '#a' },
+          { id: 'b', title: 'Add a CSV export for the monthly ledger.', state: 'active', line: 'privacy check, 2 of 6 MiB', progress: { done: 2, total: 6 }, href: '#b' },
+          { id: 'c', title: 'Fix the ledger rounding when a discount applies after tax.', state: 'done', line: 'published', href: '#c' },
+          { id: 'd', title: 'Sketch a preview pane for large diffs.', state: 'failed', line: 'the upload stopped' },
+        ]}
+        onCancel={fn()}
+        onDismiss={fn()}
+        note="you can close this tab. it keeps going."
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const button = canvas.getByRole('button', { name: 'publishing 2 sessions' })
+    await userEvent.click(button)
+    await expect(canvas.getByRole('button', { name: 'cancel Read the whole ledger archive.' })).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await expect(button).toHaveFocus()
+    await userEvent.click(button)
+  },
+}
+
 /* every label value, as the bar shows it */
 export const BarStates = {
   name: 'bar, every state',
@@ -115,10 +246,10 @@ export const PopupCheckingStage = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body)
     await canvas.findByRole('dialog')
-    const status = canvas.getByRole('status')
-    await expect(status).toHaveTextContent('scanning 468 turns…')
-    await expect(status).toHaveTextContent('120 of 468')
-    await expect(status).toHaveTextContent('publish waits for it.')
+    await expect(canvas.getByText('scanning 468 turns…')).toBeVisible()
+    await expect(canvas.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '120')
+    await expect(canvas.getByText('120 of 468')).toBeVisible()
+    await expect(canvas.getByText(/publish waits for it/)).toBeVisible()
   },
 }
 
@@ -136,7 +267,7 @@ export const PopupScanFailedDetail = {
     await expect(canvas.getByText(/index out of date: 3 turns changed/)).toBeVisible()
   },
 }
-export const PopupNoCollective = { name: 'popup, not in a collective yet', render: () => <Popup state="no-collective" access={[]} /> }
+export const PopupNoCollective = { name: 'popup, the older in-no-collective state', render: () => <Popup state="no-collective" access={[]} /> }
 export const PopupReady = {
   name: 'popup, ready to publish',
   render: () => <Popup state="ready" />,

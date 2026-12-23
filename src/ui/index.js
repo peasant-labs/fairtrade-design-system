@@ -116,6 +116,11 @@ export { StatTile, StatGrid, GovTile, ProviderBars } from './StatTiles.jsx'
 export { default as StatsStrip } from './StatsStrip.jsx'
 export { default as CopyIconButton } from './CopyIconButton.jsx'
 export { default as OverflowList } from './OverflowList.jsx'
+export { default as PublishJobs } from './PublishJobs.jsx'
+/** @typedef {import('./PublishJobs.jsx').PublishJob} PublishJob */
+/** @typedef {import('./PublishProgress.jsx').PublishStep} PublishStep */
+/** @typedef {import('./Publish.jsx').CollectiveChoice} CollectiveChoice */
+export { PublishStepState, PublishJobState, PUBLISH_STEP_STATES, PUBLISH_JOB_STATES, parsePublishStepState, parsePublishJobState } from './publish-values.js'
 export { PublishStateLabel, PublishBar, AccessList, CollectivePicker, PublishDialog, PUBLISH_STATES, PUBLISH_DIALOG_STATES } from './Publish.jsx'
 export { SettingRow, SettingGroup, SettingStatus, SETTING_ROW_STATES } from './Settings.jsx'
 export { SettingsNav, SettingsLayout } from './SettingsNav.jsx'

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { expect, userEvent, within, waitFor } from 'storybook/test'
 import {
   BookOpen, Building2, Code, Compass, Download, EyeOff, FileText, FlaskConical, GitPullRequest, GraduationCap,
-  House, Lock, MessagesSquare, Plug, ScrollText, Search, Send, Settings, Terminal, TriangleAlert, UserRound, Users,
+  House, Lock, MessageSquarePlus, MessagesSquare, Plug, ScrollText, Search, Send, Settings, Terminal, TriangleAlert, UserRound, Users,
 } from 'lucide-react'
 import AppSidebar, { AppPage, AppSidebarLayout, APP_SIDEBAR_APPS } from './AppSidebar.jsx'
 import { SettingsLayout } from './SettingsNav.jsx'
@@ -239,7 +239,7 @@ export const AccountSettings = {
 }
 
 export const Local = {
-  render: () => <Frame title="sessions" app="local" groups={LOCAL_GROUPS} currentId="home" account={{ handle: 'mira' }} search={{ onOpen: () => {}, shortcut: '⌘K', keyShortcuts: 'Meta+K' }} />,
+  render: () => <Frame title="sessions" app="local" groups={LOCAL_GROUPS} currentId="home" account={{ handle: 'mira' }} search={{ onOpen: () => {}, shortcut: '⌘K', keyShortcuts: 'Meta+K' }} shortcuts={[{ id: 'feedback', label: 'feedback', icon: MessageSquarePlus, onSelect: () => {} }]} />,
 }
 
 export const Docs = {
