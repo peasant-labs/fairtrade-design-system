@@ -497,6 +497,18 @@
   },
   {
     "project": "dark",
+    "title": "flow-graph-layout.journey.mjs › flow graph in a narrow column"
+  },
+  {
+    "project": "dark",
+    "title": "flow-graph-layout.journey.mjs › flow graph on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "flow-graph-layout.journey.mjs › flow graph on a phone"
+  },
+  {
+    "project": "dark",
     "title": "focus-specimen.journey.mjs › focus specimen dark"
   },
   {
@@ -710,6 +722,34 @@
   {
     "project": "dark",
     "title": "session-group-disclosure.journey.mjs › session group disclosure › mutation: label wraps"
+  },
+  {
+    "project": "dark",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that cannot be drawn"
+  },
+  {
+    "project": "dark",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that fails long after it is on screen"
+  },
+  {
+    "project": "dark",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that leaves a promise unhandled"
+  },
+  {
+    "project": "dark",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that logs an error just after it finishes"
+  },
+  {
+    "project": "dark",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that never finishes"
+  },
+  {
+    "project": "dark",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that passes"
+  },
+  {
+    "project": "dark",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that shows nothing"
   },
   {
     "project": "dark",
@@ -1065,11 +1105,59 @@
   },
   {
     "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript far turns keep the place in another tab on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript far turns keep the place in another tab on a desktop with motion"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript far turns keep the place in another tab on a low window"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript far turns keep their room on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript far turns keep their room on a desktop with motion"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript far turns keep their room on a low window"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript far turns land on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript far turns land on a desktop with motion"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript far turns land on a low window"
+  },
+  {
+    "project": "dark",
     "title": "transcript-overview.journey.mjs › transcript graphs on a desktop"
   },
   {
     "project": "dark",
     "title": "transcript-overview.journey.mjs › transcript graphs on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript header figures with an author on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript header figures with an author on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript header figures without an author"
   },
   {
     "project": "dark",
@@ -1130,6 +1218,30 @@
   {
     "project": "dark",
     "title": "transcript-overview.journey.mjs › transcript tool rows ledger on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript turn link lands near the start"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript turn link lands on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript turn link lands on a turn with a note"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript turn link lands on a turn without its note"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript turn link lands on a turn without words"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript turn link lands on the last turn"
   },
   {
     "project": "dark",
@@ -1929,6 +2041,18 @@
   },
   {
     "project": "light",
+    "title": "flow-graph-layout.journey.mjs › flow graph in a narrow column"
+  },
+  {
+    "project": "light",
+    "title": "flow-graph-layout.journey.mjs › flow graph on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "flow-graph-layout.journey.mjs › flow graph on a phone"
+  },
+  {
+    "project": "light",
     "title": "focus-specimen.journey.mjs › focus specimen dark"
   },
   {
@@ -2142,6 +2266,34 @@
   {
     "project": "light",
     "title": "session-group-disclosure.journey.mjs › session group disclosure › mutation: label wraps"
+  },
+  {
+    "project": "light",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that cannot be drawn"
+  },
+  {
+    "project": "light",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that fails long after it is on screen"
+  },
+  {
+    "project": "light",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that leaves a promise unhandled"
+  },
+  {
+    "project": "light",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that logs an error just after it finishes"
+  },
+  {
+    "project": "light",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that never finishes"
+  },
+  {
+    "project": "light",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that passes"
+  },
+  {
+    "project": "light",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that shows nothing"
   },
   {
     "project": "light",
@@ -2497,11 +2649,59 @@
   },
   {
     "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript far turns keep the place in another tab on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript far turns keep the place in another tab on a desktop with motion"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript far turns keep the place in another tab on a low window"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript far turns keep their room on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript far turns keep their room on a desktop with motion"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript far turns keep their room on a low window"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript far turns land on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript far turns land on a desktop with motion"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript far turns land on a low window"
+  },
+  {
+    "project": "light",
     "title": "transcript-overview.journey.mjs › transcript graphs on a desktop"
   },
   {
     "project": "light",
     "title": "transcript-overview.journey.mjs › transcript graphs on a phone"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript header figures with an author on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript header figures with an author on a phone"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript header figures without an author"
   },
   {
     "project": "light",
@@ -2562,6 +2762,30 @@
   {
     "project": "light",
     "title": "transcript-overview.journey.mjs › transcript tool rows ledger on a phone"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript turn link lands near the start"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript turn link lands on a phone"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript turn link lands on a turn with a note"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript turn link lands on a turn without its note"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript turn link lands on a turn without words"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript turn link lands on the last turn"
   },
   {
     "project": "light",
