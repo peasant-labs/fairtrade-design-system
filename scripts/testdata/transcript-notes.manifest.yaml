@@ -1,0 +1,145 @@
+requiredAdapterNames:
+  - the range, the author and the time survive
+  - a note on one turn ends where it starts
+  - a range left out is one turn
+  - another kind of annotation is not a note
+  - a note on the session as a whole has no turn to sit beside
+  - a replaced note is gone
+requiredLinkNames:
+  - the link being typed
+  - a title the host did not clear stays out of the link
+  - a closed link is left alone
+  - a new line ends it
+requiredViewerNames:
+  - a host without notes gets no control
+  - notes sit beside their turn and say who can read them
+  - an open note shows its text and what links to it
+  - a new note is only yours unless you say otherwise
+  - sharing is chosen on the note itself
+  - a host that can only keep notes offers no choice
+  - a note can cover the messages after it
+  - a failed save keeps the text
+  - closing the editor keeps what was typed
+  - editing sends the same note back
+  - deleting asks first
+  - someone else's note cannot be changed
+  - a reader who cannot write only reads
+  - two brackets link to a turn or another session
+  - a link to a private note is named by its turns
+  - a link to a note others can read keeps its words
+  - a note is never shared without a choice
+  - a link in a note keeps the host's lasting address
+  - a note on a hidden turn moves to the row above
+  - hiding the margin keeps the count
+  - a new note is only yours whatever order the host lists
+  - a slow save closes only its own editor
+  - a slow delete leaves a new note alone
+  - a save refused after the note was closed is still shown
+  - a save refused after the margin was closed opens it again
+  - a refused save stays with its session
+  - a link cannot be picked while the note is being saved
+  - text cannot change while it is being saved
+  - Enter while composing a word is not a command
+  - the last key of an input method stays with it
+  - closing a note gives focus back to it
+  - closing search leaves the reader where they are
+  - another session starts without this one's draft
+  - a note that runs past the loaded turns says so
+requiredMutationNames:
+  - a late save closes the open editor
+  - a draft follows the reader to another session
+  - a new note starts shared
+  - a failed save drops the text
+  - the range end is dropped
+  - a range covers one turn too many
+  - closing the editor drops the text
+  - someone else's note can be edited
+  - a private note's words reach the link
+  - a target's own title reaches the link
+  - others can read it without a choice
+  - a refusal after closing is dropped
+  - a refusal follows the reader to another session
+  - a link changes the note being saved
+  - the editor takes the last key of an input method
+  - an open note takes the last key of an input method
+mutations:
+  - name: the editor takes the last key of an input method
+    file: src/ui/transcript/Notes.jsx
+    find: "if (isComposing(event.nativeEvent)) return"
+    replace: "if (event.nativeEvent.isComposing) return"
+    expectedDiagnostic: "the last key of an input method stays with it: step 2"
+  - name: an open note takes the last key of an input method
+    file: src/ui/transcript/Notes.jsx
+    find: "event.key === 'Escape' && !isComposing(event.nativeEvent)"
+    replace: "event.key === 'Escape'"
+    expectedDiagnostic: "the last key of an input method stays with it: step 9"
+  - name: a private note's words reach the link
+    file: src/ui/transcript/transcript-notes.js
+    find: "note.reader.wire === NoteReader.Readers.wire ? title : range"
+    replace: "title"
+    expectedDiagnostic: "a link to a private note is named by its turns"
+  - name: a target's own title reaches the link
+    file: src/ui/transcript/transcript-notes.js
+    find: "target.linkText || target.kind.label"
+    replace: "target.linkText || target.title"
+    expectedDiagnostic: "a title the host did not clear stays out of the link"
+  - name: others can read it without a choice
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "? NoteReader.OnlyYou : null)"
+    replace: "? NoteReader.OnlyYou : readers[0].reader)"
+    expectedDiagnostic: "a note is never shared without a choice"
+  - name: a refusal after closing is dropped
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "mark(key, { ...state, saving: false, failed: true })"
+    replace: "mark(key, null)"
+    expectedDiagnostic: "a save refused after the note was closed is still shown"
+  - name: a refusal follows the reader to another session
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "save.failed && save.session === sessionId &&"
+    replace: "save.failed &&"
+    expectedDiagnostic: "a refused save stays with its session"
+  - name: a link changes the note being saved
+    file: src/ui/transcript/Notes.jsx
+    find: "open.start !== dismissed && !state.saving ?"
+    replace: "open.start !== dismissed ?"
+    expectedDiagnostic: "a link cannot be picked while the note is being saved"
+  - name: a late save closes the open editor
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "setDraft((current) => (current && draftKey(sessionRef.current, current) === key ? null : current))"
+    replace: "setDraft(null)"
+    expectedDiagnostic: "a slow save closes only its own editor"
+  - name: a draft follows the reader to another session
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "  if (owner !== sessionId) {"
+    replace: "  if (false) {"
+    expectedDiagnostic: "another session starts without this one's draft"
+  - name: a new note starts shared
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "? NoteReader.OnlyYou : null)"
+    replace: "? readers?.[0]?.reader ?? NoteReader.OnlyYou : null)"
+    expectedDiagnostic: "a new note is only yours whatever order the host lists"
+  - name: a failed save drops the text
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "      if (sessionRef.current === sessionId) show(true)\n      return\n"
+    replace: ""
+    expectedDiagnostic: "a failed save keeps the text"
+  - name: the range end is dropped
+    file: src/ui/transcript/transcript-notes.js
+    find: "Math.max(start, (entry.targetEntryEndIndex ?? start + 1) - 1)"
+    replace: "start"
+    expectedDiagnostic: "the range, the author and the time survive"
+  - name: a range covers one turn too many
+    file: src/ui/transcript/transcript-notes.js
+    find: "(entry.targetEntryEndIndex ?? start + 1) - 1"
+    replace: "entry.targetEntryEndIndex ?? start"
+    expectedDiagnostic: "a note on one turn ends where it starts"
+  - name: closing the editor drops the text
+    file: src/ui/transcript/useTurnNotes.jsx
+    find: "if (next.text.trim()) keptRef"
+    replace: "if (false) keptRef"
+    expectedDiagnostic: "closing the editor keeps what was typed"
+  - name: someone else's note can be edited
+    file: src/ui/transcript/Notes.jsx
+    find: "{note.mine && notes.save &&"
+    replace: "{notes.save &&"
+    expectedDiagnostic: "someone else's note cannot be changed"

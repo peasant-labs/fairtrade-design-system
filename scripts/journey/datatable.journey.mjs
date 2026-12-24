@@ -25,7 +25,7 @@ for (const row of spec.consumerRows) {
 for (const row of spec.analyticsRows) {
   test(row.name, async ({ page, theme }) => {
     await page.setViewportSize({ width: row.width, height: 900 })
-    await page.goto(productUrl('app=graph&section=analytics', theme), { waitUntil: 'networkidle' })
+    await page.goto(productUrl('app=graph&section=analytics&metrics=overview', theme), { waitUntil: 'networkidle' })
     expect(await page.locator('html').getAttribute('data-theme') || 'dark').toBe(theme)
     const wrapper = page.locator('.gan-tablecard .tbl-wrap')
     await expect(wrapper).toBeVisible()

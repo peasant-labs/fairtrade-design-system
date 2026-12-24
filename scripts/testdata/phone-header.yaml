@@ -14,4 +14,4 @@ cases:
   - {name: the search trigger keeps beside the tab strip, kind: tab-bar, query: 'app=transcript'}
   - {name: the derived trail leaves the phone header, kind: header, query: 'app=transcript'}
   - {name: the ledger phone drops its rails chrome, kind: ledger-chrome, query: 'app=transcript&transcript=ledger'}
-  - {name: the analytics sections are one strip, kind: chips, query: 'app=graph&section=analytics', inset: 16}
+  - {name: the analytics sections are one strip, kind: chips, query: 'app=graph&section=analytics&metrics=overview', inset: 16}

@@ -1,0 +1,96 @@
+requiredOverviewNames:
+  - a host that does not ask for it gets none
+  - a whole session shows its ending and its counts
+  - hidden it is one line
+  - zen is for reading only
+  - a part of a session states its size and no counts
+  - a read in progress says so
+  - a failed read can be tried again
+  - the whole copy fills it in
+  - a part with no way to the rest shows nothing
+requiredSearchNames:
+  - a positioned part finds each turn once, at its own place
+  - a host that cannot bring turns in says what is searched
+  - the matches, their kinds and the current one
+  - a kind narrows the list and the count
+  - a kind with nothing in the next word falls back to every match
+  - a cell of the strip goes to its first match
+  - Enter steps through the matches
+  - closing leaves the reader at the match
+  - open here leaves the reader at the match
+  - the keys of an input method stay with it
+  - a match still loading is dropped when the search closes
+  - a match still loading is dropped when the word is taken out
+  - open here goes to a match when its turns arrive
+  - a match still loading does not follow into another session
+  - nothing found says so
+  - a loaded part says it is a part
+  - a match past the loaded part asks for its turns
+requiredMutationNames:
+  - the whole copy keeps its own indexes
+  - a part is shown as the whole
+  - the list ignores the kind
+  - an unloaded match is dropped
+  - a search of a part does not say so
+  - the box is ready a moment later
+  - closing keeps the match that is loading
+  - open here forgets the match that is loading
+  - another session keeps the match that is loading
+  - Shift and Enter goes forward
+  - the page takes a key of an input method
+mutations:
+  - name: Shift and Enter goes forward
+    file: src/ui/transcript/SearchPanel.jsx
+    find: "onMove(event.shiftKey ? -1 : 1)"
+    replace: "onMove(1)"
+    expectedDiagnostic: "Enter steps through the matches"
+  - name: the page takes a key of an input method
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "if (e.defaultPrevented || isComposing(e)) return"
+    replace: "if (e.defaultPrevented) return"
+    expectedDiagnostic: "the keys of an input method stay with it"
+  - name: closing keeps the match that is loading
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "    pendingSearchRef.current = null\n    leaveSearch()"
+    replace: "    leaveSearch()"
+    expectedDiagnostic: "a match still loading is dropped when the search closes"
+  - name: open here forgets the match that is loading
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "onOpen={leaveSearch}"
+    replace: "onOpen={closeSearch}"
+    expectedDiagnostic: "open here goes to a match when its turns arrive"
+  - name: another session keeps the match that is loading
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "navigationTargetRef.current = null; pendingSearchRef.current = null }, [session.id])"
+    replace: "navigationTargetRef.current = null }, [session.id])"
+    expectedDiagnostic: "a match still loading does not follow into another session"
+  - name: the box is ready a moment later
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "    searchInputRef.current?.focus()\n  }"
+    replace: "    setTimeout(() => searchInputRef.current?.focus(), 0)\n  }"
+    expectedDiagnostic: "the box takes the very next key"
+  - name: the whole copy keeps its own indexes
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "storedCopy && positionedRows ? atServedPositions(storedCopy) : storedCopy"
+    replace: "storedCopy"
+    expectedDiagnostic: "a positioned part finds each turn once, at its own place"
+  - name: a part is shown as the whole
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "insight={partial ? null : insight}"
+    replace: "insight={insight}"
+    expectedDiagnostic: "a part of a session states its size and no counts"
+  - name: the list ignores the kind
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "matchesOfKind(allMatches, activeKind)"
+    replace: "allMatches"
+    expectedDiagnostic: "a kind narrows the list and the count"
+  - name: an unloaded match is dropped
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "      requestWindow(m.turn)\n"
+    replace: ""
+    expectedDiagnostic: "a match past the loaded part asks for its turns"
+  - name: a search of a part does not say so
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "note={searchRead && <WholeDocumentNote lead=\"this searches"
+    replace: "note={null && <WholeDocumentNote lead=\"this searches"
+    expectedDiagnostic: "a loaded part says it is a part"

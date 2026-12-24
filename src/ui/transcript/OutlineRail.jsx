@@ -1,6 +1,6 @@
 import {
   Pencil, FileText, Play, Flag, AlertTriangle, GitCommitHorizontal, Sparkles,
-  RefreshCw, RotateCcw, CornerDownRight, ChevronRight,
+  RefreshCw, RotateCcw, CornerDownRight, ChevronRight, X,
 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import StepsWaterfall, { formatDuration } from '../StepsWaterfall.jsx'
@@ -47,8 +47,9 @@ function scrollParent(node) {
 /* the ledger's user-turn cards. The rail follows the reader: when the task holding the active
    turn changes, its card is scrolled into the rail's view (the nearest edge, instantly), so a deep
    transcript never leaves the current card out of sight. Only the rail scrolls; the page and the
-   trace stay where the reader put them. */
-function LedgerTurnCards({ viewModel, activeTurn, onJump }) {
+   trace stay where the reader put them. A rail shorter than the card, as while the page is still
+   laying out, stops at the card's top. */
+function LedgerTurnCards({ viewModel, activeTurn, onJump, only, onClearOnly }) {
   const listRef = useRef(null)
   const turns = viewModel?.turns ?? []
   const tasks = viewModel?.tasks ?? []
@@ -62,11 +63,19 @@ function LedgerTurnCards({ viewModel, activeTurn, onJump }) {
     const view = scroller.getBoundingClientRect()
     const box = card.getBoundingClientRect()
     if (box.top < view.top) scroller.scrollTop -= view.top - box.top
-    else if (box.bottom > view.bottom) scroller.scrollTop += box.bottom - view.bottom
+    else if (box.bottom > view.bottom) scroller.scrollTop += Math.min(box.bottom - view.bottom, box.top - view.top)
   }, [activeKey])
+  const shown = only ? tasks.filter((task) => only.has(task.id)) : tasks
   return (
+    <>
+    {only && (
+      <p className="txn-rail-only tnum">
+        <span>{shown.length} of {tasks.length} match</span>
+        <button type="button" className="txn-rail-only-clear" aria-label="show every user turn" title="show every user turn" onClick={onClearOnly}><X size={14} aria-hidden="true" /></button>
+      </p>
+    )}
     <ul className="txn-rail-turns" ref={listRef}>
-      {tasks.map((task) => {
+      {shown.map((task) => {
         const first = task.turnIndices?.[0]
         if (first == null) return null
         const firstTurn = turns.find((turn) => turn.index === first)
@@ -91,6 +100,7 @@ function LedgerTurnCards({ viewModel, activeTurn, onJump }) {
         )
       })}
     </ul>
+    </>
   )
 }
 
@@ -101,8 +111,10 @@ function LedgerTurnCards({ viewModel, activeTurn, onJump }) {
  * @param {Presentation} [props.presentation]          chrome mode; defaults to 'classic'
  * @param {number} [props.activeTurn]                   the active TURN INDEX, for the ledger cards
  * @param {(turnIndex: number) => void} [props.onJump]
+ * @param {ReadonlySet<string> | null} [props.only]    the ids of the tasks to list, for a pick in a graph; ledger cards only
+ * @param {() => void} [props.onClearOnly]
  */
-export default function OutlineRail({ viewModel, tab, onJump = () => {}, presentation = PresentationValue.Classic, activeTurn }) {
+export default function OutlineRail({ viewModel, tab, onJump = () => {}, presentation = PresentationValue.Classic, activeTurn, only = null, onClearOnly }) {
   const files = viewModel?.files ?? []
   const highlights = viewModel?.highlights ?? []
   /* the cooked friction annotations: prefer the analytics-derived patterns, else the per-turn
@@ -197,7 +209,7 @@ export default function OutlineRail({ viewModel, tab, onJump = () => {}, present
      task with no first turn offers no destination, so it is skipped rather than sent to turn 0. */
   if (tab === 'trace' && presentation === PresentationValue.Ledger) {
     return (
-      <LedgerTurnCards viewModel={viewModel} activeTurn={activeTurn} onJump={onJump} />
+      <LedgerTurnCards viewModel={viewModel} activeTurn={activeTurn} onJump={onJump} only={only} onClearOnly={onClearOnly} />
     )
   }
 

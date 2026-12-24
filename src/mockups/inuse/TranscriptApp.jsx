@@ -1,4 +1,6 @@
+import { useDemoNotes } from './useDemoNotes.js'
 import { useEffect, useMemo, useState } from 'react'
+import { longSessionViewModel } from './longSession.js'
 import {
   isConversationTurn,
   Role,
@@ -885,6 +887,7 @@ function DefaultTranscriptApp({ theme }) {
     if (search === 'ledger-reading' || search === 'ledger-reading-short' || search === 'ledger-disclosure') return adaptTranscript(readingPayload({ short: search === 'ledger-reading-short', disclosure: search === 'ledger-disclosure' }))
     if (flagged) return adaptTranscript(readingPayload())
     if (search === 'pi') return adaptTranscript(piPayload)
+    if (search === 'ledger-long') return longSessionViewModel
     const base = buildMockupVM()
     if (search === 'mermaid-reading') {
       const source = `Mermaid chart examples.
@@ -1151,6 +1154,8 @@ ${mermaidGlyphs.source}
   const [sidebarLayout, setSidebarLayout] = useState({ outline: true, filters: true, host: true })
   // the local app owns the header row: the publish bar (status, one action, more) and its popup.
   const publish = usePublishFlow(vm)
+  // `?transcript=ledger-long&notes=refused` shows what happens to a note the host cannot save
+  const notes = useDemoNotes(search === 'ledger-long', new URLSearchParams(window.location.search).get('notes') === 'refused')
   return (
     <>
       <TranscriptViewer
@@ -1160,6 +1165,9 @@ ${mermaidGlyphs.source}
         showTail={false}
         showOutcome={false}
         showSearchTrigger
+        showOverview={!search || search === 'ledger-long'}
+        showGraphs={!search || search === 'ledger-long'}
+        notes={notes}
         presentation={ledger ? 'ledger' : 'classic'}
         {...(search === 'ledger-compaction' ? { filters: compactionFilters, onFiltersChange: setCompactionFilters } : {})}
         {...(flagged ? integrityBoundProps : {})}

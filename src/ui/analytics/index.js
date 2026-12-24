@@ -18,6 +18,8 @@
 export { default as ProjectOverview } from './ProjectOverview.jsx'
 export { default as ChartCard } from './ChartCard.jsx'
 export { default as ContributorTable } from './ContributorTable.jsx'
+export { default as SessionMetrics } from './SessionMetrics.jsx'
+export { MetricTotals, PeriodBars, RankedBars, UsualSession, WorkHours } from './metric-parts.jsx'
 
 /* ── pure metric functions (runtime) ─────────────────────────────────────────── */
 export {
@@ -35,10 +37,12 @@ export {
   sessionStats,
   perContributorBreakdown,
 } from './metrics.js'
+export { summarizeSessions } from './session-metrics.js'
 export { median, percentile, medianAndP90 } from './stats.js'
 export { weekKey, dayKey, daysBetween, parseTime, isoDate } from './time.js'
 
 /* ── canonical enum-value arrays (runtime) ───────────────────────────────────── */
+export { METRICS_RANGES, MetricsBucket, MetricsRange, metricsRangeOf } from './session-metrics.js'
 export {
   ANALYTICS_SESSION_OUTCOMES,
   PROJECT_OVERVIEW_SECTION_DEFS,
@@ -51,6 +55,9 @@ export {
    explicitly (same hand-maintained pattern as the graph/commons sub-barrels). */
 /** @typedef {import('./types.js').AnalyticsSessionOutcome} AnalyticsSessionOutcome */
 /** @typedef {import('./types.js').ProjectOverviewSectionKey} ProjectOverviewSectionKey */
+/** @typedef {import('./session-metrics.js').MetricsSession} MetricsSession */
+/** @typedef {import('./session-metrics.js').MetricsSummary} MetricsSummary */
+/** @typedef {import('./session-metrics.js').MetricsPeriod} MetricsPeriod */
 
 /* ── payload + record types (JSDoc re-exports; erased at build) ───────────────── */
 /** @typedef {import('./types.js').AnalyticsSessionRecord} AnalyticsSessionRecord */

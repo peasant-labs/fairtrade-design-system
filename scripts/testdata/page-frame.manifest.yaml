@@ -8,4 +8,5 @@ requiredPageNames:
   - local home
   - local settings
   - analytics overview
+  - metrics
   - online transcripts

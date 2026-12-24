@@ -127,7 +127,8 @@ export const Presentation = Object.freeze({ Classic: 'classic', Ledger: 'ledger'
 /**
  * What the `graphSlot` render-prop receives. The composite owns NO graph engine
  * (no `@xyflow` dependency); in `viewMode: 'graph'` it hands the consumer this
- * cooked context and renders whatever the consumer returns (a consuming app plugs
+ * cooked context and renders whatever the consumer returns, as the whole view or, with
+ * `showGraphs`, as the last tab beside the viewer's own drawings (a consuming app plugs
  * fairtrade's own `/graph` @xyflow engine; the mockup plugs its SVG graph).
  * `onSelectTurn` keeps the graph's selection in lockstep with the rest of the viewer.
  *
@@ -204,6 +205,12 @@ export const Presentation = Object.freeze({ Classic: 'classic', Ledger: 'ledger'
  * @property {boolean} [showTail]                                      default false: hosts opt in with true to retain the legacy share/contribute and more menus after `headerActions`
  * @property {boolean} [showOutcome]                                   default true: render the session outcome chip in the meta row when the session carries an outcome
  * @property {boolean} [showSearchTrigger]                             default false: render a `search transcript` button at the end of the session views in the bottom bar that opens search exactly as ⌘F does; independent of `showTail`
+ * @property {boolean} [showOverview]                                  default false: a full-width band above the rails says how the session ended, its counts, its steps and its files, and scrolls away into the transcript
+ * @property {boolean} [overviewOpen]                                  controlled half of the band's hide and show; defaults open
+ * @property {(open: boolean) => void} [onOverviewOpenChange]
+ * @property {boolean} [showGraphs]                                    default false: the graph view becomes `graphs`, seven drawings of this session worked out in the page. Every pick leads back to its turns
+ * @property {import('./whole-document.js').WholeDocument} [wholeDocument]  for a host that loads a session in parts: how to read all of it. Search, the overview and the graphs say what they cover until it is ready, and the graphs ask for it when they open
+ * @property {import('./transcript-notes.js').TranscriptNotes} [notes]            notes in the margin beside the turns. The host reads and saves them; omitted renders no control
  * @property {{ hints?: boolean, progress?: boolean }} [footer]      default omitted: both stay off. `hints` renders the shortcut line, `progress` the visible-turn position counter, in the bottom bar beside the session views. A host opts in per part, so a reading surface can stay quiet without losing the views. The shortcut hint is keyboard-only, so it leaves a coarse pointer below the phone breakpoint; the counter exists only on the trace view in list mode with a visible turn. The session views themselves live in the bottom bar, after the panel in DOM order, which is why the viewer opens with a `skip to session views` control
  * @property {1|2|3|4} [headingLevel]                                  default 2: the title's level, with phase and turn headings nested below it. A host embedding the viewer passes the level immediately below its own heading.
  * @property {boolean} [allowMarkdownImages]                          default true. Pass false for a local-only preview: Markdown images become text placeholders and make no image request. This does not change host-supplied image attachment resolvers.

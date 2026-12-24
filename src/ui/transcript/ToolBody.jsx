@@ -3,6 +3,7 @@ import { memo } from 'react'
 import { DiffHunks } from './DiffEntryCard.jsx'
 import TaskBody from './TaskBody.jsx'
 import { formatDurationMs } from './time.js'
+import { ToolGroup } from './view-model.js'
 
 export const COMMAND_INPUT_HEADING = 'input'
 
@@ -186,17 +187,17 @@ export default function ToolBody({ tool }) {
   if (!tool) return null
   if (tool.pending) return <DefaultBody tool={tool} />
   switch (tool.group) {
-    case 'read':
+    case ToolGroup.Read:
       return <ReadBody tool={tool} />
-    case 'edits':
+    case ToolGroup.Edits:
       return <EditBody tool={tool} />
-    case 'bash':
+    case ToolGroup.Bash:
       return <BashBody tool={tool} />
-    case 'search':
+    case ToolGroup.Search:
       return <GrepBody tool={tool} />
-    case 'fetch':
+    case ToolGroup.Fetch:
       return <WebFetchBody tool={tool} />
-    case 'tasks':
+    case ToolGroup.Tasks:
       return <TaskBody tool={tool} />
     default:
       return <DefaultBody tool={tool} />

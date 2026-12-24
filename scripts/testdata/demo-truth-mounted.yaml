@@ -23,7 +23,7 @@ cases:
     absent: [it never publishes on its own.]
     focus: '.srow:has-text("except acme/worker")'
   - name: project analytics
-    query: app=graph&section=analytics
+    query: app=graph&section=analytics&metrics=overview
     width: 1440
     root: .gan-root
     text: [new sessions, sessions linked to commits, weeks with sessions]

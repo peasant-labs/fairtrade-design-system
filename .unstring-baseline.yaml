@@ -193,8 +193,6 @@ rules:
     src/ui/transcript/Minimap.jsx: 2
     src/ui/transcript/OutlineRail.jsx: 7
     src/ui/transcript/Scorecard.jsx: 2
-    src/ui/transcript/ToolBody.jsx: 6
-    src/ui/transcript/ToolCall.jsx: 2
     src/ui/transcript/TranscriptBoundary.jsx: 2
     src/ui/transcript/TranscriptViewer.jsx: 67
     src/ui/transcript/TranscriptViewer.stories.jsx: 1
@@ -216,7 +214,7 @@ rules:
     src/ui/transcript/segments.js: 1
     src/ui/transcript/title.js: 1
     src/ui/transcript/useReaderWidthAnchor.js: 1
-    src/ui/transcript/work-summary.js: 5
+    src/ui/transcript/work-summary.js: 2
     vite.config.js: 1
   copy-query-literal:
     scripts/journey/accessibility.journey.mjs: 1

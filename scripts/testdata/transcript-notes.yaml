@@ -1,0 +1,223 @@
+# Notes on the demo's 28-prompt session. Turn indexes: 42 is #18a, 43 is #18b, 44 is #19.
+# An annotation's range ends before targetEntryEndIndex; a note names the last turn it covers.
+adapter:
+  - name: the range, the author and the time survive
+    annotation: {id: a1, typeId: user.custom_label, targetEntryIndex: 4, targetEntryEndIndex: 6, value: look here, annotatorName: alice-demo, createdAt: 1765188720000}
+    note: {id: a1, turnIndex: 4, endTurnIndex: 5, text: look here, reader: readers, mine: false, author: alice-demo, createdAt: '2025-12-08T10:12:00.000Z'}
+  - name: a note on one turn ends where it starts
+    annotation: {id: a2, typeId: user.custom_label, targetEntryIndex: 0, targetEntryEndIndex: 1, value: first, annotatorName: me, createdAt: 0}
+    mine: true
+    note: {id: a2, turnIndex: 0, endTurnIndex: 0, text: first, reader: readers, mine: true}
+  - name: a range left out is one turn
+    annotation: {id: a6, typeId: user.custom_label, targetEntryIndex: 3, value: short, annotatorName: me, createdAt: 0}
+    mine: true
+    note: {id: a6, turnIndex: 3, endTurnIndex: 3, text: short, reader: readers, mine: true}
+  - {name: another kind of annotation is not a note, annotation: {id: a3, typeId: quality.turn_outcome, targetEntryIndex: 4, value: good, createdAt: 0}, note: null}
+  - {name: a note on the session as a whole has no turn to sit beside, annotation: {id: a4, typeId: user.custom_label, value: whole, createdAt: 0}, note: null}
+  - {name: a replaced note is gone, annotation: {id: a5, typeId: user.custom_label, targetEntryIndex: 4, value: old, createdAt: 0, supersededBy: a6}, note: null}
+links:
+  - {name: the link being typed, text: 'see [[cur', caret: 9, query: cur, linkText: 'a [title]', inserted: 'see [a \[title\]](</s?turn=1>)'}
+  - {name: a title the host did not clear stays out of the link, text: 'see [[cur', caret: 9, query: cur, inserted: 'see [note](</s?turn=1>)'}
+  - {name: a closed link is left alone, text: 'see [[cur]] and', caret: 15, query: null}
+  - {name: a new line ends it, text: "see [[cur\nand", caret: 13, query: null}
+# readers is what the host offers; saves lists what the host was asked to store.
+viewer:
+  - name: a host without notes gets no control
+    host: null
+    steps:
+      - {toggle: null, buttons: 0}
+  - name: notes sit beside their turn and say who can read them
+    notes: [root, lint]
+    steps:
+      - toggle: notes 2
+        cards: ['#18a–18b, 2 messages | only you | Root cause: the cursor compared only occurred_at.', '#21–21b, 3 messages | everyone who can read this transcript | Same tie as #18a.']
+  - name: an open note shows its text and what links to it
+    notes: [root, lint]
+    steps:
+      - {open: '#18a–18b', covers: [42, 43], from: ['Same tie as #18a.', Checklist]}
+  - name: a new note is only yours unless you say otherwise
+    readers: [only-you, readers]
+    steps:
+      - {add: turn 18a, choices: [only you, everyone who can read this transcript], chosen: only-you}
+      - {type: a first thought}
+      - {save: true, saves: [{turnIndex: 42, endTurnIndex: 42, text: a first thought, reader: only-you}]}
+  - name: sharing is chosen on the note itself
+    readers: [only-you, readers]
+    steps:
+      - {add: turn 18a, type: for the team}
+      - {reader: readers, save: true, saves: [{turnIndex: 42, endTurnIndex: 42, text: for the team, reader: readers}]}
+  - name: a host that can only keep notes offers no choice
+    steps:
+      - {add: turn 18a, choices: [], type: mine}
+      - {save: true, saves: [{turnIndex: 42, endTurnIndex: 42, text: mine, reader: only-you}]}
+  - name: a note can cover the messages after it
+    steps:
+      - {add: turn 18a, type: both}
+      - {press: cover one message more, covers: [42, 43]}
+      - {save: true, saves: [{turnIndex: 42, endTurnIndex: 43, text: both, reader: only-you}]}
+  - name: a failed save keeps the text
+    fails: true
+    steps:
+      - {add: turn 18a, type: do not lose me}
+      - {save: true, alert: could not save this note. your text is still here., text: do not lose me}
+  - name: closing the editor keeps what was typed
+    steps:
+      - {add: turn 18a, type: half a thought}
+      - {key: Escape, text: null}
+      - {add: turn 18a, text: half a thought}
+  - name: editing sends the same note back
+    notes: [root]
+    steps:
+      - {open: '#18a–18b', press: edit note, type: changed}
+      - {save: true, saves: [{id: root, turnIndex: 42, endTurnIndex: 43, text: changed, reader: only-you}]}
+  - name: deleting asks first
+    notes: [root]
+    steps:
+      - {open: '#18a–18b', press: delete note, removes: []}
+      - {press: delete, removes: [root]}
+  - name: someone else's note cannot be changed
+    notes: [theirs]
+    steps:
+      - {open: '#18a', controls: [copy link to note, close]}
+  - name: a reader who cannot write only reads
+    notes: [root]
+    readOnly: true
+    steps:
+      - {toggle: notes 1, buttons: 1}
+      - {open: '#18a–18b', controls: [copy link to note, close]}
+  - name: two brackets link to a turn or another session
+    steps:
+      - {add: turn 18a, type: 'as in [[checklist', targets: [Checklist]}
+      - {key: Enter, text: 'as in [Checklist](</other?turn=52>)'}
+  - name: a link to a private note is named by its turns
+    notes: [root]
+    readers: [only-you, readers]
+    steps:
+      - {add: turn 19, reader: readers, type: 'see [[root cause', targets: ['Root cause: the cursor compared only occurred_at.']}
+      - {key: Enter, text: 'see [#18a–18b](</s?turn=42>)'}
+  - name: a link to a note others can read keeps its words
+    notes: [lint]
+    steps:
+      - {add: turn 19, type: 'see [[same tie', targets: ['Same tie as #18a.']}
+      - {key: Enter, text: 'see [Same tie as #18a.](</s?turn=48>)'}
+  - name: a note is never shared without a choice
+    readers: [readers]
+    steps:
+      - {add: turn 18a, type: for whom, chosen: null, asks: choose who can read this note, cannotSave: true}
+      - {reader: readers, chosen: readers, asks: who can read this note}
+      - {save: true, saves: [{turnIndex: 42, endTurnIndex: 42, text: for whom, reader: readers}]}
+  - name: a link in a note keeps the host's lasting address
+    turnHref: true
+    steps:
+      - {add: turn 18a, type: 'as in [[#19', targets: ['#19', '#19a']}
+      - {key: Enter, text: 'as in [#19](</kept?turn=44>)'}
+  - name: a note on a hidden turn moves to the row above
+    notes: [root]
+    filters: {responses: false, toolcalls: false}
+    steps:
+      - {cards: ['#18a–18b, 2 messages | only you | Root cause: the cursor compared only occurred_at.'], beside: 41}
+  - name: hiding the margin keeps the count
+    notes: [root]
+    steps:
+      - {press: notes 1, toggle: notes 1, cards: []}
+  - name: a new note is only yours whatever order the host lists
+    readers: [readers, only-you]
+    steps:
+      - {add: turn 18a, chosen: only-you}
+  # slow: the host answers when the step says so
+  - name: a slow save closes only its own editor
+    slow: true
+    steps:
+      - {add: turn 18a, type: first, save: true}
+      - {add: turn 19, type: second}
+      - {answer: true, text: second}
+  - name: a slow delete leaves a new note alone
+    slow: true
+    notes: [root]
+    steps:
+      - {open: '#18a–18b', press: delete note}
+      - {press: delete}
+      - {add: turn 19, type: second}
+      - {answer: true, text: second}
+  - name: a save refused after the note was closed is still shown
+    slow: true
+    fails: true
+    steps:
+      - {add: turn 18a, type: do not lose me, save: true}
+      - {key: Escape, text: null, unsaved: []}
+      - {answer: true, unsaved: ['#18a, not saved | do not lose me']}
+      - {open: '#18a, not saved', text: do not lose me, alert: could not save this note. your text is still here., unsaved: []}
+      - {key: Escape, unsaved: ['#18a, not saved | do not lose me']}
+  - name: a save refused after the margin was closed opens it again
+    slow: true
+    fails: true
+    notes: [root]
+    steps:
+      - {add: turn 19, type: do not lose me, save: true}
+      - {press: notes 1, text: null}
+      - {answer: true, alert: could not save this note. your text is still here., text: do not lose me}
+  - name: a refused save stays with its session
+    slow: true
+    fails: true
+    steps:
+      - {add: turn 18a, type: only for this one, save: true}
+      - {session: another}
+      - {answer: true, unsaved: [], text: null}
+      - {session: demo-activity-export, unsaved: ['#18a, not saved | only for this one']}
+  - name: a link cannot be picked while the note is being saved
+    slow: true
+    steps:
+      - {add: turn 18a, type: 'as in [[checklist', targets: [Checklist]}
+      - {save: true, targets: []}
+      - {key: Enter, text: 'as in [[checklist'}
+      - {answer: true, saves: [{turnIndex: 42, endTurnIndex: 42, text: 'as in [[checklist', reader: only-you}]}
+  - name: text cannot change while it is being saved
+    slow: true
+    steps:
+      - {add: turn 18a, type: first, save: true, locked: true, focus: note}
+  - name: Enter while composing a word is not a command
+    steps:
+      - {add: turn 18a, type: 'as in [[checklist', targets: [Checklist]}
+      - {key: Enter, composing: true, text: 'as in [[checklist'}
+  # Safari sends the last key after the word is done, and marks it only with key code 229
+  - name: the last key of an input method stays with it
+    notes: [root]
+    steps:
+      - {add: turn 19, type: 'as in [[checklist', targets: [Checklist]}
+      - {key: Enter, code: 229, text: 'as in [[checklist'}
+      - {key: Escape, code: 229, targets: [Checklist]}
+      - {type: a word}
+      - {key: Escape, code: 229, text: a word}
+      - {key: Escape, text: null}
+      - {open: '#18a–18b', press: close}
+      - {open: '#18a–18b', controls: &open [edit note, copy link to note, delete note, close]}
+      - {key: Escape, code: 229, controls: *open}
+      - {key: Escape, controls: []}
+  - name: closing a note gives focus back to it
+    notes: [root]
+    steps:
+      - {open: '#18a–18b', focus: close}
+      - {press: close, focus: root}
+  - name: closing search leaves the reader where they are
+    notes: [root]
+    steps:
+      - {open: '#18a–18b', focus: close}
+      - {search: true, focus: search transcript}
+      - {unfocused: true, search: false, cards: [], focus: full trace turns}
+  - name: another session starts without this one's draft
+    steps:
+      - {add: turn 18a, type: only for this one}
+      - {session: another, text: null}
+      - {add: turn 18a, text: ''}
+  - name: a note that runs past the loaded turns says so
+    notes: [root, lint, far]
+    loaded: 49
+    steps:
+      - toggle: notes 2 of 3
+        cards: ['#18a–18b, 2 messages | only you | Root cause: the cursor compared only occurred_at.', 'from #21, 1 loaded message | everyone who can read this transcript | Same tie as #18a.']
+notes:
+  far: {id: far, turnIndex: 60, endTurnIndex: 60, text: Later, reader: only-you, mine: true}
+  root: {id: root, turnIndex: 42, endTurnIndex: 43, text: 'Root cause: the cursor compared only `occurred_at`.', reader: only-you, mine: true}
+  lint: {id: lint, turnIndex: 48, endTurnIndex: 50, text: 'Same tie as [#18a](</s?turn=42>).', reader: readers, mine: true}
+  theirs: {id: theirs, turnIndex: 42, endTurnIndex: 42, text: From a teammate, reader: readers, mine: false, author: alice-demo}
+elsewhere: {id: check, kind: note, title: Checklist, linkText: Checklist, detail: 'Building a REST API, #52', href: '/other?turn=52'}

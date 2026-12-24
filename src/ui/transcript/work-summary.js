@@ -21,6 +21,7 @@
 
 import { Role } from '@peasant-labs/schema'
 import { formatDurationMs } from './time.js'
+import { ToolGroup } from './view-model.js'
 
 /** @typedef {import('./view-model.js').ToolCallVM} ToolCallVM */
 
@@ -97,6 +98,15 @@ export function drawsAsSubagent(turn) {
 }
 
 /**
+ * Whether a call failed: the producer flagged it, or a command recorded a non-zero exit code.
+ * @param {ToolCallVM} tool
+ * @returns {boolean}
+ */
+export function callFailed(tool) {
+  return !!tool.isError || (tool.group === ToolGroup.Bash && tool.exitCode != null && tool.exitCode !== 0)
+}
+
+/**
  * Summarize one turn's tool calls.
  * @param {ToolCallVM[]} [tools]
  * @returns {WorkSummary}
@@ -109,10 +119,10 @@ export function workSummary(tools = []) {
   for (const tool of tools) {
     if (!tool) continue
     summary.calls += 1
-    if (tool.group === 'bash') summary.commands += 1
-    if (tool.group === 'edits') summary.edits += 1
+    if (tool.group === ToolGroup.Bash) summary.commands += 1
+    if (tool.group === ToolGroup.Edits) summary.edits += 1
     if (FILE_GROUPS.includes(tool.group) && typeof tool.filePath === 'string' && tool.filePath !== '') paths.add(tool.filePath)
-    if (tool.isError || (tool.group === 'bash' && tool.exitCode != null && tool.exitCode !== 0)) summary.failed += 1
+    if (callFailed(tool)) summary.failed += 1
     if (typeof tool.durationMs === 'number' && Number.isFinite(tool.durationMs)) summary.durationMs += tool.durationMs
   }
   summary.files = paths.size

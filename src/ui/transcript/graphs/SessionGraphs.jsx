@@ -1,0 +1,145 @@
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ArrowRight, X } from 'lucide-react'
+import Tabs from '../../Tabs.jsx'
+import { formatDurationMs } from '../time.js'
+import { formatInteger } from '../../format.js'
+import { GRAPH_VIEWS, GraphView, graphViewOf } from './views.js'
+import { TopicKind, findTopic, sessionTopics, topicMs, topicTotal } from './topics.js'
+import { EffortGraph, MatrixGraph, NetworkGraph, OverTimeGraph, ToolsGraph, TopicsGraph, WordsGraph } from './drawings.jsx'
+import { Named, counted, stepName } from './marks.jsx'
+
+/* One session, drawn seven ways, and the host's own flow graph beside them. A pick in any drawing
+   lists its turns under it, so a graph always leads back to what was said and done. */
+
+/** Below this the network and tool drawings cannot be read; the drawing scrolls sideways instead. */
+const LEAST = { [GraphView.Network.wire]: 620, [GraphView.Tools.wire]: 440 }
+const DRAWINGS = {
+  [GraphView.Effort.wire]: EffortGraph,
+  [GraphView.OverTime.wire]: OverTimeGraph,
+  [GraphView.Words.wire]: WordsGraph,
+  [GraphView.Tools.wire]: ToolsGraph,
+  [GraphView.Network.wire]: NetworkGraph,
+  [GraphView.Topics.wire]: TopicsGraph,
+  [GraphView.Matrix.wire]: MatrixGraph,
+}
+
+/** The inner width of a node, kept up to date. */
+function useWidth() {
+  const ref = useRef(null)
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    if (!ref.current || typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)))
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [])
+  return [ref, width]
+}
+
+/** What the pick amounts to over the whole session. */
+function factsOf(topic) {
+  const failed = topicTotal(topic, 'failed'), edits = topicTotal(topic, 'edits'), times = topicTotal(topic, 'times')
+  const ended = failed > 0 ? `${formatInteger(failed)} failed` : ''
+  switch (topic.kind.wire) {
+    case TopicKind.File.wire: return [formatDurationMs(topicMs(topic)), edits > 0 && counted(edits, 'edit'), times - edits - failed > 0 && counted(times - edits - failed, 'read'), ended]
+    case TopicKind.Command.wire:
+    case TopicKind.Tool.wire: return [`ran ${counted(times, 'time')}`, ended]
+    case TopicKind.Name.wire:
+    case TopicKind.Word.wire: return [`in ${counted(topic.steps.length, 'prompt')}`]
+    default: return [counted(topic.steps.length, 'prompt'), formatDurationMs(topicMs(topic)), ended]
+  }
+}
+
+/** What the pick did in one turn. */
+function factsIn(topic, step) {
+  const use = topic.uses.get(step.id)
+  if (topic.kind.wire !== TopicKind.File.wire) return use.failed > 0 ? `${formatInteger(use.failed)} failed` : ''
+  return [use.edits > 0 && counted(use.edits, 'edit'), use.failed > 0 && `${formatInteger(use.failed)} failed`, use.edits + use.failed === 0 && 'read'].filter(Boolean).join(', ')
+}
+
+function PickedTurns({ topic, onRead, onClear }) {
+  return (
+    <section className="txn-gr-picked" aria-label="turns of the pick">
+      <header className="txn-gr-picked-head">
+        <span className="txn-gr-swatch" data-kind="picked" aria-hidden="true" />
+        <p><Named topic={topic} /> <span className="tnum">{factsOf(topic).filter(Boolean).join(', ')}</span></p>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onRead(topic.steps[0].turn)}>read {counted(topic.steps.length, 'turn')} <ArrowRight size={14} aria-hidden="true" /></button>
+        <button type="button" className="txn-gr-clear" aria-label="clear the pick" title="clear" onClick={onClear}><X size={14} aria-hidden="true" /></button>
+      </header>
+      <ul>
+        {topic.steps.map((step) => (
+          <li key={step.id}>
+            <button type="button" className="txn-gr-step" onClick={() => onRead(step.turn)}>
+              <b className="tnum">{stepName(step)}</b>
+              <span className="txn-gr-step-copy">{step.prompt || 'before the first prompt'}</span>
+              <span className="txn-gr-step-facts tnum">{factsIn(topic, step)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/**
+ * @param {object} props
+ * @param {import('../insight.js').SessionInsight} props.insight
+ * @param {string} props.view                          a `GraphView` wire value
+ * @param {(view: string) => void} props.onViewChange
+ * @param {string | null} props.picked                 a topic id
+ * @param {(id: string | null, stepIds: string[]) => void} props.onPick
+ * @param {(turn: number) => void} props.onRead        opens the transcript at a turn
+ * @param {import('react').ReactNode} [props.flow]      the host's own graph; its tab is left out without one
+ * @param {import('react').ReactNode} [props.note]      says what part of the session is drawn
+ * @param {boolean} [props.waiting]                    the whole session is on its way, so nothing is drawn yet
+ * @param {'h2' | 'h3' | 'h4' | 'h5' | 'h6'} [props.heading]
+ */
+export default function SessionGraphs({ insight, view, onViewChange, picked, onPick, onRead, flow, note, waiting = false, heading: Heading = 'h3' }) {
+  const id = useId()
+  const [ref, width] = useWidth()
+  const drawingRef = useRef(null)
+  const topics = useMemo(() => sessionTopics(insight), [insight])
+  const pick = findTopic(topics, picked)
+  const views = GRAPH_VIEWS.filter((entry) => entry !== GraphView.Flow || flow != null)
+  const asked = graphViewOf(view)
+  const current = views.includes(asked) ? asked : GraphView.Effort
+
+  // one mark is in the tab order: the picked one, or the first
+  useEffect(() => {
+    const marks = [...(drawingRef.current?.querySelectorAll('[data-mark]') ?? [])]
+    const stop = marks.find((mark) => mark.getAttribute('aria-pressed') === 'true') ?? marks[0]
+    marks.forEach((mark) => { mark.tabIndex = mark === stop ? 0 : -1 })
+  })
+
+  function onKeyDown(event) {
+    if (event.key === 'Escape' && pick) { event.stopPropagation(); onPick(null, []); return }
+    const marks = [...drawingRef.current.querySelectorAll('[data-mark]')]
+    const at = marks.indexOf(document.activeElement)
+    const next = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: marks.length - 1 }[event.key]
+    if (at < 0 || next === undefined) return
+    event.preventDefault()
+    event.stopPropagation()
+    marks[Math.min(marks.length - 1, Math.max(0, next))].focus()
+  }
+
+  const Drawing = DRAWINGS[current.wire]
+  const content = current === GraphView.Flow ? flow : (
+    <div className="txn-gr-body">
+      <Heading className="txn-gr-ask">{current.question}</Heading>
+      {!waiting && width > 0 && (
+        <div className="txn-gr-drawing" ref={drawingRef} onKeyDown={onKeyDown}>
+          <Drawing id={id} topics={topics} width={Math.max(width, LEAST[current.wire] ?? 0)} picked={pick} onRead={onRead}
+            onPick={(topic) => (topic.id === picked ? onPick(null, []) : onPick(topic.id, topic.steps.map((step) => step.id)))} />
+        </div>
+      )}
+    </div>
+  )
+  return (
+    <div className="txn-graphs">
+      {note}
+      <div className="txn-gr-measure" ref={ref} aria-hidden="true" />
+      <Tabs aria-label="graphs" value={current.wire} onChange={onViewChange} tabs={views.map((entry) => ({ id: entry.wire, label: entry.label, content: entry === current ? content : null }))} />
+      {pick && !waiting && current !== GraphView.Flow && <PickedTurns topic={pick} onRead={onRead} onClear={() => onPick(null, [])} />}
+    </div>
+  )
+}

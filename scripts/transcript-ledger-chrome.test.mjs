@@ -298,12 +298,12 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const mounted = await mount(React.createElement(Following))
       const body = mounted.container.querySelector('#txn-rail-left-body')
       const cards = [...mounted.container.querySelectorAll('.txn-rail-left .txn-rail-turn')]
-      let scrollTop = 0
+      let scrollTop = 0, height = 100
       body.style.overflowY = 'auto'
       Object.defineProperty(body, 'scrollTop', { configurable: true, get: () => scrollTop, set: (value) => { scrollTop = value } })
       Object.defineProperty(body, 'scrollHeight', { configurable: true, get: () => 400 })
-      Object.defineProperty(body, 'clientHeight', { configurable: true, get: () => 100 })
-      body.getBoundingClientRect = () => ({ top: 0, bottom: 100, left: 0, right: 240, width: 240, height: 100 })
+      Object.defineProperty(body, 'clientHeight', { configurable: true, get: () => height })
+      body.getBoundingClientRect = () => ({ top: 0, bottom: height, left: 0, right: 240, width: 240, height })
       cards.forEach((card, i) => {
         card.getBoundingClientRect = () => ({ top: i * 120 - scrollTop, bottom: i * 120 + 80 - scrollTop, left: 0, right: 240, width: 240, height: 80 })
       })
@@ -313,6 +313,10 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       await mounted.act(() => setTurn(tasks[0].turnIndices[0]))
       await mounted.settle()
       report.check(scrollTop === 0, `${row.name}: moving back to a card above the view must scroll it in, expected scrollTop 0, received ${scrollTop}`)
+      height = 20 // the band above the rail has not taken its place yet
+      await mounted.act(() => setTurn(tasks[1].turnIndices[0]))
+      await mounted.settle()
+      report.check(scrollTop === 120, `${row.name}: a view shorter than the card must stop at the card's top, expected scrollTop 120, received ${scrollTop}`)
       await mounted.unmount()
     } else if (row.kind === 'subtitle-modes') {
       for (const presentation of ['classic', 'ledger']) {

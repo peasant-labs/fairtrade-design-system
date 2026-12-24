@@ -1,0 +1,75 @@
+# now is a tuesday. Times have no zone: they are read on the clock of the machine, like the page.
+now: '2026-12-08T12:00:00'
+sessions:
+  - {id: today, startTime: '2026-12-08T09:30:00', harness: claude-code, projectKey: p1, projectLabel: ledger, durationMins: 60, totalTokens: 900, outputTokens: 100, turnCount: 10, toolCallCount: 5, commitCount: 1}
+  - {id: monday, startTime: '2026-12-07T09:05:00', harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 30, totalTokens: 500, outputTokens: 50, turnCount: 4, toolCallCount: 2, commitCount: 0}
+  - {id: sunday night, startTime: '2026-12-06T23:59:00', harness: claude-code, projectKey: p2, projectLabel: tiles, durationMins: 10, totalTokens: 100, outputTokens: 20, turnCount: 2, toolCallCount: 1, commitCount: 2}
+  - {id: first day of four weeks, startTime: '2026-11-11T00:00:00', harness: claude-code, projectKey: p2, projectLabel: tiles, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
+  - {id: a day before that, startTime: '2026-11-10T23:59:00', harness: opencode, projectKey: p2, projectLabel: tiles, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
+  - {id: first day of twelve weeks, startTime: '2026-09-21T08:00:00', harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
+  - {id: a year ago, startTime: '2026-01-01T08:00:00', harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
+  - {id: before the year, startTime: '2025-12-31T23:00:00', harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
+  - {id: go zero time, startTime: '0001-01-01T00:00:00Z', harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
+  - {id: epoch, startTime: '1970-01-01T00:00:00Z', harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
+  - {id: no time, startTime: not a time, harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
+summaries:
+  - name: four weeks is 28 days that end today
+    range: 4w
+    want: {bucket: day, periods: 28, first: '2026-11-11', last: '2026-12-08', sessions: 4, minutes: 105, outputTokens: 180, toolCalls: 8, withCommit: 2}
+  - name: twelve weeks starts on a monday and counts the week we are in
+    range: 12w
+    want: {bucket: week, periods: 12, first: '2026-09-21', last: '2026-12-07', sessions: 6, minutes: 115, outputTokens: 200, toolCalls: 8, withCommit: 2}
+  - name: a year is twelve months
+    range: 1y
+    want: {bucket: month, periods: 12, first: '2026-01-01', last: '2026-12-01', sessions: 7}
+  - name: all starts with the first session and leaves out one with no time
+    range: all
+    want: {bucket: month, periods: 13, first: '2025-12-01', last: '2026-12-01', sessions: 8}
+  - name: a short history is not drawn as one month
+    range: all
+    only: [today, monday, sunday night]
+    want: {bucket: day, periods: 3, first: '2026-12-06', last: '2026-12-08', sessions: 3}
+  - name: a harness filter keeps the other harnesses in their own list
+    range: 4w
+    harness: claude-code
+    want: {sessions: 3, byHarness: 'claude-code 3, codex 1', byProject: 'p2 2, p1 1'}
+  - name: a project filter keeps the other projects in their own list
+    range: 4w
+    project: p1
+    want: {sessions: 2, byHarness: 'claude-code 1, codex 1', byProject: 'p1 2, p2 2'}
+  - name: a count the host cannot give is absent, not zero
+    range: 4w
+    drop: [outputTokens, commitCount]
+    want: {sessions: 4, outputTokens: null, withCommit: null}
+  - name: one session without a count makes the total unknown
+    range: 4w
+    dropFrom: {today: [outputTokens]}
+    want: {outputTokens: null, withCommit: 2}
+  - name: no sessions in the range
+    range: 4w
+    only: [before the year]
+    want: {bucket: day, periods: 28, sessions: 0, minutes: 0, byHarness: '', busiest: null, usual: null}
+# Each case repeats one session on the days given, at the hours given.
+patterns:
+  - {name: nine sessions are too few to call anything usual, times: 9, want: {usual: null, busiest: null}}
+  - {name: ten are enough for a usual session, times: 10, want: {usual: 'time 11/18, tokens 1100/1820, tool calls 3/3, turns 7/7', busiest: null}}
+  - {name: twenty with one clear peak name it, times: 20, peak: [2, 10], want: {busiest: wednesday 10}}
+  - {name: a tie names nothing, times: 20, tie: true, want: {busiest: null}}
+page:
+  - name: the page states what the numbers are
+    want: {totals: ['4 sessions', '1h 45m in sessions', '180 tokens written', '8 tool calls', '2 linked to a commit'], title: sessions per day, bars: 28, harnesses: ['Claude Code 3', 'Codex 1'], usual: false}
+  - name: an unknown total is left out
+    drop: [commitCount]
+    want: {totals: ['4 sessions', '1h 45m in sessions', '180 tokens written', '8 tool calls']}
+  - name: a harness in the list filters the page and can be taken off again
+    press: Codex
+    want: {totals: ['1 session', '30m in sessions', '50 tokens written', '2 tool calls', '0 linked to a commit'], harnesses: ['Claude Code 3', 'Codex 1'], pressed: [Codex 1], clear: true}
+  - name: a project opens its own page
+    href: true
+    want: {links: ['/analytics/p1', '/analytics/p2']}
+  - name: a range with nothing in it says so
+    only: [before the year]
+    want: {empty: no sessions in the last 4 weeks, bars: 0}
+  - name: no sessions at all shows the host's way to get some
+    only: []
+    want: {empty: index your sessions, bars: 0, totals: []}

@@ -11,7 +11,7 @@
    scripts/css-token-lint.mjs).
 
    Namespaces collected by this bundle:
-     .gan-   analytics dashboard surface selectors
+     .gan-   analytics dashboard surface selectors (.gan-m-  the metrics page)
    It must NEVER carry the peasant graph namespaces (.gmp-) or the village
    commons namespaces (.cex-, .cmg-) — the intra-package bundle-isolation
    guard asserts this.
@@ -169,4 +169,93 @@
 .gan-root .gan-tablecard { padding: var(--sp-3) var(--sp-4) var(--sp-4); }
 @media (width < 768px) {
   .gan-root .gan-tablecard { padding: var(--sp-2) var(--sp-3) var(--sp-3); }
+}
+
+/* ---- metrics: a person's own sessions ----
+   One amber hue. A step of the hour ramp is told apart by lightness, and every value is also text.
+   Outside the layer, like the rules above, because the page's bare `section` rule is too. */
+.gan-m { --gan-m-mark: color-mix(in srgb, var(--amber) 70%, var(--surface)); display: grid; gap: var(--sp-6); min-width: 0; }
+.gan-m-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
+.gan-m-head > nav { flex: 1 1 100%; }
+.gan-m-filters { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-inline-start: auto; }
+.gan-m-clear { text-transform: lowercase; }
+.gan-m-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--sp-4); margin: 0; padding: var(--sp-4) 0; border-block: var(--bd); list-style: none; }
+.gan-m-totals b { display: block; font: 700 var(--fs-xl)/var(--lh-tight) var(--font-mono); color: var(--ink-strong); }
+.gan-m-totals span, .gan-m-aside, .gan-m-legend { font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
+.gan-m-body { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 7fr); align-items: start; gap: var(--sp-7) var(--sp-7); }
+.gan-m-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); align-items: start; gap: var(--sp-6); min-width: 0; }
+.gan-m-part { min-width: 0; max-width: none; margin: 0; padding: 0; }
+.gan-m-parthead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); margin-block-end: var(--sp-4); }
+.gan-m-part h2 { margin: 0; font: 700 var(--fs-body)/var(--lh-mono) var(--font-mono); color: var(--ink-strong); text-transform: lowercase; }
+.gan-m-part i { font-style: normal; }
+
+.gan-m-plot { --gan-m-axis: var(--sp-7); position: relative; padding: var(--sp-3) 0 var(--sp-5) var(--gan-m-axis); font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
+.gan-m-grid, .gan-m-bars { block-size: 16rem; }
+.gan-m-grid { position: absolute; inset-inline: var(--gan-m-axis) 0; }
+.gan-m-grid span { position: absolute; inset-inline: 0; inset-block-end: calc(var(--at) * 100%); border-block-end: var(--bd); }
+.gan-m-grid i { position: absolute; inset-inline-end: calc(100% + var(--sp-2)); transform: translateY(-50%); font-weight: 400; }
+.gan-m-bars { position: relative; display: grid; grid-template-columns: repeat(var(--gan-m-count), minmax(0, 1fr)); }
+.gan-m-bars > span { display: flex; align-items: flex-end; justify-content: center; min-width: 0; }
+.gan-m-bars i { inline-size: 56%; max-inline-size: var(--sp-7); block-size: calc(var(--at) * 100%); min-block-size: var(--stroke-emphasis); background: var(--gan-m-mark); }
+.gan-m-bars > span[data-active] i { background: var(--amber); }
+.gan-m-bars > span:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
+.gan-m-dates { position: relative; block-size: var(--sp-5); margin-block-start: var(--sp-2); text-transform: lowercase; }
+.gan-m-dates span { position: absolute; inset-inline-start: calc(var(--at) * 100%); transform: translateX(-50%); white-space: nowrap; }
+/* shifted by its own place along the plot, so it never leaves it */
+.gan-m-tip { position: absolute; z-index: 1; inset-block-end: calc(var(--up) * 100% + var(--sp-2)); inset-inline-start: calc(var(--at) * 100%); transform: translateX(calc(var(--at) * -100%)); display: grid; padding: var(--sp-2) var(--sp-3); border: var(--bd-strong); background: var(--surface-2); color: var(--ink-2); white-space: nowrap; pointer-events: none; }
+.gan-m-tip b { color: var(--ink-strong); }
+.gan-m-tip span { text-transform: lowercase; }
+
+.gan-m-ranked { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; font: var(--fs-label)/var(--lh-mono) var(--font-mono); }
+.gan-m-ranked li > * { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-1) var(--sp-3); inline-size: 100%; min-block-size: var(--target-min); padding: var(--sp-1) 0; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: start; text-decoration: none; }
+.gan-m-ranked button { cursor: pointer; }
+.gan-m-ranked :is(a, button):hover .gan-m-name { text-decoration: underline; text-underline-offset: var(--sp-1); }
+.gan-m-ranked :is(a, button):focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+.gan-m-ranked li > * > i { grid-column: 1 / -1; block-size: var(--sp-2); inline-size: calc(var(--at) * 100%); min-inline-size: var(--stroke-emphasis); background: var(--gan-m-mark); }
+.gan-m-ranked button[aria-pressed="true"] > i { background: var(--amber); }
+.gan-m-ranked li[data-muted] > * { color: var(--ink-3); }
+.gan-m-ranked li[data-muted] > * > i { background: var(--rule-strong); }
+.gan-m-name { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.gan-m-name[data-chrome] { text-transform: lowercase; }
+.gan-m-name .brand { flex: none; }
+.gan-m-name bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gan-m-value { color: var(--ink-2); }
+.gan-m-more { color: var(--ink-3); }
+.gan-m-ranked[data-wide] li > :not(.gan-m-more) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) var(--sp-7); }
+.gan-m-ranked[data-wide] li > * > i { grid-area: 1 / 2; }
+.gan-m-ranked[data-wide] .gan-m-value { grid-column: -2; text-align: end; }
+
+.gan-m-legend { display: inline-flex; align-items: center; gap: var(--stroke-emphasis); }
+.gan-m-legend i { inline-size: var(--sp-3); block-size: var(--sp-3); }
+.gan-m-hours { inline-size: 100%; table-layout: fixed; border-collapse: separate; border-spacing: var(--stroke-emphasis); font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
+.gan-m-hours :is(th, td) { block-size: var(--sp-5); padding: 0; font-weight: 400; text-align: start; }
+.gan-m-hours :is(tr > :first-child) { inline-size: calc(var(--sp-7) - var(--sp-1)); }
+.gan-m-hours thead th span { position: relative; z-index: 1; display: block; inline-size: 0; white-space: nowrap; }
+.gan-m [data-level="0"] { background: var(--surface-2); }
+.gan-m [data-level="1"] { background: color-mix(in srgb, var(--amber) 38%, var(--surface)); }
+.gan-m [data-level="2"] { background: color-mix(in srgb, var(--amber) 58%, var(--surface)); }
+.gan-m [data-level="3"] { background: color-mix(in srgb, var(--amber) 79%, var(--surface)); }
+.gan-m [data-level="4"] { background: var(--amber); }
+.gan-m-say { max-width: none; margin: var(--sp-4) 0 0; font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink-2); }
+
+.gan-m-usual { inline-size: 100%; table-layout: fixed; border-collapse: collapse; font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink); }
+.gan-m-usual :is(th, td) { padding: var(--sp-2) 0; font-weight: 400; text-align: end; white-space: nowrap; color: var(--ink-3); }
+.gan-m-usual tbody :is(th, td:nth-child(3)) { color: var(--ink); }
+.gan-m-usual tbody th { text-align: start; }
+.gan-m-col-name { inline-size: 6.5rem; }
+.gan-m-col-value { inline-size: 5rem; }
+.gan-m-usual td[aria-hidden] { padding-inline: var(--sp-4) 0; }
+.gan-m-usual i { display: block; block-size: var(--sp-3); border-inline-end: var(--stroke-emphasis) solid var(--gan-m-mark); background: linear-gradient(var(--gan-m-mark), var(--gan-m-mark)) 0 / calc(var(--at) * 100%) 100% no-repeat, linear-gradient(var(--gan-m-mark), var(--gan-m-mark)) 0 50% / 100% var(--stroke-emphasis) no-repeat; }
+.gan-m-part > .gan-m-tabletitle { margin-block-end: calc(-1 * var(--sp-5)); }
+
+.gan-m-empty { display: grid; justify-items: start; gap: var(--sp-3); padding-block: var(--sp-6); font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink-2); }
+.gan-m-empty p { margin: 0; }
+@media (width < 1024px) { .gan-m-body { grid-template-columns: minmax(0, 1fr); } }
+@media (width < 768px) {
+  .gan-m-filters { margin-inline-start: 0; }
+  .gan-m-grid, .gan-m-bars { block-size: 12rem; }
+  .gan-m-dates span:nth-child(even) { display: none; }
+  .gan-m-hours { border-spacing: 1px; }
+  /* three columns are narrower than one label here, so every sixth hour is named */
+  .gan-m-hours thead th span[data-minor] { display: none; }
 }

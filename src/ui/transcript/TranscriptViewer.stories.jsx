@@ -1,3 +1,5 @@
+import { longSessionNotes, longSessionViewModel } from '../../mockups/inuse/longSession.js'
+import { NoteReader } from './transcript-notes.js'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 import TranscriptViewer from './TranscriptViewer.jsx'
 import { frame } from '../story-frame.jsx'
@@ -555,6 +557,11 @@ async function readingLayoutPlay({ canvasElement }) {
     expect(canvasElement.querySelector('.txn-rail-right:not([hidden])')).not.toBeNull()
   })
 }
+
+/* the parts a host opts into: the overview band, the graphs, and notes beside the turns */
+const readingArgs = { viewModel: longSessionViewModel, capabilities: fullCaps, showOverview: true, showGraphs: true, showSearchTrigger: true, notes: { items: longSessionNotes, readers: Object.values(NoteReader).map((reader) => ({ reader })), save: async () => {}, remove: async () => {} } }
+export const OverviewAndNotes = { decorators: [ledgerFrame], args: readingArgs }
+export const Graphs = { decorators: [ledgerFrame], args: { ...readingArgs, viewMode: 'graph' } }
 
 export const LedgerReadingLayout = {
   name: 'ledger reading layout',

@@ -1,0 +1,83 @@
+requiredInsightNames:
+  - work before the first prompt still counts
+  - a session with no prompt still has its work
+  - prompts, files, commands and the ending
+  - a session that opens with the assistant has no invented prompt
+  - a session with no reply states no ending
+  - a nested turn is never the ending
+requiredStripNames:
+  - one cell per prompt
+  - a long session shares its cells
+  - phases of uneven length stay within the limit
+requiredCommandNames:
+  - a program with a subcommand
+  - a flag is not a subcommand
+  - a program without subcommands keeps its name
+  - settings and a folder change come off
+  - a script run through a package runner
+  - a path keeps its last part
+  - a quoted folder with a space
+  - only a folder change
+  - nothing recorded
+requiredSearchNames:
+  - text without spaces keeps the words around the match
+  - a word in replies, tools and thinking
+  - only failed calls count as errors
+  - no match
+requiredSnippetNames:
+  - a match deep in a long output
+  - a comment that opens and closes far away
+  - a match in a link's address is passed over for one that shows
+  - a match that is only in a link's address
+  - blank lines around it are not left out words
+  - words past a long gap are marked as left out
+requiredMutationNames:
+  - a failed edit counts as an edit
+  - a nested turn ends the session
+  - an assistant opening is shown as a prompt
+  - every tool match counts as an error
+  - a snippet marks only its first match
+  - a shared cell drops its failures
+  - a snippet cleans the whole recorded text
+  - a cut snippet does not say so
+mutations:
+  - name: a snippet cleans the whole recorded text
+    file: src/ui/transcript/search-results.js
+    find: "const AROUND = 1000"
+    replace: "const AROUND = Infinity"
+    expectedDiagnostic: "a comment that opens and closes far away"
+  - name: a cut snippet does not say so
+    file: src/ui/transcript/search-results.js
+    find: "if (end < text.length || after)"
+    replace: "if (end < text.length)"
+    expectedDiagnostic: "words past a long gap are marked as left out"
+  - name: a failed edit counts as an edit
+    file: src/ui/transcript/insight.js
+    find: "call.group === ToolGroup.Edits && !callFailed(call)"
+    replace: "call.group === ToolGroup.Edits"
+    expectedDiagnostic: "prompts, files, commands and the ending: steps"
+  - name: a nested turn ends the session
+    file: src/ui/transcript/insight.js
+    find: "turn.role === Role.Assistant && turn.depth === 0 &&"
+    replace: "turn.role === Role.Assistant &&"
+    expectedDiagnostic: "a nested turn is never the ending: ending"
+  - name: an assistant opening is shown as a prompt
+    file: src/ui/transcript/insight.js
+    find: "const prompted = span.prompt !== null && first.role === Role.User"
+    replace: "const prompted = true"
+    expectedDiagnostic: "a session that opens with the assistant has no invented prompt: steps"
+  - name: every tool match counts as an error
+    file: src/ui/transcript/search-results.js
+    find: "failed: callFailed(call) })"
+    replace: "failed: true })"
+    expectedDiagnostic: "a word in replies, tools and thinking: kinds"
+  - name: a snippet marks only its first match
+    file: src/ui/transcript/search-results.js
+    find: "parts.push({ text: match[0], hit: true })"
+    replace: "parts.push({ text: match[0], hit: from === 0 })"
+    expectedDiagnostic: "a word in replies, tools and thinking: snippets"
+  - name: a shared cell drops its failures
+    file: src/ui/transcript/insight.js
+    find: "failed: shared.reduce((total, step) => total + step.failed, 0)"
+    replace: "failed: shared[0].failed"
+    expectedDiagnostic: "a long session shares its cells"

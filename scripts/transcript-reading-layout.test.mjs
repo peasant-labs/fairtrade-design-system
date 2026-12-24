@@ -596,7 +596,11 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const partial = await mountViewer({ footer: { hints: true } })
       report.check(!!partial.container.querySelector('.txn-hint'), `${row.name}: a hint-only opt-in must render the hint`)
       report.check(partial.container.querySelector('.txn-progress') === null, `${row.name}: a hint-only opt-in must not render the counter`)
+      report.check(/^⌘f search, /.test(partial.container.querySelector('.txn-hint')?.textContent ?? ''), `${row.name}: the hint must name the search key when no button does`)
       await partial.unmount()
+      const withButton = await mountViewer({ footer: { hints: true }, showSearchTrigger: true })
+      report.check(withButton.container.querySelectorAll('.txn-search-trigger').length === 1 && withButton.container.querySelector('.txn-hint')?.textContent.trim() === 'j/k step turns', `${row.name}: the search key must be named once, on its button`)
+      await withButton.unmount()
     } else if (row.kind === 'graph-escape') {
       /* the reading view hides the turns bar on a phone; graph mode must keep it, or the switch
          that leaves graph disappears with it. The class is what the phone rule keys on. */

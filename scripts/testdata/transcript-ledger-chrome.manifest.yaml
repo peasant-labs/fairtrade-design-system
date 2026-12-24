@@ -47,6 +47,7 @@ requiredRailNames:
 # Production mutations the gate must kill (scripts/parts-mutations.mjs).
 requiredMutationNames:
   - the rail stays where the reader left it
+  - the rail scrolls past the top of the card
   - the ledger header ignores the presentation
   - classic drops the provider mark
   - the subtitle is dropped
@@ -63,6 +64,11 @@ mutations:
     find: "    if (box.top < view.top) scroller.scrollTop -= view.top - box.top"
     replace: "    if (false) scroller.scrollTop -= view.top - box.top"
     expectedDiagnostic: "the rail follows the reader to the current card: moving back to a card above the view must scroll it in"
+  - name: the rail scrolls past the top of the card
+    file: src/ui/transcript/OutlineRail.jsx
+    find: "Math.min(box.bottom - view.bottom, box.top - view.top)"
+    replace: "box.bottom - view.bottom"
+    expectedDiagnostic: "the rail follows the reader to the current card: a view shorter than the card must stop at the card's top"
   - name: the ledger header ignores the presentation
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "{!ledger && session.harness && <ProviderIcon harness={session.harness} accent />}"

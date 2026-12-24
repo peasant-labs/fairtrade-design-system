@@ -100,6 +100,7 @@ requiredMutationNames:
   - the width handle straddles the text edge
   - the controlled reader width is rendered raw
   - the last crumb is the session id again
+  - the search key is named twice in the bottom bar
   - the bottom bar is hidden on touch
   - the zen root class is dropped
   - zen stays where there are no rails
@@ -180,6 +181,11 @@ mutations:
     find: "    { label: title },"
     replace: "    { label: session.id },"
     expectedDiagnostic: "the last crumb is the transcript title"
+  - name: the search key is named twice in the bottom bar
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "{!showSearchTrigger && <>"
+    replace: "{<>"
+    expectedDiagnostic: "the search key must be named once, on its button"
   - name: the bottom bar is hidden on touch
     file: src/index.css
     find: "  @media (pointer: coarse), (width < 768px) {\n    .txn-hint { display: none; }\n    .txn-foot-meta:not(:has(.txn-progress)) { display: none; }\n  }"
@@ -217,8 +223,8 @@ mutations:
     expectedDiagnostic: "the session views are the bottom bar's first row: the skip control must land on the active view"
   - name: graph mode never marks the bar
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "              <div className={\"txn-trace-head\" + (viewMode === 'graph' ? ' txn-trace-head-graph' : '')}>"
-    replace: "              <div className=\"txn-trace-head\">"
+    find: "              {!searchOpen && <div className={\"txn-trace-head\" + (viewMode === 'graph' ? ' txn-trace-head-graph' : '')}>"
+    replace: "              {!searchOpen && <div className=\"txn-trace-head\">"
     expectedDiagnostic: "graph mode keeps the view switch: graph mode must mark the turns bar"
   - name: the sidebar cards lose their inset
     file: src/index.css

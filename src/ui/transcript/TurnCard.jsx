@@ -74,6 +74,7 @@ function turnTimeLabel(ts) {
  * @property {boolean} [copied]
  * @property {(turnIndex: number, el: HTMLElement | null) => void} [registerRef]
  * @property {(turnIndex: number) => void} [onLabel]   called with the turn's recorded index; omit to hide the "label" affordance, which a positioned row without a recorded index never shows
+ * @property {import('react').ReactNode} [noteAction]  the viewer's control for this turn's notes, beside the copy link
  * @property {(turn: object) => unknown} [renderActions]  host-owned per-turn actions; replaces the built-in label button (hosts with their own label models render their own popover)
  * @property {{ outcome: string, flag?: string }} [savedLabel]
  * @property {boolean} [compact]
@@ -108,6 +109,7 @@ export default function TurnCard({
   registerRef = () => {},
   onLabel,
   renderActions,
+  noteAction,
   imageUrl,
   attachmentUrl,
   savedLabel,
@@ -184,7 +186,7 @@ export default function TurnCard({
   const turnName = numbered ? `turn ${turn.label}` : 'turn, number not served'
   /* The copy link and the label address the recorded index; a positioned row without one has no address. */
   const linkIndex = recordedTurnIndex(turn)
-  const anchorButton = !isEarlier && allowClipboard && linkIndex !== undefined ? (
+  const copyButton = !isEarlier && allowClipboard && linkIndex !== undefined ? (
     <button
       type="button"
       className="txn-anchor"
@@ -196,6 +198,8 @@ export default function TurnCard({
       {copied ? <Check size={14} aria-hidden="true" /> : <LinkIcon size={14} aria-hidden="true" />}
     </button>
   ) : null
+
+  const anchorButton = <>{copyButton}{noteAction}</>
 
   const head = (
     <div className={'txn-turnhead' + (ledger ? ' txn-turnhead-ledger' : '')}>

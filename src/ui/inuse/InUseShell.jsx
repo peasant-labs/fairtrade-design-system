@@ -14,16 +14,16 @@ export const IN_USE_APPS = Object.freeze([
  */
 
 /* The local app's section registry, in canonical order. `inNav` says whether a section is
-   listed in the section navigation: home and settings are; online, analytics, changes and code map
-   keep their ids, labels and routes, and are reached by route only. The online page keeps the id
-   `village` (and so its route) for compatibility; only its label reads `online`. A consumer derives its nav and
+   listed in the section navigation: home, metrics and settings are; online, changes and code map
+   keep their ids, labels and routes, and are reached by route only. The metrics page keeps the id
+   `analytics` and the online page the id `village` (and so their routes); only the labels changed. A consumer derives its nav and
    routes from this list and fails loudly on an id it does not map. The declared type keeps the
    components' `sections` prop open to any AppSection list. */
 export const LocalAppSection = Object.freeze({
   Home: Object.freeze({ id: 'home', label: 'home', inNav: true }),
   Village: Object.freeze({ id: 'village', label: 'online', inNav: false }),
   Settings: Object.freeze({ id: 'settings', label: 'settings', inNav: true }),
-  Analytics: Object.freeze({ id: 'analytics', label: 'analytics', inNav: false }),
+  Analytics: Object.freeze({ id: 'analytics', label: 'metrics', inNav: true }),
   Changes: Object.freeze({ id: 'changes', label: 'changes', inNav: false }),
   Map: Object.freeze({ id: 'map', label: 'code map', inNav: false }),
 })
@@ -32,8 +32,8 @@ export const LocalAppSection = Object.freeze({
 export const LOCAL_APP_SECTIONS = Object.freeze([
   LocalAppSection.Home,
   LocalAppSection.Village,
-  LocalAppSection.Settings,
   LocalAppSection.Analytics,
+  LocalAppSection.Settings,
   LocalAppSection.Changes,
   LocalAppSection.Map,
 ])

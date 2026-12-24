@@ -4,13 +4,13 @@ import { LocalOfflineBanner } from '../../ui/ConnectionState.jsx'
 import { closed } from '../../ui/closed-value.js'
 import { assertTimelineNavigationAction } from '../../ui/graph/timelineNavigation.js'
 import { MapView, ChangesView, ChangeDetailView, SessionDestinationView, TimelineView } from './GraphMap.jsx'
-import { AnalyticsView } from './GraphAnalytics.jsx'
+import MetricsView from './LocalMetrics.jsx'
 import { HomeView, SettingsView } from './LocalHome.jsx'
 import LocalVillage from './LocalVillage.jsx'
 import KickstartView from './LocalKickstart.jsx'
 
-/* peasant (local app) demo parent. The section registry opens on home; home and settings are in
-   the nav, while online (id village), analytics, changes and code map are reached by route only:
+/* peasant (local app) demo parent. The section registry opens on home; home, metrics (id analytics)
+   and settings are in the nav, while online (id village), changes and code map are reached by route only:
    `?section=<id>` opens one directly with a back to home, and the changes timeline still links
    into the code map. change-detail opens from a
    commit click (onNavigate) with a back affordance. `?local=offline` shows the page-level notice
@@ -94,7 +94,7 @@ export default function GraphApp({ theme }) {
           <TimelineView theme={theme} />
         </>
       )}
-      {view === LocalAppSection.Analytics.id && <AnalyticsView theme={theme} onNavigate={onAppNavigate} />}
+      {view === LocalAppSection.Analytics.id && <MetricsView theme={theme} />}
       <div hidden={view !== LocalAppSection.Changes.id} aria-hidden={view !== LocalAppSection.Changes.id}>
         <ChangesView theme={theme} onNavigate={onTimelineNavigate} />
       </div>

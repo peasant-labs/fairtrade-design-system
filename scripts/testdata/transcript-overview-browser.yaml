@@ -1,0 +1,32 @@
+# The demo's 28-prompt session in a real browser. cell is a cell of the strip, turn the turn it opens;
+# pick is a row of the results.
+names: {overview: overview, search: search transcript, results: search results, tools: transcript tools, graphs: graphs, note: note, notes: notes, notesCount: notes 2, save: save, edit: edit note}
+scrolls:
+  - {name: on a desktop, viewport: {width: 1440, height: 900}, cell: 17, turn: 42}
+  - {name: on a phone, viewport: {width: 390, height: 844}, cell: 17, turn: 42}
+searches:
+  - {name: on a desktop, viewport: {width: 1440, height: 900}, query: cursor, pick: 3, sideBySide: true, turn: 11}
+  - {name: on a phone, viewport: {width: 390, height: 844}, query: cursor, pick: 3, sideBySide: false, turn: 11}
+# The search opens and closes while the reader is on `turn`; the line being read stays where it is.
+holds:
+  - {name: on a desktop, viewport: {width: 1440, height: 900}, motion: reduce, turn: 28}
+  - {name: on a desktop with motion, viewport: {width: 1440, height: 900}, motion: no-preference, turn: 42}
+  - {name: on a phone, viewport: {width: 390, height: 844}, motion: reduce, turn: 28}
+  - {name: on a phone with motion, viewport: {width: 390, height: 844}, motion: no-preference, turn: 42}
+# A note on `turn` is saved and its margin closed; the host then refuses, and the margin opens again.
+refusals:
+  - {name: on a desktop, viewport: {width: 1440, height: 900}, motion: reduce, inTools: false, turn: 28}
+  - {name: on a desktop with motion, viewport: {width: 1440, height: 900}, motion: no-preference, inTools: false, turn: 42}
+  - {name: on a phone, viewport: {width: 390, height: 844}, motion: reduce, inTools: true, turn: 28}
+# The rows of tool calls, with and without the arrow at their start: each fits its width and keeps its name.
+toolRows:
+  - {name: classic on a phone, viewport: {width: 390, height: 844}, transcript: classic}
+  - {name: ledger on a phone, viewport: {width: 390, height: 844}, transcript: ledger-long}
+# Each graph is opened, its marks measured, and `pick` is picked in the first one.
+graphs:
+  - {name: on a desktop, viewport: {width: 1440, height: 900}, inTools: false, pick: src/activity/repository.ts, step: 2, turn: 28}
+  - {name: on a phone, viewport: {width: 390, height: 844}, inTools: true, pick: src/activity/repository.ts, step: 2, turn: 28}
+# note is the first message of the note's label; the turns it covers are 42 and 43.
+notes:
+  - {name: on a desktop, viewport: {width: 1440, height: 900}, inTools: false, beside: true, note: '#18a–18b', turn: 42}
+  - {name: on a phone, viewport: {width: 390, height: 844}, inTools: true, beside: false, note: '#18a–18b', turn: 42}
