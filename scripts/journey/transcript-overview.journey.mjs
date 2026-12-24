@@ -27,7 +27,7 @@ const settled = (page) => page.evaluate(() => new Promise((done) => {
   let last = '', still = 0
   const look = () => {
     const now = `${stream.scrollTop} ${stream.scrollHeight} ${stream.clientWidth} ${stream.getBoundingClientRect().top}`
-    const moving = app.getAnimations({ subtree: true }).some((entry) => entry.playState === 'running' && Number.isFinite(entry.effect.getComputedTiming().endTime))
+    const moving = app.getAnimations({ subtree: true }).some((entry) => { const { endTime } = entry.effect.getComputedTiming(); return Number.isFinite(endTime) && entry.currentTime < endTime })
     still = now === last && !moving ? still + 1 : 0
     last = now
     if (still < 6) requestAnimationFrame(look)
@@ -86,7 +86,14 @@ for (const row of fixture.searches) test(`transcript search split ${row.name}`, 
     await expect(results).toBeVisible()
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
-  await page.getByRole('textbox', { name: names.search, exact: true }).press('Enter')
+  const box = page.getByRole('textbox', { name: names.search, exact: true }), count = page.locator('.txn-search-count')
+  // only the place counts: the total can change when a match opens the part it is in
+  const at = Number.parseInt(await count.innerText(), 10)
+  await box.press('Enter')
+  await expect(count).toHaveText(new RegExp(`^${at + 1} of`))
+  await box.press('Shift+Enter')
+  await expect(count).toHaveText(new RegExp(`^${at} of`))
+  await box.press('Escape')
   await expect(page.locator('.txn-search-top')).toHaveCount(0)
   await expect(page.locator(`#turn-${row.turn}`)).toBeInViewport()
 })

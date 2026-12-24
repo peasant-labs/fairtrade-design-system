@@ -74,6 +74,7 @@ import { toolStateKey } from './tool-state-key.js'
 import { renderedSearchRanges } from './search-highlights.js'
 import SearchHighlights from './SearchHighlights.jsx'
 import { SearchKind, matchCounts, matchesOfKind, searchMatches, searchResults } from './search-results.js'
+import { isComposing } from './composing.js'
 import { SearchPlace, SearchResults, SearchTop } from './SearchPanel.jsx'
 import { sessionInsight } from './insight.js'
 import SessionOverview, { hasOverview } from './SessionOverview.jsx'
@@ -1897,7 +1898,7 @@ export default function TranscriptViewer({
   /* cmd/ctrl+F search + j/k step (browser only; no-op under static render). */
   useEffect(() => {
     function onKey(e) {
-      if (e.defaultPrevented) return
+      if (e.defaultPrevented || isComposing(e)) return
       const mod = e.metaKey || e.ctrlKey
       if (mod && (e.key === 'f' || e.key === 'F')) {
         e.preventDefault(); openSearch(); return
@@ -2279,7 +2280,6 @@ export default function TranscriptViewer({
           counts={searchCounts}
           onKindChange={changeSearchKind}
           onMove={navigateSearch}
-          onOpen={closeSearch}
           onClose={closeSearch}
           groups={insight?.groups ?? null}
           marked={markedTurns}
@@ -2936,7 +2936,7 @@ export default function TranscriptViewer({
             {footerHints && (
               <div className="txn-hint">
                 {searchOpen
-                  ? <><kbd className="kbd-key">↑</kbd><kbd className="kbd-key">↓</kbd> move, <kbd className="kbd-key">↵</kbd> open, <kbd className="kbd-key">esc</kbd> close</>
+                  ? <><kbd className="kbd-key">↑</kbd><kbd className="kbd-key">↓</kbd> move, <kbd className="kbd-key">esc</kbd> close</>
                   : <>{!showSearchTrigger && <><kbd className="kbd-key">⌘</kbd><kbd className="kbd-key">f</kbd> search, </>}<kbd className="kbd-key">j</kbd>/<kbd className="kbd-key">k</kbd> step turns</>}
               </div>
             )}

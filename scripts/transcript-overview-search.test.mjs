@@ -83,7 +83,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         })
       } else {
         await mounted.act(() => {
-          if (step.key) keydown(window, input, step.key)
+          if (step.key) keydown(window, input, step.key, { shiftKey: step.shift, isComposing: step.composing, keyCode: step.code })
           else click(window, step.kind ? button('.txn-search-kinds', step.kind) : step.cell ? button('.txn-strip', step.cell) : button(':is(.txn-results-head, .txn-search-place)', step.press))
         })
       }

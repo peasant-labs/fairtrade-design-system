@@ -4,6 +4,7 @@ import { ArrowRight, ChevronDown, ChevronLeft, ChevronUp, CornerDownRight, Searc
 import { Role } from '@peasant-labs/schema'
 import { formatInteger } from '../format.js'
 import ProviderIcon from '../ProviderIcon.jsx'
+import { isComposing } from './composing.js'
 import TurnStrip from './TurnStrip.jsx'
 import { SEARCH_KINDS, SearchKind, THINKING_PART, searchSnippet } from './search-results.js'
 
@@ -26,7 +27,6 @@ const PAGE = 100
  * @param {ReadonlyMap<SearchKind, number>} props.counts
  * @param {(kind: SearchKind) => void} props.onKindChange
  * @param {(delta: number) => void} props.onMove
- * @param {() => void} props.onOpen   close the search at the current match
  * @param {() => void} props.onClose
  * @param {import('./insight.js').SessionInsight['groups'] | null} props.groups
  * @param {ReadonlySet<number>} props.marked
@@ -34,7 +34,7 @@ const PAGE = 100
  * @param {(turn: number) => void} props.onJump
  * @param {import('react').ReactNode} [props.note]
  */
-export function SearchTop({ inputRef, query, onQueryChange, current, total, unrendered, kind, counts, onKindChange, onMove, onOpen, onClose, groups, marked, currentTurn, onJump, note }) {
+export function SearchTop({ inputRef, query, onQueryChange, current, total, unrendered, kind, counts, onKindChange, onMove, onClose, groups, marked, currentTurn, onJump, note }) {
   const asked = query.trim() !== ''
   return (
     <div className="txn-search-top" role="search" aria-label="transcript">
@@ -48,8 +48,8 @@ export function SearchTop({ inputRef, query, onQueryChange, current, total, unre
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
             onKeyDown={(event) => {
-              const act = { ArrowDown: () => onMove(1), ArrowUp: () => onMove(-1), Enter: () => { if (total) onOpen() }, Escape: onClose }[event.key]
-              if (!act || event.nativeEvent.isComposing) return
+              const act = { ArrowDown: () => onMove(1), ArrowUp: () => onMove(-1), Enter: () => onMove(event.shiftKey ? -1 : 1), Escape: onClose }[event.key]
+              if (!act || isComposing(event.nativeEvent)) return
               event.preventDefault()
               event.stopPropagation()
               act()

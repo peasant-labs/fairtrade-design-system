@@ -41,11 +41,33 @@ search:
     steps:
       - {type: cursor, count: 1 of 27}
       - {cell: 'turn #18, 1 failed, has a match', count: 15 of 27, current: '#18a'}
-  - name: Enter leaves the reader at the match
+  - name: Enter steps through the matches
+    steps:
+      - {type: cursor, count: 1 of 27}
+      - {key: Enter, count: 2 of 27, current: '#2b'}
+      - {key: Enter, count: 3 of 27}
+      - {key: Enter, shift: true, count: 2 of 27, current: '#2b'}
+      - {key: Enter, shift: true, count: 1 of 27}
+      - {key: Enter, shift: true, count: 27 of 27, current: '#28b'}
+  - name: closing leaves the reader at the match
     steps:
       - {type: cursor, count: 1 of 27}
       - {key: ArrowDown, count: 2 of 27}
-      - {key: Enter, closed: true, reading: 5}
+      - {key: Escape, closed: true, reading: 5}
+  - name: open here leaves the reader at the match
+    steps:
+      - {type: cursor, count: 1 of 27}
+      - {key: ArrowDown, count: 2 of 27}
+      - {press: open here, closed: true, reading: 5}
+  # An input method uses these keys itself while it offers words. Safari sends the last one after
+  # the word is done, and marks it only with key code 229.
+  - name: the keys of an input method stay with it
+    steps:
+      - {type: cursor, count: 1 of 27}
+      - {key: Escape, composing: true, count: 1 of 27}
+      - {key: Enter, composing: true, count: 1 of 27}
+      - {key: Escape, code: 229, count: 1 of 27}
+      - {key: Enter, code: 229, count: 1 of 27}
   # The turns of the last match are not loaded, so the viewer asks for them. They arrive later.
   - name: a match still loading is dropped when the search closes
     loaded: true

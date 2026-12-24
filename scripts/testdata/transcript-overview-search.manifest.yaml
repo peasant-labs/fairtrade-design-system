@@ -15,7 +15,10 @@ requiredSearchNames:
   - a kind narrows the list and the count
   - a kind with nothing in the next word falls back to every match
   - a cell of the strip goes to its first match
-  - Enter leaves the reader at the match
+  - Enter steps through the matches
+  - closing leaves the reader at the match
+  - open here leaves the reader at the match
+  - the keys of an input method stay with it
   - a match still loading is dropped when the search closes
   - a match still loading is dropped when the word is taken out
   - open here goes to a match when its turns arrive
@@ -33,7 +36,19 @@ requiredMutationNames:
   - closing keeps the match that is loading
   - open here forgets the match that is loading
   - another session keeps the match that is loading
+  - Shift and Enter goes forward
+  - the page takes a key of an input method
 mutations:
+  - name: Shift and Enter goes forward
+    file: src/ui/transcript/SearchPanel.jsx
+    find: "onMove(event.shiftKey ? -1 : 1)"
+    replace: "onMove(1)"
+    expectedDiagnostic: "Enter steps through the matches"
+  - name: the page takes a key of an input method
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "if (e.defaultPrevented || isComposing(e)) return"
+    replace: "if (e.defaultPrevented) return"
+    expectedDiagnostic: "the keys of an input method stay with it"
   - name: closing keeps the match that is loading
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "    pendingSearchRef.current = null\n    leaveSearch()"
