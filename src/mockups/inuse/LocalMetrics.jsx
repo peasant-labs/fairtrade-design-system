@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowRight, ExternalLink } from 'lucide-react'
 import { NoMetricsYet, SessionMetrics } from '../../ui/analytics/index.js'
-import { Breadcrumb, Button, ProviderIcon } from '../../ui'
+import { Breadcrumb, Button } from '../../ui'
 import { closed } from '../../ui/closed-value.js'
 import { AnalyticsView } from './GraphAnalytics.jsx'
 import { METRICS_NOW, METRICS_PROJECTS, METRICS_PROMPTS, METRICS_SESSIONS } from './metrics-fixture.js'
@@ -33,7 +33,6 @@ export default function MetricsView({ theme }) {
           empty={(
             <NoMetricsYet
               actions={<><Button variant="primary">index your sessions</Button><a className="btn btn-secondary" href="#docs" onClick={(event) => event.preventDefault()}>how indexing works <ExternalLink size={14} aria-hidden="true" /></a></>}
-              note={<>or run <kbd className="kbd">/peasant</kbd> in your harness {['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode'].map((harness) => <ProviderIcon key={harness} harness={harness} />)}</>}
             >
               Your metrics start with the first session indexed on this computer.
             </NoMetricsYet>

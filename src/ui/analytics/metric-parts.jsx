@@ -195,16 +195,14 @@ const OUTLINE = [20, 35, 27, 47, 40, 65, 30, 55, 75, 52, 70, 95]
  * @param {object} props
  * @param {React.ReactNode} props.children   what fills the page
  * @param {React.ReactNode} [props.actions]  the way to start, then where to read more
- * @param {React.ReactNode} [props.note]     another way to start, outside this page
  */
-export function NoMetricsYet({ children, actions, note }) {
+export function NoMetricsYet({ children, actions }) {
   return (
     <div className="gan-m-none">
       <div className="gan-m-none-say">
         <h2>no sessions yet</h2>
         <p>{children}</p>
         {actions && <div className="gan-m-none-actions">{actions}</div>}
-        {note && <div className="gan-m-none-note">{note}</div>}
       </div>
       <div className="gan-m-outline" aria-hidden="true">{OUTLINE.map((height, index) => <i key={index} style={{ '--at': height / 100 }} />)}</div>
     </div>

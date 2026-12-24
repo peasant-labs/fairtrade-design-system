@@ -263,7 +263,6 @@
 .gan-m-none h2 { margin: 0; font: 700 var(--fs-xl)/var(--lh-tight) var(--font-mono); color: var(--ink-strong); text-transform: lowercase; }
 .gan-m-none p { margin: 0; max-inline-size: 48ch; font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink-2); }
 .gan-m-none-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-block-start: var(--sp-2); }
-.gan-m-none-note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
 /* four rules and the bars that are not there yet */
 .gan-m-outline { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; justify-items: center; block-size: 15rem; border-block-end: var(--bd); background: repeating-linear-gradient(to bottom, var(--rule) 0 var(--stroke-hairline), transparent var(--stroke-hairline) 5rem); }
 .gan-m-outline i { box-sizing: border-box; inline-size: 56%; block-size: calc(var(--at) * 100%); border: var(--stroke-hairline) dashed var(--ink-4); border-block-end: 0; }
