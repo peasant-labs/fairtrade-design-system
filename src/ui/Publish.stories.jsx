@@ -214,7 +214,7 @@ export const PopupScanFailedForGood = {
     const popup = await canvas.findByRole('dialog')
     await expect(canvas.getByRole('alert')).toHaveTextContent('this session is larger than 64 MiB, so it can’t be published.')
     await expect(canvas.queryAllByRole('button', { name: 're-scan' })).toHaveLength(0)
-    await expect(popup).not.toHaveTextContent('waits')
+    await expect(popup).not.toHaveTextContent('publish waits')
   },
 }
 

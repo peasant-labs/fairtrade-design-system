@@ -9,6 +9,11 @@ export default meta
 export const Idle = {}
 
 export const Copied = {
+  // a browser may refuse the clipboard to a page nobody has touched, so the story brings its own
+  beforeEach: () => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true })
+    return () => { delete navigator.clipboard }
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(canvas.getByRole('button', { name: 'copy link' }))

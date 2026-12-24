@@ -1,0 +1,9 @@
+# Required-NAME manifest for story-checks.yaml: deletion protection for how the story smoke judges a story.
+requiredStoryNames:
+  - passes
+  - fails long after it is on screen
+  - never finishes
+  - shows nothing
+  - cannot be drawn
+  - leaves a promise unhandled
+  - logs an error just after it finishes
