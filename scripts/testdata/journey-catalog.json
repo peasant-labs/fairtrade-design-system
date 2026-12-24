@@ -1061,11 +1061,47 @@
   },
   {
     "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript refused note holds the line on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript refused note holds the line on a desktop with motion"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript refused note holds the line on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript search holds the line on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript search holds the line on a desktop with motion"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript search holds the line on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript search holds the line on a phone with motion"
+  },
+  {
+    "project": "dark",
     "title": "transcript-overview.journey.mjs › transcript search split on a desktop"
   },
   {
     "project": "dark",
     "title": "transcript-overview.journey.mjs › transcript search split on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript tool rows classic on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript tool rows ledger on a phone"
   },
   {
     "project": "dark",
@@ -2429,11 +2465,47 @@
   },
   {
     "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript refused note holds the line on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript refused note holds the line on a desktop with motion"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript refused note holds the line on a phone"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript search holds the line on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript search holds the line on a desktop with motion"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript search holds the line on a phone"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript search holds the line on a phone with motion"
+  },
+  {
+    "project": "light",
     "title": "transcript-overview.journey.mjs › transcript search split on a desktop"
   },
   {
     "project": "light",
     "title": "transcript-overview.journey.mjs › transcript search split on a phone"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript tool rows classic on a phone"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript tool rows ledger on a phone"
   },
   {
     "project": "light",
