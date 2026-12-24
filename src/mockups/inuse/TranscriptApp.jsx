@@ -32,6 +32,9 @@ import {
   GraphLegend,
 } from '../../ui'
 
+/* what `&notes=` asks of the long demo */
+const DemoNotes = Object.freeze({ None: 'none', Refused: 'refused' })
+
 /* ============================================================================
    TranscriptApp — the canonical transcript demo, now a CONSUMER of the lifted
    fairtrade /ui components (no inline transcript components remain). It owns its
@@ -1162,7 +1165,7 @@ ${mermaidGlyphs.source}
   const linkedTurn = ['ledger-reading', 'ledger-long'].includes(search) && /^\d+$/.test(turnParam) ? { kind: 'turn', turnIndex: Number(turnParam) } : undefined
   // `?transcript=ledger-long&notes=refused` shows what happens to a note the host cannot save, `&notes=none` a host without notes
   const notesParam = new URLSearchParams(window.location.search).get('notes')
-  const notes = useDemoNotes(search === 'ledger-long' && notesParam !== 'none', notesParam === 'refused')
+  const notes = useDemoNotes(search === 'ledger-long' && notesParam !== DemoNotes.None, notesParam === DemoNotes.Refused)
   return (
     <>
       <TranscriptViewer

@@ -608,11 +608,13 @@ function assertInteractionStructure(testCase, canvas) {
   }
 }
 
+const onNavigator = (surface) => surface === 'navigator'
+
 function nodeFor(surface, id, canvas) {
   const node = payload.nodes.find((candidate) => candidate.id === id)
   if (!node) throw new Error(`unknown fixture node ${id}`)
   const label = node.name || node.id
-  return surface === 'navigator'
+  return onNavigator(surface)
     ? canvas.getByRole('treeitem', { name: new RegExp(`^${escapeRegex(label)}`, 'i') })
     : canvas.getByRole('button', { name: new RegExp(`^${escapeRegex(label)}:`, 'i') })
 }
@@ -632,7 +634,7 @@ async function findDisclosure(surface, id, canvas) {
   const label = node?.name || id
   const name = new RegExp(`^(show|hide) children for ${escapeRegex(label)}$`, 'i')
   try {
-    return surface === 'navigator' ? await canvas.findByLabelText(name, POINTER_ONLY) : await canvas.findByRole('button', { name })
+    return onNavigator(surface) ? await canvas.findByLabelText(name, POINTER_ONLY) : await canvas.findByRole('button', { name })
   } catch (error) {
     const available = canvas.queryAllByRole('button', { hidden: true })
       .map((button) => button.getAttribute('aria-label') || button.textContent?.trim())
@@ -645,7 +647,7 @@ function queryDisclosure(surface, id, canvas) {
   const node = payload.nodes.find((candidate) => candidate.id === id)
   const label = node?.name || id
   const name = new RegExp(`^(show|hide) children for ${escapeRegex(label)}$`, 'i')
-  return surface === 'navigator' ? canvas.queryByLabelText(name, POINTER_ONLY) : canvas.queryByRole('button', { name })
+  return onNavigator(surface) ? canvas.queryByLabelText(name, POINTER_ONLY) : canvas.queryByRole('button', { name })
 }
 
 function clearInteractionSpies(args) {

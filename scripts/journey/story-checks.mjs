@@ -37,6 +37,8 @@ function listen() {
   })
 }
 
+const CONSOLE_ERROR = 'error'
+
 /** @param {import('@playwright/test').Page} page */
 export const listenForStories = (page) => page.addInitScript(listen)
 
@@ -51,7 +53,7 @@ export async function runStory(page, url, { limitMs = 30_000 } = {}) {
   /** @type {string[]} */
   const errors = []
   const onConsole = (/** @type {import('@playwright/test').ConsoleMessage} */ message) => {
-    if (message.type() === 'error' && !RESOURCE_NOISE.test(message.text())) errors.push(message.text())
+    if (message.type() === CONSOLE_ERROR && !RESOURCE_NOISE.test(message.text())) errors.push(message.text())
   }
   const onPageError = (/** @type {Error} */ error) => errors.push('pageerror: ' + error.message)
   page.on('console', onConsole)

@@ -161,7 +161,7 @@ mutations:
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "if (searchReveal.select) selectTurn(searchReveal.turn)"
     replace: "selectTurn(searchReveal.turn)"
-    expectedDiagnostic: "positioning must not select"
+    expectedDiagnostic: "positioning must report its turn once"
   - name: keyboard action sources lose their insertion position
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "    if (cur < 0) {"

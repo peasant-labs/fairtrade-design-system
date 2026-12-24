@@ -113,7 +113,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       report.check(spoken.some((line) => line?.includes(row.status)), `${row.name}: a status must read ${JSON.stringify(row.status)}, received ${JSON.stringify(spoken)}`)
       report.check(!dialog?.querySelector('[role="alert"], .lucide-triangle-alert'), `${row.name}: no alert and no warning mark`)
     }
-    if (row.state === 'stopped' && !row.cancelled) report.check(!!dialog?.querySelector('[role="alert"] .lucide-triangle-alert'), `${row.name}: a stop caused by a failure keeps its warning mark`)
+    if (row.alert) report.check(!!dialog?.querySelector('[role="alert"] .lucide-triangle-alert'), `${row.name}: an alert carries the warning mark`)
     if (row.matchesOpen !== undefined) {
       const toggle = dialog?.querySelector('.pub-toggle')
       report.check(toggle?.getAttribute('aria-expanded') === String(row.matchesOpen) && !!dialog?.querySelector('.pub-review') === row.matchesOpen, `${row.name}: the matches must be ${row.matchesOpen ? 'open' : 'closed'}`)

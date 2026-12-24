@@ -18,6 +18,8 @@ const meta = {
   tags: ['autodocs'],
   parameters: { layout: 'fullscreen', controls: { include: [] } },
 }
+const RESCAN = 're-scan'
+
 export default meta
 
 const SCAN = {
@@ -199,7 +201,7 @@ export const PopupScanFailed = {
     const canvas = within(canvasElement.ownerDocument.body)
     await canvas.findByRole('dialog')
     await expect(canvas.getByRole('button', { name: 'publish to 2 collectives' })).toBeDisabled()
-    await expect(canvas.getByRole('button', { name: 're-scan' })).toBeEnabled()
+    await expect(canvas.getByRole('button', { name: RESCAN })).toBeEnabled()
     await expect(canvas.getByRole('alert')).toHaveTextContent('the scan failed, so publish is off.')
   },
 }
@@ -213,7 +215,7 @@ export const PopupScanFailedForGood = {
     const canvas = within(canvasElement.ownerDocument.body)
     const popup = await canvas.findByRole('dialog')
     await expect(canvas.getByRole('alert')).toHaveTextContent('this session is larger than 64 MiB, so it can’t be published.')
-    await expect(canvas.queryAllByRole('button', { name: 're-scan' })).toHaveLength(0)
+    await expect(canvas.queryAllByRole('button', { name: RESCAN })).toHaveLength(0)
     await expect(popup).not.toHaveTextContent('publish waits')
   },
 }

@@ -33,6 +33,9 @@ import { TrajectoryGraphLegend } from './TrajectoryGraphLegend.jsx'
 
 /** @typedef {import('./types.js').TurnNodeData} TurnNodeData */
 
+/** @param {{ type?: string }} node */
+const isTurn = (node) => node.type === 'turn'
+
 /**
  * The turn drawn nearest to a height of the canvas.
  * @param {import('./types.js').FlowNode[]} nodes
@@ -40,7 +43,7 @@ import { TrajectoryGraphLegend } from './TrajectoryGraphLegend.jsx'
  */
 function turnNearest(nodes, height) {
   const away = (/** @type {import('./types.js').FlowNode} */ node) => Math.abs(node.position.y + NODE_DIMENSIONS.turnBaseHeight / 2 - height)
-  return nodes.reduce((/** @type {import('./types.js').FlowNode | null} */ nearest, node) => (node.type === 'turn' && (!nearest || away(node) < away(nearest)) ? node : nearest), null)
+  return nodes.reduce((/** @type {import('./types.js').FlowNode | null} */ nearest, node) => (isTurn(node) && (!nearest || away(node) < away(nearest)) ? node : nearest), null)
 }
 
 /** The custom node registry the engine renders each node type through. */
@@ -217,7 +220,7 @@ function TrajectoryGraphCanvas({
     if (nodes.length > 0 && !fitted.current) {
       fitted.current = true
       setTimeout(() => {
-        const first = nodes.find((n) => n.type === 'turn')
+        const first = nodes.find(isTurn)
         if (first) {
           rf.setCenter(
             first.position.x + NODE_DIMENSIONS.turnWidth / 2,

@@ -19,7 +19,7 @@ requiredNavigationNames:
 requiredInitialNames:
   - wordless initial position reveals its relocated tool
   - wordless initial position reveals its relocated thinking
-  - prose initial position preserves independent selection
+  - prose initial position reports its turn and leaves the selection to the host
 requiredKeyboardNames:
   - wordless tool search steps forward and reverses at the last card
   - wordless tool search steps backward and reverses

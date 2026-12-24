@@ -19,7 +19,7 @@ export function sameData(a, b) {
   if (prototype !== Object.prototype && prototype !== null) return false
   const left = /** @type {Record<string, unknown>} */ (a), right = /** @type {Record<string, unknown>} */ (b)
   const keys = Object.keys(left)
-  return keys.length === Object.keys(right).length && keys.every((key) => Object.hasOwn(right, key) && sameData(left[key], right[key]))
+  return keys.length === Object.keys(right).length && keys.every((key) => Object.prototype.hasOwnProperty.call(right, key) && sameData(left[key], right[key]))
 }
 
 /**

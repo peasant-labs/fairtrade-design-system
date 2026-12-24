@@ -1297,7 +1297,7 @@ export default function TranscriptViewer({
 
     // The link names this turn, so the counter and the rail do too, wherever on screen it comes to rest.
     // The scrolls of the landing and of the page settling keep it; the reader's own scroll releases it.
-    selectTurn(position.turnIndex)
+    selectTurn(position.turnIndex, { report: activeTurnRef.current !== position.turnIndex })
     // the turns a jump to it was waiting for are here, and this is that landing
     if (pendingJumpRef.current === position.turnIndex) pendingJumpRef.current = null
 
@@ -1499,11 +1499,11 @@ export default function TranscriptViewer({
   const footerProgress = footer?.progress === true && tab === 'trace' && viewMode === 'list' && navigableTurns.length > 0
 
   /* ── navigation + interactions (effects/handlers only; safe under static render) ── */
-  function selectTurn(idx) {
+  function selectTurn(idx, { report = true } = {}) {
     readerAnchor.clear()
     activeTurnRef.current = idx
     navigationTargetRef.current = idx
-    setActiveTurn(idx)
+    if (report) setActiveTurn(idx)
   }
   function releaseTurnNavigation() {
     readerAnchor.clear()

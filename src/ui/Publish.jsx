@@ -676,7 +676,8 @@ export function PublishDialog({
     }
   }, [open, state, labelId])
 
-  const stoppedByPerson = state === 'stopped' && cancelled
+  const stopped = state === 'stopped'
+  const stoppedByPerson = stopped && cancelled
   const stoppedLine = (
     <>
       <span className="pub-line-text">stopped while {stoppedAt ?? 'publishing'}.</span>
@@ -709,7 +710,7 @@ export function PublishDialog({
       <>
         {/* stopped: the box says what happened, and some of it may have left already, so no note.
             a failed check nothing can run again: its own sentence says why, and there is nothing to wait for */}
-        {state === 'stopped' || (state === 'scan-failed' && !canCheckAgain(scan, onRescan)) ? null : (
+        {stopped || (state === 'scan-failed' && !canCheckAgain(scan, onRescan)) ? null : (
           <span className="pub-foot-note">
             {publishing ? 'sending your redacted transcript to peasant online.'
               : state === 'checking' ? 'you can close this popup, the check goes on while this tab is open.'
@@ -721,7 +722,7 @@ export function PublishDialog({
           </span>
         )}
         <button type="button" className="btn btn-secondary" onClick={onClose} disabled={publishing}>{state === 'checking' ? 'close' : 'cancel'}</button>
-        {state === 'stopped' ? (onRecover || onRetry) && (
+        {stopped ? (onRecover || onRetry) && (
           <button type="button" className="btn btn-primary" disabled={onRecover ? recoveryBlocked : blocked} onClick={onRecover ? runRecover : runRetry}><RotateCw aria-hidden="true" /> retry</button>
         ) : (
           <button
@@ -816,7 +817,7 @@ export function PublishDialog({
           {publishing && (
             <p className="pub-line" role="status"><Loader className="pub-spin" aria-hidden="true" /><span className="pub-line-text">{running}</span></p>
           )}
-          {state === 'stopped' && !stoppedByPerson && (
+          {stopped && !stoppedByPerson && (
             <div className="pub-line pub-line-alert" role="alert">
               <AlertTriangle aria-hidden="true" />
               {stoppedLine}

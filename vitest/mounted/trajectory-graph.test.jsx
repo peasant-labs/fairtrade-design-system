@@ -20,8 +20,10 @@ vi.mock('../../src/ui/transcript/graph/engine/turnsToFlow.js', async (original) 
 const { TrajectoryGraph } = await import('../../src/ui/transcript/graph/engine/TrajectoryGraph.jsx')
 
 const readYaml = (path) => YAML.parse(readFileSync(resolve(process.cwd(), path), 'utf8'), { strict: true, uniqueKeys: true })
-const fixture = readYaml('scripts/testdata/trajectory-graph.yaml')
-assertExactNames(fixture.cases.map((row) => row.name), readYaml('scripts/testdata/trajectory-graph.manifest.yaml').requiredCaseNames, 'trajectory-graph cases')
+const FIXTURE = 'scripts/testdata/trajectory-graph.yaml'
+const MANIFEST = 'scripts/testdata/trajectory-graph.manifest.yaml'
+const fixture = readYaml(FIXTURE)
+assertExactNames(fixture.cases.map((row) => row.name), readYaml(MANIFEST).requiredCaseNames, 'trajectory-graph cases')
 
 const CARD = NODE_DIMENSIONS.turnBaseHeight + NODE_DIMENSIONS.verticalGap
 const CANVAS = 200

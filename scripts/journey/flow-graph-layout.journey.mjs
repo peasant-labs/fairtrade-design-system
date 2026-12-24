@@ -8,8 +8,9 @@ import { test, expect, storyUrl } from './lib/fixtures.mjs'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 
 const FIXTURE = 'scripts/testdata/flow-graph-layout.yaml'
+const MANIFEST = 'scripts/testdata/flow-graph-layout.manifest.yaml'
 const spec = loadStrictYaml(FIXTURE)
-const manifest = loadStrictYaml('scripts/testdata/flow-graph-layout.manifest.yaml')
+const manifest = loadStrictYaml(MANIFEST)
 assertExactNames(spec.canvases.map((row) => row.name), manifest.requiredCanvasNames, `${FIXTURE} canvases`)
 
 for (const row of spec.canvases) {

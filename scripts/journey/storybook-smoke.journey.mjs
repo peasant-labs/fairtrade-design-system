@@ -17,8 +17,10 @@ import { storyUrl } from './lib/fixtures.mjs'
 import { assertWebServerServing } from './server-liveness.mjs'
 import { listenForStories, runStory } from './story-checks.mjs'
 
-const spec = loadStrictYaml('scripts/testdata/story-checks.yaml')
-const manifest = loadStrictYaml('scripts/testdata/story-checks.manifest.yaml')
+const STORY_CHECKS = 'scripts/testdata/story-checks.yaml'
+const STORY_NAMES = 'scripts/testdata/story-checks.manifest.yaml'
+const spec = loadStrictYaml(STORY_CHECKS)
+const manifest = loadStrictYaml(STORY_NAMES)
 assertExactNames(spec.stories.map((row) => row.name), manifest.requiredStoryNames, 'story-checks stories')
 
 // No determinism shim here: stories' own play() functions assume a live
