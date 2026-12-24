@@ -4,6 +4,11 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.12.0
+
+- search beside the transcript, a session overview, graphs, notes in the margin, and a metrics page (#414)
+- optional and locked steps in the step rail, and harness names as people write them (#420)
+
 ## 0.11.0
 
 - stopped publishes, notes beside groups, and publishing first on a change (#416)
