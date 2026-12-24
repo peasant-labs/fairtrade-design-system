@@ -164,7 +164,10 @@
 /* a notice box spans the section's full width (the base sheet caps a <p> at the prose measure), with
    the card padding on both sides */
 .pub-line { max-inline-size: none; }
-.pub-line-alert { padding: var(--sp-3) var(--card-pad); border: var(--bd-strong); background: var(--surface-2); }
+.pub-line-alert,
+.pub-line-box { padding: var(--sp-3) var(--card-pad); border: var(--bd-strong); background: var(--surface-2); }
+/* the cancel line's region waits in the popup without taking a gap of its column */
+.pub-cancelled:empty { position: absolute; }
 .pub-line-text { flex: 1 1 0; min-width: 0; }
 .pub-failure-detail { flex-basis: 100%; }
 .pub-failure-detail > summary { min-height: var(--target-min); font-family: var(--font-mono); font-size: var(--fs-label); text-transform: lowercase; color: var(--ink-2); cursor: pointer; }

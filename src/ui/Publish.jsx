@@ -361,6 +361,11 @@ function reviewRefused(scan) {
   )
 }
 
+// The host can run the check again: its re-scan, or the action that fixes the failure.
+function canCheckAgain(scan, onRescan) {
+  return typeof onRescan === 'function' || (!!scan?.failureAction?.label && typeof scan.failureAction.onSelect === 'function')
+}
+
 /* a host's actionable detail (what failed, why, where, the fix), one disclosure away in its box */
 function FailureDetail({ detail }) {
   if (typeof detail !== 'string' || !detail) return null
@@ -430,7 +435,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
           <p className="pub-line">
             <AlertTriangle aria-hidden="true" />
             <span className="pub-line-text">
-              {typeof scan?.failure === 'string' && scan.failure ? scan.failure : 'the scan failed, so publish is off. re-scan to try again.'}
+              {typeof scan?.failure === 'string' && scan.failure ? scan.failure : `the scan failed, so publish is off.${onRescan ? ' re-scan to try again.' : ''}`}
               {typeof scan?.failureHint === 'string' && scan.failureHint ? <span className="pub-line-more">{scan.failureHint}</span> : null}
             </span>
           </p>
@@ -492,8 +497,9 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  *
  * States: `connect` (this computer is not signed in to peasant online), `waiting-github` (after continue
  * with github), `checking` (the redaction check is running), `scan-failed` (publish is off,
- * re-scan stays on), `no-collective` (kept for hosts that send it; it acts as `ready`), `ready`, `publishing`,
- * `stopped` (a named step failed; the host names any changes already applied), `done`, `waits-approval` (done, and
+ * and the popup says it waits for the check only when the host gives a way to run it again: `onRescan` or
+ * `scan.failureAction`), `no-collective` (kept for hosts that send it; it acts as `ready`), `ready`, `publishing`,
+ * `stopped` (a named step failed, or the person cancelled it; the host names any changes already applied), `done`, `waits-approval` (done, and
  * a curated collective shows it once its owner approves).
  *
  * @param {object} props
@@ -537,6 +543,8 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {string} [props.stoppedAt] - the step that failed, in words ("setting who can read it").
  * @param {string} [props.stoppedDetail] - stopped state: the host's actionable detail, pre-wrapped mono text behind a
  *        "details" disclosure in the stopped box.
+ * @param {boolean} [props.cancelled] - stopped state: the person asked for this stop (`cancel publish`). The line keeps
+ *        its words and its place, without the warning mark, and is announced as a status instead of an alert.
  * @param {{ line: string, detail?: string, onRetry?: () => void, busy?: boolean }} [props.accessFailure] - the
  *        collectives could not be read. "who can read it" shows the line, a retry for that read and the detail in
  *        place of the access list and picker, and publishing stays off. The dialog's state stays the host's.
@@ -577,6 +585,7 @@ export function PublishDialog({
   noticeHref,
   stoppedAt,
   stoppedDetail,
+  cancelled = false,
   accessFailure,
   onRecover,
   onRetry,
@@ -667,6 +676,14 @@ export function PublishDialog({
     }
   }, [open, state, labelId])
 
+  const stoppedByPerson = state === 'stopped' && cancelled
+  const stoppedLine = (
+    <>
+      <span className="pub-line-text">stopped while {stoppedAt ?? 'publishing'}.</span>
+      <FailureDetail detail={stoppedDetail} />
+    </>
+  )
+
   let footer
   if (finished) {
     footer = <button type="button" className="btn btn-primary" onClick={onClose}>done</button>
@@ -690,8 +707,9 @@ export function PublishDialog({
   } else {
     footer = (
       <>
-        {/* stopped: the box says what happened, and some of it may have left already, so no note */}
-        {state === 'stopped' ? null : (
+        {/* stopped: the box says what happened, and some of it may have left already, so no note.
+            a failed check nothing can run again: its own sentence says why, and there is nothing to wait for */}
+        {state === 'stopped' || (state === 'scan-failed' && !canCheckAgain(scan, onRescan)) ? null : (
           <span className="pub-foot-note">
             {publishing ? 'sending your redacted transcript to peasant online.'
               : state === 'checking' ? 'you can close this popup, the check goes on while this tab is open.'
@@ -798,15 +816,17 @@ export function PublishDialog({
           {publishing && (
             <p className="pub-line" role="status"><Loader className="pub-spin" aria-hidden="true" /><span className="pub-line-text">{running}</span></p>
           )}
-          {state === 'stopped' && (
+          {state === 'stopped' && !stoppedByPerson && (
             <div className="pub-line pub-line-alert" role="alert">
               <AlertTriangle aria-hidden="true" />
-              <span className="pub-line-text">stopped while {stoppedAt ?? 'publishing'}.</span>
-              <FailureDetail detail={stoppedDetail} />
+              {stoppedLine}
             </div>
           )}
         </>
       )}
+      {/* a stop the person asked for is no fault. its region is in the popup while publishing, before its words
+          are, since a status that arrives together with its words may not be announced. */}
+      {(publishing || stoppedByPerson) && <div className={stoppedByPerson ? 'pub-line pub-line-box pub-cancelled' : 'pub-cancelled'} role="status">{stoppedByPerson ? stoppedLine : null}</div>}
 
       {finished && done && (
         <div className="pub-done">

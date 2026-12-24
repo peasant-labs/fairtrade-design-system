@@ -204,6 +204,20 @@ export const PopupScanFailed = {
   },
 }
 
+/* nothing can run the check again, so the popup doesn't say that publish waits for it */
+export const PopupScanFailedForGood = {
+  name: 'popup, the scan failed, with no way to run it again',
+  decorators: [(Story) => <div style={{ minHeight: '100vh' }}><Story /></div>],
+  render: () => <Popup state="scan-failed" onRescan={undefined} scan={{ ...SCAN, failure: 'this session is larger than 64 MiB, so it can’t be published.' }} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body)
+    const popup = await canvas.findByRole('dialog')
+    await expect(canvas.getByRole('alert')).toHaveTextContent('this session is larger than 64 MiB, so it can’t be published.')
+    await expect(canvas.queryAllByRole('button', { name: 're-scan' })).toHaveLength(0)
+    await expect(popup).not.toHaveTextContent('waits')
+  },
+}
+
 /* while checking: the step being done, the count so far and, when a step runs long, why publish waits */
 export const PopupCheckingStage = {
   name: 'popup, checking, with its stage',
@@ -299,7 +313,30 @@ export const PopupUnscanned = {
   },
 }
 export const PopupPublishing = { name: 'popup, publishing', render: () => <Popup state="publishing" /> }
-export const PopupStopped = { name: 'popup, stopped at a step', render: () => <Popup state="stopped" /> }
+export const PopupStopped = {
+  name: 'popup, stopped at a step',
+  render: () => <Popup state="stopped" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body)
+    await canvas.findByRole('dialog')
+    const alert = canvas.getByRole('alert')
+    await expect(alert).toHaveTextContent('stopped while setting who can read it.')
+    await expect(alert.querySelector('.lucide-triangle-alert')).not.toBeNull()
+  },
+}
+/* the person pressed cancel publish: the same words in the same place, and no fault to mark */
+export const PopupCancelled = {
+  name: 'popup, stopped by the person',
+  decorators: [(Story) => <div style={{ minHeight: '100vh' }}><Story /></div>],
+  render: () => <Popup state="stopped" cancelled stoppedAt="sending the transcript" />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement.ownerDocument.body)
+    const popup = await canvas.findByRole('dialog')
+    await expect(canvas.getByRole('status')).toHaveTextContent('stopped while sending the transcript.')
+    await expect(canvas.queryAllByRole('alert')).toHaveLength(0)
+    await expect(popup.querySelectorAll('.lucide-triangle-alert')).toHaveLength(0)
+  },
+}
 export const PopupStoppedDetail = {
   name: 'popup, stopped, with a detail',
   render: () => (

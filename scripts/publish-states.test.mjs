@@ -16,7 +16,7 @@ const report = createReport('publish states')
 const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim()
 const noop = () => {}
 const POPUP_FIELDS = ['name', 'state', 'heading', 'primary', 'rescan', 'lines', 'removeButtons', 'steps']
-const POPUP_OPTIONAL = ['access', 'pending', 'alert', 'absent', 'kept', 'unscanned', 'matchesOpen', 'mode', 'doneCollectives', 'noRetry', 'matchCount', 'failure', 'stoppedDetail', 'accessFailure', 'scanNote', 'visibility']
+const POPUP_OPTIONAL = ['access', 'pending', 'alert', 'absent', 'kept', 'unscanned', 'matchesOpen', 'mode', 'doneCollectives', 'noRetry', 'matchCount', 'failure', 'stoppedDetail', 'accessFailure', 'scanNote', 'visibility', 'noRescan', 'cancelled', 'status']
 for (const row of fixture.popup) assertFields(row, POPUP_FIELDS, `publish states popup row ${row.name}`, POPUP_OPTIONAL)
 
 await withMountedSource(async ({ load, mount, window, React }) => {
@@ -62,19 +62,20 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     // a callback records its name and its arguments; a DOM or React event is left out, a payload kept
     const isEvent = (arg) => !!arg && typeof arg === 'object' && (arg instanceof window.Event || 'nativeEvent' in arg)
     const record = (name) => (...args) => { calls.push([name, ...args.filter((arg) => !isEvent(arg))]) }
-    const scan = row.unscanned ? undefined : { ...fixture.scan, ...(row.matchCount !== undefined ? { matchCount: row.matchCount } : {}), ...(row.failure ?? {}), ...(row.scanNote ? { note: row.scanNote } : {}), matches: fixture.scan.matches.map((match) => ({ ...match, kept: (row.kept ?? []).includes(match.id) })) }
+    const scan = row.unscanned ? undefined : { ...fixture.scan, ...(row.matchCount !== undefined ? { matchCount: row.matchCount } : {}), ...(row.failure ?? {}), ...(row.failure?.failureAction ? { failureAction: { ...row.failure.failureAction, onSelect: record('onFailureAction') } } : {}), ...(row.scanNote ? { note: row.scanNote } : {}), matches: fixture.scan.matches.map((match) => ({ ...match, kept: (row.kept ?? []).includes(match.id) })) }
     const props = base({
       state: row.state,
       ...(row.mode ? { mode: row.mode } : {}),
       ...(row.visibility ? { visibility: row.visibility } : {}),
       scan,
       onClose: record('onClose'),
-      onRescan: record('onRescan'),
+      onRescan: row.noRescan ? undefined : record('onRescan'),
       onRemove: record('onRemove'),
       onPublish: record('onPublish'),
       onConnect: record('onConnect'),
       onRetry: row.noRetry ? undefined : record('onRetry'),
       ...(row.access ? { access: row.access } : {}),
+      ...(row.cancelled ? { cancelled: true } : {}),
       ...(row.stoppedDetail ? { stoppedDetail: row.stoppedDetail } : {}),
       ...(row.accessFailure ? { accessFailure: { ...row.accessFailure, onRetry: record('onAccessRetry') } } : {}),
       done: { ...fixture.done, ...(row.pending ? { pending: row.pending } : {}), ...(row.doneCollectives ? { collectives: row.doneCollectives } : {}) },
@@ -107,6 +108,12 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       report.check(!alerts.some((line) => line?.includes(row.scanNote.line)), `${row.name}: the note is not an alert, received alerts ${JSON.stringify(alerts)}`)
     }
     if (row.alert) report.check(text(dialog?.querySelector('[role="alert"]'))?.includes(row.alert), `${row.name}: an alert must read ${JSON.stringify(row.alert)}`)
+    if (row.status) {
+      const spoken = [...(dialog?.querySelectorAll('[role="status"]') ?? [])].map(text)
+      report.check(spoken.some((line) => line?.includes(row.status)), `${row.name}: a status must read ${JSON.stringify(row.status)}, received ${JSON.stringify(spoken)}`)
+      report.check(!dialog?.querySelector('[role="alert"], .lucide-triangle-alert'), `${row.name}: no alert and no warning mark`)
+    }
+    if (row.state === 'stopped' && !row.cancelled) report.check(!!dialog?.querySelector('[role="alert"] .lucide-triangle-alert'), `${row.name}: a stop caused by a failure keeps its warning mark`)
     if (row.matchesOpen !== undefined) {
       const toggle = dialog?.querySelector('.pub-toggle')
       report.check(toggle?.getAttribute('aria-expanded') === String(row.matchesOpen) && !!dialog?.querySelector('.pub-review') === row.matchesOpen, `${row.name}: the matches must be ${row.matchesOpen ? 'open' : 'closed'}`)
@@ -142,6 +149,16 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const dialog = mounted.document.body.querySelector('[role="dialog"]')
     report.check(dialog.contains(window.document.activeElement), `${row.name}: finishing keeps focus inside the popup`)
     report.check(text(window.document.activeElement) === 'done', `${row.name}: finishing focuses done`)
+    await mounted.unmount()
+  }
+
+  // the cancel line arrives in a region that was already there while publishing, with steps and without
+  for (const steps of [undefined, [{ id: 'send', label: 'sending the transcript', state: 'active' }]]) {
+    const mounted = await mount(React.createElement(ui.PublishDialog, base({ state: 'publishing', steps, onCancelPublish: noop })))
+    const region = mounted.document.body.querySelector('.pub-cancelled')
+    report.check(region?.getAttribute('role') === 'status' && text(region) === '', 'publishing: the cancel line has an empty status region ready')
+    await mounted.rerender(React.createElement(ui.PublishDialog, base({ state: 'stopped', cancelled: true })))
+    report.check(mounted.document.body.querySelector('.pub-cancelled') === region && text(region).includes('stopped while setting who can read it.'), 'cancelled: the line fills the region that was already there')
     await mounted.unmount()
   }
 
