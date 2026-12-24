@@ -4,6 +4,7 @@
    "when you work" is about the reader's day, not UTC. */
 
 import { closed } from '../closed-value.js'
+import { formatDecimal } from '../format.js'
 import { medianAndP90 } from './stats.js'
 import { isKnownTime } from '../transcript/time.js'
 
@@ -156,7 +157,7 @@ function noteOf(value, usual, others, { more, less }) {
   if (value === usual || (value < usual * ABOUT && value > usual / ABOUT)) return 'about usual'
   if (value < usual) return `${less} than usual`
   const times = value / usual
-  return Number.isFinite(times) ? `${times < 3 ? Number(times.toFixed(1)) : Math.round(times)}× your usual` : `${more} than usual`
+  return Number.isFinite(times) ? `${times < 3 ? Number(formatDecimal(times, 1)) : Math.round(times)}× your usual` : `${more} than usual`
 }
 
 /**
