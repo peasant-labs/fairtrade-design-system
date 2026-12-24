@@ -9,15 +9,18 @@ const OTHER_SESSIONS = [
 const READERS = [{ reader: NoteReader.OnlyYou, detail: 'it stays on this computer' }, { reader: NoteReader.Readers, detail: 'today: Acme Platform' }]
 const LINKED_FROM = { 'note-root-cause': [{ id: 'other-checklist', kind: NoteTargetKind.Note, title: 'Checklist for any paginated read', detail: 'Building a REST API, #52', href: '#other-checklist' }] }
 
-/** Notes held in the page, so the demo can write, change and delete them. */
-export function useDemoNotes(enabled) {
+const REFUSAL_MS = 3000
+
+/** Notes held in the page, so the demo can write, change and delete them. With `refuses`, a save takes a moment and fails. */
+export function useDemoNotes(enabled, refuses = false) {
   const [items, setItems] = useState(longSessionNotes)
   const save = useCallback(async (draft) => {
+    if (refuses) { await new Promise((done) => { setTimeout(done, REFUSAL_MS) }); throw new Error('the demo refuses this note') }
     setItems((notes) => {
       const note = { ...draft, id: draft.id ?? `note-${notes.length}-${draft.turnIndex}`, mine: true, createdAt: '2026-12-08T10:30:00Z' }
       return draft.id ? notes.map((entry) => (entry.id === draft.id ? note : entry)) : [...notes, note]
     })
-  }, [])
+  }, [refuses])
   const remove = useCallback(async (id) => setItems((notes) => notes.filter((note) => note.id !== id)), [])
   const search = useCallback(async (query) => OTHER_SESSIONS.filter((target) => target.title.toLowerCase().includes(query.trim().toLowerCase())), [])
   return useMemo(() => (enabled ? { items, readers: READERS, save, remove, search, linkedFrom: LINKED_FROM } : undefined), [enabled, items, save, remove, search])

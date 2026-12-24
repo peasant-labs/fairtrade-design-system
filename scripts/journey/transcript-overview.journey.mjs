@@ -5,7 +5,7 @@ import { loadFixturePair } from '../mounted-parts.mjs'
 
 const CASES = 'scripts/testdata/transcript-overview-browser.yaml'
 const REQUIRED = 'scripts/testdata/transcript-overview-browser.manifest.yaml'
-const { fixture } = loadFixturePair(CASES, REQUIRED, { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', holds: 'requiredHoldNames', toolRows: 'requiredToolRowNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
+const { fixture } = loadFixturePair(CASES, REQUIRED, { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', holds: 'requiredHoldNames', refusals: 'requiredRefusalNames', toolRows: 'requiredToolRowNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
 // what the controls are called, stated once beside the cases
 const { names } = fixture
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
@@ -98,40 +98,64 @@ for (const row of fixture.searches) test(`transcript search split ${row.name}`, 
   await expect(page.locator(`#turn-${row.turn}`)).toBeInViewport()
 })
 
-for (const row of fixture.holds) test(`transcript search holds the line ${row.name}`, async ({ page }, info) => {
-  await page.emulateMedia({ reducedMotion: row.motion })
-  await open(page, info.project.name, row.viewport)
+/** Reads down to a turn and remembers a character of the line at the reading point, 40% down. */
+async function readAt(page, turn) {
   // past the band first: until it has gone, the transcript does not scroll
   await page.evaluate(() => { const band = document.querySelector('.txn-page'); band.scrollTop = band.scrollHeight })
   await expect.poll(async () => (await place(page)).past).toBe(true)
-  await page.evaluate((turn) => {
-    const stream = document.querySelector('.txn-stream'), at = document.getElementById(`turn-${turn}`)
-    stream.scrollTop += at.getBoundingClientRect().top - stream.getBoundingClientRect().top - stream.clientHeight * 0.3
-  }, row.turn)
+  await page.evaluate((at) => {
+    const stream = document.querySelector('.txn-stream'), row = document.getElementById(`turn-${at}`)
+    stream.scrollTop += row.getBoundingClientRect().top - stream.getBoundingClientRect().top - stream.clientHeight * 0.3
+  }, turn)
   await settled(page)
-  // a character of the line at the reading point, 40% down
-  await page.evaluate((turn) => {
-    const view = document.querySelector('.txn-stream').getBoundingClientRect(), prose = document.querySelector(`#turn-${turn} .txn-body`)
+  await page.evaluate((at) => {
+    const view = document.querySelector('.txn-stream').getBoundingClientRect(), prose = document.querySelector(`#turn-${at} .txn-body`)
     for (const down of [0, 12, 24, -12, 40, -40]) {
-      const at = document.caretPositionFromPoint(view.left + view.width / 2, view.top + view.height * 0.4 + down)
-      if (at?.offsetNode.nodeType !== Node.TEXT_NODE || !prose.contains(at.offsetNode)) continue
+      const found = document.caretPositionFromPoint(view.left + view.width / 2, view.top + view.height * 0.4 + down)
+      if (found?.offsetNode.nodeType !== Node.TEXT_NODE || !prose.contains(found.offsetNode)) continue
       window.lineRead = document.createRange()
-      window.lineRead.setStart(at.offsetNode, at.offset)
+      window.lineRead.setStart(found.offsetNode, found.offset)
       return
     }
-    throw new Error(`no text of turn ${turn} at the reading point`)
-  }, row.turn)
-  const line = () => page.evaluate(() => { if (!window.lineRead.startContainer.isConnected) throw new Error('the line was drawn again'); return window.lineRead.getBoundingClientRect().top })
+    throw new Error(`no text of turn ${at} at the reading point`)
+  }, turn)
+}
+const lineTop = (page) => page.evaluate(() => { if (!window.lineRead.startContainer.isConnected) throw new Error('the line was drawn again'); return window.lineRead.getBoundingClientRect().top })
+
+for (const row of fixture.holds) test(`transcript search holds the line ${row.name}`, async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: row.motion })
+  await open(page, info.project.name, row.viewport)
+  await readAt(page, row.turn)
   // measuring the borrowed room would set this and draw every turn again
   const column = () => page.locator('.txn-app').evaluate((app) => app.style.getPropertyValue('--txn-reader-width'))
-  const from = await line(), wide = await column()
+  const from = await lineTop(page), wide = await column()
   for (const [key, open] of [['ControlOrMeta+f', 1], ['Escape', 0]]) {
     await page.keyboard.press(key)
     await expect(page.locator('.txn-search-top')).toHaveCount(open)
     await settled(page)
-    expect(Math.abs(await line() - from), `${key} moved the line`).toBeLessThanOrEqual(1)
+    expect(Math.abs(await lineTop(page) - from), `${key} moved the line`).toBeLessThanOrEqual(1)
     expect(await column()).toBe(wide)
   }
+})
+
+for (const row of fixture.refusals) test(`transcript refused note holds the line ${row.name}`, async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: row.motion })
+  await open(page, info.project.name, row.viewport, 'ledger-long&notes=refused')
+  await readAt(page, row.turn)
+  await page.locator(`[data-note-turn="${row.turn}"]`).click()
+  await page.getByRole('textbox', { name: names.note, exact: true }).fill('do not lose me')
+  await page.locator('.txn-note').getByRole('button', { name: names.save, exact: true }).click()
+  if (row.inTools) await page.getByRole('button', { name: names.tools, exact: true }).click()
+  await page.getByRole('button', { name: row.inTools ? names.notes : names.notesCount, exact: true }).click()
+  await expect(page.locator('.txn-note')).toHaveCount(0)
+  await settled(page)
+  await readAt(page, row.turn)
+  const from = await lineTop(page)
+  // the margin is still closed here, so what follows measures the refusal opening it
+  await expect(page.locator('.txn-note')).toHaveCount(0)
+  await expect(page.locator('.txn-note [role="alert"]')).toBeAttached()
+  await settled(page)
+  expect(Math.abs(await lineTop(page) - from), 'the refusal moved the line').toBeLessThanOrEqual(1)
 })
 
 for (const row of fixture.toolRows) test(`transcript tool rows ${row.name}`, async ({ page }, info) => {
