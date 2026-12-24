@@ -5,14 +5,14 @@ import { loadFixturePair } from '../mounted-parts.mjs'
 
 const CASES = 'scripts/testdata/transcript-overview-browser.yaml'
 const REQUIRED = 'scripts/testdata/transcript-overview-browser.manifest.yaml'
-const { fixture } = loadFixturePair(CASES, REQUIRED, { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', holds: 'requiredHoldNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
+const { fixture } = loadFixturePair(CASES, REQUIRED, { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', holds: 'requiredHoldNames', toolRows: 'requiredToolRowNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
 // what the controls are called, stated once beside the cases
 const { names } = fixture
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
 
-async function open(page, theme, viewport) {
+async function open(page, theme, viewport, transcript = 'ledger-long') {
   await page.setViewportSize(viewport)
-  await page.goto(`${origin}/?app=transcript&transcript=ledger-long&fb=off&theme=${theme}#inuse`)
+  await page.goto(`${origin}/?app=transcript&transcript=${transcript}&fb=off&theme=${theme}#inuse`)
   await expect(page.locator('.txn-app')).toHaveAttribute('data-theme', theme)
   await page.evaluate(async () => { await document.fonts.ready; document.getElementById('inuse').scrollIntoView({ block: 'start', behavior: 'instant' }) })
 }
@@ -132,6 +132,19 @@ for (const row of fixture.holds) test(`transcript search holds the line ${row.na
     expect(Math.abs(await line() - from), `${key} moved the line`).toBeLessThanOrEqual(1)
     expect(await column()).toBe(wide)
   }
+})
+
+for (const row of fixture.toolRows) test(`transcript tool rows ${row.name}`, async ({ page }, info) => {
+  await open(page, info.project.name, row.viewport, row.transcript)
+  await expect(page.locator('.txn-tc-head:visible').first()).toBeVisible()
+  const faults = await page.evaluate(() => [...document.querySelectorAll('.txn-tc-head')].filter((head) => head.clientWidth > 0).flatMap((head) => {
+    const kind = head.querySelector('.kind')
+    return [
+      head.scrollWidth > head.clientWidth + 1 && `${kind.innerText} is ${head.scrollWidth} in ${head.clientWidth}`,
+      kind.clientWidth < kind.scrollWidth - 1 && `the name ${kind.innerText} is cut`,
+    ].filter(Boolean)
+  }))
+  expect(faults).toEqual([])
 })
 
 for (const row of fixture.graphs) test(`transcript graphs ${row.name}`, async ({ page }, info) => {

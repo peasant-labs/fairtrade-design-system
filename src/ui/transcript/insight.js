@@ -270,13 +270,17 @@ export const stepCells = (steps, limit) => cellsOf(steps, Math.max(1, Math.ceil(
 
 /**
  * The strip's cells. Up to `limit` prompts get a cell each; past that, neighbours in one group
- * share a cell, so the strip always fits its width.
+ * share a cell. A group never shares with the next one, so more groups than `limit` get a cell each.
  * @param {SessionInsight['groups']} groups
  * @param {number} limit
  * @returns {{ label: string | null, range: string, cells: StripCell[] }[]}
  */
 export function stripCells(groups, limit) {
   const total = groups.reduce((sum, group) => sum + group.steps.length, 0)
-  const size = Math.max(1, Math.ceil(total / limit))
+  const longest = Math.max(1, ...groups.map((group) => group.steps.length))
+  // every group rounds its cells up, so an even share can still be too many
+  const needed = (/** @type {number} */ each) => groups.reduce((sum, group) => sum + Math.ceil(group.steps.length / each), 0)
+  let size = Math.max(1, Math.ceil(total / limit))
+  while (size < longest && needed(size) > limit) size += 1
   return groups.map((group) => ({ label: group.label, range: stepRange(group.steps), cells: cellsOf(group.steps, size) }))
 }

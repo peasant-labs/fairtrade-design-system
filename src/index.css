@@ -2590,6 +2590,8 @@
   /* ---- tool calls + per-tool renderers ---- */
   .txn-toolcall { margin-top: var(--sp-2); }
   .txn-tc-head { grid-template-columns: auto minmax(0, auto) minmax(max-content, 1fr) max-content; cursor: pointer; width: 100%; text-align: left; background: var(--surface-2); border: 0; }
+  /* an arrow in front moves every part one column along */
+  .txn-tc-head:has(> .txn-tc-chev) { grid-template-columns: auto auto minmax(0, 1fr) max-content; }
   .txn-tc-head:hover { background: var(--surface-hover); }
   .txn-tc-chev { color: var(--ink-4); flex: none; }
   .txn-tc-head .kind { color: var(--olive); }

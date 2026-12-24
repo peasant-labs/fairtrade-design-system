@@ -8,8 +8,8 @@
 entries:
   - {name: home, id: home, label: home, inNav: true}
   - {name: village, id: village, label: online, inNav: false}
-  - {name: settings, id: settings, label: settings, inNav: true}
   - {name: analytics, id: analytics, label: metrics, inNav: true}
+  - {name: settings, id: settings, label: settings, inNav: true}
   - {name: changes, id: changes, label: changes, inNav: false}
   - {name: code map, id: map, label: code map, inNav: false}
 
@@ -23,7 +23,7 @@ deprecatedAlias:
 # What the graph demo must do with the registry.
 demo:
   initialSection: home
-  navLabels: [home, settings, metrics]
+  navLabels: [home, metrics, settings]
   # every entry mounts a non-empty body when selected by id (?section=<id> for route-only ones)
   bodies:
     - {name: home body, section: home, text: your sessions, tableCounts: ['showing 7 of 1,284']}

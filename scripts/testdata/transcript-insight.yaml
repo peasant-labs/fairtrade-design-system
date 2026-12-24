@@ -49,6 +49,19 @@ sessions:
       - {user: Three., at: 3}
       - {user: Four., at: 4}
       - {user: Five., at: 5}
+  uneven:
+    phases:
+      - {id: a, label: a, from: 0, to: 2}
+      - {id: b, label: b, from: 3, to: 5}
+      - {id: c, label: c, from: 6, to: 6}
+    turns:
+      - {user: One., at: 0}
+      - {user: Two., at: 1}
+      - {user: Three., at: 2}
+      - {user: Four., at: 3}
+      - {user: Five., at: 4}
+      - {user: Six., at: 5}
+      - {user: Seven., at: 6}
 
 # The strip of prompts: cells are "range failures". A session with more prompts than the strip can
 # draw puts neighbours in one cell, and that cell keeps every failure in it.
@@ -64,6 +77,14 @@ strips:
     limit: 3
     groups:
       - {label: null, range: '#1–5', cells: ['#1–2 1', '#3–4 0', '#5 0']}
+  # two prompts to a cell would make five cells, because each phase rounds up
+  - name: phases of uneven length stay within the limit
+    session: uneven
+    limit: 4
+    groups:
+      - {label: a, range: '#1–3', cells: ['#1–3 0']}
+      - {label: b, range: '#4–6', cells: ['#4–6 0']}
+      - {label: c, range: '#7', cells: ['#7 0']}
 
 # steps: one row per prompt; commands are in the order of most runs, then first seen.
 insights:

@@ -8,6 +8,7 @@ requiredInsightNames:
 requiredStripNames:
   - one cell per prompt
   - a long session shares its cells
+  - phases of uneven length stay within the limit
 requiredCommandNames:
   - a program with a subcommand
   - a flag is not a subcommand

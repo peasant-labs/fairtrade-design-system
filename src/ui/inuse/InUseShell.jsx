@@ -32,8 +32,8 @@ export const LocalAppSection = Object.freeze({
 export const LOCAL_APP_SECTIONS = Object.freeze([
   LocalAppSection.Home,
   LocalAppSection.Village,
-  LocalAppSection.Settings,
   LocalAppSection.Analytics,
+  LocalAppSection.Settings,
   LocalAppSection.Changes,
   LocalAppSection.Map,
 ])
