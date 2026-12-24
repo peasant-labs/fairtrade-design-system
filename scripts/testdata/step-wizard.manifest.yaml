@@ -35,6 +35,8 @@ requiredCaseNames:
   - a standalone rail keeps the name the host gives it
   - an empty head draws no head slot
   - a reachable marker jumps and a locked one does not
+  - an optional step has a dashed plus until it is complete
+  - a locked step is plain text and never jumps
   - the wizard walks continue and back through the frame
 
 requiredMutationNames:
@@ -56,7 +58,19 @@ requiredMutationNames:
   - the-rail-forgets-the-lone-word
   - footer progress loses the rail
   - footer marker announces the short label twice
+  - an optional step keeps its number
+  - a locked step stays a button
 mutations:
+  - name: an optional step keeps its number
+    file: src/ui/StepWizard.jsx
+    find: "step.optional === true && !isComplete"
+    replace: "false"
+    expectedDiagnostic: "an optional step has a dashed plus until it is complete: the marks must be"
+  - name: a locked step stays a button
+    file: src/ui/StepWizard.jsx
+    find: "step.locked === true && !isCurrent"
+    replace: "false"
+    expectedDiagnostic: "a locked step is plain text and never jumps: the marks must be"
   - name: the first label is centred
     file: src/ui/StepWizard.jsx
     find: "if (index === 0) return LABEL_PLACE.start"

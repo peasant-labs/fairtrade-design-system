@@ -30,6 +30,7 @@ requiredCaseNames:
   - host-folds-rows-and-hears-the-full-set
   - tree-keeps-its-own-folds-and-still-reports
   - host-facts-replace-the-tally
+  - harness-id-is-drawn-as-its-name
 requiredMutationNames:
   - ignore-host-state
   - no-descendant-cascade
@@ -39,7 +40,13 @@ requiredMutationNames:
   - previewed-row-loses-its-mark
   - rail-traces-no-rows
   - host-folds-are-ignored
+  - harness-id-is-printed
 mutations:
+  - name: harness-id-is-printed
+    file: src/ui/SelectionTree.jsx
+    find: 'isHarness(node.harness) ? providerDisplayName(node.harness).toLowerCase() : node.harness'
+    replace: 'node.harness'
+    expectedDiagnostic: 'harness-id-is-drawn-as-its-name'
   - name: ignore-host-state
     file: src/ui/SelectionTree.jsx
     find: 'checked: node.state === SelectionNodeState.All,'

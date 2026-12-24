@@ -65,7 +65,7 @@
    button/link, the focus ring comes from the global :focus-visible rule in
    src/index.css. nothing here suppresses it. */
 
-/* ── name (inline mark + slug) ───────────────────────────────────────────────
+/* ── name (inline mark + name) ───────────────────────────────────────────────
    no border — for prose / table cells. tighter gap than the chip. */
 .pv-name {
   display: inline-flex;

@@ -13,7 +13,7 @@ import { createElement } from 'react'
 
 /** @type {Parameters<typeof StepWizardFrame>[0]} */
 const frame = {
-  steps: [{ id: 'choose', label: 'choose', shortLabel: 'pick' }, { id: 'review', label: 'review' }],
+  steps: [{ id: 'choose', label: 'choose', shortLabel: 'pick', locked: true }, { id: 'review', label: 'review (optional)', optional: true }],
   current: 'choose',
   completed: new Set(['choose']),
   reachable: /** @type {ReadonlySet<string>} */ (new Set(['choose', 'review'])),

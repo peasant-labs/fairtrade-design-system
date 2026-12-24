@@ -126,8 +126,8 @@ for (const entry of fixture.harnesses) {
         )
       } else {
         check(
-          document.querySelector('.pv-name-label')?.textContent === entry.slug,
-          `${entry.slug}: Changes did not mount the canonical harness slug`,
+          document.querySelector('.pv-name-label')?.textContent === entry.accessibleName,
+          `${entry.slug}: Changes did not mount the harness's name`,
         )
       }
     }
@@ -195,14 +195,14 @@ if (check(!!mounted, 'mountedHarness must identify a fixture harness')) {
       && mark.querySelector('path')?.getAttribute('d') === fixture.mountedMark.path),
     `${mounted.slug}: mounted primitives did not render the authoritative Strike mark`,
   )
-  const mountedLabels = [...document.querySelectorAll('.pv-tag, .pv-name')].filter((node) => node.textContent?.trim() === mounted.slug)
-  check(mountedLabels.length === 2, `${mounted.slug}: tag and name did not both mount the canonical slug`)
+  const mountedLabels = [...document.querySelectorAll('.pv-tag, .pv-name')].filter((node) => node.textContent?.trim() === mounted.accessibleName)
+  check(mountedLabels.length === 2, `${mounted.slug}: tag and name did not both mount the harness's name`)
   const legendRows = [...document.querySelectorAll('.pv-legend-row')]
   check(
     legendRows.length === fixture.expectedHarnessCount,
     `mounted legend: expected ${fixture.expectedHarnessCount} rows, received ${legendRows.length}`,
   )
-  const mountedLegend = legendRows.find((row) => row.querySelector('.pv-legend-name')?.textContent === mounted.slug)
+  const mountedLegend = legendRows.find((row) => row.querySelector('.pv-legend-name')?.textContent === mounted.accessibleName)
   check(
     mountedLegend?.querySelector('.pv-legend-token')?.textContent === mounted.accent,
     `${mounted.slug}: accent ${mounted.accent} was not mounted in the legend`,

@@ -6,8 +6,8 @@
    turns that one wire value into the three things the UI needs:
 
      1. <ProviderIcon harness />  — the right REAL brand mark, single-color.
-     2. <ProviderTag  harness />  — a square hairline chip = mark + the harness
-        slug as a lowercase mono label.
+     2. <ProviderTag  harness />  — a square hairline chip = mark + the harness's
+        name as a lowercase mono label.
      3. <ProviderName harness /> + providerAccent() + <AccentLegend />  — the
         per-provider accent the real app paints the ASSISTANT side with.
 
@@ -107,10 +107,10 @@ export function ProviderIcon({ harness, size, accent = false, label, className =
 }
 
 /**
- * ProviderTag — a square hairline chip: the real mark + the lowercase harness slug.
+ * ProviderTag — a square hairline chip: the real mark + the harness's name, lowercase.
  *
  * the system's chip look (mono, hairline border, radius 0, lowercase chrome). the
- * mark sits to the left of the slug so the chip is never color-only: even fully
+ * mark sits to the left of the name so the chip is never color-only: even fully
  * monochrome it names the provider in words. pass `accent` to tint the mark.
  *
  * @param {object} props
@@ -125,16 +125,16 @@ export function ProviderTag({ harness, accent = false, className = '', ...rest }
   return (
     <span className={classes} {...rest}>
       <ProviderIcon harness={harness} accent={accent} />
-      <span className="pv-tag-label">{harness}</span>
+      <span className="pv-tag-label">{providerDisplayName(harness)}</span>
     </span>
   )
 }
 
 /**
- * ProviderName — mark + the harness slug as a plain inline label (no chip border).
+ * ProviderName — mark + the harness's name ("claude code") as a plain inline label (no chip border).
  *
  * the in-prose form: use it inline in a sentence or a table cell. pass `accent` to
- * tint BOTH the mark and the slug with the provider accent (the slug gets a
+ * tint BOTH the mark and the name with the provider accent (the name gets a
  * non-color cue regardless — it is real text, so it is readable mono-color too).
  *
  * @param {object} props
@@ -150,7 +150,7 @@ export function ProviderName({ harness, accent = false, className = '', ...rest 
   return (
     <span className={classes} style={style} {...rest}>
       <ProviderIcon harness={harness} />
-      <span className="pv-name-label">{harness}</span>
+      <span className="pv-name-label">{providerDisplayName(harness)}</span>
     </span>
   )
 }
@@ -177,7 +177,7 @@ export function AccentLegend({ className = '', ...rest }) {
         return (
           <li key={harness} className="pv-legend-row">
             <ProviderIcon harness={harness} accent className="pv-legend-mark" />
-            <span className="pv-legend-name">{harness}</span>
+            <span className="pv-legend-name">{providerDisplayName(harness)}</span>
             {/* swatch + token are direct grid children (the row is display:contents),
                 so each lands on its own track and the swatches share one left edge. */}
             <span

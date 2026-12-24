@@ -694,6 +694,9 @@ render the same system.
   and last labels cannot hold five characters, every label hides together and stays in the
   accessible name, and the numbers, the body heading and the foot's `step n / m` carry the rail. No
   label is ever cut with an ellipsis or allowed to leave the frame.
+- **Optional and locked steps:** a step marked `optional` shows a dashed "+" instead of a number until
+  it is complete, and its label says in words that it is optional. A step marked `locked` cannot be
+  opened from the rail, so it is plain text and not a button.
 - **Optional footer step rail:** `StepWizardFrame` can place the rail between the footer actions
   with `footerProgress`. The host may provide a step's `shortLabel` for the one-line visual rail;
   when absent its full `label` is shown instead. Markers keep the full supplied label and position

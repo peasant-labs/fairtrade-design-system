@@ -187,6 +187,29 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const actual = { jumps, locked }
       report.check(same(actual, row.expected), `${name}: jumps and locked markers must be ${JSON.stringify(row.expected)}, received ${JSON.stringify(actual)}`)
       await mounted.unmount()
+    } else if (row.kind === 'marks') {
+      // How each step is drawn: a button or plain text, its mark, whether the mark is spoken, and its look.
+      const jumps = []
+      const mounted = await mount(React.createElement(StepIndicator, {
+        steps: row.steps, current: row.current, completed: idSet(row.completed), reachable: idSet(row.reachable), onJump: (id) => jumps.push(id),
+      }))
+      const drawn = [...mounted.container.querySelectorAll('.swz-step')]
+      for (const step of drawn) await mounted.act(() => click(window, step))
+      const actual = {
+        jumps,
+        steps: drawn.map((step) => {
+          const mark = step.querySelector('.swz-mark')
+          return {
+            tag: step.tagName,
+            mark: mark.querySelector('svg') ? 'check' : spoken(mark),
+            spokenMark: mark.getAttribute('aria-hidden') !== 'true',
+            dashed: mark.classList.contains('swz-mark--optional'),
+            state: [...step.classList].find((name) => /--(current|complete|reachable|locked)$/.test(name))?.split('--')[1],
+          }
+        }),
+      }
+      report.check(same(actual, row.expected), `${name}: the marks must be ${JSON.stringify(row.expected)}, received ${JSON.stringify(actual)}`)
+      await mounted.unmount()
     } else if (row.kind === 'wizard') {
       const steps = stepsOf(row.count)
       const reported = []

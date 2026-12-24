@@ -222,6 +222,6 @@ export const StrikeMountedSurfaces = {
     expect(graphLegend).not.toBeNull()
     await expect(graphNode.style.getPropertyValue('--ft-gnode-accent')).toBe(`var(--${mountedProvider.accent})`)
     await expect(graphLegend.style.background).toBe(`var(--${mountedProvider.accent})`)
-    await expect(canvasElement.querySelector('.gmp-unlinked-session .pv-name-label')).toHaveTextContent(mountedProvider.slug)
+    await expect(canvasElement.querySelector('.gmp-unlinked-session .pv-name-label')).toHaveTextContent(mountedProvider.accessibleName)
   },
 }
