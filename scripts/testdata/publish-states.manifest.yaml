@@ -103,7 +103,7 @@ mutations:
     expectedDiagnostic: 'the scan failed with an action that runs it again: the popup must read "publish waits for the check."'
   - name: a cancel is marked as a warning
     file: src/ui/Publish.jsx
-    find: "const stoppedByPerson = state === 'stopped' && cancelled"
+    find: "const stoppedByPerson = stopped && cancelled"
     replace: "const stoppedByPerson = false && cancelled"
     expectedDiagnostic: "stopped by the person: no alert and no warning mark"
   - name: the cancel line's region appears with its words
