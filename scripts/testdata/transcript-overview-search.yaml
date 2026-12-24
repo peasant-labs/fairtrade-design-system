@@ -6,6 +6,11 @@ overview:
   - name: a whole session shows its ending and its counts
     props: {showOverview: true}
     text: [how it ended, '#28b', Implemented bounded CSV streaming, '15', '7', '8', '2', 'planning #1–6', export.ts, 5 edits, pnpm test, 3 runs, '#18 failed', 3 others]
+  - name: next to the reader's other sessions it leaves out the commands
+    props: {showOverview: true, usual: [{key: time, label: time, at: 0.9, usualAt: 0.25, note: longer than 9 in 10}, {key: tokens, label: tokens, at: 0.7, usualAt: 0.35, note: 2× your usual}]}
+    text: [files edited most, export.ts, next to your other sessions, your usual, time, longer than 9 in 10, tokens, 2× your usual]
+    absent: [commands run, pnpm test]
+  - {name: with nothing to compare the commands stay, props: {showOverview: true, usual: null}, text: [files edited most, commands run], absent: [next to your other sessions]}
   - {name: hidden it is one line, props: {showOverview: true, overviewOpen: false}, text: [overview, show], absent: [how it ended]}
   - {name: zen is for reading only, props: {showOverview: true, zen: true}, text: null}
   - name: a part of a session states its size and no counts

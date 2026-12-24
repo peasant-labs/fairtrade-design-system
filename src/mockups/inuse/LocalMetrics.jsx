@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { SessionMetrics } from '../../ui/analytics/index.js'
-import { Breadcrumb, Button } from '../../ui'
+import { ArrowRight, ExternalLink } from 'lucide-react'
+import { NoMetricsYet, SessionMetrics } from '../../ui/analytics/index.js'
+import { Breadcrumb, Button, ProviderIcon } from '../../ui'
 import { closed } from '../../ui/closed-value.js'
 import { AnalyticsView } from './GraphAnalytics.jsx'
-import { METRICS_NOW, METRICS_PROJECTS, METRICS_SESSIONS, REEDITED_FILES, EDITED_FILES } from './metrics-fixture.js'
+import { METRICS_NOW, METRICS_PROJECTS, METRICS_PROMPTS, METRICS_SESSIONS } from './metrics-fixture.js'
 
 const MetricsDemo = Object.freeze({ Empty: closed('empty', 'before the first session'), Overview: closed('overview', 'the earlier overview') })
 
@@ -22,13 +23,21 @@ export default function MetricsView({ theme }) {
           sessions={METRICS_SESSIONS} now={METRICS_NOW} projectKey={project}
           title={METRICS_PROJECTS[project]} titleIsContent
           breadcrumb={<Breadcrumb items={[{ label: 'metrics', href: '#metrics', onClick: (event) => { event.preventDefault(); setProject(null) } }, { label: METRICS_PROJECTS[project] }]} />}
-          editedFiles={EDITED_FILES} reeditedFiles={REEDITED_FILES}
+          actions={<a className="btn btn-secondary" href="#sessions" onClick={(event) => event.preventDefault()}>sessions <ArrowRight size={14} aria-hidden="true" /></a>}
+          prompts={METRICS_PROMPTS}
         />
       ) : (
         <SessionMetrics
           sessions={shown === MetricsDemo.Empty.wire ? [] : METRICS_SESSIONS} now={METRICS_NOW}
-          projectHref={(key) => `#${key}`} LinkComponent={LinkComponent}
-          empty={<><p>Your metrics start with the first session indexed on this computer.</p><Button>index your sessions</Button></>}
+          projectHref={(key) => `#${key}`} LinkComponent={LinkComponent} onProjectOpen={setProject}
+          empty={(
+            <NoMetricsYet
+              actions={<><Button variant="primary">index your sessions</Button><a className="btn btn-secondary" href="#docs" onClick={(event) => event.preventDefault()}>how indexing works <ExternalLink size={14} aria-hidden="true" /></a></>}
+              note={<>or run <kbd className="kbd">/peasant</kbd> in your harness {['claude-code', 'codex', 'cursor', 'gemini-cli', 'opencode'].map((harness) => <ProviderIcon key={harness} harness={harness} />)}</>}
+            >
+              Your metrics start with the first session indexed on this computer.
+            </NoMetricsYet>
+          )}
         />
       )}
     </div>

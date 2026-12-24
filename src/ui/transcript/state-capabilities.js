@@ -208,6 +208,7 @@ export const Presentation = Object.freeze({ Classic: 'classic', Ledger: 'ledger'
  * @property {boolean} [showOverview]                                  default false: a full-width band above the rails says how the session ended, its counts, its steps and its files, and scrolls away into the transcript
  * @property {boolean} [overviewOpen]                                  controlled half of the band's hide and show; defaults open
  * @property {(open: boolean) => void} [onOverviewOpenChange]
+ * @property {readonly import('../analytics/session-metrics.js').UsualComparison[] | null} [usual]  this session next to the reader's own others, from `compareWithUsual`. The overview then shows it beside the files, where the commands are otherwise
  * @property {boolean} [showGraphs]                                    default false: the graph view becomes `graphs`, seven drawings of this session worked out in the page. Every pick leads back to its turns
  * @property {import('./whole-document.js').WholeDocument} [wholeDocument]  for a host that loads a session in parts: how to read all of it. Search, the overview and the graphs say what they cover until it is ready, and the graphs ask for it when they open
  * @property {import('./transcript-notes.js').TranscriptNotes} [notes]            notes in the margin beside the turns. The host reads and saves them; omitted renders no control

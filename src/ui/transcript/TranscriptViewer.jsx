@@ -363,6 +363,7 @@ export default function TranscriptViewer({
   showGraphs = false,
   overviewOpen: overviewOpenProp,
   onOverviewOpenChange,
+  usual,
   wholeDocument,
   notes,
   footer,
@@ -2301,6 +2302,7 @@ export default function TranscriptViewer({
           open={overviewOpen}
           onOpenChange={setOverviewOpen}
           onJump={(idx) => jumpTo(idx, { switchTab: false })}
+          usual={usual}
           heading={PhaseHeading}
         />
       )}

@@ -767,6 +767,8 @@ import { buildPositionedDemo, POSITIONED_DEMO_SCENARIOS } from './positioned-fix
 import { usePositionedTranscript, PositionedLanding } from '../../ui/transcript/positioned-read.js'
 import nestingSource from '../../../scripts/testdata/transcript-nesting.yaml?raw'
 import { integrityBoundProps } from './integrity-fixture.js'
+import { compareWithUsual } from '../../ui/analytics/session-metrics.js'
+import { METRICS_SESSIONS } from './metrics-fixture.js'
 import { usePublishFlow } from './PublishFlowDemo.jsx'
 import ContextTranscriptDemo from './ContextTranscriptDemo.jsx'
 
@@ -1152,6 +1154,7 @@ ${mermaidGlyphs.source}
   // The ledger reading layout: the viewer reports every rail/zen change as one layout
   // object. The demo has no host sidebar, so `host` is carried but renders nothing here.
   const [sidebarLayout, setSidebarLayout] = useState({ outline: true, filters: true, host: true })
+  const usual = useMemo(() => compareWithUsual([...METRICS_SESSIONS, vm.session], vm.session.id), [vm])
   // the local app owns the header row: the publish bar (status, one action, more) and its popup.
   const publish = usePublishFlow(vm)
   // `?transcript=ledger-long&notes=refused` shows what happens to a note the host cannot save
@@ -1166,6 +1169,7 @@ ${mermaidGlyphs.source}
         showOutcome={false}
         showSearchTrigger
         showOverview={!search || search === 'ledger-long'}
+        usual={usual}
         showGraphs={!search || search === 'ledger-long'}
         notes={notes}
         presentation={ledger ? 'ledger' : 'classic'}

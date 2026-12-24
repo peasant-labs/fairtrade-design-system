@@ -4983,6 +4983,12 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-ov-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
 .txn-ov-figure { color: var(--ink-3); white-space: nowrap; }
 .txn-ov-bar { display: block; block-size: var(--sp-2); background: var(--amber-dim); }
+/* this session is the bar; the tick across it is the usual one, and the key beside the title says so */
+.txn-ov-usual { grid-template-columns: 5.5rem minmax(0, 1fr) 11rem; }
+.txn-ov-scale { position: relative; display: block; background: linear-gradient(var(--rule-strong), var(--rule-strong)) center / 100% var(--stroke-hairline) no-repeat; }
+.txn-ov-tick { position: absolute; inset-block: calc(-1 * var(--sp-1)); inline-size: var(--stroke-emphasis); transform: translateX(-50%); background: var(--ink-2); }
+.txn-ov-key { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.txn-ov-key::before { content: ''; inline-size: var(--stroke-emphasis); block-size: var(--sp-4); background: var(--ink-2); }
 .txn-ov-failed { justify-self: start; color: var(--danger); text-decoration: underline; text-underline-offset: var(--sp-1); }
 .txn-ov-failed:hover { color: var(--danger); text-decoration-thickness: var(--stroke-emphasis); }
 @container txn-overview (width < 48rem) {

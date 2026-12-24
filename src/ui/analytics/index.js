@@ -19,7 +19,7 @@ export { default as ProjectOverview } from './ProjectOverview.jsx'
 export { default as ChartCard } from './ChartCard.jsx'
 export { default as ContributorTable } from './ContributorTable.jsx'
 export { default as SessionMetrics } from './SessionMetrics.jsx'
-export { MetricTotals, PeriodBars, RankedBars, UsualSession, WorkHours } from './metric-parts.jsx'
+export { MetricTotals, NoMetricsYet, PeriodBars, RankedBars, UsualSession, WorkHours } from './metric-parts.jsx'
 
 /* ── pure metric functions (runtime) ─────────────────────────────────────────── */
 export {
@@ -37,7 +37,7 @@ export {
   sessionStats,
   perContributorBreakdown,
 } from './metrics.js'
-export { summarizeSessions } from './session-metrics.js'
+export { compareWithUsual, summarizeSessions } from './session-metrics.js'
 export { median, percentile, medianAndP90 } from './stats.js'
 export { weekKey, dayKey, daysBetween, parseTime, isoDate } from './time.js'
 
@@ -56,8 +56,10 @@ export {
 /** @typedef {import('./types.js').AnalyticsSessionOutcome} AnalyticsSessionOutcome */
 /** @typedef {import('./types.js').ProjectOverviewSectionKey} ProjectOverviewSectionKey */
 /** @typedef {import('./session-metrics.js').MetricsSession} MetricsSession */
+/** @typedef {import('./session-metrics.js').MetricsPrompt} MetricsPrompt */
 /** @typedef {import('./session-metrics.js').MetricsSummary} MetricsSummary */
 /** @typedef {import('./session-metrics.js').MetricsPeriod} MetricsPeriod */
+/** @typedef {import('./session-metrics.js').UsualComparison} UsualComparison */
 
 /* ── payload + record types (JSDoc re-exports; erased at build) ───────────────── */
 /** @typedef {import('./types.js').AnalyticsSessionRecord} AnalyticsSessionRecord */

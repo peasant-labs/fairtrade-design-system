@@ -6,7 +6,7 @@ import { loadFixturePair, withMountedSource, createReport, click } from './mount
 
 const CASES = 'scripts/testdata/session-metrics.yaml'
 const REQUIRED = 'scripts/testdata/session-metrics.manifest.yaml'
-const { fixture } = loadFixturePair(CASES, REQUIRED, { summaries: 'requiredSummaryNames', patterns: 'requiredPatternNames', page: 'requiredPageNames' })
+const { fixture } = loadFixturePair(CASES, REQUIRED, { summaries: 'requiredSummaryNames', patterns: 'requiredPatternNames', comparisons: 'requiredComparisonNames', page: 'requiredPageNames' })
 const report = createReport('session metrics')
 const now = new Date(fixture.now)
 const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null
@@ -19,7 +19,7 @@ const sessionsOf = (row) => fixture.sessions
   .map((session) => Object.fromEntries(Object.entries(session).filter(([key]) => !(row.drop ?? []).includes(key) && !(row.dropFrom?.[session.id] ?? []).includes(key))))
 
 await withMountedSource(async ({ load, mount, window, React }) => {
-  const { MetricsRange, metricsRangeOf, summarizeSessions } = await load('/src/ui/analytics/session-metrics.js')
+  const { MetricsRange, metricsRangeOf, compareWithUsual, summarizeSessions } = await load('/src/ui/analytics/session-metrics.js')
   const { default: SessionMetrics } = await load('/src/ui/analytics/SessionMetrics.jsx')
 
   const read = (summary) => ({
@@ -47,15 +47,27 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const got = read(summarizeSessions(sessions, { range: MetricsRange.TwelveWeeks, now }))
     for (const [key, value] of Object.entries(row.want)) same(`${row.name}: ${key}`, got[key], value)
   }
+  for (const row of fixture.comparisons) {
+    const session = (id, value) => ({ ...fixture.sessions[0], id, durationMins: value, totalTokens: value, toolCallCount: value })
+    const others = Array.from({ length: row.others }, (_, index) => session(String(index), row.zero ? 0 : row.same ? 10 : (index + 1) * 10))
+    const own = Object.fromEntries(Object.entries(session('this', row.value)).filter(([key]) => !row.unknown?.includes(key)))
+    const got = compareWithUsual(row.missing ? others : [...others, own], 'this')
+    same(row.name, got && got.map((one) => `${one.label} ${one.note}`), row.want)
+    if (row.want) same(`${row.name}: where the bar and the tick stand`, [got[0].at, got[0].usualAt].map((at) => Number(at.toFixed(2))), [row.at, row.usualAt])
+  }
   for (const row of fixture.page) {
-    const mounted = await mount(React.createElement(SessionMetrics, { sessions: sessionsOf(row), now, range: MetricsRange.FourWeeks, empty: 'index your sessions', ...(row.href ? { projectHref: (key) => `/analytics/${key}` } : {}) }))
+    const opened = []
+    const mounted = await mount(React.createElement(SessionMetrics, { sessions: sessionsOf(row), now, range: MetricsRange.FourWeeks, empty: 'index your sessions', onProjectOpen: (key) => opened.push(key), ...(row.projectKey ? { projectKey: row.projectKey } : {}), ...(row.prompts ? { prompts: fixture.prompts, promptsCut: !!row.promptsCut } : {}), ...(row.href ? { projectHref: (key) => `/analytics/${key}` } : {}) }))
     const all = (selector) => [...mounted.container.querySelectorAll(selector)]
     const part = (title) => all('.gan-m-part').find((node) => text(node.querySelector('h2')) === title)
     const names = (title) => [...(part(title)?.querySelectorAll('li') ?? [])].map(text)
-    if (row.press) { await mounted.act(async () => { click(window, all('.gan-m-ranked button').find((node) => text(node).startsWith(row.press))) }); await mounted.settle(20) }
+    const press = async (selector, test) => { await mounted.act(async () => { click(window, all(selector).find(test)) }); await mounted.settle(20) }
+    if (row.menu) await press('.menu-trigger', (node) => node.getAttribute('aria-label') === row.menu)
+    if (row.press) await press(row.menu ? '.menu-pop:not([hidden]) [role="menuitem"]' : '.gan-m-ranked button', (node) => text(node).startsWith(row.press))
     const got = {
       totals: all('.gan-m-totals li').map(text), title: text(part('sessions per day')?.querySelector('h2')), bars: all('.gan-m-bars > span').length,
       harnesses: names('by harness'), usual: !!part('your usual session'), pressed: all('.gan-m-ranked [aria-pressed="true"]').map(text), clear: all('.gan-m-clear').length === 1,
+      opened, menus: all('.menu-trigger').map((node) => node.getAttribute('aria-label')), parts: all('.gan-m-part > header h2, .gan-m-tabletitle').map(text), files: names('files edited most'), again: names('edited again in the same session'), unit: text(part('files edited most')?.querySelector('.gan-m-aside')),
       links: all('.gan-m-ranked a').map((node) => node.getAttribute('href')), empty: text(mounted.container.querySelector('.gan-m-empty p') ?? mounted.container.querySelector('.gan-m-empty')),
     }
     for (const [key, value] of Object.entries(row.want)) same(`${row.name}: ${key}`, got[key], value)

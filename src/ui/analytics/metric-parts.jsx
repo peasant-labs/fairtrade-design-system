@@ -92,12 +92,18 @@ export function PeriodBars({ title, aside, bucket, periods, unit }) {
   )
 }
 
+/** A file's own name is what tells two rows apart, so its folders are cut first. @param {{ path: string }} props */
+function PathName({ path }) {
+  const name = path.lastIndexOf('/') + 1
+  return <span className="gan-m-path"><bdi>{path.slice(0, name)}</bdi><bdi>{path.slice(name)}</bdi></span>
+}
+
 /**
  * Names and their counts, most first. A row is a link, a button that filters, or text.
  * @param {object} props
  * @param {string} props.title
  * @param {React.ReactNode} [props.aside]
- * @param {{ key: string, label: string, value: number, icon?: React.ReactNode, chrome?: boolean, href?: string, onPress?: () => void, pressed?: boolean, muted?: boolean }[]} props.rows  `chrome` lowercases a name that is ours, never a person's own words
+ * @param {{ key: string, label: string, value: number, icon?: React.ReactNode, chrome?: boolean, path?: boolean, href?: string, onPress?: () => void, pressed?: boolean, muted?: boolean }[]} props.rows  `chrome` lowercases a name that is ours, never a person's own words; `path` cuts a long name before its last part
  * @param {number} [props.limit]          the rows shown before the rest are added up
  * @param {boolean} [props.wide]          the bar beside the name instead of under it
  * @param {React.ElementType} [props.LinkComponent]
@@ -114,7 +120,7 @@ export function RankedBars({ title, aside, rows, limit = 6, wide = false, LinkCo
       <PartHead title={title} id={id}>{aside && <span className="gan-m-aside tnum">{aside}</span>}</PartHead>
       <ul className="gan-m-ranked" data-wide={wide || undefined}>
         {rows.slice(0, cut).map((row) => {
-          const body = <><span className="gan-m-name" data-chrome={row.chrome || undefined} title={row.label}>{row.icon}<bdi>{row.label}</bdi></span> <span className="gan-m-value tnum">{formatInteger(row.value)}</span><i style={{ '--at': row.value / most }} /></>
+          const body = <><span className="gan-m-name" data-chrome={row.chrome || undefined} title={row.label}>{row.icon}{row.path ? <PathName path={row.label} /> : <bdi>{row.label}</bdi>}</span> <span className="gan-m-value tnum">{formatInteger(row.value)}</span><i style={{ '--at': row.value / most }} /></>
           return (
             <li key={row.key} data-muted={row.muted || undefined}>
               {row.href ? <LinkComponent href={row.href}>{body}</LinkComponent>
@@ -179,5 +185,28 @@ export function UsualSession({ rows }) {
         ))}</tbody>
       </table>
     </section>
+  )
+}
+
+const OUTLINE = [20, 35, 27, 47, 40, 65, 30, 55, 75, 52, 70, 95]
+
+/**
+ * The page before the first session: what is missing, how to start, and where the bars will stand.
+ * @param {object} props
+ * @param {React.ReactNode} props.children   what fills the page
+ * @param {React.ReactNode} [props.actions]  the way to start, then where to read more
+ * @param {React.ReactNode} [props.note]     another way to start, outside this page
+ */
+export function NoMetricsYet({ children, actions, note }) {
+  return (
+    <div className="gan-m-none">
+      <div className="gan-m-none-say">
+        <h2>no sessions yet</h2>
+        <p>{children}</p>
+        {actions && <div className="gan-m-none-actions">{actions}</div>}
+        {note && <div className="gan-m-none-note">{note}</div>}
+      </div>
+      <div className="gan-m-outline" aria-hidden="true">{OUTLINE.map((height, index) => <i key={index} style={{ '--at': height / 100 }} />)}</div>
+    </div>
   )
 }

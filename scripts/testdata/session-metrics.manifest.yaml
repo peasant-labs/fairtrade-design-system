@@ -14,18 +14,41 @@ requiredPatternNames:
   - ten are enough for a usual session
   - twenty with one clear peak name it
   - a tie names nothing
+requiredComparisonNames:
+  - a session past nearly all the others
+  - a session under nearly all the others
+  - a session near the middle
+  - a session above the middle says how far
+  - a session below the middle
+  - sessions that are all the same
+  - sessions with nothing in them
+  - a figure this session does not know is left out
+  - nine others are too few to compare with
+  - a session that is not in the list
 requiredPageNames:
   - the page states what the numbers are
   - an unknown total is left out
   - a harness in the list filters the page and can be taken off again
   - a project opens its own page
+  - the harness menu filters the page
+  - the project menu opens the project
+  - one harness and one project have nothing to choose
+  - a project's page says what is edited there
+  - a harness filter keeps to the files of its sessions
+  - a project's page without its files
   - a range with nothing in it says so
   - no sessions at all shows the host's way to get some
 requiredMutationNames:
+  - a session is compared with itself
   - an unknown total becomes zero
   - a usual session from too few
   - a filter empties its own list
 mutations:
+  - name: a session is compared with itself
+    file: src/ui/analytics/session-metrics.js
+    find: "other.id === id ? undefined : read(other)"
+    replace: "read(other)"
+    expectedDiagnostic: "nine others are too few to compare with"
   - name: an unknown total becomes zero
     file: src/ui/analytics/session-metrics.js
     find: "typeof value !== 'number' ? null : "
