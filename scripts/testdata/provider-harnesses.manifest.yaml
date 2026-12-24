@@ -35,7 +35,7 @@ mutations:
     target: provider-policy
     find: Google Antigravity
     replace: Gemini CLI
-    expectedFailedCheckCount: 2
+    expectedFailedCheckCount: 3
     expectedError: "antigravity: accessible name"
   - name: antigravity-accent-is-observable
     target: provider-policy
@@ -46,7 +46,7 @@ mutations:
   - name: strike-accessible-name-is-observable
     target: provider-policy
     strategy: mutate-strike-display-name
-    expectedFailedCheckCount: 3
+    expectedFailedCheckCount: 6
     expectedError: "strike: accessible name"
   - name: strike-brand-is-observable
     target: provider-policy
