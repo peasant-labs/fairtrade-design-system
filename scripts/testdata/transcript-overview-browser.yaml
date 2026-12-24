@@ -13,6 +13,16 @@ holds:
   - {name: on a desktop with motion, viewport: {width: 1440, height: 900}, motion: no-preference, turn: 42}
   - {name: on a phone, viewport: {width: 390, height: 844}, motion: reduce, turn: 28}
   - {name: on a phone with motion, viewport: {width: 390, height: 844}, motion: no-preference, turn: 42}
+# A link to `turn` lands: the counter and the marked card of the user turns name that turn until the reader
+# scrolls by `wheel`. Its neighbours are short, so the next turn is also on screen, at the reading point.
+landings:
+  - {name: near the start, viewport: {width: 1440, height: 900}, notes: true, turn: 3, counter: 4 of 63, rail: '#2', wheel: 1200}
+  - {name: on a turn with a note, viewport: {width: 1440, height: 900}, notes: true, turn: 42, counter: 43 of 63, rail: '#18', wheel: 1200}
+  - {name: on a turn without its note, viewport: {width: 1440, height: 900}, notes: false, turn: 42, counter: 43 of 63, rail: '#18', wheel: 1200}
+  - {name: on the last turn, viewport: {width: 1440, height: 900}, notes: true, turn: 68, counter: 63 of 63, rail: '#28', wheel: -1200}
+  # turn 59 has no words, so its work is drawn in the card before it, and that card is the one counted
+  - {name: on a turn without words, viewport: {width: 1440, height: 900}, notes: true, turn: 59, counter: 57 of 63, rail: '#25', wheel: -1200}
+  - {name: on a phone, viewport: {width: 390, height: 844}, notes: true, turn: 6, counter: 7 of 63, rail: '#3', wheel: 1200}
 # A note on `turn` is saved and its margin closed; the host then refuses, and the margin opens again.
 refusals:
   - {name: on a desktop, viewport: {width: 1440, height: 900}, motion: reduce, inTools: false, turn: 28}

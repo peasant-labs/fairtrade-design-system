@@ -1,10 +1,10 @@
 cases:
-  - name: source viewer mounts and positions without selecting or writing history
+  - name: source viewer mounts and selects the linked turn without writing history
     initialKind: turn
     initialTurn: 42
     turns: [0, 42]
     expectedScrolls: [turn:42]
-    expectedCallbacks: []
+    expectedCallbacks: [active:42]
     expectedHistory: []
     expectedContains: txn-app
 returnCases:
