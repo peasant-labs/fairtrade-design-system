@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { isHarness } from '@peasant-labs/schema'
 import BrandMark from './BrandMark.jsx'
 import Checkbox from './Checkbox.jsx'
 import { formatInteger } from './format.js'
+import { providerDisplayName } from './provider-policy.js'
 import {
   childCountNoun,
   parseNodeKind,
@@ -24,7 +26,8 @@ import './SelectionTree.css'
  * @property {string | import('./selection-tree-values.js').SelectionNodeState} state host-supplied tri-state. Drawn as given.
  * @property {string} label user content. Rendered with its case unchanged.
  * @property {string} [sessionId] session identity; for session rows the server sets it equal to id, which is reported.
- * @property {string} [harness] provider name, shown as given when present.
+ * @property {string} [harness] the harness's id, drawn as its mark and its name ("claude code"). An id
+ *   that is not a schema Harness is shown as given.
  * @property {number} [childCount] displayed as given. Not counted from children. The noun after it
  *   names the kind of the row's child rows: "project: 6 branches", "branch: 1 session", and
  *   "session: 2 child sessions" for the sessions a session started.
@@ -282,7 +285,7 @@ function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse,
           {node.harness && (
             <span className="st-harness">
               <BrandMark name={node.harness} />
-              <span className="st-harness-name">{node.harness}</span>
+              <span className="st-harness-name">{isHarness(node.harness) ? providerDisplayName(node.harness).toLowerCase() : node.harness}</span>
             </span>
           )}
         </span>

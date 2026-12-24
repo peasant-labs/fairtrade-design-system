@@ -132,6 +132,10 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     if (expected.noStorage) {
       report.check(!source.includes('localStorage') && !source.includes('sessionStorage'), `${row.name}: the tree must not store a second copy`)
     }
+    if (expected.harnessNames) {
+      const names = Object.fromEntries(Object.keys(expected.harnessNames).map((id) => [id, root.querySelector(`[data-node-id="${id}"] > .st-row .st-harness-name`)?.textContent ?? null]))
+      report.check(JSON.stringify(names) === JSON.stringify(expected.harnessNames), `${row.name}: harness names expected ${JSON.stringify(expected.harnessNames)}, received ${JSON.stringify(names)}`)
+    }
     if (expected.facts) {
       for (const [id, facts] of Object.entries(expected.facts)) {
         const rowEl = root.querySelector(`[data-node-id="${id}"] > .st-row`)

@@ -115,6 +115,24 @@ function HostedWizard(props) {
   )
 }
 
+/* three finished steps the rail cannot reopen, then an optional one with no number */
+export const OptionalAndLocked = {
+  decorators: frame('wide'),
+  render: () => (
+    <StepIndicator
+      steps={[
+        { id: 'use', label: "how you'll use", locked: true },
+        { id: 'privacy', label: 'import & privacy', locked: true },
+        { id: 'save', label: 'review & save', locked: true },
+        { id: 'first', label: 'first sessions (optional)', optional: true },
+      ]}
+      current="first"
+      completed={new Set(['use', 'privacy', 'save'])}
+      aria-label="setup steps"
+    />
+  ),
+}
+
 /* the rail already shows the position, so the host hides the visible count; it is still spoken */
 export const WithoutCount = {
   decorators: frame('panel'),

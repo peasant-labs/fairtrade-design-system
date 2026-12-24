@@ -348,6 +348,14 @@ cases:
     expect:
       labels: [ledger, Fix rounding, marketing, Dark footer]
 
+  # The id becomes the name people write. An unknown id is shown as given.
+  - name: harness-id-is-drawn-as-its-name
+    nodes:
+      - {id: session-a, kind: session, state: none, label: Fix rounding, harness: claude-code}
+      - {id: session-b, kind: session, state: none, label: Dark footer, harness: some-new-tool}
+    expect:
+      harnessNames: {session-a: claude code, session-b: some-new-tool}
+
   # The host's own words at the row's end replace the kind and the count.
   - name: host-facts-replace-the-tally
     nodes:

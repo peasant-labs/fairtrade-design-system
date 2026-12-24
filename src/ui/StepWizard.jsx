@@ -21,6 +21,10 @@ import './StepWizard.css'
  * @property {string} id     stable id for the step (aria wiring + completed/reachable sets)
  * @property {React.ReactNode} label  the full host-supplied step label
  * @property {string} [shortLabel] optional concise visual label for a footer rail; `label` remains its accessible name
+ * @property {boolean} [optional] the step may be skipped: a dashed "+" stands in for its number until it is complete.
+ *   The mark is not spoken, so `label` says in words that the step is optional.
+ * @property {boolean} [locked] the step cannot be opened from the rail, even when complete or reachable. Its marker and
+ *   label are then plain text and not a button. The current step is unaffected.
  */
 
 /* where a step's label hangs under its marker. a label is wider than the 28px marker, so a label
@@ -203,7 +207,8 @@ export function StepIndicator({
         const isCurrent = step.id === current
         const isComplete = completed.has(step.id)
         // a marker is navigable if it's done, or explicitly reachable — but never the current one.
-        const canJump = !isCurrent && (isComplete || reachable.has(step.id))
+        const isPlain = step.locked === true && !isCurrent
+        const canJump = !isCurrent && !isPlain && (isComplete || reachable.has(step.id))
         const isLocked = !isCurrent && !canJump
 
         const stateClass = isCurrent
@@ -216,26 +221,37 @@ export function StepIndicator({
 
         // the connector behind a marker reads "done" once the previous step is complete.
         const prevDone = idx > 0 && completed.has(steps[idx - 1].id)
+        const isUnnumbered = step.optional === true && !isComplete
+
+        const content = (
+          <>
+            {singleLine && <span className="swz-sr-only">step {idx + 1} of {steps.length}, {step.shortLabel != null ? step.label : null}</span>}
+            <span className={isUnnumbered ? 'swz-mark swz-mark--optional' : 'swz-mark'} aria-hidden={singleLine || isUnnumbered || undefined}>
+              {isComplete
+                ? <Check className="swz-mark-check" size={14} aria-hidden="true" />
+                : isUnnumbered ? '+' : idx + 1}
+            </span>
+            <span className={`swz-label swz-label--${labelPlace(idx, steps.length)}`} aria-hidden={singleLine && step.shortLabel != null ? true : undefined}>{labelWords(singleLine ? step.shortLabel ?? step.label : step.label)}</span>
+          </>
+        )
 
         return (
           <div key={step.id} className="swz-cell" style={{ flex: idx === 0 ? '0 0 auto' : '1 1 0' }}>
             {idx > 0 && <span className={`swz-line${prevDone ? ' swz-line--done' : ''}`} aria-hidden="true" />}
-            <button
-              type="button"
-              className={`swz-step ${stateClass}`}
-              onClick={() => { if (canJump) onJump?.(step.id) }}
-              disabled={isLocked}
-              aria-current={isCurrent ? 'step' : undefined}
-              aria-disabled={isLocked || undefined}
-            >
-              {singleLine && <span className="swz-sr-only">step {idx + 1} of {steps.length}, {step.shortLabel != null ? step.label : null}</span>}
-              <span className="swz-mark" aria-hidden={singleLine || undefined}>
-                {isComplete
-                  ? <Check className="swz-mark-check" size={14} aria-hidden="true" />
-                  : idx + 1}
-              </span>
-              <span className={`swz-label swz-label--${labelPlace(idx, steps.length)}`} aria-hidden={singleLine && step.shortLabel != null ? true : undefined}>{labelWords(singleLine ? step.shortLabel ?? step.label : step.label)}</span>
-            </button>
+            {isPlain ? (
+              <span className={`swz-step ${stateClass} swz-step--plain`}>{content}</span>
+            ) : (
+              <button
+                type="button"
+                className={`swz-step ${stateClass}`}
+                onClick={() => { if (canJump) onJump?.(step.id) }}
+                disabled={isLocked}
+                aria-current={isCurrent ? 'step' : undefined}
+                aria-disabled={isLocked || undefined}
+              >
+                {content}
+              </button>
+            )}
           </div>
         )
       })}

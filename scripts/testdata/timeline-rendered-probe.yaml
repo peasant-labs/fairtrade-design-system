@@ -66,7 +66,7 @@ changesOverflow:
   thirdSessionTitle: Verify map session links
   sessionId: session-map-links
   sourceText: commit c1d4a3
-  providerHarness: cursor
+  providerName: Cursor
   expectedHistoryHashes:
     - tip:feat/map-review-contribute
     - c1d4a3

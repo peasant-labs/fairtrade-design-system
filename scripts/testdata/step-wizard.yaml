@@ -160,6 +160,32 @@ cases:
     clicks: [sessions, redaction, welcome]
     expected: {jumps: [sessions, welcome], locked: [redaction]}
 
+  # kind marks: how each step is drawn. Every step is clicked, and only a button that can jump reports.
+  - name: an optional step has a dashed plus until it is complete
+    kind: marks
+    steps: [{id: a, label: first}, {id: b, label: second (optional), optional: true}, {id: c, label: third (optional), optional: true}, {id: d, label: fourth}]
+    current: c
+    completed: [a, b]
+    expected:
+      jumps: [a, b]
+      steps:
+        - {tag: BUTTON, mark: check, spokenMark: true, dashed: false, state: complete}
+        - {tag: BUTTON, mark: check, spokenMark: true, dashed: false, state: complete}
+        - {tag: BUTTON, mark: +, spokenMark: false, dashed: true, state: current}
+        - {tag: BUTTON, mark: '4', spokenMark: true, dashed: false, state: locked}
+  - name: a locked step is plain text and never jumps
+    kind: marks
+    steps: [{id: a, label: first, locked: true}, {id: b, label: second, locked: true}, {id: c, label: third, locked: true}]
+    current: b
+    completed: [a]
+    reachable: [a, b, c]
+    expected:
+      jumps: []
+      steps:
+        - {tag: SPAN, mark: check, spokenMark: true, dashed: false, state: complete}
+        - {tag: BUTTON, mark: '2', spokenMark: true, dashed: false, state: current}
+        - {tag: SPAN, mark: '3', spokenMark: true, dashed: false, state: locked}
+
   # kind wizard: the uncontrolled wizard, built on the frame, walks its steps.
   - name: the wizard walks continue and back through the frame
     kind: wizard

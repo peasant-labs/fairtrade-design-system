@@ -9,6 +9,7 @@ import {
   HARNESSES,
   PROVIDER_ACCENT,
 } from './ProviderIcon.jsx'
+import { providerDisplayName } from './provider-policy.js'
 import Changes from './graph/Changes.jsx'
 import { frame } from './story-frame.jsx'
 import TranscriptTurnCard from './transcript/TurnCard.jsx'
@@ -109,9 +110,9 @@ export const Tags = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    // each chip carries the harness slug as readable text (color is never the only signal).
+    // each chip carries the harness's name as readable text (color is never the only signal).
     for (const harness of HARNESSES) {
-      await expect(canvas.getAllByText(harness).length).toBeGreaterThan(0)
+      await expect(canvas.getAllByText(providerDisplayName(harness)).length).toBeGreaterThan(0)
     }
   },
 }
@@ -143,7 +144,7 @@ export const AccentLegendStory = {
     // provider ROW (the harness name is unique) rather than querying the whole
     // legend, which would match the duplicated token multiple times.
     for (const harness of HARNESSES) {
-      const nameEl = canvas.getByText(harness)
+      const nameEl = canvas.getByText(providerDisplayName(harness))
       const row = nameEl.closest('.pv-legend-row')
       await expect(nameEl).toBeInTheDocument()
       expect(row).not.toBeNull()
@@ -209,7 +210,7 @@ export const StrikeMountedSurfaces = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.getAllByLabelText(mountedProvider.accessibleName).length).toBeGreaterThan(0)
-    await expect(canvas.getAllByText(mountedProvider.slug, { exact: true }).length).toBeGreaterThan(0)
+    await expect(canvas.getAllByText(mountedProvider.accessibleName, { exact: true }).length).toBeGreaterThan(0)
     const marks = canvasElement.querySelectorAll(`svg.brand[data-brand="${mountedProvider.brand}"]`)
     await expect(marks.length).toBeGreaterThanOrEqual(2)
     for (const mark of marks) {
@@ -222,6 +223,6 @@ export const StrikeMountedSurfaces = {
     expect(graphLegend).not.toBeNull()
     await expect(graphNode.style.getPropertyValue('--ft-gnode-accent')).toBe(`var(--${mountedProvider.accent})`)
     await expect(graphLegend.style.background).toBe(`var(--${mountedProvider.accent})`)
-    await expect(canvasElement.querySelector('.gmp-unlinked-session .pv-name-label')).toHaveTextContent(mountedProvider.slug)
+    await expect(canvasElement.querySelector('.gmp-unlinked-session .pv-name-label')).toHaveTextContent(mountedProvider.accessibleName)
   },
 }

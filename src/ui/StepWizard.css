@@ -90,7 +90,7 @@
   border-color: var(--success);
   color: var(--success-fg);
 }
-.swz-step--complete:not(:disabled):hover .swz-mark {
+.swz-step--complete:not(:disabled, .swz-step--plain):hover .swz-mark {
   background: color-mix(in srgb, var(--success) 88%, var(--canvas));
 }
 
@@ -109,6 +109,12 @@
 /* locked future step: hairline + dim, no affordance. */
 .swz-step--locked { cursor: not-allowed; }
 .swz-step--locked .swz-mark { color: var(--ink-4); }
+
+/* a step the rail cannot open: the same look, plain text. */
+.swz-step--plain { cursor: default; }
+
+/* an optional step: a dashed "+" in place of its number. */
+.swz-mark--optional { border-style: dashed; }
 
 .swz-mark-check { width: var(--ic-sm); height: var(--ic-sm); }
 
