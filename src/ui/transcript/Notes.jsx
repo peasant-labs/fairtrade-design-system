@@ -3,6 +3,7 @@ import { Check, CornerDownRight, Link as LinkIcon, Lock, Minus, Pencil, Plus, Sc
 import { formatDateLong } from './time.js'
 import { formatInteger } from '../format.js'
 import Markdown from './Markdown.jsx'
+import { isComposing } from './composing.js'
 import { plainTextPreview } from './plain-text.js'
 import { recordedTurnIndex } from './recorded-turn.js'
 import { NoteReader, NoteTargetKind, insertLink, linkedFromHere, noteRange, noteTurns, openLink, rangeLoaded, targetsHere } from './transcript-notes.js'
@@ -117,7 +118,7 @@ function NoteEditor({ latest, state, arrivingRef, onChange, onSave, onClose, not
   }
   function onKeyDown(event) {
     // a key that belongs to the word being composed is never a command
-    if (event.nativeEvent.isComposing) return
+    if (isComposing(event.nativeEvent)) return
     if (targets.length > 0) {
       const step = { ArrowDown: 1, ArrowUp: -1 }[event.key]
       if (step) { event.preventDefault(); setAt((current + step + targets.length) % targets.length); return }
@@ -184,7 +185,7 @@ function OpenNote({ note, arrivingRef, range, notes, session, copied, onCopy, on
     try { await notes.remove(note.id); onClose() } catch { setRemoving({ asked: true, busy: false, failed: true }) }
   }
   return (
-    <section className="txn-note is-open" aria-label={`note on ${range.label}`} onKeyDown={(event) => { if (event.key === 'Escape') { event.stopPropagation(); onClose() } }}>
+    <section className="txn-note is-open" aria-label={`note on ${range.label}`} onKeyDown={(event) => { if (event.key === 'Escape' && !isComposing(event.nativeEvent)) { event.stopPropagation(); onClose() } }}>
       <header className="txn-note-head">
         <StickyNote size={14} aria-hidden="true" />
         <span className="tnum">{range.label}</span>

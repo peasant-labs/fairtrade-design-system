@@ -40,6 +40,7 @@ requiredViewerNames:
   - a link cannot be picked while the note is being saved
   - text cannot change while it is being saved
   - Enter while composing a word is not a command
+  - the last key of an input method stays with it
   - closing a note gives focus back to it
   - closing search leaves the reader where they are
   - another session starts without this one's draft
@@ -59,7 +60,19 @@ requiredMutationNames:
   - a refusal after closing is dropped
   - a refusal follows the reader to another session
   - a link changes the note being saved
+  - the editor takes the last key of an input method
+  - an open note takes the last key of an input method
 mutations:
+  - name: the editor takes the last key of an input method
+    file: src/ui/transcript/Notes.jsx
+    find: "if (isComposing(event.nativeEvent)) return"
+    replace: "if (event.nativeEvent.isComposing) return"
+    expectedDiagnostic: "the last key of an input method stays with it: step 2"
+  - name: an open note takes the last key of an input method
+    file: src/ui/transcript/Notes.jsx
+    find: "event.key === 'Escape' && !isComposing(event.nativeEvent)"
+    replace: "event.key === 'Escape'"
+    expectedDiagnostic: "the last key of an input method stays with it: step 9"
   - name: a private note's words reach the link
     file: src/ui/transcript/transcript-notes.js
     find: "note.reader.wire === NoteReader.Readers.wire ? title : range"

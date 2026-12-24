@@ -179,6 +179,20 @@ viewer:
     steps:
       - {add: turn 18a, type: 'as in [[checklist', targets: [Checklist]}
       - {key: Enter, composing: true, text: 'as in [[checklist'}
+  # Safari sends the last key after the word is done, and marks it only with key code 229
+  - name: the last key of an input method stays with it
+    notes: [root]
+    steps:
+      - {add: turn 19, type: 'as in [[checklist', targets: [Checklist]}
+      - {key: Enter, code: 229, text: 'as in [[checklist'}
+      - {key: Escape, code: 229, targets: [Checklist]}
+      - {type: a word}
+      - {key: Escape, code: 229, text: a word}
+      - {key: Escape, text: null}
+      - {open: '#18a–18b', press: close}
+      - {open: '#18a–18b', controls: &open [edit note, copy link to note, delete note, close]}
+      - {key: Escape, code: 229, controls: *open}
+      - {key: Escape, controls: []}
   - name: closing a note gives focus back to it
     notes: [root]
     steps:

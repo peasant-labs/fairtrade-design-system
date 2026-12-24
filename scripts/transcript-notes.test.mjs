@@ -74,7 +74,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         await mounted.settle(20)
       }
       if (step.reader) await press($(`.txn-note-readers input[value="${step.reader}"]`), step.reader)
-      if (step.key) { await mounted.act(async () => { if (step.composing) area.dispatchEvent(new window.KeyboardEvent('keydown', { key: step.key, bubbles: true, cancelable: true, isComposing: true })); else keydown(window, area, step.key) }); await mounted.settle(20) }
+      if (step.key) { await mounted.act(async () => { keydown(window, area ?? $('.txn-note.is-open'), step.key, { isComposing: step.composing, keyCode: step.code }) }); await mounted.settle(20) }
       if (step.save) await press(all('.txn-note footer button')[0], 'save')
       if (step.answer) { await mounted.act(async () => { for (const answer of waiting.splice(0)) answer() }); await mounted.settle(40) }
       if (step.session) { await mounted.rerender(element(step.session)); await mounted.settle(20) }
