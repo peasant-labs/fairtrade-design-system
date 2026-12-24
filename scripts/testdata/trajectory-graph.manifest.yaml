@@ -1,0 +1,8 @@
+requiredCaseNames:
+  - tool calls arrive for the same turns
+  - a turn that had nothing to show gets a card
+  - a tool call fails
+  - a phase and an annotation arrive
+  - one turn is filtered out
+  - a match the reader has moved away from is not brought back
+  - the same data in new objects
