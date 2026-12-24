@@ -7,3 +7,11 @@ requiredCaseNames:
   - narrow light
 requiredPendingNames:
   - host-held-publication-keeps-dismissal-and-duplicates-blocked
+requiredHeightNames:
+  - footer before a publish
+  - footer while the check runs
+  - footer while publishing
+  - published link
+  - pull request command
+  - collective picker
+  - header bar

@@ -67,7 +67,7 @@ popup:
     heading: publish “Fix flaky ingest test”
     primary: {label: publish to 2 collectives, enabled: false}
     rescan: {enabled: false}
-    lines: [checking for sensitive content, who can read it, 'you can close this, it keeps going.']
+    lines: [checking for sensitive content, who can read it, 'you can close this popup, the check goes on while this tab is open.']
     absent: [nothing leaves your machine until]
     removeButtons: [remove Acme Platform, remove Acme Company]
     steps:

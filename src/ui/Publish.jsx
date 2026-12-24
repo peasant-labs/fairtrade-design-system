@@ -131,7 +131,7 @@ export function PublishBar({ state, collectives, newTurns, collective, visibilit
       {onAction && (
         <button
           type="button"
-          className={'btn btn-sm ' + (state === 'published' || state === 'auto-publish' ? 'btn-secondary' : 'btn-primary') + ' pub-bar-action'}
+          className={'btn ' + (state === 'published' || state === 'auto-publish' ? 'btn-secondary' : 'btn-primary') + ' pub-bar-action'}
           aria-haspopup="dialog"
           aria-busy={busy ? 'true' : undefined}
           aria-disabled={busy ? 'true' : undefined}
@@ -266,7 +266,7 @@ export function CollectivePicker({ suggestions, onAdd, query: queryProp, onQuery
                 {suggestion.note && <span className="pub-access-note">{suggestion.note}</span>}
               </span>
               {suggestion.members != null && <span className="pub-access-members tnum">{plural(suggestion.members, 'member', 'members')}</span>}
-              <button type="button" className="btn btn-secondary btn-sm pub-picker-add" aria-label={`add ${suggestion.name}`} onClick={() => onAdd(suggestion.id)}>
+              <button type="button" className="btn btn-secondary pub-picker-add" aria-label={`add ${suggestion.name}`} onClick={() => onAdd(suggestion.id)}>
                 <Plus aria-hidden="true" /> add
               </button>
             </li>
@@ -438,7 +438,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
             {/* the one action that fixes it, when the host has one (re-index and retry). publish is off
                 while the check failed, so this is the popup's one amber button. */}
             {scan?.failureAction?.label && typeof scan.failureAction.onSelect === 'function' ? (
-              <button type="button" className="btn btn-primary btn-sm pub-failure-action" onClick={() => scan.failureAction.onSelect()} disabled={!!scan.failureAction.busy} aria-busy={scan.failureAction.busy ? 'true' : undefined}>
+              <button type="button" className="btn btn-primary pub-failure-action" onClick={() => scan.failureAction.onSelect()} disabled={!!scan.failureAction.busy} aria-busy={scan.failureAction.busy ? 'true' : undefined}>
                 {scan.failureAction.busy ? <Loader className="pub-spin" aria-hidden="true" /> : null}{scan.failureAction.label}
               </button>
             ) : null}
@@ -669,22 +669,22 @@ export function PublishDialog({
 
   let footer
   if (finished) {
-    footer = <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>done</button>
+    footer = <button type="button" className="btn btn-primary" onClick={onClose}>done</button>
   } else if (gate) {
     footer = (
       <>
         <span className="pub-foot-note">nothing leaves your machine until you publish.</span>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>cancel</button>
+        <button type="button" className="btn btn-secondary" onClick={onClose}>cancel</button>
       </>
     )
   } else if (background) {
     footer = (
       <>
         <span className="pub-foot-note">you can close this.</span>
-        <button type="button" className="btn btn-secondary btn-sm" aria-disabled={cancelling ? 'true' : undefined} aria-busy={cancelling ? 'true' : undefined} onClick={() => { if (!cancelling) onCancelPublish() }}>
+        <button type="button" className="btn btn-secondary" aria-disabled={cancelling ? 'true' : undefined} aria-busy={cancelling ? 'true' : undefined} onClick={() => { if (!cancelling) onCancelPublish() }}>
           {cancelling ? <><Loader className="pub-spin" aria-hidden="true" /> cancelling</> : 'cancel publish'}
         </button>
-        <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>keep going in the background</button>
+        <button type="button" className="btn btn-primary" onClick={onClose}>keep going in the background</button>
       </>
     )
   } else {
@@ -694,7 +694,7 @@ export function PublishDialog({
         {state === 'stopped' ? null : (
           <span className="pub-foot-note">
             {publishing ? 'sending your redacted transcript to peasant online.'
-              : state === 'checking' ? 'you can close this, it keeps going.'
+              : state === 'checking' ? 'you can close this popup, the check goes on while this tab is open.'
                 : state === 'scan-failed' ? `${verb} waits for the check.`
                   : `nothing leaves your machine until you ${verb}.`}
             {/* the dialog's own quiet link (ink, dotted underline), not the amber a.link: the amber primary beside it is
@@ -702,13 +702,13 @@ export function PublishDialog({
             {ready && noticeHref ? <><br />the <a className="pub-link" href={noticeHref} target="_blank" rel="noopener noreferrer">{PublishDialogCopy.PrivacyNotice}</a> says what publishing shares.</> : null}
           </span>
         )}
-        <button type="button" className="btn btn-secondary btn-sm" onClick={onClose} disabled={publishing}>{state === 'checking' ? 'close' : 'cancel'}</button>
+        <button type="button" className="btn btn-secondary" onClick={onClose} disabled={publishing}>{state === 'checking' ? 'close' : 'cancel'}</button>
         {state === 'stopped' ? (onRecover || onRetry) && (
-          <button type="button" className="btn btn-primary btn-sm" disabled={onRecover ? recoveryBlocked : blocked} onClick={onRecover ? runRecover : runRetry}><RotateCw aria-hidden="true" /> retry</button>
+          <button type="button" className="btn btn-primary" disabled={onRecover ? recoveryBlocked : blocked} onClick={onRecover ? runRecover : runRetry}><RotateCw aria-hidden="true" /> retry</button>
         ) : (
           <button
             type="button"
-            className="btn btn-primary btn-sm pub-primary"
+            className="btn btn-primary pub-primary"
             disabled={blocked && !publishing}
             aria-disabled={blocked ? 'true' : undefined}
             aria-busy={publishing ? 'true' : undefined}
@@ -753,7 +753,7 @@ export function PublishDialog({
                 <AlertTriangle aria-hidden="true" />
                 <span className="pub-line-text">{accessFailure.line || 'your collectives could not be read.'}</span>
                 {typeof accessFailure.onRetry === 'function' ? (
-                  <button type="button" className="btn btn-secondary btn-sm pub-failure-action" aria-label="retry loading your collectives" onClick={() => accessFailure.onRetry()} disabled={!!accessFailure.busy} aria-busy={accessFailure.busy ? 'true' : undefined}>
+                  <button type="button" className="btn btn-secondary pub-failure-action" aria-label="retry loading your collectives" onClick={() => accessFailure.onRetry()} disabled={!!accessFailure.busy} aria-busy={accessFailure.busy ? 'true' : undefined}>
                     {accessFailure.busy ? <Loader className="pub-spin" aria-hidden="true" /> : <RotateCw aria-hidden="true" />} retry
                   </button>
                 ) : null}
@@ -822,8 +822,8 @@ export function PublishDialog({
           ) : null}
           <div className="pub-link-row">
             <a className="pub-field mono" href={done.url} title={done.url}>{done.url}</a>
-            <CopyIconButton value={done.url} label="copy link" />
-            <a className="btn btn-secondary btn-sm" href={done.url} target="_blank" rel="noreferrer">open <ExternalLink aria-hidden="true" /></a>
+            <CopyIconButton value={done.url} label="copy link" size="md" />
+            <a className="btn btn-secondary" href={done.url} target="_blank" rel="noreferrer">open <ExternalLink aria-hidden="true" /></a>
           </div>
           {done.pullRequest && (
             <div className="pub-pr">
@@ -837,8 +837,8 @@ export function PublishDialog({
               </p>
               <div className="pub-link-row">
                 <code className="pub-field mono">{ATTACH_COMMAND}</code>
-                <CopyIconButton value={ATTACH_COMMAND} label="copy command" />
-                {done.pullRequest.href ? <a className="btn btn-secondary btn-sm" href={done.pullRequest.href} target="_blank" rel="noreferrer">open <span className="tnum">#{done.pullRequest.number}</span> <ExternalLink aria-hidden="true" /></a> : null}
+                <CopyIconButton value={ATTACH_COMMAND} label="copy command" size="md" />
+                {done.pullRequest.href ? <a className="btn btn-secondary" href={done.pullRequest.href} target="_blank" rel="noreferrer">open <span className="tnum">#{done.pullRequest.number}</span> <ExternalLink aria-hidden="true" /></a> : null}
               </div>
             </div>
           )}

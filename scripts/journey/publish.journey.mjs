@@ -9,6 +9,7 @@ const manifest = loadStrictYaml('scripts/testdata/publish-mounted.manifest.yaml'
 assertExactNames(spec.cases.map((row) => row.name), manifest.requiredCaseNames, 'mounted publish rows')
 assertThemeRows(spec.cases)
 assertExactNames([spec.pending.name],manifest.requiredPendingNames,'host-held publication cases')
+assertExactNames(spec.heights.map((row) => row.name), manifest.requiredHeightNames, 'one-height rows')
 const consent = loadStrictYaml('scripts/testdata/publish-consent.yaml')
 const appURL = `http://localhost:${process.env.JOURNEY_APP_PORT || '5180'}`
 // This marker is unique to the repaired production path, not a test-only DOM flag.
@@ -192,5 +193,19 @@ for (const row of spec.cases) {
     }
     await expect(menu).toBeFocused()
     await heldPublication(page,row)
+  })
+}
+
+for (const row of spec.heights) {
+  test(`publish controls share one height: ${row.name}`, async ({ page }) => {
+    await page.goto(`/iframe.html?id=${row.story}&viewMode=story`)
+    const controls = page.locator(row.selector)
+    await expect(controls.first()).toBeVisible()
+    const measured = await controls.evaluateAll((nodes) => ({
+      token: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--control-h')),
+      heights: nodes.map((node) => node.getBoundingClientRect().height),
+    }))
+    expect(measured.heights.length, `the row has ${row.controls.join(', ')}`).toBeGreaterThanOrEqual(row.controls.length)
+    expect([...new Set(measured.heights)]).toEqual([measured.token])
   })
 }
