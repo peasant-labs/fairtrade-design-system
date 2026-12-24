@@ -8,7 +8,8 @@ import { formatInteger } from '../../format.js'
 
 /* The seven drawings. Each takes the same topics, the width it has and the current pick, and returns
    the sentence that answers its question, the drawing, and the key to read it by. Marks carry their
-   meaning in shape, pattern or text as well as in colour. */
+   meaning in shape, pattern or text as well as in colour. A failure is named, and its mark explained,
+   only in a drawing that has one. */
 
 /** @typedef {import('./topics.js').SessionTopics} SessionTopics */
 /** @typedef {import('./topics.js').Topic} Topic */
@@ -153,11 +154,12 @@ export function OverTimeGraph({ topics, width, picked, onPick }) {
     return list
   }, [])
   const size = Math.min(12, wide - 2)
+  const fails = [...files, ...commands].some((topic) => topicTotal(topic, 'failed') > 0)
   return (
     <Frame
       label="files and commands over time" width={width} height={layout.height}
       says={<ReturnAnswer topics={topics} />}
-      keys={<><Key kind="solid">edited or ran</Key><Key kind="hollow">read</Key><Key kind="failed">failed</Key><Key>{columns.some((column) => column.steps.length > 1) ? 'column: a few prompts' : 'column: one prompt'}</Key></>}
+      keys={<><Key kind="solid">edited or ran</Key><Key kind="hollow">read</Key>{fails && <Key kind="failed">failed</Key>}<Key>{columns.some((column) => column.steps.length > 1) ? 'column: a few prompts' : 'column: one prompt'}</Key></>}
     >
       <ColumnNumbers columns={columns} wide={wide} y={16} />
       {spans.map((span) => (
@@ -202,7 +204,7 @@ export function MatrixGraph({ topics, width, picked, onPick }) {
     <Frame
       label="topics by turn" width={width} height={layout.height}
       says={<><Named topic={top} /> comes up in {counted(top.steps.length, 'turn')}{failed > 0 && <>, {formatInteger(failed)} of them with a failure</>}.</>}
-      keys={<><Key kind="once">once</Key><Key kind="twice">twice</Key><Key kind="often">3 times or more</Key><Key kind="column">turn with a failure</Key></>}
+      keys={<><Key kind="once">once</Key><Key kind="twice">twice</Key><Key kind="often">3 times or more</Key>{columns.some((column) => column.failed > 0) && <Key kind="column">turn with a failure</Key>}</>}
     >
       <ColumnNumbers columns={columns} wide={wide} y={16} />
       <text className="txn-gr-quiet" x={end + after} y={16} textAnchor="end">turns</text>
@@ -295,7 +297,7 @@ export function ToolsGraph({ topics, width, picked, onPick, id }) {
       says={failures > 0
         ? <><Named topic={failing} /> failed {formatInteger(failures)} of the {counted(topicTotal(failing, 'times'), 'time')} it ran.</>
         : often ? <><Named topic={at.get(often.to).topic} /> ran right after <Named topic={at.get(often.from).topic} /> {counted(often.times, 'time')}.</> : 'one tool did all of it.'}
-      keys={<><Key kind="arrow">ran next</Key><Key kind="arrow-failed">ran after a failure</Key><Key>#n: the prompt it happened in</Key>{topics.tools.length > tools.length && <Key>{tools.length} of {counted(topics.tools.length, 'tool')}</Key>}</>}
+      keys={<><Key kind="arrow">ran next</Key>{lines.some((entry) => entry.afterFailure) && <Key kind="arrow-failed">ran after a failure</Key>}<Key>#n: the prompt it happened in</Key>{topics.tools.length > tools.length && <Key>{tools.length} of {counted(topics.tools.length, 'tool')}</Key>}</>}
     >
       <defs>
         {['next', 'failed', 'near'].map((kind) => (
@@ -313,7 +315,7 @@ export function ToolsGraph({ topics, width, picked, onPick, id }) {
         )
       })}
       {boxes.map(({ topic, text, x, y, width: wide, height: high }) => (
-        <Mark key={topic.id} className="txn-gr-tool" name={`${topic.title}, ran ${counted(topicTotal(topic, 'times'), 'time')}, ${topicTotal(topic, 'failed')} failed`} picked={isPicked(topic, picked)} onPick={() => onPick(topic)}>
+        <Mark key={topic.id} className="txn-gr-tool" name={[topic.title, `ran ${counted(topicTotal(topic, 'times'), 'time')}`, topicTotal(topic, 'failed') > 0 && `${topicTotal(topic, 'failed')} failed`].filter(Boolean).join(', ')} picked={isPicked(topic, picked)} onPick={() => onPick(topic)}>
           <rect x={x - wide / 2} y={y - high / 2} width={wide} height={high} />
           <text x={x} y={y + 5} textAnchor="middle">{text}</text>
         </Mark>
@@ -373,7 +375,7 @@ export function NetworkGraph({ topics, width, picked, onPick, id }) {
     <Frame
       label="turns, files and words joined by bands" width={width} height={flow.height + top + 8}
       says={<><Named topic={widest} /> was worked on in {formatInteger(spread(widest))} of {counted(topics.phases.length, phased ? 'phase' : 'part')} of the session.</>}
-      keys={<><Key kind="solid">edited</Key><Key kind="read">read</Key><Key kind="mentioned">word in the same prompt</Key><Key kind="failed-band">failed</Key><Key>thicker: more prompts</Key></>}
+      keys={<><Key kind="solid">edited</Key><Key kind="read">read</Key><Key kind="mentioned">word in the same prompt</Key>{flow.bands.some((band) => band.link.kind === FlowLinkKind.Failed) && <Key kind="failed-band">failed</Key>}<Key>thicker: more prompts</Key></>}
     >
       <defs>
         {BAND_KINDS.flatMap((kind) => ['', '-near'].map((lit) => (
@@ -431,7 +433,7 @@ export function TopicsGraph({ topics, width, picked, onPick, onRead }) {
     <Frame
       label="turns joined to their topics" width={width} height={height}
       says={<><Named topic={top} /> joins {counted(top.steps.length, 'turn')}, from {stepName(top.steps[0])} to {stepName(top.steps[top.steps.length - 1])}.</>}
-      keys={<><Key kind="solid">turn, pick it to read</Key><Key kind="failed">turn with a failure</Key><Key>line: the topic comes up in that turn</Key></>}
+      keys={<><Key kind="solid">turn, pick it to read</Key>{cells.some((cell) => cell.failed > 0) && <Key kind="failed">turn with a failure</Key>}<Key>line: the topic comes up in that turn</Key></>}
     >
       {lines.map(({ topic, cell, y1, y2 }) => (
         <path key={`${topic.id} ${cell.steps[0].id}`} className="txn-gr-line" data-lit={picked ? (isPicked(topic, picked) ? 'near' : 'far') : undefined} d={`M${from},${y1} C${middle},${y1} ${middle},${y2} ${to},${y2}`} />

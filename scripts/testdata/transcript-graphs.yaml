@@ -60,6 +60,30 @@ answers:
       - {assistant: '', tools: [{tool: Bash, command: pnpm test}], at: 60}
     effort: this session touched no files.
     overTime: this session ran commands and touched no files.
+# Everything a graph says about failures: its sentence, its keys, then the names of its marks. A failure
+# that was not recorded can't be told from none, so a graph with no failed call says nothing at all.
+failures:
+  - name: no failed call
+    turns:
+      - {user: Test the cursor., at: 0}
+      - {assistant: '', tools: [{tool: Read, file: src/a.ts}, {tool: Bash, command: pnpm test}, {tool: Edit, file: src/a.ts}], at: 60}
+      - {user: Document the cursor., at: 100}
+      - {assistant: '', tools: [{tool: Read, file: src/a.ts}, {tool: Bash, command: pnpm test}], at: 130}
+    said: {effort: [], over time: [], words: [], tools: [], network: [], turns and topics: [], matrix: []}
+  - name: one failed call
+    turns:
+      - {user: Test the cursor., at: 0}
+      - {assistant: '', tools: [{tool: Read, file: src/a.ts}, {tool: Edit, file: src/a.ts, failed: true}, {tool: Bash, command: pnpm test}], at: 60}
+      - {user: Document the cursor., at: 100}
+      - {assistant: '', tools: [{tool: Read, file: src/a.ts}, {tool: Bash, command: pnpm test}], at: 130}
+    said:
+      effort: []
+      over time: [failed]
+      words: []
+      tools: [Edit failed 1 of the 1 time it ran., ran after a failure, 'Edit, ran 1 time, 1 failed']
+      network: [failed]
+      turns and topics: [turn with a failure, 'read turn #1, 1 failed']
+      matrix: ['a.ts comes up in 2 turns, 1 of them with a failure.', turn with a failure]
 # The folder names over the files. What every recorded path starts with says nothing, so it goes.
 folders:
   - {name: absolute paths lose the folder they all sit in, files: [/work/app/src/a.ts, /work/app/src/routes/b.ts, /work/app/README.md], shown: [src/, src/routes/, ./]}

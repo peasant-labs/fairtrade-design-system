@@ -7,7 +7,7 @@ import { transcriptPayload } from '../src/mockups/inuse/session-rows.js'
 
 const CASES = 'scripts/testdata/transcript-graphs.yaml'
 const REQUIRED = 'scripts/testdata/transcript-graphs.manifest.yaml'
-const { fixture } = loadFixturePair(CASES, REQUIRED, { prompts: 'requiredPromptNames', topics: 'requiredTopicNames', answers: 'requiredAnswerNames', folders: 'requiredFolderNames', layouts: 'requiredLayoutNames', graphs: 'requiredGraphNames' })
+const { fixture } = loadFixturePair(CASES, REQUIRED, { prompts: 'requiredPromptNames', topics: 'requiredTopicNames', answers: 'requiredAnswerNames', failures: 'requiredFailureNames', folders: 'requiredFolderNames', layouts: 'requiredLayoutNames', graphs: 'requiredGraphNames' })
 const report = createReport('transcript graphs')
 const CAPABILITIES = { canLabel: false, canContribute: false, canEdit: false, canExport: false, canChangeVisibility: false }
 const SPLIT = 30
@@ -42,12 +42,30 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     same(`${row.name}: handovers`, topics.handovers.map((entry) => `${entry.from.slice(5)} to ${entry.to.slice(5)} ${entry.times}${entry.afterFailure ? ' after a failure' : ''}`), row.handovers)
   }
 
-  const { EffortGraph, OverTimeGraph } = await load('/src/ui/transcript/graphs/drawings.jsx')
+  const { EffortGraph, OverTimeGraph, MatrixGraph, WordsGraph, ToolsGraph, NetworkGraph, TopicsGraph } = await load('/src/ui/transcript/graphs/drawings.jsx')
   for (const row of fixture.answers) {
     const topics = sessionTopics(sessionInsight(adaptTranscript(transcriptPayload(row.turns))))
     for (const [name, Graph, says] of [['effort', EffortGraph, row.effort], ['over time', OverTimeGraph, row.overTime]]) {
       const mounted = await mount(React.createElement(Graph, { topics, width: DRAWING_WIDTH, picked: null, onPick: () => {}, onRead: () => {} }))
       same(`answers: ${row.name}: ${name}`, text(mounted.container.querySelector('.txn-gr-says')), says)
+      await mounted.unmount()
+    }
+  }
+
+  // every word about a failure, on screen and in the names a screen reader says
+  const seven = { effort: EffortGraph, 'over time': OverTimeGraph, words: WordsGraph, tools: ToolsGraph, network: NetworkGraph, 'turns and topics': TopicsGraph, matrix: MatrixGraph }
+  for (const row of fixture.failures) {
+    const topics = sessionTopics(sessionInsight(adaptTranscript(transcriptPayload(row.turns))))
+    same(`failures: ${row.name}: every graph is covered`, Object.keys(row.said), Object.keys(seven))
+    for (const [name, Graph] of Object.entries(seven)) {
+      const mounted = await mount(React.createElement(Graph, { topics, width: DRAWING_WIDTH, picked: null, onPick: () => {}, onRead: () => {}, id: 'graph' }))
+      report.check(!!mounted.container.querySelector('.txn-gr-svg'), `failures: ${row.name}: ${name} is drawn`)
+      const said = [
+        text(mounted.container.querySelector('.txn-gr-says')),
+        ...[...mounted.container.querySelectorAll('.txn-gr-key')].map(text),
+        ...[...mounted.container.querySelectorAll('[aria-label]')].map((node) => node.getAttribute('aria-label')),
+      ].filter((words) => /fail/i.test(words))
+      same(`failures: ${row.name}: ${name}`, said, row.said[name])
       await mounted.unmount()
     }
   }

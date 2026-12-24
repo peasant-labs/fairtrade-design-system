@@ -11,6 +11,9 @@ requiredAnswerNames:
   - without times the prompts are counted
   - a file alone is ahead of nothing
   - commands and no file
+requiredFailureNames:
+  - no failed call
+  - one failed call
 requiredFolderNames:
   - absolute paths lose the folder they all sit in
   - one folder keeps its own name
@@ -35,6 +38,12 @@ requiredGraphNames:
   - a part with no way to the rest says so
   - the whole copy draws every turn
 requiredMutationNames:
+  - a tool with no failed call says 0 failed
+  - over time explains a mark it does not draw
+  - tools explains an arrow it does not draw
+  - network explains a band it does not draw
+  - turns and topics explains a turn it does not draw
+  - matrix explains a column it does not draw
   - a part is drawn as the whole while the rest loads
   - a drawn part does not say so
   - a pick leaves the rail alone
@@ -44,6 +53,36 @@ requiredMutationNames:
   - a tie names a winner
   - files worked on twice count as worked on once
 mutations:
+  - name: a tool with no failed call says 0 failed
+    file: src/ui/transcript/graphs/drawings.jsx
+    find: "topicTotal(topic, 'failed') > 0 && `"
+    replace: "`"
+    expectedDiagnostic: "failures: no failed call: tools"
+  - name: over time explains a mark it does not draw
+    file: src/ui/transcript/graphs/drawings.jsx
+    find: "{fails && <Key"
+    replace: "{<Key"
+    expectedDiagnostic: "failures: no failed call: over time"
+  - name: tools explains an arrow it does not draw
+    file: src/ui/transcript/graphs/drawings.jsx
+    find: "{lines.some((entry) => entry.afterFailure) && <Key"
+    replace: "{<Key"
+    expectedDiagnostic: "failures: no failed call: tools"
+  - name: network explains a band it does not draw
+    file: src/ui/transcript/graphs/drawings.jsx
+    find: "{flow.bands.some((band) => band.link.kind === FlowLinkKind.Failed) && <Key"
+    replace: "{<Key"
+    expectedDiagnostic: "failures: no failed call: network"
+  - name: turns and topics explains a turn it does not draw
+    file: src/ui/transcript/graphs/drawings.jsx
+    find: "{cells.some((cell) => cell.failed > 0) && <Key"
+    replace: "{<Key"
+    expectedDiagnostic: "failures: no failed call: turns and topics"
+  - name: matrix explains a column it does not draw
+    file: src/ui/transcript/graphs/drawings.jsx
+    find: "{columns.some((column) => column.failed > 0) && <Key"
+    replace: "{<Key"
+    expectedDiagnostic: "failures: no failed call: matrix"
   - name: a tie names a winner
     file: src/ui/transcript/graphs/drawings.jsx
     find: "if (tied > 1)"
