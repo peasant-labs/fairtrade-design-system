@@ -241,8 +241,9 @@
   justify-content: flex-end;
   gap: var(--sp-2) var(--sp-3);
 }
+/* the sentence wraps beside the buttons before a button leaves its row */
 .pub-foot-note {
-  margin-inline-end: auto;
+  flex: 1 1 12rem;
   font-family: var(--font-body);
   font-size: var(--fs-body);
   line-height: var(--lh-body);
@@ -269,6 +270,7 @@
   box-sizing: border-box;
   min-inline-size: 0;
   min-block-size: var(--control-h);
+  align-content: center;
   padding: var(--sp-1) var(--sp-3);
   border: var(--bd-strong);
   font-size: var(--fs-sm);

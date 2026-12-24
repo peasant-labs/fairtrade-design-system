@@ -204,8 +204,10 @@ for (const row of spec.heights) {
     const measured = await controls.evaluateAll((nodes) => ({
       token: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--control-h')),
       heights: nodes.map((node) => node.getBoundingClientRect().height),
+      tops: nodes.map((node) => Math.round(node.getBoundingClientRect().top)),
     }))
     expect(measured.heights.length, `the row has ${row.controls.join(', ')}`).toBeGreaterThanOrEqual(row.controls.length)
     expect([...new Set(measured.heights)]).toEqual([measured.token])
+    if (row.oneLine) expect(new Set(measured.tops).size, 'the controls stand on one line').toBe(1)
   })
 }

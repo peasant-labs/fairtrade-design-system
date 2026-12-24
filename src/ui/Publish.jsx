@@ -508,7 +508,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {() => void} [props.onRescan]
  * @param {{ stage: string, note?: string, time?: string, progress?: { done: number, total: number, label?: string } }} [props.checking] - while
  *        state is 'checking': the step being done (replaces "checking for sensitive content"), a quiet note on why
- *        publish waits when a step runs long, the time in words ("4 min so far, about 1 min left"), and measured
+ *        publish waits when a step runs long, the time in words ("4 min so far"), and measured
  *        progress, drawn as a bar with its `label` ("58 of 72 MiB", else "58 of 72"). With no `progress` there is
  *        no bar. The stage and the note are announced; the moving count is not.
  * @param {{ summary: string }} [props.changes] - update mode: what changed since the last publish.

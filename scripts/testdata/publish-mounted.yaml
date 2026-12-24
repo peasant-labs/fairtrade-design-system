@@ -26,11 +26,12 @@ pending:
   expectedRequests: 1
   response: {status: 200, body: '{}'}
 # Every bordered control of one row is the control height. A row names its story and the controls that share it.
+# oneLine: on a desktop the controls also stand on one line, whatever the sentence beside them says.
 heights:
-  - {name: footer before a publish, story: in-use-publish--popup-choices, selector: .dlg-foot .btn, controls: [cancel, publish to 2 collectives]}
-  - {name: footer while the check runs, story: in-use-publish--popup-checking-measured, selector: .dlg-foot .btn, controls: [close, publish to 2 collectives]}
-  - {name: footer while publishing, story: in-use-publish--popup-steps, selector: .dlg-foot .btn, controls: [cancel publish, keep going in the background]}
-  - {name: published link, story: in-use-publish--popup-done-repository, selector: '.pub-done > .pub-link-row > .pub-field, .pub-done > .pub-link-row .btn', controls: [link, copy link, open]}
-  - {name: pull request command, story: in-use-publish--popup-done-repository, selector: '.pub-pr .pub-field, .pub-pr .btn', controls: [command, copy command, open pull request]}
+  - {name: footer before a publish, story: in-use-publish--popup-choices, selector: .dlg-foot .btn, controls: [cancel, publish to 2 collectives], oneLine: true}
+  - {name: footer while the check runs, story: in-use-publish--popup-checking-measured, selector: .dlg-foot .btn, controls: [close, publish to 2 collectives], oneLine: true}
+  - {name: footer while publishing, story: in-use-publish--popup-steps, selector: .dlg-foot .btn, controls: [cancel publish, keep going in the background], oneLine: true}
+  - {name: published link, story: in-use-publish--popup-done-repository, selector: '.pub-done > .pub-link-row > .pub-field, .pub-done > .pub-link-row .btn', controls: [link, copy link, open], oneLine: true}
+  - {name: pull request command, story: in-use-publish--popup-done-repository, selector: '.pub-pr .pub-field, .pub-pr .btn', controls: [command, copy command, open pull request], oneLine: true}
   - {name: collective picker, story: in-use-publish--popup-ready, selector: '.pub-picker .input, .pub-picker .btn', controls: [search, add]}
   - {name: header bar, story: in-use-publish--bar-states, selector: .pub-bar .btn, controls: [publish, more]}
