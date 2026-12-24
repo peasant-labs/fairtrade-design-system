@@ -661,6 +661,34 @@
   },
   {
     "project": "dark",
+    "title": "publish.journey.mjs › publish controls share one height: collective picker"
+  },
+  {
+    "project": "dark",
+    "title": "publish.journey.mjs › publish controls share one height: footer before a publish"
+  },
+  {
+    "project": "dark",
+    "title": "publish.journey.mjs › publish controls share one height: footer while publishing"
+  },
+  {
+    "project": "dark",
+    "title": "publish.journey.mjs › publish controls share one height: footer while the check runs"
+  },
+  {
+    "project": "dark",
+    "title": "publish.journey.mjs › publish controls share one height: header bar"
+  },
+  {
+    "project": "dark",
+    "title": "publish.journey.mjs › publish controls share one height: published link"
+  },
+  {
+    "project": "dark",
+    "title": "publish.journey.mjs › publish controls share one height: pull request command"
+  },
+  {
+    "project": "dark",
     "title": "session-group-disclosure.journey.mjs › session group disclosure › bare: expands, collapses, states its count, and passes axe"
   },
   {
@@ -2062,6 +2090,34 @@
   {
     "project": "light",
     "title": "publish.journey.mjs › mounted publish phone light"
+  },
+  {
+    "project": "light",
+    "title": "publish.journey.mjs › publish controls share one height: collective picker"
+  },
+  {
+    "project": "light",
+    "title": "publish.journey.mjs › publish controls share one height: footer before a publish"
+  },
+  {
+    "project": "light",
+    "title": "publish.journey.mjs › publish controls share one height: footer while publishing"
+  },
+  {
+    "project": "light",
+    "title": "publish.journey.mjs › publish controls share one height: footer while the check runs"
+  },
+  {
+    "project": "light",
+    "title": "publish.journey.mjs › publish controls share one height: header bar"
+  },
+  {
+    "project": "light",
+    "title": "publish.journey.mjs › publish controls share one height: published link"
+  },
+  {
+    "project": "light",
+    "title": "publish.journey.mjs › publish controls share one height: pull request command"
   },
   {
     "project": "light",
