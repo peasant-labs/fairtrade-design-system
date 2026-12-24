@@ -715,10 +715,10 @@
 
   /* segmented control: a single track of options; the selected one is amber.
      each option is a real button carrying aria-pressed so it never relies on color */
-  .bs-seg { display: inline-flex; border: var(--bd-strong); background: var(--canvas); }
+  .bs-seg { display: inline-flex; box-sizing: border-box; height: var(--control-h); border: var(--bd-strong); background: var(--canvas); }
   .bs-seg-opt {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
-    box-sizing: border-box; height: var(--control-h); min-width: var(--target-comfortable);
+    box-sizing: border-box; min-width: var(--target-comfortable);
     padding: 0 var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-label);
     text-transform: lowercase; color: var(--ink-2); background: transparent;
     border: 0; cursor: pointer; line-height: 1;
@@ -2447,7 +2447,7 @@
   .txn-trace-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: var(--bd); background: var(--surface-2); }
   .txn-trace-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--sp-3); flex-wrap: wrap; }
   .txn-trace-count { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); }
-  .txn-viewtoggle .bs-seg-opt { height: var(--control-h-sm); }
+  .txn-viewtoggle { height: var(--control-h-sm); }
 
   /* positioned, so the hidden turn headings inside it scroll with it and stretch nothing outside */
   .txn-stream { position: relative; flex: 1; min-height: 0; overflow: auto; padding: var(--sp-3) var(--sp-4) var(--sp-7); }
@@ -3141,7 +3141,7 @@
   .cex-results-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
   .cex-eyebrow { font-family: var(--font-mono); font-size: var(--fs-label); text-transform: lowercase; color: var(--ink-3); display: inline-flex; align-items: baseline; gap: var(--sp-2); }
   .cex-count { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-  .cex-viewseg .bs-seg-opt { height: var(--control-h-sm); }
+  .cex-viewseg { height: var(--control-h-sm); }
 
   /* collectives results strip */
   /* also a real <section>: zero the global `section { padding: 0 var(--gutter) }` side inset so the
@@ -4984,7 +4984,7 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-ov-figure { color: var(--ink-3); white-space: nowrap; }
 .txn-ov-bar { display: block; block-size: var(--sp-2); background: var(--amber-dim); }
 /* this session is the bar; the tick across it is the usual one, and the key beside the title says so */
-.txn-ov-usual { grid-template-columns: 5.5rem minmax(0, 1fr) 11rem; }
+.txn-ov-usual { grid-template-columns: 6.5rem minmax(0, 1fr) 11rem; }
 .txn-ov-scale { position: relative; display: block; background: linear-gradient(var(--rule-strong), var(--rule-strong)) center / 100% var(--stroke-hairline) no-repeat; }
 .txn-ov-tick { position: absolute; inset-block: calc(-1 * var(--sp-1)); inline-size: var(--stroke-emphasis); transform: translateX(-50%); background: var(--ink-2); }
 .txn-ov-key { display: inline-flex; align-items: center; gap: var(--sp-2); }

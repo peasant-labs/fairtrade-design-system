@@ -273,6 +273,8 @@
   .gan-m-grid, .gan-m-bars { block-size: 12rem; }
   .gan-m-dates span:nth-child(even) { display: none; }
   .gan-m-hours { border-spacing: 1px; }
+  /* a file's name is worth more than the length of its bar */
+  .gan-m-ranked[data-wide] li > :not(.gan-m-more) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) var(--sp-7); }
   /* three columns are narrower than one label here, so every sixth hour is named */
   .gan-m-hours thead th span[data-minor] { display: none; }
 }
