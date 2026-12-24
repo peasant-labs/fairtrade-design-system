@@ -93,7 +93,10 @@
 }
 
 .ft-gnode-prev {
-  padding: var(--sp-2) var(--sp-3);
+  /* the text is cut at the box's own edge, so the space under it is a margin: a third line would
+     show through a padding */
+  padding: var(--sp-2) var(--sp-3) 0;
+  margin-block-end: var(--sp-2);
   font-size: var(--fs-label);
   line-height: 1.45;
   color: var(--ink-3);

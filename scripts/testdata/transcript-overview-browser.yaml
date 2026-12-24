@@ -28,6 +28,11 @@ refusals:
   - {name: on a desktop, viewport: {width: 1440, height: 900}, motion: reduce, inTools: false, turn: 28}
   - {name: on a desktop with motion, viewport: {width: 1440, height: 900}, motion: no-preference, inTools: false, turn: 42}
   - {name: on a phone, viewport: {width: 390, height: 844}, motion: reduce, inTools: true, turn: 28}
+# The header's figures stand on one line at one height; `definitions` of them open a definition.
+figures:
+  - {name: with an author on a desktop, viewport: {width: 1440, height: 900}, transcript: classic, definitions: 2}
+  - {name: with an author on a phone, viewport: {width: 390, height: 844}, transcript: classic, definitions: 2}
+  - {name: without an author, viewport: {width: 1440, height: 900}, transcript: ledger-long, definitions: 1}
 # The rows of tool calls, with and without the arrow at their start: each fits its width and keeps its name.
 toolRows:
   - {name: classic on a phone, viewport: {width: 390, height: 844}, transcript: classic}

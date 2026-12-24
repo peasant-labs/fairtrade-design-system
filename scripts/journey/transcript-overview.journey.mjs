@@ -5,7 +5,7 @@ import { loadFixturePair } from '../mounted-parts.mjs'
 
 const CASES = 'scripts/testdata/transcript-overview-browser.yaml'
 const REQUIRED = 'scripts/testdata/transcript-overview-browser.manifest.yaml'
-const { fixture } = loadFixturePair(CASES, REQUIRED, { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', holds: 'requiredHoldNames', landings: 'requiredLandingNames', refusals: 'requiredRefusalNames', toolRows: 'requiredToolRowNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
+const { fixture } = loadFixturePair(CASES, REQUIRED, { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', holds: 'requiredHoldNames', landings: 'requiredLandingNames', refusals: 'requiredRefusalNames', figures: 'requiredFigureNames', toolRows: 'requiredToolRowNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
 // what the controls are called, stated once beside the cases
 const { names } = fixture
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
@@ -179,6 +179,20 @@ for (const row of fixture.refusals) test(`transcript refused note holds the line
   await expect(page.locator('.txn-note [role="alert"]')).toBeAttached()
   await settled(page)
   expect(Math.abs(await lineTop(page) - from), 'the refusal moved the line').toBeLessThanOrEqual(1)
+})
+
+for (const row of fixture.figures) test(`transcript header figures ${row.name}`, async ({ page }, info) => {
+  await open(page, info.project.name, row.viewport, row.transcript)
+  await page.evaluate(() => document.fonts.ready)
+  const figures = await page.locator('.txn-meta .metaitem').evaluateAll((all) => all.map((figure) => {
+    const { top, height } = figure.getBoundingClientRect()
+    return { opens: figure.matches('.term'), top, height }
+  }))
+  expect(figures.filter((figure) => figure.opens), 'figures that open a definition').toHaveLength(row.definitions)
+  for (const { top, height } of figures) {
+    expect(Math.abs(top - figures[0].top), 'one line').toBeLessThanOrEqual(0.5)
+    expect(Math.abs(height - figures[0].height), 'one height').toBeLessThanOrEqual(0.5)
+  }
 })
 
 for (const row of fixture.toolRows) test(`transcript tool rows ${row.name}`, async ({ page }, info) => {

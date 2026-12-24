@@ -1,0 +1,6 @@
+# The flow graph's layout on the real engine, at canvas widths a host gives it. The map helps on a wide
+# canvas and covers the cards on a narrow one. `lines` is how many lines of a card's words may show.
+canvases:
+  - {name: on a desktop, viewport: {width: 1280, height: 800}, map: true, lines: 2}
+  - {name: in a narrow column, viewport: {width: 720, height: 800}, map: true, lines: 2}
+  - {name: on a phone, viewport: {width: 390, height: 844}, map: false, lines: 2}

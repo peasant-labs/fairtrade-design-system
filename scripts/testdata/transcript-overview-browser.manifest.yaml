@@ -3,6 +3,7 @@ requiredSearchNames: [on a desktop, on a phone]
 requiredHoldNames: [on a desktop, on a desktop with motion, on a phone, on a phone with motion]
 requiredLandingNames: [near the start, on a turn with a note, on a turn without its note, on the last turn, on a turn without words, on a phone]
 requiredRefusalNames: [on a desktop, on a desktop with motion, on a phone]
+requiredFigureNames: [with an author on a desktop, with an author on a phone, without an author]
 requiredToolRowNames: [classic on a phone, ledger on a phone]
 requiredGraphNames: [on a desktop, on a phone]
 requiredNoteNames:
