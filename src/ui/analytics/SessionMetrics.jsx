@@ -84,7 +84,7 @@ export default function SessionMetrics({ sessions, title = 'metrics', titleIsCon
           <MetricTotals items={[
             { value: formatInteger(totals.sessions), label: totals.sessions === 1 ? 'session' : 'sessions' },
             { value: formatDuration(totals.minutes), label: 'in sessions' },
-            ...(totals.outputTokens === null ? [] : [{ value: formatTokens(totals.outputTokens), label: 'tokens written' }]),
+            ...(totals.outputTokens === null ? [] : [{ value: formatTokens(totals.outputTokens), label: 'tokens written', ...(totals.outputTokensFrom < totals.sessions ? { note: `from ${formatInteger(totals.outputTokensFrom)} of ${formatInteger(totals.sessions)} sessions` } : {}) }]),
             ...(totals.toolCalls === null ? [] : [{ value: formatInteger(totals.toolCalls), label: totals.toolCalls === 1 ? 'tool call' : 'tool calls' }]),
             ...(totals.withCommit === null ? [] : [{ value: formatInteger(totals.withCommit), label: 'linked to a commit' }]),
           ]} />

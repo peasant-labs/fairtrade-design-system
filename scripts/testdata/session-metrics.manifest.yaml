@@ -8,6 +8,8 @@ requiredSummaryNames:
   - a project filter keeps the other projects in their own list
   - a count the host cannot give is absent, not zero
   - one session without a count makes the total unknown
+  - tokens written add up over the sessions that have a count
+  - an output token count of zero is read as not counted
   - no sessions in the range
 requiredPatternNames:
   - nine sessions are too few to call anything usual
@@ -29,6 +31,8 @@ requiredComparisonNames:
   - a session that is not in the list
 requiredPageNames:
   - the page states what the numbers are
+  - a token total says how many sessions it is from
+  - tokens nobody counted are left out
   - an unknown total is left out
   - a harness in the list filters the page and can be taken off again
   - a project opens its own page
@@ -44,6 +48,8 @@ requiredMutationNames:
   - a session is compared with itself
   - an unknown total becomes zero
   - zero tokens become a comparison
+  - a zero token count is counted
+  - a partial token total keeps quiet about it
   - a usual session from too few
   - a filter empties its own list
 mutations:
@@ -62,6 +68,16 @@ mutations:
     find: "session.totalTokens || undefined"
     replace: "session.totalTokens"
     expectedDiagnostic: "a session whose tokens nobody counted is not fewer than usual"
+  - name: a zero token count is counted
+    file: src/ui/analytics/session-metrics.js
+    find: "session.outputTokens || []"
+    replace: "session.outputTokens ?? []"
+    expectedDiagnostic: "an output token count of zero is read as not counted"
+  - name: a partial token total keeps quiet about it
+    file: src/ui/analytics/SessionMetrics.jsx
+    find: "totals.outputTokensFrom < totals.sessions"
+    replace: "false"
+    expectedDiagnostic: "a token total says how many sessions it is from"
   - name: a usual session from too few
     file: src/ui/analytics/session-metrics.js
     find: "const USUAL_MIN = 10"

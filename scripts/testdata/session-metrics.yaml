@@ -48,11 +48,19 @@ summaries:
   - name: a count the host cannot give is absent, not zero
     range: 4w
     drop: [outputTokens, commitCount]
-    want: {sessions: 4, outputTokens: null, withCommit: null}
+    want: {sessions: 4, outputTokens: null, outputTokensFrom: 0, withCommit: null}
   - name: one session without a count makes the total unknown
     range: 4w
+    dropFrom: {today: [toolCallCount]}
+    want: {toolCalls: null, withCommit: 2}
+  - name: tokens written add up over the sessions that have a count
+    range: 4w
     dropFrom: {today: [outputTokens]}
-    want: {outputTokens: null, withCommit: 2}
+    want: {sessions: 4, outputTokens: 80, outputTokensFrom: 3}
+  - name: an output token count of zero is read as not counted
+    range: 4w
+    set: {today: {outputTokens: 0}}
+    want: {sessions: 4, outputTokens: 80, outputTokensFrom: 3}
   - name: no sessions in the range
     range: 4w
     only: [before the year]
@@ -81,6 +89,12 @@ comparisons:
 page:
   - name: the page states what the numbers are
     want: {totals: ['4 sessions', '1h 45m in sessions', '180 tokens written', '8 tool calls', '2 linked to a commit'], title: sessions per day, bars: 28, harnesses: ['Claude Code 3', 'Codex 1'], usual: false}
+  - name: a token total says how many sessions it is from
+    dropFrom: {today: [outputTokens]}
+    want: {totals: ['4 sessions', '1h 45m in sessions', '80 tokens written from 3 of 4 sessions', '8 tool calls', '2 linked to a commit']}
+  - name: tokens nobody counted are left out
+    drop: [outputTokens]
+    want: {totals: ['4 sessions', '1h 45m in sessions', '8 tool calls', '2 linked to a commit']}
   - name: an unknown total is left out
     drop: [commitCount]
     want: {totals: ['4 sessions', '1h 45m in sessions', '180 tokens written', '8 tool calls']}

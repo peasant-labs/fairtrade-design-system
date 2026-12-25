@@ -32,7 +32,9 @@ export const metricsRangeOf = (wire) => METRICS_RANGES.find((range) => range.wir
 
 /**
  * One session. Leave a count out when it is not known: a total over it is then left out too, never
- * shown as zero.
+ * shown as zero. Output tokens are the exception, because some harnesses never report them: they are
+ * added up over the sessions that have a count, and the total says how many those are. An output
+ * token count of 0 is read as not counted.
  * @typedef {object} MetricsSession
  * @property {string} id
  * @property {string} startTime         ISO time, with its time of day
@@ -70,7 +72,7 @@ export const metricsRangeOf = (wire) => METRICS_RANGES.find((range) => range.wir
  * @typedef {object} MetricsSummary
  * @property {MetricsBucket} bucket
  * @property {MetricsPeriod[]} periods    every period of the range, the empty ones too
- * @property {{ sessions: number, minutes: number, outputTokens: number | null, toolCalls: number | null, withCommit: number | null }} totals
+ * @property {{ sessions: number, minutes: number, outputTokens: number | null, outputTokensFrom: number, toolCalls: number | null, withCommit: number | null }} totals   outputTokensFrom: how many of the sessions have an output token count
  * @property {number[][]} hours           sessions started, by weekday (monday first) and hour
  * @property {{ weekday: number, hour: number } | null} busiest   null without one clear peak
  * @property {MetricsCount[]} byHarness   most first; the harness filter does not apply to it
@@ -243,13 +245,15 @@ export function summarizeSessions(sessions, { range, now, harness = null, projec
     hours[weekdayOf(date)][date.getHours()] += 1
     shown.push(session)
   }
+  const written = shown.flatMap((session) => session.outputTokens || [])
   return {
     bucket,
     periods,
     totals: {
       sessions: shown.length,
       minutes: periods.reduce((sum, period) => sum + period.minutes, 0),
-      outputTokens: totalOf(shown, (session) => session.outputTokens),
+      outputTokens: shown.length > 0 && written.length === 0 ? null : written.reduce((sum, count) => sum + count, 0),
+      outputTokensFrom: written.length,
       toolCalls: totalOf(shown, (session) => session.toolCallCount),
       withCommit: totalOf(shown, (session) => (session.commitCount === undefined ? undefined : Number(session.commitCount > 0))),
     },
