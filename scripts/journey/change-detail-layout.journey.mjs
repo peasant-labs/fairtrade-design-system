@@ -42,6 +42,11 @@ for (const row of spec.canvases) {
     await expect(page.locator('.gmp-change-session')).toHaveCount(2)
     await settled(page)
     expect(await measure(page, row, spec.buttonRoom)).toEqual([])
+    if (row.narrow) {
+      await page.addStyleTag({ content: row.narrow })
+      await settled(page)
+      expect(await measure(page, row, spec.buttonRoom), 'with two lines in every box').toEqual([])
+    }
     for (const mutation of spec.mutations.filter((each) => each.canvas === row.name)) {
       await assertMutationReported(page, mutation, { measure: () => measure(page, row, spec.buttonRoom), expected: mutation.expected, clean: true })
     }
