@@ -370,6 +370,6 @@ mutations:
     expectedDiagnostic: source-both-not-readable
   - name: ignore the stored relationships
     file: src/ui/transcript/adapter.js
-    find: "  if (relationships?.length) return cookRelationships(relationships, navigation)\n"
+    find: "  if (relationships?.length) return cookRelationships(relationships, navigation)"
     replace: ""
     expectedDiagnostic: source-stored-relationships
