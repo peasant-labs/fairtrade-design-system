@@ -33,7 +33,7 @@ cases:
     query: app=graph&section=changes
     width: 1440
     root: .gmp-changes-root
-    text: [a star marks a recorded session, +1 more session]
+    text: [a star marks an indexed session, +1 more session]
     absent: [flies a sparkle, +1 more sessions]
   - name: local transcript
     query: app=transcript

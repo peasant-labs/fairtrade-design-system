@@ -160,6 +160,46 @@ cases:
     closes: 1
   # Scroll-restore handle: main-row offset, viewport check, delta restore, earlier-history isolation,
   # missing-row safety, stream scroll cause classification, and closed cause set.
+  # A task's time, from its first row to its last one. `segments` are the document's rows, `at` is
+  # seconds from the start (null: the server sent no time), segment 0 is always loaded and `load` names
+  # the others. `tasks` are the prompts with their time in ms, `rail` is what the left rail says for
+  # each, and `total` is the time over the classic list.
+  - name: task-time-whole-session-loaded
+    segments:
+      - [{user: first, at: 0}, {assistant: one, at: 60}]
+      - [{assistant: two, at: 90}, {user: second, at: 100}]
+      - [{assistant: three, at: 130}]
+    load: [1, 2]
+    tasks: [[first, 90000], [second, 30000]]
+    rail: [1m 30s, 30s]
+    total: 2m
+  - name: task-time-last-task-partly-loaded
+    segments:
+      - [{user: first, at: 0}, {assistant: one, at: 60}]
+      - [{user: second, at: 100}, {assistant: two, at: 130}]
+      - [{assistant: three, at: 190}]
+    load: [1]
+    tasks: [[first, 60000], [second, null]]
+    rail: [1m, '']
+    total: null
+  - name: task-time-gap-between-loaded-segments
+    segments:
+      - [{user: first, at: 0}, {assistant: one, at: 60}]
+      - [{assistant: two, at: 90}, {user: second, at: 100}]
+      - [{assistant: three, at: 130}, {user: third, at: 200}]
+      - [{assistant: four, at: 245}]
+    load: [2, 3]
+    tasks: [[first, null], [third, 45000]]
+    rail: ['', 45s]
+    total: null
+  - name: task-time-turn-without-a-time
+    segments:
+      - [{user: first, at: null}, {assistant: one, at: 60}]
+      - [{user: second, at: 100}, {assistant: two, at: 130}]
+    load: [1]
+    tasks: [[first, null], [second, 30000]]
+    rail: ['', 30s]
+    total: 30s
   - name: scroll-handle-offset-read
     position: 0
     streamTop: 100

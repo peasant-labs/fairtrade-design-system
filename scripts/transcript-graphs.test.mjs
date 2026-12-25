@@ -48,6 +48,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     for (const [name, Graph, says] of [['effort', EffortGraph, row.effort], ['over time', OverTimeGraph, row.overTime]]) {
       const mounted = await mount(React.createElement(Graph, { topics, width: DRAWING_WIDTH, picked: null, onPick: () => {}, onRead: () => {} }))
       same(`answers: ${row.name}: ${name}`, text(mounted.container.querySelector('.txn-gr-says')), says)
+      if (Graph === EffortGraph) same(`answers: ${row.name}: the key`, text(mounted.container.querySelector('.txn-gr-key')), row.size)
       await mounted.unmount()
     }
   }

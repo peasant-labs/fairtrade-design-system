@@ -1,6 +1,7 @@
 import { MapNodeKind } from '@peasant-labs/schema'
 import { useMemo, useRef, useState } from 'react'
 import { formatCount as compactCount } from '../format.js'
+import { sessionShare, sharePercent } from '../sessionShare.js'
 import { ChevronRight, FileCode, Folder, Map as MapIcon, Search } from 'lucide-react'
 import { createCodeMapState, deriveCodeMapView } from './codeMapState.js'
 
@@ -306,7 +307,6 @@ function formatCount(value) {
 }
 
 function formatCoverage(recorded, total) {
-  const denominator = Number(total) || 0
-  if (denominator <= 0) return 'no coverage data'
-  return `${Math.round(((Number(recorded) || 0) / denominator) * 100)}% ai-built`
+  const share = sessionShare(recorded, total)
+  return share === undefined ? 'no files counted' : `${sharePercent(share)} from sessions`
 }

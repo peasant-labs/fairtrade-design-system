@@ -90,8 +90,14 @@ cases:
     module: /src/mockups/inuse/GraphMap.jsx
     component: ChangesView
     probes:
-      - {selector: '.gmp-changes-legend', text: a star marks a recorded session, absent: flies a sparkle}
+      - {selector: '.gmp-changes-legend', text: a star marks an indexed session, absent: flies a sparkle}
       - {selector: '.gmp-changes-legend .cg-dot-filled .cg-spark', count: 1}
+  - name: code map legend says what its shading counts
+    module: /src/ui/graph/CodeMapComposition.jsx
+    component: DefaultMapLegend
+    probes:
+      - {selector: '.gmp-map-legend', text: no indexed session, absent: saved session}
+      - {selector: '.gmp-map-legend', text: stronger shade = more of it from indexed sessions, absent: brighter}
   - name: local transcript replaces archived app name
     module: /src/mockups/inuse/InUseShell.jsx
     component: default

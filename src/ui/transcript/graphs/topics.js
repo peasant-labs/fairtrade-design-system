@@ -192,8 +192,20 @@ export function sessionTopics(insight) {
   }
 }
 
-/** The time of the prompts a topic came up in. @param {Topic} topic */
-export const topicMs = (topic) => topic.steps.reduce((sum, step) => sum + (step.durationMs ?? 0), 0)
+/** The time of the prompts a topic came up in; 0 when any of them has no time, because the sum of the
+    others would read as the whole. @param {Topic} topic */
+export const topicMs = (topic) => (topic.steps.every((step) => step.durationMs) ? topic.steps.reduce((sum, step) => sum + (step.durationMs ?? 0), 0) : 0)
+
+/**
+ * What the files are compared by: the time of their prompts when every one of those has a time, or
+ * the number of prompts. One unit for all of them, so no file is measured in another one's.
+ * @param {Topic[]} files
+ * @returns {{ timed: boolean, of: (file: Topic) => number }}
+ */
+export function fileEffort(files) {
+  const timed = files.length > 0 && files.every((file) => topicMs(file) > 0)
+  return { timed, of: (file) => (timed ? topicMs(file) : file.steps.length) }
+}
 
 /** @param {Topic} topic @param {keyof TopicUse} key */
 export const topicTotal = (topic, key) => [...topic.uses.values()].reduce((sum, use) => sum + use[key], 0)

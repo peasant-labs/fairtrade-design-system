@@ -31,6 +31,7 @@ import { createUsageAccumulator } from './usage.js'
 import { parseEarlierHistoryState } from './earlier-history-state.js'
 import { historySectionId, parseHistorySectionId } from './history-section-id.js'
 import { positionedIntegrity } from './integrity.js'
+import { taskDurationMs } from './time.js'
 import { TurnContentState } from './view-model.js'
 
 /** Why a positioned read did not produce content. Closed. */
@@ -869,19 +870,39 @@ function historyVM(directory, history, reopen) {
 }
 
 /** The outline's prompts from the rows in hand: each top-level user row with words opens a task
-    holding the rows after it, up to the next such row. Its number is the row's served one. */
-function loadedTasks(turns) {
+    holding the rows after it, up to the next such row. Its number is the row's served one.
+
+    A task has a duration only when all of it is here: its rows run without a missing segment from
+    the one that opens it to the next task's, or to the end of the session. A part of a task would
+    show a time that grows as the reader scrolls. */
+function loadedTasks(segments) {
   const tasks = []
   let current = null
-  for (const turn of turns) {
-    const opens = turn.role === Role.User && (turn.depth ?? 0) === 0 && String(turn.displayContent ?? turn.content ?? '').trim() !== ''
-    if (opens) {
-      current = { id: `task-${turn.partition}-${turn.index}`, index: tasks.length + 1, prompt: turn.content ?? '', turnIndices: [] }
-      if (turn.displayContent !== undefined) current.displayPrompt = turn.displayContent
-      tasks.push(current)
-    }
-    if (current) current.turnIndices.push(turn.index)
+  let last = null
+  // true while every row since the current task opened is here
+  let unbroken = false
+  const close = () => {
+    const durationMs = current && unbroken ? taskDurationMs(current.opening, last) : undefined
+    if (durationMs !== undefined) current.task.durationMs = durationMs
   }
+  segments.forEach((segment, at) => {
+    if (at > 0 && segment.index !== segments[at - 1].index + 1) unbroken = false
+    for (const turn of segment.turns) {
+      const opens = turn.role === Role.User && (turn.depth ?? 0) === 0 && String(turn.displayContent ?? turn.content ?? '').trim() !== ''
+      if (opens) {
+        close()
+        const task = { id: `task-${turn.partition}-${turn.index}`, index: tasks.length + 1, prompt: turn.content ?? '', turnIndices: [] }
+        if (turn.displayContent !== undefined) task.displayPrompt = turn.displayContent
+        tasks.push(task)
+        current = { task, opening: turn }
+        unbroken = true
+      }
+      if (current) current.task.turnIndices.push(turn.index)
+      if (turn.contentState === TurnContentState.Loading) unbroken = false
+      last = turn
+    }
+  })
+  if (!segments[segments.length - 1]?.hasNewer) close()
   return tasks
 }
 
@@ -995,14 +1016,14 @@ export function usePositionedTranscript(options) {
     toolCallsById: new Map(),
     diffs: [],
     files: [],
-    tasks: loadedTasks(loadedTurns),
+    tasks: loadedTasks(segments),
     highlights: [],
     filterIndex: { toolGroupCounts: {}, annotationsByTurn: {}, tags: [], tagCounts: {}, totalTurns: 0 },
     analytics: {},
     relationships: sourceRows,
     earlierHistory,
     ...(snapshot.usageScopes ? { usageScopes: snapshot.usageScopes } : {}),
-  }), [header, session, snapshot.context, earlierHistory, snapshot.usageScopes, loadedTurns, readyTurns, sourceRows])
+  }), [header, session, snapshot.context, earlierHistory, snapshot.usageScopes, segments, readyTurns, sourceRows])
 
   const positionedRead = useMemo(() => ({ status: snapshot.status, failure, retry: live.retry }), [snapshot.status, failure, live])
   const viewerProps = useMemo(() => ({

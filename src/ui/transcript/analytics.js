@@ -25,6 +25,7 @@
 
 import { Role, SessionOutcome, isConversationTurn } from '@peasant-labs/schema'
 import { extractPath, countDiff } from './adapter.parse.js'
+import { taskDurationMs } from './time.js'
 
 /** @typedef {import('./wire-types.js').TurnDetail} TurnDetail */
 /** @typedef {import('./wire-types.js').ToolCallDetail} ToolCallDetail */
@@ -119,10 +120,6 @@ function summarizeTask(turns, start, end) {
     }
   }
 
-  const startTs = new Date(startTurn.timestamp).getTime()
-  const endTs = new Date(turns[end].timestamp).getTime()
-  const durationMs = Number.isFinite(startTs) && Number.isFinite(endTs) ? Math.max(0, endTs - startTs) : 0
-
   /** @type {TaskGroup} */
   const task = {
     startIndex: start,
@@ -133,7 +130,7 @@ function summarizeTask(turns, start, end) {
     filesTouched: Array.from(files),
     insertions,
     deletions,
-    durationMs,
+    durationMs: taskDurationMs(startTurn, turns[end]) ?? 0,
     hasErrors,
     tokens,
   }
@@ -686,7 +683,7 @@ export function assessScorecard(sc, medians = {}) {
       medians.retryShare !== undefined && share > medians.retryShare
     ) {
       bands.push('bad')
-      flags.push('Failed outcome with above-median spend')
+      flags.push('failed outcome with more retries than usual')
     }
     const hasData = share !== undefined || present(sc.m5ContextUtilizationPct) || present(sc.m6OutputSurvivalPct)
     if (hasData) {

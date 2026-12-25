@@ -145,7 +145,7 @@ rules:
     src/ui/Feedback.jsx: 3
     src/ui/GroupedMultiSelect.jsx: 4
     src/ui/Intensity.jsx: 2
-    src/ui/MapCanvas.jsx: 6
+    src/ui/MapCanvas.jsx: 5
     src/ui/Menu.jsx: 1
     src/ui/ModerationQueue.jsx: 1
     src/ui/PolicySelect.jsx: 1

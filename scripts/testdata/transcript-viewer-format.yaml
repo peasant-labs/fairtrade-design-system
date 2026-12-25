@@ -4,6 +4,7 @@
 #   - an edit counts the lines it adds and removes from the diff itself, so a same-length rewrite
 #     reads +3 −3 (the count was the net change in length, +0 −0);
 #   - a thinking block says "30 words" and "1 word", never "30w";
+#   - a failed session with a larger share of retries than the reader's median says so in those words;
 #   - a model change names the models without their provider prefix and draws an arrow, never "->";
 #   - a breadcrumb item with an href is a link even when it is last; one without is the current page;
 #   - a tab without filters (the diffs) has no filters rail and no "not available" line;
@@ -53,6 +54,16 @@ cases:
       - {text: a thinking block of thirty words, words: 30}
       - {text: one, words: 1}
     expected: [30 words, 1 word]
+  # The rule compares the share of tokens that went to retries with the reader's own median, so the
+  # words are about retries. `flags` is what the token card lists.
+  - name: a failed session is compared with the usual retries
+    kind: scorecard-flags
+    medians: {retryShare: 0.05}
+    sessions:
+      - scorecard: {outcome: failed, costTotalUsd: 1.2, totalTokens: 1000, retryTokensWasted: 100}
+        flags: [failed outcome with more retries than usual]
+      - scorecard: {outcome: failed, costTotalUsd: 1.2, totalTokens: 1000, retryTokensWasted: 40}
+        flags: []
   - name: a model change names models and draws an arrow
     kind: model-marker
     expected: {text: 'model changed: claude-fable-5 → to claude-opus-4-8', shown: 'model changed: claude-fable-5 → claude-opus-4-8'}

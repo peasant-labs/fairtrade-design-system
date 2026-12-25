@@ -688,7 +688,7 @@ function ProjectRail({ tasks, total, showAll, onShowAll, filter, onFilter }) {
         <div className="gmp-rail-pad">
           <div className="gmp-coverage">
             <div className="gmp-coverage-top">
-              <span className="label">files built with ai</span>
+              <span className="label">files from sessions</span>
               <span className="tnum gmp-coverage-pct">{recordedPct}%</span>
             </div>
             <div className="gmp-coverage-bar" aria-hidden="true">
@@ -739,7 +739,7 @@ function ProjectRail({ tasks, total, showAll, onShowAll, filter, onFilter }) {
   )
 }
 
-/* node (selected) rail: path+lang, depends/used, ai-built files, conversations
+/* node (selected) rail: path+lang, depends/used, files from sessions, conversations
    that built this (tasks interleaved with commits), coupling, effort + $ spend. */
 function NodeRail({ node, detail, onSelectNode }) {
   const cov = node.recorded / node.files
@@ -789,7 +789,7 @@ function NodeRail({ node, detail, onSelectNode }) {
       </div>
 
       <div className="sb-sec">
-        <div className="sb-head">ai-built files</div>
+        <div className="sb-head">files from sessions</div>
         <div className="gmp-rail-pad">
           <div className="gmp-coverage">
             <div className="gmp-coverage-top">
@@ -869,7 +869,7 @@ function NodeRail({ node, detail, onSelectNode }) {
         <div className="gmp-rail-pad gmp-effort">
           <div className="gmp-effort-row">
             <span className="metaitem">
-              <RotateCw size={14} aria-hidden="true" /> times the ai retried
+              <RotateCw size={14} aria-hidden="true" /> retries
             </span>
             <b className="tnum">{detail.effort.retries}</b>
           </div>
@@ -887,7 +887,7 @@ function NodeRail({ node, detail, onSelectNode }) {
           </div>
           <div className="gmp-effort-row gmp-effort-spend">
             <span className="metaitem">
-              <Coins size={14} aria-hidden="true" /> estimated ai spend
+              <Coins size={14} aria-hidden="true" /> estimated cost
             </span>
             <b className="tnum">${detail.effort.spend.toFixed(2)}</b>
           </div>
@@ -981,7 +981,7 @@ export function SessionDestinationView({ sessionAction }) {
     >
       <div className="gmp-changes-head">
         <div>
-          <span className="label">recorded session</span>
+          <span className="label">indexed session</span>
           <div className="gmp-changes-sub mono">session id {sessionAction.sessionId}</div>
         </div>
       </div>

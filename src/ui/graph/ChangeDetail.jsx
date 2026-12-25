@@ -271,11 +271,11 @@ export default function ChangeDetail({
           {/* outputTokens is the schema's wire int64 (bigint); token counts never
               approach Number.MAX_SAFE_INTEGER, so Number() is a safe conversion —
               formatCount does real division/toFixed arithmetic bigint doesn't support. */}
-          <Hash size={14} aria-hidden="true" /> ai wrote {formatCount(Number(payload.outputTokens))} tokens
+          <Hash size={14} aria-hidden="true" /> sessions wrote {formatCount(Number(payload.outputTokens))} tokens
         </span>
         {payload.costUsd != null && (
           <span className="metaitem tnum">
-            <Coins size={14} aria-hidden="true" /> est. spend {formatCost(payload.costUsd)}
+            <Coins size={14} aria-hidden="true" /> estimated cost {formatCost(payload.costUsd)}
           </span>
         )}
       </div>

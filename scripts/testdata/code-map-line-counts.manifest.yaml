@@ -9,7 +9,13 @@ requiredCaseNames:
 requiredMutationNames:
   - unmeasured counts read as zero
   - the composition drops the line-count state
+  - an area with no counted files reads 0%
 mutations:
+  - name: an area with no counted files reads 0%
+    file: src/ui/sessionShare.js
+    find: "if (total <= 0) return undefined"
+    replace: "if (total <= 0) return 0"
+    expectedDiagnostic: "a measured count reads its lines: row media"
   - name: unmeasured counts read as zero
     file: src/ui/graph/CodeMapNavigator.jsx
     find: "{lineCounts === 'unknown' ? null : <span>{formatCount(row.node.loc ?? 0)} lines</span>}"

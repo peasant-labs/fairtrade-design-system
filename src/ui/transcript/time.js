@@ -17,6 +17,20 @@ export function isKnownTime(iso) {
   return Number.isFinite(t) && t > 0
 }
 
+/**
+ * How long a task took: from its first turn to its last one. Undefined when either time is unknown
+ * or no time passed, so a task without a duration never reads as one that took none.
+ *
+ * @param {{ timestamp?: string | null } | undefined} first
+ * @param {{ timestamp?: string | null } | undefined} last
+ * @returns {number | undefined}
+ */
+export function taskDurationMs(first, last) {
+  if (!first || !last || !isKnownTime(first.timestamp) || !isKnownTime(last.timestamp)) return undefined
+  const ms = Date.parse(String(last.timestamp)) - Date.parse(String(first.timestamp))
+  return ms > 0 ? ms : undefined
+}
+
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 
 /**

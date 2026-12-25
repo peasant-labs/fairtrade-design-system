@@ -11,6 +11,7 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import { CODE_MAP_GRAIN_DEPTH, CODE_MAP_VIEWPORT_SCALE, isCodeMapViewportScale } from './graph/codeMapState.js'
+import { sharePercent } from './sessionShare.js'
 import './MapCanvas.css'
 
 /* MapCanvas (.mc-*): the flagship spatial component — an interactive code-structure
@@ -39,7 +40,7 @@ import './MapCanvas.css'
    anchored under the cursor) — a plain wheel is NEVER hijacked, so the page keeps
    scrolling normally over the canvas. full keyboard model: roving focus across
    nodes (arrows move, enter selects), an aria-live region naming the focused
-   node + its coverage/violations. */
+   node, how much of it is from sessions, and its violations. */
 
 /* ------------------------------------------------------------------ geometry */
 /* px constants, lifted from peasant/layout.ts. exposed shapes stay deterministic. */
@@ -425,6 +426,8 @@ function nearestAcrossRows(positioned, cur, dir) {
  * @property {'folder'|'file'} kind            folder vs file — distinguished by ICON
  * @property {number} [loc=0]                   lines of code — node WIDTH ∝ loc
  * @property {number} [coverage=0]             0..4 monochrome coverage ramp (the FILL)
+ * @property {number} [sessionShare]           0..1 share of its files from sessions, the percent the box
+ *   says. `coverage` is only the fill's step, so without a share the box says no percent.
  * @property {string} [parent]                 parent id (forms the tree)
  * @property {number} [violations=0]           violation count — a clay badge
  * @property {number} [layer]                  server-assigned row (0 = top row); when
@@ -1626,7 +1629,7 @@ export default function MapCanvas({
                 <span className="mc-ramp-sw" data-cov="2" />
                 <span className="mc-ramp-sw" data-cov="3" />
                 <span className="mc-ramp-sw" data-cov="4" />
-                coverage
+                from sessions
               </span>
               <span className="mc-legend-item mc-legend-viol">
                 <TriangleAlert className="lucide" /> violation
@@ -1717,13 +1720,13 @@ function cssId(id) {
   return String(id).replace(/[^a-zA-Z0-9_-]/g, '_')
 }
 
-/* the node's accessible name: identity + coverage, then violations + state. shared by
+/* the node's accessible name: identity + how much is from sessions, then violations + state. shared by
    the node's aria-label and the live-region announcement so the two never drift.
    (peasant/mapNodeAriaLabel.) */
 function nodeAriaLabel(node, state = {}) {
   const { selected, expanded, violations = 0 } = state
-  const cov = clampCoverage(node.coverage)
-  let label = `${leaf(node.label || node.id)}: ${node.kind}, coverage ${cov} of 4`
+  let label = `${leaf(node.label || node.id)}: ${node.kind}`
+  label += node.sessionShare === undefined ? `, shade ${clampCoverage(node.coverage)} of 4` : `, ${sharePercent(node.sessionShare)} from sessions`
   if (node.loc) label += `, ${node.loc} loc`
   if (violations > 0) label += `, ${violations} violation${violations === 1 ? '' : 's'}`
   if (selected) label += ', selected'
@@ -1780,6 +1783,7 @@ function Node({
       data-highlighted={highlighted ? 'true' : undefined}
       data-delta={delta || undefined}
       data-ink-flip={inkFlip ? 'true' : undefined}
+      data-expandable={expandable ? 'true' : undefined}
       aria-label={nodeAriaLabel(node, { selected, expanded, violations })}
       aria-pressed={selected}
       aria-expanded={expandable ? expanded : undefined}
@@ -1814,10 +1818,11 @@ function Node({
         )}
       </span>
 
+      {/* each part shows whole or not at all: what doesn't fit wraps below the one visible line.
+          the accessible name says all of it. */}
       <span className="mc-node-meta mono tnum">
-        {node.kind === 'folder' && expandable ? (expanded ? 'open' : 'folder') : 'file'}
-        {node.loc ? `, ${node.loc} loc` : ''}
-        {`, cov ${cov}/4`}
+        {node.sessionShare !== undefined && <><span>{sharePercent(node.sessionShare)}</span><span> from sessions</span></>}
+        {node.loc ? <span>{node.sessionShare === undefined ? '' : ', '}{node.loc} loc</span> : null}
       </span>
     </button>
   )

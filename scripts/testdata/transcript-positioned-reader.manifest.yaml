@@ -36,6 +36,10 @@ requiredCaseNames:
   - hook-history-closes-on-transcript-swap
   - hook-history-section-id-shared
   - hook-history-toggle-tells-reader-once
+  - task-time-whole-session-loaded
+  - task-time-last-task-partly-loaded
+  - task-time-gap-between-loaded-segments
+  - task-time-turn-without-a-time
   - scroll-handle-offset-read
   - scroll-handle-in-view
   - scroll-handle-zero-height-stream-not-in-view
@@ -113,6 +117,9 @@ requiredMutationNames:
   - join two sources that carry no id
   - ignore the stored relationships
   - name the merged link after the earlier session
+  - a task is timed across a gap
+  - a partly loaded last task is timed
+  - loaded times are added up as the session total
 mutations:
   - name: print position plus one instead of the served number
     file: src/ui/transcript/adapter.js
@@ -379,3 +386,18 @@ mutations:
     find: ", ...(row.navigation ? { action: OPEN_PARENT } : {}) })"
     replace: " })"
     expectedDiagnostic: source-both-from-one-session
+  - name: a task is timed across a gap
+    file: src/ui/transcript/positioned-read.js
+    find: "segment.index !== segments[at - 1].index + 1"
+    replace: "false"
+    expectedDiagnostic: task-time-gap-between-loaded-segments
+  - name: a partly loaded last task is timed
+    file: src/ui/transcript/positioned-read.js
+    find: "if (!segments[segments.length - 1]?.hasNewer) close()"
+    replace: "close()"
+    expectedDiagnostic: task-time-last-task-partly-loaded
+  - name: loaded times are added up as the session total
+    file: src/ui/transcript/OutlineRail.jsx
+    find: "totalMs={partial ? 0 : undefined}"
+    replace: "totalMs={undefined}"
+    expectedDiagnostic: task-time-last-task-partly-loaded

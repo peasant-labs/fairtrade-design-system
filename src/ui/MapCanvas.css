@@ -389,34 +389,39 @@
 }
 
 /* VIOLATION badge: clay (the ONLY red here) + a warning glyph + a count. shape + glyph
-   + count are all present, so the signal never rests on colour. */
+   + count are all present, so the signal never rests on colour. it sits on its own
+   --surface, where clay reads whatever the node's fill, and the negative margin keeps it
+   from making the head taller, which would squeeze the line below. */
 .mc-node-viol {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   flex: none;
+  margin-block: calc(-1 * var(--sp-1));
   padding: 0 var(--sp-1);
   border: 1px solid var(--clay);
+  background: var(--surface);
   color: var(--clay);
   font-size: var(--fs-label);
   line-height: 1.4;
 }
 .mc-node-viol .lucide { width: var(--ic-sm); height: var(--ic-sm); color: var(--clay); }
-/* on the darkest fills the clay still needs to read — its own border carries it, but
-   keep the ink-flip from washing the badge: pin the badge ink regardless of flip. */
-.mc-node[data-ink-flip='true'] .mc-node-viol,
-.mc-node[data-ink-flip='true'] .mc-node-viol .lucide { color: var(--clay); }
 
+/* one line of whole parts: a part that doesn't fit wraps out of sight instead of being cut.
+   full ink, because the middle fills leave no room for a dimmed one. */
 .mc-node-meta {
-  display: block;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  height: 1.2em;
   font-size: var(--fs-label);
   line-height: 1.2;
   color: inherit;
-  opacity: 0.72;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre;
 }
+/* the disclosure button covers the node's bottom-right corner */
+.mc-node[data-expandable='true'] .mc-node-meta { padding-right: calc(var(--chip-h) - var(--sp-3) + var(--sp-1)); }
 
 /* ------------------------------------------------------------------ zoom controls */
 /* a vertical stack of square buttons, bottom-right, sharing seams (peasant amendment 3

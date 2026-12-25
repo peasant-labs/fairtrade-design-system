@@ -371,8 +371,8 @@ function deriveAnnouncement(payload, testCase, semantic, phase) {
   const node = payload.nodes.find((candidate) => candidate.id === focusedId)
   if (!node) throw new Error(`announcement target ${focusedId} is absent from payload`)
   const kind = node.kind === MapNodeKind.File ? 'file' : 'folder'
-  const coverage = Math.round(4 * node.recordedFiles / node.totalFiles)
-  let text = `${node.name || node.id}: ${kind}, coverage ${coverage} of 4`
+  const share = Math.round(100 * node.recordedFiles / node.totalFiles)
+  let text = `${node.name || node.id}: ${kind}, ${share}% from sessions`
   if (node.loc) text += `, ${node.loc} loc`
   if (semantic.selectedId === focusedId) text += ', selected'
   if (semantic.expandedIds.includes(focusedId)) text += ', expanded'

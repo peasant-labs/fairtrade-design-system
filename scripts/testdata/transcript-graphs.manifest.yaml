@@ -9,6 +9,7 @@ requiredAnswerNames:
   - one file is ahead, and one was left and picked up again
   - files of the same prompt tie, and nobody wins
   - without times the prompts are counted
+  - one prompt without a time and every file is counted in prompts
   - a file alone is ahead of nothing
   - commands and no file
 requiredFailureNames:
@@ -52,6 +53,7 @@ requiredMutationNames:
   - every folder starts with the same path
   - a tie names a winner
   - files worked on twice count as worked on once
+  - files are timed while a prompt has no time
 mutations:
   - name: a tool with no failed call says 0 failed
     file: src/ui/transcript/graphs/drawings.jsx
@@ -83,6 +85,11 @@ mutations:
     find: "{columns.some((column) => column.failed > 0) && <Key"
     replace: "{<Key"
     expectedDiagnostic: "failures: no failed call: matrix"
+  - name: files are timed while a prompt has no time
+    file: src/ui/transcript/graphs/topics.js
+    find: "topic.steps.every((step) => step.durationMs)"
+    replace: "topic"
+    expectedDiagnostic: "one prompt without a time and every file is counted in prompts"
   - name: a tie names a winner
     file: src/ui/transcript/graphs/drawings.jsx
     find: "if (tied > 1)"

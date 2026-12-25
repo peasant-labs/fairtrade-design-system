@@ -10,7 +10,7 @@ import { buildChangesGraph } from './changeGraph.js'
    the lane geometry the kit <CommitGraph> draws. The demo and every consuming app render
    byte-identically from the same payload — the basis of the side-by-side fidelity gate.
 
-   The single sanctioned accent is amber (scarce, the selected row); a recorded session is a
+   The single sanctioned accent is amber (scarce, the selected row); an indexed session is a
    FILLED square dot + a sparkle (never colour alone); lane weight/dash tells lanes apart, not
    hue. tokens only, square, hairline, lowercase chrome, both themes free. */
 
@@ -94,7 +94,7 @@ export default function Changes({
       </div>
 
       <div className="gmp-changes-body">
-        {/* the kit CommitGraph (square dots, 90° elbows, filled = recorded session + sparkle);
+        {/* the kit CommitGraph (square dots, 90° elbows, filled = indexed session + sparkle);
             selecting a commit opens its change detail. */}
         <CommitGraph
           className="gmp-cg"
@@ -198,12 +198,12 @@ export default function Changes({
             lib-graph.css (.gmp-changes-legend .cg-dot). */}
         <div className="gmp-changes-legend">
           <span className="gmp-legend-item">
-            <span className="cg-dot cg-dot-filled" aria-hidden="true"><Star className="cg-spark" aria-hidden="true" /></span> commit with a recorded session
+            <span className="cg-dot cg-dot-filled" aria-hidden="true"><Star className="cg-spark" aria-hidden="true" /></span> commit with an indexed session
           </span>
           <span className="gmp-legend-item">
-            <span className="cg-dot cg-dot-hollow" style={{ width: 9, height: 9 }} aria-hidden="true" /> no session captured
+            <span className="cg-dot cg-dot-hollow" style={{ width: 9, height: 9 }} aria-hidden="true" /> no indexed session
           </span>
-          <span className="gmp-legend-item gmp-legend-dim">a star marks a recorded session, select a commit to open it</span>
+          <span className="gmp-legend-item gmp-legend-dim">a star marks an indexed session, select a commit to open it</span>
         </div>
       </div>
     </div>
