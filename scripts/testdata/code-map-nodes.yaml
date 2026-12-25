@@ -1,0 +1,29 @@
+# The code map's boxes in the browser (scripts/journey/code-map-nodes.journey.mjs), at two
+# grains of the demo's spatial map. Every part of a box's second line shows whole or not at all, clear of the
+# button that opens the folder, and the line and the warning badge both read on the box's fill.
+mapButton: spatial map
+minRatio: 4.5
+grains:
+  - {name: overview, boxes: 3, badges: 2}
+  - {name: folders, boxes: 6, badges: 2}
+mutations:
+  - name: the badge has no ground of its own
+    grain: folders
+    css: '.mc-node-viol { background: transparent; }'
+    expect: 'codegraph: badge contrast'
+  - name: the second line is dimmed
+    grain: folders
+    css: '.mc-node-meta { opacity: 0.72; }'
+    expect: 'map: second line contrast'
+  - name: the badge squeezes the second line
+    grain: folders
+    css: '.mc-node-viol { margin-block: 0; } .mc-node-meta { flex: 0 1 auto; }'
+    expect: 'codegraph: second line is'
+  - name: a part is cut instead of left out
+    grain: folders
+    css: '.mc-node-meta { flex-wrap: nowrap; }'
+    expect: 'codegraph: ", 2180 loc" is cut'
+  - name: the second line runs under the button
+    grain: folders
+    css: '.mc-node .mc-node-meta { padding-right: 0 !important; margin-right: -12px; }'
+    expect: 'ingest: " from sessions" is under the button'

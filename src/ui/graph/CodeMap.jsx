@@ -1,6 +1,7 @@
 import { MapNodeKind } from '@peasant-labs/schema'
 import { useMemo, useRef } from 'react'
 import MapCanvas from '../MapCanvas.jsx'
+import { sessionShare } from '../sessionShare.js'
 import { codeMapStatesEqual, createCodeMapState, deriveCodeMapView, reduceCodeMapState } from './codeMapState.js'
 import { assertCodeMapPayloadEnums } from './types.js'
 
@@ -138,22 +139,26 @@ export function codeMapPayloadToMapData(payload) {
   const nodes = payload?.nodes ?? []
   const violationsByNode = countViolationsByEndpoint(payload?.violations ?? [])
   return {
-    nodes: nodes.map((node) => ({
-      id: node.id,
-      label: node.name || node.id,
-      kind: node.kind === MapNodeKind.File ? 'file' : 'folder',
-      loc: node.loc ?? 0,
-      coverage: coverageStep(node.recordedFiles, node.totalFiles),
-      parent: node.parent || undefined,
-      violations: violationsByNode.get(node.id) ?? 0,
-      // carry the backend's deterministic layer/order contract through to
-      // MapCanvas — the payload's MapNodePayload.layer/order come straight from
-      // peasant/codegraph's layering (pkg/schema/map_api.go MapNode), so the
-      // shared canvas positions real maps by the SAME rows/order the backend
-      // computed instead of re-deriving them from parent depth / payload order.
-      layer: node.layer,
-      order: node.order,
-    })),
+    nodes: nodes.map((node) => {
+      const share = sessionShare(node.recordedFiles, node.totalFiles)
+      return {
+        id: node.id,
+        label: node.name || node.id,
+        kind: node.kind === MapNodeKind.File ? 'file' : 'folder',
+        loc: node.loc ?? 0,
+        coverage: Math.round((share ?? 0) * 4),
+        sessionShare: share,
+        parent: node.parent || undefined,
+        violations: violationsByNode.get(node.id) ?? 0,
+        // carry the backend's deterministic layer/order contract through to
+        // MapCanvas — the payload's MapNodePayload.layer/order come straight from
+        // peasant/codegraph's layering (pkg/schema/map_api.go MapNode), so the
+        // shared canvas positions real maps by the SAME rows/order the backend
+        // computed instead of re-deriving them from parent depth / payload order.
+        layer: node.layer,
+        order: node.order,
+      }
+    }),
     edges: (payload?.structureEdges ?? []).map((edge) => ({
       from: edge.from,
       to: edge.to,
@@ -161,13 +166,6 @@ export function codeMapPayloadToMapData(payload) {
       weight: edge.count ?? 1,
     })),
   }
-}
-
-function coverageStep(recordedFiles, totalFiles) {
-  const total = Number(totalFiles) || 0
-  if (total <= 0) return 0
-  const ratio = Math.max(0, Math.min(1, (Number(recordedFiles) || 0) / total))
-  return Math.max(0, Math.min(4, Math.round(ratio * 4)))
 }
 
 function countViolationsByEndpoint(violations) {

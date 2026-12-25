@@ -44,7 +44,7 @@ const MAP_NODES = [
   { id: 'tui/widgets.go', label: 'tui/widgets.go', kind: 'file', loc: 72, coverage: 2, parent: 'tui' },
   // cmd/
   { id: 'cmd/peasant/main.go', label: 'cmd/peasant/main.go', kind: 'file', loc: 60, coverage: 4, parent: 'cmd' },
-]
+].map((node) => ('coverage' in node ? { ...node, sessionShare: node.coverage / 4 } : node))
 
 const MAP_EDGES = [
   // structure (imports): cmd -> api -> store -> ingest, plus tui -> api.

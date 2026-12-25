@@ -1,0 +1,4 @@
+# Required-NAME manifest for code-map-nodes.yaml: deletion protection for the grains and mutations
+# the code map box gate covers.
+requiredGrainNames: [overview, folders]
+requiredMutationNames: [the badge has no ground of its own, the second line is dimmed, the badge squeezes the second line, a part is cut instead of left out, the second line runs under the button]
