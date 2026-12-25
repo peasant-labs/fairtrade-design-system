@@ -1,0 +1,95 @@
+# The rows above a positioned transcript that say where its session came from. Each case is the two
+# lists a host hands the hook, and the rows the reader then sees. `opens` is what the row's link
+# hands back to the host; a row without it is a status, never a link. `hiddenIds` must appear
+# nowhere in the page or in the view model. The in-use demo mounts a case with
+# `?app=transcript&transcript=positioned&source=<name>#inuse`.
+cases:
+  - name: source-started-by
+    relationshipNavigation:
+      - {kind: started_by, status: resolved, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f101}
+    rows:
+      - label: started by
+        text: open current session
+        opens: {kind: started_by, status: general_link_only, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f101}
+  - name: source-context-inherited-from
+    relationshipNavigation:
+      - {kind: context_from, status: resolved, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f102, anchor: {kind: through_redacted_entry, sourceEntryRef: branch-entry, sourceRevisionRef: public-revision}}
+    rows:
+      - label: context inherited from
+        text: open current session
+        note: opens the current source at the recorded branch point. captured child history stays unchanged.
+        opens: {kind: context_from, status: resolved, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f102, anchor: {kind: through_redacted_entry, sourceEntryRef: branch-entry, sourceRevisionRef: public-revision}}
+  - name: source-context-branch-point-not-verified
+    relationshipNavigation:
+      - {kind: context_from, status: general_link_only, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f102}
+    rows:
+      - label: context inherited from
+        text: open current session
+        note: opens the current source. the earlier source state is not verified; captured child history stays unchanged.
+        opens: {kind: context_from, status: general_link_only, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f102}
+  # The context row comes first, whichever order the host lists them in.
+  - name: source-both-from-two-sessions
+    relationshipNavigation:
+      - {kind: started_by, status: resolved, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f101}
+      - {kind: context_from, status: general_link_only, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f102}
+    rows:
+      - label: context inherited from
+        text: open current session
+        note: opens the current source. the earlier source state is not verified; captured child history stays unchanged.
+        opens: {kind: context_from, status: general_link_only, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f102}
+      - label: started by
+        text: open current session
+        opens: {kind: started_by, status: general_link_only, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f101}
+  - name: source-both-from-one-session
+    relationshipNavigation:
+      - {kind: context_from, status: general_link_only, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f101}
+      - {kind: started_by, status: resolved, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f101}
+    rows:
+      - label: context inherited from and started by
+        text: open current session
+        note: opens the current source. the earlier source state is not verified; captured child history stays unchanged.
+        opens: {kind: context_from, status: general_link_only, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f101}
+  # A host sends no id for a source this viewer cannot open. If one arrives anyway, it is dropped.
+  - name: source-not-readable
+    relationshipNavigation:
+      - {kind: started_by, status: inaccessible, transcriptId: 5b1d7e02-3c44-4f0a-8e61-7a90c2d4f103}
+    hiddenIds: [5b1d7e02-3c44-4f0a-8e61-7a90c2d4f103]
+    rows:
+      - {label: started by, text: source inaccessible}
+  # Two sources without an id stay two rows: nothing says they are the same session.
+  - name: source-both-not-readable
+    relationshipNavigation:
+      - {kind: context_from, status: inaccessible}
+      - {kind: started_by, status: inaccessible}
+    rows:
+      - {label: context inherited from, text: source inaccessible}
+      - {label: started by, text: source inaccessible}
+  - name: source-not-stored-and-conflicting
+    relationshipNavigation:
+      - {kind: context_from, status: conflicting}
+      - {kind: started_by, status: known_unavailable}
+    rows:
+      - {label: context inherited from, text: conflicting source evidence}
+      - {label: started by, text: source unavailable}
+  - name: source-unknown
+    relationshipNavigation:
+      - {kind: started_by, status: unknown}
+    rows:
+      - {label: started by, text: unknown source}
+  # A host that holds the stored relationships gets adaptTranscript's own rows, once each. The
+  # read authorized nothing for the context source, so only the stored list can say it exists; the
+  # row is a status and its stored id stays out of the page.
+  - name: source-stored-relationships
+    relationships:
+      - {kind: context_from, targetState: target_known, targetLocalId: ses_contextsource, evidence: native_typed}
+      - {kind: started_by, targetState: target_known, targetLocalId: ses_startersource, evidence: native_typed}
+    relationshipNavigation:
+      - {kind: started_by, status: resolved, localId: ses_startersource}
+    hiddenIds: [ses_contextsource]
+    rows:
+      - {label: context inherited from, text: source unavailable}
+      - label: started by
+        text: open current session
+        opens: {kind: started_by, status: general_link_only, localId: ses_startersource}
+  - name: source-none
+    rows: []

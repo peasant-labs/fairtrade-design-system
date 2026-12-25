@@ -26,7 +26,7 @@ import {
   zTranscriptEntryMatch,
   zTranscriptPageOutline,
 } from '@peasant-labs/schema'
-import { adaptTranscript, MAIN_PARTITION_ID, positionedPartitionId } from './adapter.js'
+import { adaptTranscript, cookSourceRows, MAIN_PARTITION_ID, positionedPartitionId } from './adapter.js'
 import { createUsageAccumulator } from './usage.js'
 import { parseEarlierHistoryState } from './earlier-history-state.js'
 import { historySectionId, parseHistorySectionId } from './history-section-id.js'
@@ -176,6 +176,11 @@ const samePartition = (served, requested) => served?.kind === requested.kind && 
  * @property {PositionedTarget} target
  * @property {PositionedLandingValue} landing  the host's deep-link rule
  * @property {number} [residency]  resident segments before the oldest visited one is evicted; defaults to the reader's own
+ * @typedef {object} PositionedHostFacts  what the host's metadata read knows and the positioned reads do not serve
+ * @property {object} [session]  the page's own title, harness and model
+ * @property {import('@peasant-labs/schema').SessionRelationship[]} [relationships]  the stored relationships, when the host has them
+ * @property {import('@peasant-labs/schema').SessionRelationshipNavigation[]} [relationshipNavigation]  the sources this viewer may open; the rows come from this alone when there are no `relationships`
+ * @typedef {PositionedReaderOptions & PositionedHostFacts} PositionedHostOptions
  */
 
 /** Refuse options a reader cannot run with, naming what to pass instead. */
@@ -899,11 +904,11 @@ function loadedTasks(turns) {
  * The reader is keyed by the target's identity and by the transport object, so the host must
  * memoise its transport (useMemo, or a module-level object): a transport created inline on every
  * render starts a new reader, and a new set of reads, on every render.
- * @param {PositionedReaderOptions & { session?: object }} options
+ * @param {PositionedHostOptions} options
  * @returns {PositionedTranscript}
  */
 export function usePositionedTranscript(options) {
-  const { transport, target, landing, residency, session } = options
+  const { transport, target, landing, residency, session, relationships, relationshipNavigation } = options
   const targetKey = JSON.stringify([target?.transport, target?.turn ?? null, target?.entry?.reference ?? null, landing, residency ?? null])
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the options are keyed by the target's identity, not by the option objects' identities
   const readerOptions = useMemo(() => ({ transport, target, landing, ...(residency !== undefined ? { residency } : {}) }), [targetKey, transport])
@@ -968,6 +973,7 @@ export function usePositionedTranscript(options) {
     live.visit(record.index)
   }, [live])
 
+  const sourceRows = useMemo(() => cookSourceRows(relationships, relationshipNavigation), [relationships, relationshipNavigation])
   const header = snapshot.header
   const directory = useMemo(() => directoryVM(snapshot.directory), [snapshot.directory])
   const segments = useMemo(() => segmentsVM(snapshot.segments, snapshot.directory, snapshot.outline, snapshot.context), [snapshot.segments, snapshot.directory, snapshot.outline, snapshot.context])
@@ -993,10 +999,10 @@ export function usePositionedTranscript(options) {
     highlights: [],
     filterIndex: { toolGroupCounts: {}, annotationsByTurn: {}, tags: [], tagCounts: {}, totalTurns: 0 },
     analytics: {},
-    relationships: [],
+    relationships: sourceRows,
     earlierHistory,
     ...(snapshot.usageScopes ? { usageScopes: snapshot.usageScopes } : {}),
-  }), [header, session, snapshot.context, earlierHistory, snapshot.usageScopes, loadedTurns, readyTurns])
+  }), [header, session, snapshot.context, earlierHistory, snapshot.usageScopes, loadedTurns, readyTurns, sourceRows])
 
   const positionedRead = useMemo(() => ({ status: snapshot.status, failure, retry: live.retry }), [snapshot.status, failure, live])
   const viewerProps = useMemo(() => ({

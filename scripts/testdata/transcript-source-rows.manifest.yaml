@@ -1,0 +1,14 @@
+# Required-NAME manifest for transcript-source-rows.yaml. Its production mutations run with the
+# positioned reader's, in transcript-positioned-reader.manifest.yaml.
+requiredCaseNames:
+  - source-started-by
+  - source-context-inherited-from
+  - source-context-branch-point-not-verified
+  - source-both-from-two-sessions
+  - source-both-from-one-session
+  - source-not-readable
+  - source-both-not-readable
+  - source-not-stored-and-conflicting
+  - source-unknown
+  - source-stored-relationships
+  - source-none

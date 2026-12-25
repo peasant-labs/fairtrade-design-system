@@ -108,6 +108,10 @@ requiredMutationNames:
   - ignore cross-page totalConversationTurns mismatch
   - browser numbering drops multi-letter suffix past z
   - browser prefilter weakens short system banner threshold
+  - leave the source rows out of the positioned view model
+  - link a source by its id alone
+  - join two sources that carry no id
+  - ignore the stored relationships
 mutations:
   - name: print position plus one instead of the served number
     file: src/ui/transcript/adapter.js
@@ -349,3 +353,23 @@ mutations:
     find: "    if (t.role === Role.System && !hasTools && (!t.content || t.content.trim().length < 8)) return false"
     replace: "    if (t.role === Role.System && !hasTools && (!t.content || t.content.trim().length < 4)) return false"
     expectedDiagnostic: number-fixture-replay-js
+  - name: leave the source rows out of the positioned view model
+    file: src/ui/transcript/positioned-read.js
+    find: "    relationships: sourceRows,"
+    replace: "    relationships: [],"
+    expectedDiagnostic: source-started-by
+  - name: link a source by its id alone
+    file: src/ui/transcript/adapter.js
+    find: "    if ((resolved || item.status === RelationshipNavigationStatus.GeneralLinkOnly) && Number("
+    replace: "    if (Number("
+    expectedDiagnostic: source-not-readable
+  - name: join two sources that carry no id
+    file: src/ui/transcript/adapter.js
+    find: "  return first && second && first.localId === second.localId && first.transcriptId === second.transcriptId ?"
+    replace: "  return rows.length === 2 && first?.localId === second?.localId && first?.transcriptId === second?.transcriptId ?"
+    expectedDiagnostic: source-both-not-readable
+  - name: ignore the stored relationships
+    file: src/ui/transcript/adapter.js
+    find: "  if (relationships?.length) return cookRelationships(relationships, navigation)"
+    replace: ""
+    expectedDiagnostic: source-stored-relationships
