@@ -8,6 +8,7 @@
 import { test, expect } from './lib/fixtures.mjs'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { assertMutationReported, ReportMatch } from './mutations.mjs'
+import { settled } from './lib/settled.mjs'
 
 const FIXTURE = 'scripts/testdata/code-map-nodes.yaml'
 const MANIFEST = 'scripts/testdata/code-map-nodes.manifest.yaml'
@@ -17,7 +18,6 @@ assertExactNames(spec.grains.map((row) => row.name), manifest.requiredGrainNames
 assertExactNames(spec.mutations.map((row) => row.name), manifest.requiredMutationNames, `${FIXTURE} mutations`)
 
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
-const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
 async function open(page, grain, theme) {
   await page.setViewportSize({ width: 1440, height: 1000 })
@@ -28,7 +28,7 @@ async function open(page, grain, theme) {
   await expect(map.locator('.mc-node')).toHaveCount(grain.boxes)
   await expect(map.locator('.mc-node-viol')).toHaveCount(grain.badges)
   await page.evaluate(() => document.fonts.ready)
-  await page.evaluate(settle)
+  await settled(page, { theme })
 }
 
 /** In the page: failure lines for every box. Sizes are the layout's own, before the map's zoom. */
@@ -94,7 +94,6 @@ test('code map boxes mutations', async ({ page, theme }) => {
       measure: () => measure(page),
       expected: mutation.expect,
       match: ReportMatch.Prefix,
-      settle: () => page.evaluate(settle),
       clean: true,
     })
   }
