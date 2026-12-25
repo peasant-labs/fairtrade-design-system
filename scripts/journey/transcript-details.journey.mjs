@@ -53,6 +53,32 @@ const checks = {
       expect(apart(covered, await view.locator('.txn-zen-control').boundingBox()), `${context}: zen covers nothing in ${await tab.textContent()}`).toBe(true)
     }
   },
+  async handle({ page, view, row, context }) {
+    const handle = view.locator('.txn-reader-handle'), grid = view.locator('.txn-body-grid')
+    const toggles = { open: (side) => `.txn-rail-strip-${side} .txn-rail-reopen`, closed: (side) => `.txn-rail-${side} .txn-rail-collapse` }
+    const setRail = async (side, state) => {
+      if (await grid.getAttribute(`data-${side}-rail`) !== state) await view.locator(toggles[state](side)).click()
+      await expect(grid).toHaveAttribute(`data-${side}-rail`, state)
+    }
+    const setRails = async (mix) => { const [turns, filters] = mix.split('/'); await setRail('left', turns); await setRail('right', filters); await settled(page) }
+    if (row.drag) {
+      await setRails('closed/closed')
+      const from = await handle.boundingBox()
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(from.x + from.width / 2 + row.drag, from.y + from.height / 2, { steps: 4 })
+      await page.mouse.up()
+    }
+    const wrong = []
+    for (const mix of row.rails) {
+      await setRails(mix)
+      if (row.noHandle?.includes(mix)) { if (await handle.count() > 0) wrong.push(`${mix}: a handle with no width to choose`); continue }
+      const column = await view.locator('.txn-turnwrap-ledger').first().boundingBox(), at = await handle.boundingBox({ timeout: 2000 }).catch(() => null)
+      const gap = at && at.x - (column.x + column.width)
+      if (gap === null || Math.abs(gap) > 1) wrong.push(`${mix}: the column is ${Math.round(column.x)} to ${Math.round(column.x + column.width)}, the handle ${at ? `starts at ${Math.round(at.x)}` : 'is missing'}`)
+    }
+    expect(wrong, `${context}: the handle starts where the column ends`).toEqual([])
+  },
   async key({ view, row, context }) {
     const key = view.locator('.txn-search-trigger kbd')
     await expect(key, context).toHaveText(row.text)
