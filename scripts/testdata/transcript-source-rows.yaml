@@ -77,17 +77,17 @@ cases:
     rows:
       - {label: started by, text: unknown source}
   # A host that holds the stored relationships gets adaptTranscript's own rows, once each. The
-  # context row has no authorized target, so it says so and its stored id stays out of the page.
+  # read authorized nothing for the context source, so only the stored list can say it exists; the
+  # row is a status and its stored id stays out of the page.
   - name: source-stored-relationships
     relationships:
       - {kind: context_from, targetState: target_known, targetLocalId: ses_contextsource, evidence: native_typed}
       - {kind: started_by, targetState: target_known, targetLocalId: ses_startersource, evidence: native_typed}
     relationshipNavigation:
-      - {kind: context_from, status: inaccessible}
       - {kind: started_by, status: resolved, localId: ses_startersource}
     hiddenIds: [ses_contextsource]
     rows:
-      - {label: context inherited from, text: source inaccessible}
+      - {label: context inherited from, text: source unavailable}
       - label: started by
         text: open current session
         opens: {kind: started_by, status: general_link_only, localId: ses_startersource}
