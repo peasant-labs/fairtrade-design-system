@@ -223,6 +223,9 @@ for (const row of fixture.cases) {
           const dashed = [...document.querySelectorAll('#inuse *')].filter((el) => getComputedStyle(el).outlineStyle === 'dashed')
           return { count: dashed.length, outlined: dashed.map((el) => el.className) }
         })
+        const head = page.locator('#inuse .txn-modelactions-head').filter({ has: page.locator('.txn-integrity-mark') }).first()
+        const step = () => head.evaluate((node) => node.lastElementChild.getBoundingClientRect().left - node.firstElementChild.getBoundingClientRect().right)
+        expect(await step(), `${context}: a group's summary and its mark stand one --sp-4 apart, so they never read as one sentence`).toBeCloseTo(baseline.sp4, 0)
         expect(outlines.count, `${context}: one dashed outline per flagged turn: the prose turn's card and the folded tool-only turn's row ${JSON.stringify(outlines)}`).toBe(FLAGGED_COUNT)
       }
 

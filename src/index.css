@@ -4360,6 +4360,8 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
   /* one user turn's actions read as one quiet block whose counts start on the prose edge */
   .txn-modelactions { border: 0; background: transparent; }
   .txn-modelactions-head { display: flex; align-items: center; gap: var(--sp-2); width: 100%; padding: var(--sp-2) 0; border: 0; background: transparent; color: var(--ink-3); font-family: var(--font-mono); font-size: var(--fs-label); text-transform: lowercase; text-align: start; cursor: pointer; }
+  /* an integrity mark goes under the summary where both do not fit on one line */
+  .txn-modelactions-head:has(.txn-integrity-mark) { flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); }
   .txn-modelactions-head:hover { color: var(--ink); }
   .txn-modelactions-head:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
   .txn-modelactions-summary { font-variant-numeric: tabular-nums; }
@@ -5129,8 +5131,6 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
   @media (width < 480px) { .txn-integrity-panel { inline-size: calc(100vw - 2 * var(--sp-4)); } }
 
   .txn-integrity-mark { font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 400; text-transform: lowercase; color: var(--ink-2); }
-  /* the mark goes under the summary where both do not fit on one line */
-  .txn-modelactions-head:has(.txn-integrity-mark) { flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); }
   .txn-modelactions-turn > .txn-integrity-mark { display: flex; padding-block: var(--sp-1); }
 
   /* the dashed edge sits on the card's edge: over the border on a classic card, with no layout shift
