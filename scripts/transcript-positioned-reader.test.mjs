@@ -957,6 +957,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     }
   })
 
+  const { Presentation: RailPresentation } = await load('/src/ui/transcript/state-capabilities.js')
   /* ── task times, mounted through the hook ─────────────────────────────────────── */
   const timedRows = (pieces) => {
     let position = -1
@@ -971,7 +972,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   }
   for (const { name } of families.reader.cases.filter((row) => row.name.startsWith('task-time-'))) {
     await run('reader', name, async (row, check) => {
-      for (const presentation of ['ledger', 'classic']) {
+      for (const presentation of [RailPresentation.Ledger, RailPresentation.Classic]) {
         const { transport } = documentTransport({ served: timedRows(row.segments) })
         let latest = null
         const TimedHost = () => {
@@ -985,7 +986,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         check(JSON.stringify(loaded) === JSON.stringify([0, ...row.load]), `the case has its segments, received ${JSON.stringify(loaded)}`)
         const times = latest.viewerProps.viewModel.tasks.map((task) => [task.prompt, task.durationMs ?? null])
         check(JSON.stringify(times) === JSON.stringify(row.tasks), `only a task that is all here has its time, expected ${JSON.stringify(row.tasks)}, received ${JSON.stringify(times)}`)
-        if (presentation === 'ledger') {
+        if (presentation === RailPresentation.Ledger) {
           const shown = [...view.container.querySelectorAll('.txn-rail-turn-top span')].map((node) => node.textContent)
           check(JSON.stringify(shown) === JSON.stringify(row.rail), `the left rail says ${JSON.stringify(row.rail)}, received ${JSON.stringify(shown)}`)
         } else {
