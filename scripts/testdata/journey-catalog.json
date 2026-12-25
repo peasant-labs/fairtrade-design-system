@@ -537,6 +537,30 @@
   },
   {
     "project": "dark",
+    "title": "menu-placement.journey.mjs › menu placement: a desktop header menu stays at its button"
+  },
+  {
+    "project": "dark",
+    "title": "menu-placement.journey.mjs › menu placement: a phone header menu stays in the window"
+  },
+  {
+    "project": "dark",
+    "title": "menu-placement.journey.mjs › menu placement: a start menu at the right edge moves in"
+  },
+  {
+    "project": "dark",
+    "title": "menu-placement.journey.mjs › menu placement: a start menu that fits stays at its button"
+  },
+  {
+    "project": "dark",
+    "title": "menu-placement.journey.mjs › menu placement: an end menu at the left edge moves in"
+  },
+  {
+    "project": "dark",
+    "title": "menu-placement.journey.mjs › menu placement: an end menu that fits stays at its button"
+  },
+  {
+    "project": "dark",
     "title": "minimap-layout.journey.mjs › minimap layout bars-separated-480"
   },
   {
@@ -958,6 +982,30 @@
   {
     "project": "dark",
     "title": "transcript-details.journey.mjs › reading view the toolbar counts the loaded turns"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view the width handle stays at the column's edge after a drag to a narrow width"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view the width handle stays at the column's edge in a compact viewer"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view the width handle stays at the column's edge in a desktop window"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view the width handle stays at the column's edge in a laptop window"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view the width handle stays at the column's edge in a small viewer"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view the width handle stays at the column's edge in a wide window"
   },
   {
     "project": "dark",
@@ -2097,6 +2145,30 @@
   },
   {
     "project": "light",
+    "title": "menu-placement.journey.mjs › menu placement: a desktop header menu stays at its button"
+  },
+  {
+    "project": "light",
+    "title": "menu-placement.journey.mjs › menu placement: a phone header menu stays in the window"
+  },
+  {
+    "project": "light",
+    "title": "menu-placement.journey.mjs › menu placement: a start menu at the right edge moves in"
+  },
+  {
+    "project": "light",
+    "title": "menu-placement.journey.mjs › menu placement: a start menu that fits stays at its button"
+  },
+  {
+    "project": "light",
+    "title": "menu-placement.journey.mjs › menu placement: an end menu at the left edge moves in"
+  },
+  {
+    "project": "light",
+    "title": "menu-placement.journey.mjs › menu placement: an end menu that fits stays at its button"
+  },
+  {
+    "project": "light",
     "title": "minimap-layout.journey.mjs › minimap layout bars-separated-480"
   },
   {
@@ -2518,6 +2590,30 @@
   {
     "project": "light",
     "title": "transcript-details.journey.mjs › reading view the toolbar counts the loaded turns"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view the width handle stays at the column's edge after a drag to a narrow width"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view the width handle stays at the column's edge in a compact viewer"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view the width handle stays at the column's edge in a desktop window"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view the width handle stays at the column's edge in a laptop window"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view the width handle stays at the column's edge in a small viewer"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view the width handle stays at the column's edge in a wide window"
   },
   {
     "project": "light",
