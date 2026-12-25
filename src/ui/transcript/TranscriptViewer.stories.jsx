@@ -246,7 +246,7 @@ export const ClassicLabel = {
     expect(canvas.getAllByText('#1').length).toBeGreaterThan(0)
     expect(canvas.getAllByText('label').length).toBeGreaterThan(0)
     await userEvent.click(within(canvasElement.querySelector('#turn-0')).getByRole('button', { name: 'label', exact: true }))
-    expect(canvas.getByText('label turn 0')).toBeVisible()
+    expect(canvas.getByRole('dialog', { name: 'label turn #1' })).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'save label' }))
     expect(args.callbacks.onLabel).toHaveBeenCalledWith(0, { outcome: 'neutral', flag: '' })
   },

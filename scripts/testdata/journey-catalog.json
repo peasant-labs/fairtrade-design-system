@@ -937,6 +937,30 @@
   },
   {
     "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view a pick is listed beside a wide drawing"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view a pick is listed under a narrow drawing"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view the label box opens over a turn at the foot of the window"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view the label box opens under its turn"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view the search shortcut is a key"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view the toolbar counts the loaded turns"
+  },
+  {
+    "project": "dark",
     "title": "transcript-embedded-layout.journey.mjs › embedded transcript below container rail fit no-preference"
   },
   {
@@ -2470,6 +2494,30 @@
   {
     "project": "light",
     "title": "transcript-columns.journey.mjs › transcript columns transcript phone"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view a pick is listed beside a wide drawing"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view a pick is listed under a narrow drawing"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view the label box opens over a turn at the foot of the window"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view the label box opens under its turn"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view the search shortcut is a key"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view the toolbar counts the loaded turns"
   },
   {
     "project": "light",

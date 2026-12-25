@@ -64,6 +64,7 @@ import { useImageUrl } from './image-url.js'
 import TranscriptMinimap from './Minimap.jsx'
 import Scorecard from './Scorecard.jsx'
 import LabelPopover from './LabelPopover.jsx'
+import LoadingTurns from './LoadingTurns.jsx'
 import TranscriptOutcomeChip from './OutcomeChip.jsx'
 import useTranscriptInitialPosition from './useTranscriptInitialPosition.jsx'
 import { transcriptInitialPositionReadiness } from './initial-position.js'
@@ -643,7 +644,9 @@ export default function TranscriptViewer({
   /* ── local (non-exposed) UI state ───────────────────────────────────────────── */
   const [copiedTurn, setCopiedTurn] = useState(null)
   const [copiedLink, setCopiedLink] = useState(false)
+  // the turn being labelled: its recorded index, and the number the reader sees on it
   const [labelFor, setLabelFor] = useState(null)
+  const labelAnchorRef = useRef(null)
   const [sticky, setSticky] = useState(false)
   // The session header condenses to its breadcrumb + actions row once the trace is
   // scrolled past the sticky threshold: the title and meta chips leave, so the
@@ -963,7 +966,6 @@ export default function TranscriptViewer({
 
   /* ── capability-gated callbacks (an affordance is wired ONLY when its flag is true) ── */
   const canLabel = !!caps.canLabel
-  const labelTurn = canLabel ? (idx) => setLabelFor(idx) : undefined
 
   /* ── filtered turn set. Each entry is the turn PROJECTED through the filters:
         a category hides its part kind inside the turn (tool cards, the thinking
@@ -1005,6 +1007,12 @@ export default function TranscriptViewer({
      still reveal them, and each category's badge keeps its own entry count. */
   const conversationTurns = useMemo(() => turns.filter(isConversationTurn), [turns])
   const visibleConversationCount = useMemo(() => visibleTurns.filter(isConversationTurn).length, [visibleTurns])
+  /* How much of the session is here while more of it is on its way. A shell painted from the outline
+     is not a loaded turn. Without a recorded total there is nothing to measure against. */
+  const readInFlight = loadingSegment != null || (positionedRead?.status === PositionedReadStatus.Loading && !positionedRead.failure)
+  const heldConversationCount = useMemo(() => conversationTurns.filter((turn) => turn.contentState !== TurnContentState.Loading).length, [conversationTurns])
+  const totalConversationCount = scope?.totalConversationTurns ?? null
+  const turnsLoading = segmentMode && readInFlight && totalConversationCount != null && heldConversationCount < totalConversationCount
   const traceBadgeCount = segmentMode
     ? scope?.complete && scope.totalConversationTurns != null && visibleConversationCount === conversationTurns.length
       ? scope.totalConversationTurns
@@ -1401,7 +1409,8 @@ export default function TranscriptViewer({
   const positionedRows = turns.some((turn) => turn.position !== undefined)
   const wholeRead = useMemo(() => (storedCopy && positionedRows ? atServedPositions(storedCopy) : storedCopy), [storedCopy, positionedRows])
   const partial = segmentMode && !scope?.complete && !wholeRead
-  const graphsShown = showGraphs && tab === 'trace' && viewMode === 'graph' && !searchOpen
+  const graphOpen = tab === 'trace' && viewMode === 'graph' && !searchOpen
+  const graphsShown = showGraphs && graphOpen
   const insightNeeded = graphsShown || (onList && (showOverview || searchOpen))
   const insight = useMemo(
     () => (insightNeeded ? sessionInsight(wholeRead ?? railViewModel) : null),
@@ -1706,11 +1715,15 @@ export default function TranscriptViewer({
     callbacks.onCopyLink && callbacks.onCopyLink()
     setTimeout(() => setCopiedLink(false), 1500)
   }
+  function toggleLabel(index, button, turn) {
+    labelAnchorRef.current = button
+    setLabelFor((open) => (open?.index === index ? null : { index, turnLabel: turn.numberAbsent ? undefined : turn.label }))
+  }
   function saveLabel(outcome, flag) {
     if (labelFor == null) return
     const label = { outcome, flag }
-    setSavedLabels({ ...savedLabels, [labelFor]: label })
-    callbacks.onLabel && callbacks.onLabel(labelFor, label)
+    setSavedLabels({ ...savedLabels, [labelFor.index]: label })
+    callbacks.onLabel && callbacks.onLabel(labelFor.index, label)
     setLabelFor(null)
   }
   function syncScrollChrome(sc) {
@@ -2058,6 +2071,8 @@ export default function TranscriptViewer({
 
   // the graphs count the whole session, so no filter would change them
   const tabHasFilters = (tab === 'trace' && !graphsShown) || tab === 'highlights'
+  // a graph reaches every edge of the center, so the control leaves its corner for the header row
+  const zenInHead = graphOpen && !mobile
   const zenControl = ledger && (
     <button
       type="button"
@@ -2391,7 +2406,9 @@ export default function TranscriptViewer({
                 />
               )}
               {!searchOpen && <div className={"txn-trace-head" + (viewMode === 'graph' ? ' txn-trace-head-graph' : '')}>
-                <span className="txn-trace-count tnum">{traceCountText}</span>
+                {turnsLoading
+                  ? <LoadingTurns loaded={heldConversationCount} total={totalConversationCount} />
+                  : <span className="txn-trace-count tnum">{traceCountText}</span>}
                 <div className="txn-trace-actions">
                   {notes && viewMode === 'list' && (
                     <button type="button" className="txn-notes-toggle tnum" aria-pressed={turnNotes.open} title={turnNotes.missing > 0 ? 'the others are on turns that are not loaded yet' : undefined} onClick={() => turnNotes.show(!turnNotes.open)}><StickyNote size={14} aria-hidden="true" /> notes {turnNotes.count}</button>
@@ -2400,6 +2417,7 @@ export default function TranscriptViewer({
                     <button type="button" className="bs-seg-opt" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}><List size={14} aria-hidden="true" /> list</button>
                     <button type="button" className="bs-seg-opt" aria-pressed={viewMode === 'graph'} onClick={() => setViewMode('graph')}><Network size={14} aria-hidden="true" /> {showGraphs ? 'graphs' : 'graph'}</button>
                   </div>
+                  {zenInHead && zenControl}
                 </div>
               </div>}
 
@@ -2524,7 +2542,7 @@ export default function TranscriptViewer({
                             allowClipboard={allowClipboard}
                             copied={copiedTurn === t.index}
                             registerRef={registerRef}
-                            onLabel={labelTurn}
+                            onLabel={canLabel ? (index, button) => toggleLabel(index, button, t) : undefined}
                             renderActions={renderTurnActions}
                             noteAction={turnNotes.button(t)}
                             imageUrl={resolvedImageUrl}
@@ -2831,7 +2849,7 @@ export default function TranscriptViewer({
               in the center column, with a reserved gutter. A compact retained zen session puts
               this same control in the footer until zen is off. It is one stable toggle: the word "zen" never changes, the switch tracks
               the pressed state, and its accessible name stays "zen mode" in both states. */}
-          {!(mobile && zenActive) && !searchOpen && zenControl}
+          {!(mobile && zenActive) && !searchOpen && !zenInHead && zenControl}
         </section>
 
         {/* RIGHT: filters */}
@@ -2907,7 +2925,7 @@ export default function TranscriptViewer({
       </dialog>
       {/* per-turn label popover — rendered ONLY when canLabel (capability-gated). */}
       {canLabel && labelFor != null && (
-        <LabelPopover turnId={labelFor} current={savedLabels[labelFor]} onSave={saveLabel} onClose={() => setLabelFor(null)} />
+        <LabelPopover key={labelFor.index} turnId={labelFor.index} turnLabel={labelFor.turnLabel} anchorRef={labelAnchorRef} current={savedLabels[labelFor.index]} onSave={saveLabel} onClose={() => setLabelFor(null)} />
       )}
 
       {/* The bottom bar carries the session views as its first row and the (keyboard-only) hint
@@ -2936,7 +2954,7 @@ export default function TranscriptViewer({
             >
               <Search size={14} aria-hidden="true" />
               <span className="txn-search-trigger-text">search transcript</span>{' '}
-              <kbd className="txn-search-key">⌘F</kbd>
+              <kbd className="kbd-key txn-search-key">⌘F</kbd>
             </button>
           )}
           {mobile && <button ref={mobileToolsRef} type="button" className="txn-mobile-tools-toggle" aria-label="transcript tools" title="transcript tools" aria-expanded={mobileToolsOpen} onClick={() => setMobileToolsOpen(open => !open)}><MenuIcon size={14} aria-hidden="true" /></button>}

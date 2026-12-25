@@ -257,7 +257,7 @@ rules:
     src/ui/PolicySelect.stories.jsx: 2
     src/ui/PromptDigest.stories.jsx: 46
     src/ui/ProviderIcon.stories.jsx: 5
-    src/ui/Publish.stories.jsx: 33
+    src/ui/Publish.stories.jsx: 32
     src/ui/RailShell.stories.jsx: 2
     src/ui/Redaction.stories.jsx: 19
     src/ui/RepoPicker.stories.jsx: 10

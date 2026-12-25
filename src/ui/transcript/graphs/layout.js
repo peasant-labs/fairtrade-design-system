@@ -195,7 +195,7 @@ export function settle(marks, links, width) {
 
 /* ── tools: what ran, in rows that turn back like a page read both ways ─────── */
 
-const BOX = { height: 36, row: 128, top: 72 }
+const BOX = { height: 36, row: 128, top: 84 }
 
 /**
  * @param {Topic[]} tools  in the order they first ran
@@ -211,38 +211,84 @@ export function layTools(tools, width, label) {
     // odd rows run right to left, so each box is next to the one that ran before it
     return { topic, row, text, width: textWidth(text) + 24, height: BOX.height, x: ((row % 2 ? columns - 1 - place : place) + 0.5) * column, y: BOX.top + row * BOX.row }
   })
-  return { boxes, column, height: BOX.top + (Math.ceil(tools.length / columns) - 1) * BOX.row + BOX.height + 24 }
+  return { boxes, column, height: BOX.top * 2 + (Math.ceil(tools.length / columns) - 1) * BOX.row }
 }
 /** @typedef {ReturnType<typeof layTools>['boxes'][number]} ToolBox */
 
 /**
- * The line from one box to another, and where its label sits.
- * @param {ToolBox} from @param {ToolBox} to @param {number} column the width of one column
- * @param {number} [aside] keeps a second line between the same two boxes off the first
- * @returns {{ path: string, x: number, y: number }}
+ * A place along a curve between two points whose handles are straight above or below them.
+ * @param {number} x1 @param {number} y1 @param {number} x2 @param {number} y2
+ * @param {number} handle1 @param {number} handle2 @param {number} t
  */
-export function toolLine(from, to, column, aside = 0) {
+function along(x1, y1, x2, y2, handle1, handle2, t) {
+  const u = 1 - t
+  return { x: x1 * (u ** 3 + 3 * u * u * t) + x2 * (3 * u * t * t + t ** 3), y: y1 * u ** 3 + handle1 * 3 * u * u * t + handle2 * 3 * u * t * t + y2 * t ** 3 }
+}
+
+/**
+ * The line from one box to another, and the places its label may sit, the best one first. No two
+ * lines share a path: there runs over the boxes and back runs under them, and a line after a failure
+ * always bends.
+ * @param {ToolBox} from @param {ToolBox} to @param {number} column the width of one column
+ * @param {boolean} [afterFailure]
+ * @returns {{ path: string, spots: { x: number, y: number }[] }}
+ */
+export function toolLine(from, to, column, afterFailure = false) {
   const right = to.x > from.x
-  if (from.row === to.row && Math.abs(to.x - from.x) < column * 1.5) {
-    // there and back run side by side
-    const y = from.y + (right ? -7 - aside : 7 + aside), x1 = from.x + (right ? from.width : -from.width) / 2, x2 = to.x + (right ? -to.width : to.width) / 2
-    return { path: `M${x1},${y} L${x2 + (right ? -2 : 2)},${y}`, x: (x1 + x2) / 2, y: y + (right ? -8 : 20) }
+  const side = right ? -1 : 1
+  const apart = Math.round(Math.abs(to.x - from.x) / column)
+  if (from.row === to.row && apart === 1 && !afterFailure) {
+    const y = from.y + 7 * side, x1 = from.x - (side * from.width) / 2, x2 = to.x + (side * to.width) / 2
+    return { path: `M${x1},${y} L${x2 + 2 * side},${y}`, spots: [{ x: (x1 + x2) / 2, y: y + (right ? -8 : 20) }] }
   }
   if (from.row === to.row) {
-    const top = from.y - from.height / 2, rise = 28 + aside
-    return { path: `M${from.x},${top} C${from.x},${top - rise * 1.6} ${to.x},${top - rise * 1.6} ${to.x},${top - 2}`, x: (from.x + to.x) / 2, y: top - rise - 6 }
+    const shift = afterFailure ? 12 : 0
+    const x1 = from.x - side * shift, x2 = to.x + side * shift
+    const edge = from.y + (side * from.height) / 2, handle = edge + side * 1.6 * (20 + 5 * (apart - 1) + (afterFailure ? 8 : 0))
+    return {
+      path: `M${x1},${edge} C${x1},${handle} ${x2},${handle} ${x2},${edge + 2 * side}`,
+      spots: [0.5, 0.35, 0.65, 0.22, 0.78].map((t) => { const place = along(x1, edge, x2, edge, handle, handle, t); return { x: place.x, y: place.y + (right ? -6 : 16) } }),
+    }
   }
-  const down = to.y > from.y, shift = down ? -10 - aside : 10 + aside
+  const down = to.y > from.y, aside = afterFailure ? 9 : 0, shift = down ? -10 - aside : 10 + aside
   const y1 = from.y + (down ? 1 : -1) * from.height / 2, y2 = to.y - (down ? 1 : -1) * (to.height / 2 + 2), middle = (y1 + y2) / 2
   const x1 = from.x + shift, x2 = to.x + shift
-  // lines between the same two boxes nearly touch, so each kind keeps its label at its own place
-  const steep = Math.abs(to.x - from.x) < column / 2
-  const t = steep ? (aside > 0 ? 0.45 : 0.3) : aside > 0 ? 0.72 : down ? 0.5 : 0.2, u = 1 - t
   return {
     path: `M${x1},${y1} C${x1},${middle} ${x2},${middle} ${x2},${y2}`,
-    x: x1 * (u ** 3 + 3 * u * u * t) + x2 * (3 * u * t * t + t ** 3),
-    y: y1 * u ** 3 + middle * (3 * u * u * t + 3 * u * t * t) + y2 * t ** 3 + 5,
+    spots: [0.5, 0.35, 0.65, 0.25, 0.75, 0.15, 0.85].map((t) => { const place = along(x1, y1, x2, y2, middle, middle, t); return { x: place.x, y: place.y + 5 } }),
   }
+}
+
+/** The room a label takes around its baseline, and the space between it and the next one. */
+const LABEL = { up: 12, height: 16, gap: 8 }
+/** @typedef {{ x: number, y: number, width: number, height: number }} Area */
+/** @param {{ x: number, y: number }} spot @param {string} text @returns {Area} */
+export const labelArea = (spot, text) => { const width = textWidth(text); return { x: spot.x - width / 2, y: spot.y - LABEL.up, width, height: LABEL.height } }
+/** How much of two areas is shared, in square pixels. @param {Area} a @param {Area} b */
+const shared = (a, b) => Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y))
+
+/**
+ * Gives every line's label a place where it covers no box and no other label. A line with one place
+ * goes first; where nothing is free, a label takes the place that covers least.
+ * @param {{ spots: { x: number, y: number }[], text: string }[]} lines
+ * @param {ToolBox[]} boxes
+ * @returns {{ x: number, y: number }[]} one place per line, in the order given
+ */
+export function placeLabels(lines, boxes) {
+  /** @type {Area[]} */
+  const taken = boxes.map((box) => ({ x: box.x - box.width / 2, y: box.y - box.height / 2, width: box.width, height: box.height }))
+  /** @type {{ x: number, y: number }[]} */
+  const places = []
+  const order = lines.map((_, index) => index).sort((a, b) => lines[a].spots.length - lines[b].spots.length || a - b)
+  for (const index of order) {
+    const { spots, text } = lines[index]
+    const covers = spots.map((spot) => taken.reduce((sum, area) => sum + shared(labelArea(spot, text), area), 0))
+    const place = spots[covers.indexOf(Math.min(...covers))]
+    places[index] = place
+    const area = labelArea(place, text)
+    taken.push({ ...area, x: area.x - LABEL.gap, width: area.width + LABEL.gap * 2 })
+  }
+  return places
 }
 
 /* ── network: phases, files and words, joined by bands ──────────────────────── */

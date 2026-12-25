@@ -73,7 +73,7 @@ function turnTimeLabel(ts) {
  * @property {boolean} [allowClipboard]
  * @property {boolean} [copied]
  * @property {(turnIndex: number, el: HTMLElement | null) => void} [registerRef]
- * @property {(turnIndex: number) => void} [onLabel]   called with the turn's recorded index; omit to hide the "label" affordance, which a positioned row without a recorded index never shows
+ * @property {(turnIndex: number, button: HTMLButtonElement) => void} [onLabel]   called with the turn's recorded index and the pressed button; omit to hide the "label" affordance, which a positioned row without a recorded index never shows
  * @property {import('react').ReactNode} [noteAction]  the viewer's control for this turn's notes, beside the copy link
  * @property {(turn: object) => unknown} [renderActions]  host-owned per-turn actions; replaces the built-in label button (hosts with their own label models render their own popover)
  * @property {{ outcome: string, flag?: string }} [savedLabel]
@@ -243,7 +243,7 @@ export default function TurnCard({
           {renderActions ? (
             renderActions(turn)
           ) : onLabel && linkIndex !== undefined && (
-            <button type="button" className="txn-labelbtn" onClick={() => onLabel(linkIndex)}>
+            <button type="button" className="txn-labelbtn" onClick={(event) => onLabel(linkIndex, event.currentTarget)}>
               label
             </button>
           )}

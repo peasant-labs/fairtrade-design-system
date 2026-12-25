@@ -64,9 +64,9 @@ const STATE_META = {
   publishing: { icon: Loader, text: ({ collectives }) => (collectives ? `publishing to ${plural(collectives, 'collective', 'collectives')}` : 'publishing'), action: 'publish' },
   /* up to date is the default, so it goes unsaid. "public" and "private" come only from the host's
      `visibility`, never from a missing count: a transcript no collective reads can still be public. */
-  published: { icon: CircleCheck, text: ({ collectives, visibility }) => isPublic(visibility) ? 'published, public' : collectives ? `published to ${plural(collectives, 'collective', 'collectives')}` : visibilityWord(visibility) === 'private' ? 'published, private' : 'published', action: 'publish' },
-  'new-turns': { icon: CircleFadingArrowUp, text: () => 'needs update', action: 'publish' },
-  'auto-publish': { icon: Repeat, text: ({ collective }) => (collective ? `automatic publishing on, ${collective}` : 'automatic publishing on'), action: 'publish' },
+  published: { icon: CircleCheck, text: ({ collectives, visibility }) => isPublic(visibility) ? 'published, public' : collectives ? `published to ${plural(collectives, 'collective', 'collectives')}` : visibilityWord(visibility) === 'private' ? 'published, private' : 'published', action: 'update' },
+  'new-turns': { icon: CircleFadingArrowUp, text: () => 'needs update', action: 'update' },
+  'auto-publish': { icon: Repeat, text: ({ collective }) => (collective ? `automatic publishing on, ${collective}` : 'automatic publishing on'), action: 'update' },
   'outside-lists': { icon: ListX, text: () => 'not published, outside your saved lists', action: 'publish' },
 }
 

@@ -1,0 +1,16 @@
+# Details of the reading view that only a real layout can show, on the built demo in both themes.
+# Checked by scripts/journey/transcript-details.journey.mjs.
+#   loading  while a segment is on its way the toolbar counts the turns that are here, and the bar
+#            shows the same share.
+#   label    the label box opens beside the button of its turn, names the turn by its own number and
+#            leaves the page behind it as it was.
+#   pick     the turns of a pick stand beside the drawing (or under it), and the zen switch covers
+#            nothing in any graph.
+#   key      the search shortcut is drawn as a key.
+cases:
+  - {name: the toolbar counts the loaded turns, kind: loading, query: transcript=positioned&read=loading, width: 1440, text: loading turns 12 of 72, bar: loaded turns, share: 0.17}
+  - {name: the label box opens under its turn, kind: label, query: transcript=classic, width: 1440, turn: 1a}
+  - {name: the label box opens over a turn at the foot of the window, kind: label, query: transcript=classic, width: 1440, height: 760, turn: 1a, atFoot: true}
+  - {name: a pick is listed beside a wide drawing, kind: pick, query: transcript=ledger-long, width: 1600, beside: true}
+  - {name: a pick is listed under a narrow drawing, kind: pick, query: transcript=ledger-long, width: 1200, beside: false}
+  - {name: the search shortcut is a key, kind: key, query: transcript=ledger, width: 1440, text: ⌘F}

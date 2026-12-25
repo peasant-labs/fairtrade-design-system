@@ -5,6 +5,7 @@ import { TopicKind, fileEffort, topicTotal } from './topics.js'
 import { FlowLinkKind, bandPath, closestPairs, fit, layFlow, layTools, packFolders, pairs, settle, sharedSteps, textWidth, toolLine } from './layout.js'
 import { Mark, Named, counted, isPicked, litOf, stepName } from './marks.jsx'
 import { formatInteger } from '../../format.js'
+import { placeLabels } from './layout.js'
 
 /* The seven drawings. Each takes the same topics, the width it has and the current pick, and returns
    the sentence that answers its question, the drawing, and the key to read it by. Marks carry their
@@ -109,10 +110,11 @@ function columnsOf(steps, width, after = 0) {
   return { start, wide, end: start + wide * cells.length, columns: cells.map((cell, index) => ({ ...cell, x: start + (index + 0.5) * wide })) }
 }
 
-/** The numbers over the columns: as many as fit, always the first one. */
-function ColumnNumbers({ columns, wide, y }) {
+/** The numbers over the columns: as many as fit, always the first one, and none that reaches the word at `until`. */
+function ColumnNumbers({ columns, wide, y, until = Infinity }) {
   const every = Math.max(1, Math.ceil(48 / wide))
-  return columns.filter((_, index) => index % every === 0).map((column) => <text key={column.steps[0].id} className="txn-gr-quiet" x={column.x} y={y} textAnchor="middle">{stepName(column.steps[0])}</text>)
+  const fits = (column) => column.x + textWidth(stepName(column.steps[0])) / 2 + 8 <= until
+  return columns.filter((column, index) => index % every === 0 && fits(column)).map((column) => <text key={column.steps[0].id} className="txn-gr-quiet" x={column.x} y={y} textAnchor="middle">{stepName(column.steps[0])}</text>)
 }
 
 /** What a topic did in one column. */
@@ -207,7 +209,7 @@ export function MatrixGraph({ topics, width, picked, onPick }) {
       says={<><Named topic={top} /> comes up in {counted(top.steps.length, 'turn')}{failed > 0 && <>, {formatInteger(failed)} of them with a failure</>}.</>}
       keys={<><Key kind="once">once</Key><Key kind="twice">twice</Key><Key kind="often">3 times or more</Key>{columns.some((column) => column.failed > 0) && <Key kind="column">turn with a failure</Key>}</>}
     >
-      <ColumnNumbers columns={columns} wide={wide} y={16} />
+      <ColumnNumbers columns={columns} wide={wide} y={16} until={end + after - textWidth('turns')} />
       <text className="txn-gr-quiet" x={end + after} y={16} textAnchor="end">turns</text>
       {columns.filter((column) => column.failed > 0).map((column) => <rect key={column.steps[0].id} className="txn-gr-column" x={column.x - wide / 2 + 0.5} y={24.5} width={wide - 1} height={layout.height - 28} />)}
       {layout.rows.map(({ heading, topic, y }) => heading
@@ -289,6 +291,8 @@ export function ToolsGraph({ topics, width, picked, onPick, id }) {
   const lines = topics.handovers.filter((entry) => entry.from !== entry.to && at.has(entry.from) && at.has(entry.to))
     // a way back from a failure is the reason to look here, so it is never the one left out
     .sort((a, b) => Number(b.afterFailure) - Number(a.afterFailure)).slice(0, TOOL_LINES)
+  const drawn = lines.map((entry) => ({ entry, text: entry.times > 1 ? `${entry.times}×` : stepName(entry.steps[0]), ...toolLine(at.get(entry.from), at.get(entry.to), column, entry.afterFailure) }))
+  const places = placeLabels(drawn, boxes)
   const failing = [...tools].sort((a, b) => topicTotal(b, 'failed') - topicTotal(a, 'failed'))[0]
   const failures = topicTotal(failing, 'failed')
   const often = topics.handovers.find((entry) => entry.from !== entry.to && at.has(entry.from) && at.has(entry.to))
@@ -305,16 +309,20 @@ export function ToolsGraph({ topics, width, picked, onPick, id }) {
           <marker key={kind} id={`${id}-${kind}`} className="txn-gr-head" data-kind={kind} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L8,4 L0,8 Z" /></marker>
         ))}
       </defs>
-      {lines.map((entry) => {
-        const line = toolLine(at.get(entry.from), at.get(entry.to), column, entry.afterFailure ? 9 : 0)
+      {drawn.map(({ entry, path }) => {
         const near = picked && (entry.from === picked.id || entry.to === picked.id)
         return (
           <g key={`${entry.from} ${entry.to} ${entry.afterFailure}`} className="txn-gr-next" data-failed={entry.afterFailure || undefined} data-lit={picked ? (near ? 'near' : 'far') : undefined}>
-            <path d={line.path} strokeWidth={entry.times > 2 ? 2 : 1} markerEnd={`url(#${id}-${entry.afterFailure ? 'failed' : near ? 'near' : 'next'})`} />
-            <text className="txn-gr-halo txn-gr-quiet" x={line.x} y={line.y} textAnchor="middle">{entry.times > 1 ? `${entry.times}×` : stepName(entry.steps[0])}</text>
+            <path d={path} strokeWidth={entry.times > 2 ? 2 : 1} markerEnd={`url(#${id}-${entry.afterFailure ? 'failed' : near ? 'near' : 'next'})`} />
           </g>
         )
       })}
+      {/* every label is over every line, so a line never runs through a number */}
+      {drawn.map(({ entry, text }, index) => (
+        <g key={`${entry.from} ${entry.to} ${entry.afterFailure}`} className="txn-gr-next" data-failed={entry.afterFailure || undefined} data-lit={picked ? (entry.from === picked.id || entry.to === picked.id ? 'near' : 'far') : undefined}>
+          <text className="txn-gr-halo txn-gr-quiet" x={places[index].x} y={places[index].y} textAnchor="middle">{text}</text>
+        </g>
+      ))}
       {boxes.map(({ topic, text, x, y, width: wide, height: high }) => (
         <Mark key={topic.id} className="txn-gr-tool" name={[topic.title, `ran ${counted(topicTotal(topic, 'times'), 'time')}`, topicTotal(topic, 'failed') > 0 && `${topicTotal(topic, 'failed')} failed`].filter(Boolean).join(', ')} picked={isPicked(topic, picked)} onPick={() => onPick(topic)}>
           <rect x={x - wide / 2} y={y - high / 2} width={wide} height={high} />

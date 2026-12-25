@@ -112,13 +112,12 @@ export function usePublishFlow(viewModel) {
       onAction={open}
     />
   )
-  const utilityNode = <>
-    <button type="button" className="btn btn-secondary btn-sm btn-icon" aria-label="copy transcript" onClick={copyTranscript}><Copy size={14} aria-hidden="true" /></button>
-    <Menu icon={MoreHorizontal} ariaLabel="more" size="sm" align="end" items={[
-      { label: 'copy as markdown', icon: Copy, onSelect: copyTranscript },
+  const utilityNode = (
+    <Menu icon={MoreHorizontal} ariaLabel="more" align="end" items={[
       { label: 'copy link', icon: LinkIcon, onSelect: copyLink },
+      { label: 'copy as markdown', icon: Copy, onSelect: copyTranscript },
     ]} />
-  </>
+  )
   const dialogNode = (
     <PublishDialog
       open={popup != null}

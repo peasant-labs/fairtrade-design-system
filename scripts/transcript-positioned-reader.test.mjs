@@ -330,9 +330,9 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     check(bare.container.querySelector('.txn-labelbtn') === null, 'a row with no recorded index offers no label')
     await bare.unmount()
     const ref = { index: N.segment.index, byteLength: 100, sourceFirstPosition: turns[0].position, sourceLastPosition: turns.at(-1).position }
-    const viewer = (savedLabels) => React.createElement(TranscriptViewer, {
+    const viewer = (savedLabels, capabilities = {}) => React.createElement(TranscriptViewer, {
       viewModel: { session: { id: 'labels', harness: 'claude-code' }, turns: [], tasks: [], relationships: [], earlierHistory: [] },
-      capabilities: {}, presentation: 'classic', directory: { complete: true, totalSegments: 1, totalTurns: turns.length, segments: [ref] }, segments: [{ ...ref, turns }], savedLabels,
+      capabilities, presentation: 'classic', directory: { complete: true, totalSegments: 1, totalTurns: turns.length, segments: [ref] }, segments: [{ ...ref, turns }], savedLabels,
     })
     const chips = (container) => [...container.querySelectorAll('[title^="saved label"]')].map((node) => node.closest('[data-turn]')?.getAttribute('data-turn') ?? node.textContent)
     const byRecorded = await mount(viewer({ [recorded]: { outcome: 'good' } }))
@@ -340,6 +340,14 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     check(chips(byRecorded.container).length === 1 && chips(byPosition.container).length === 0, `the viewer shows a label saved under the recorded index and none saved under the position, received ${JSON.stringify([chips(byRecorded.container), chips(byPosition.container)])}`)
     await byRecorded.unmount()
     await byPosition.unmount()
+    const labelling = await mount(viewer(undefined, { canLabel: true }))
+    const button = labelling.container.querySelector(`#turn-${turn.position} .txn-labelbtn`)
+    const title = () => labelling.container.querySelector('.txn-label-pop')?.getAttribute('aria-label')
+    await labelling.act(() => click(window, button))
+    check(title() === 'label turn #7a', `the label box names the turn by the number on it, received ${JSON.stringify(title())}`)
+    await labelling.act(() => click(window, button))
+    check(title() === undefined, `the button that opened the label box closes it, received ${JSON.stringify(title())}`)
+    await labelling.unmount()
   })
   await run('numbering', 'number-search-and-filter-unaffected', async (_, check) => {
     const { turns } = cookSegment(mainSegment)

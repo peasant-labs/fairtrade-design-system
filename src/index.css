@@ -2369,7 +2369,7 @@
   /* the header's search: the header control height, the shortcut as quiet mono text beside the
      glyph (the app sidebar's search hint), not a boxed key squeezed into a small button */
   .txn-search-trigger { align-self: center; flex: none; gap: var(--sp-2); }
-  .txn-search-key { font-family: var(--font-mono); font-size: var(--fs-label); letter-spacing: 0; color: var(--ink-4); background: none; border: 0; padding: 0; }
+  .txn-search-key { letter-spacing: 0; text-transform: none; }
   /* the host's pull request list sits under the meta row and leaves with it on condense. */
   .txn-prs { margin-top: var(--sp-3); min-width: 0; }
   /* a tab, a segment and a turn chip keep their label on one line; a narrow strip scrolls instead */
@@ -2447,6 +2447,8 @@
   .txn-trace-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: var(--bd); background: var(--surface-2); }
   .txn-trace-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--sp-3); flex-wrap: wrap; }
   .txn-trace-count { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); }
+  .txn-trace-loading { flex: 1 1 auto; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); min-width: 0; }
+  .txn-trace-loading .pub-track { flex: 0 1 200px; }
   .txn-viewtoggle { height: var(--control-h-sm); }
 
   /* positioned, so the hidden turn headings inside it scroll with it and stretch nothing outside */
@@ -2957,6 +2959,8 @@
   /* ---- label popover ---- */
   .txn-label-scrim { position: absolute; inset: 0; z-index: var(--z-dialog); display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--canvas) 55%, transparent); padding: var(--sp-5); }
   .txn-label-pop { position: relative; top: 0; left: 0; width: min(320px, 100%); box-shadow: var(--overlay-shadow); }
+  /* beside its turn: over everything, placed by its button, and the page behind it is not dimmed */
+  .txn-label-beside { position: fixed; inset: auto; margin: 0; padding: 0; width: min(320px, calc(100vw - 2 * var(--sp-4))); overflow: visible; color: var(--ink); }
   .txn-label-cap { display: block; font-family: var(--font-mono); font-size: var(--fs-label); text-transform: lowercase; color: var(--ink-3); margin-bottom: var(--sp-2); }
   .txn-label-seg { width: 100%; }
   .txn-label-seg .bs-seg-opt { flex: 1; min-width: 0; }
@@ -4667,6 +4671,7 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
   font-family: var(--font-mono); font-size: var(--fs-label); line-height: var(--lh-mono);
   text-transform: lowercase; cursor: pointer;
 }
+.txn-trace-actions .txn-zen-control { position: static; flex-direction: row; gap: var(--sp-2); inline-size: auto; min-block-size: var(--control-h-sm); padding-inline: var(--sp-3); }
 .txn-zen-control:hover { color: var(--ink); border-color: var(--amber-dim); }
 .txn-zen-control:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
 .txn-zen-control[aria-pressed="true"] { color: var(--amber-bright); border-color: var(--amber-dim); }
@@ -4892,7 +4897,9 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-gr-next[data-failed] path { stroke: var(--danger); stroke-dasharray: 4 4; }
 .txn-gr-next[data-failed] text { fill: var(--danger); }
 .txn-gr-next[data-lit="near"]:not([data-failed]) path { stroke: var(--ink); }
-.txn-gr-next[data-lit="far"] { opacity: .35; }
+/* only the line fades: a faded number would let the line under it show through */
+.txn-gr-next[data-lit="far"] path { opacity: .35; }
+.txn-gr-next[data-lit="far"] text { fill: var(--ink-3); }
 .txn-gr-head[data-kind="next"] path { fill: var(--ink-4); }
 .txn-gr-head[data-kind="near"] path { fill: var(--ink); }
 .txn-gr-head[data-kind="failed"] path { fill: var(--danger); }
@@ -4938,8 +4945,8 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-gr-swatch[data-kind="failed-band"] { color: var(--danger); background: repeating-linear-gradient(-45deg, currentColor 0 1px, transparent 1px 4px), repeating-linear-gradient(45deg, currentColor 0 1px, transparent 1px 4px); }
 .txn-gr-swatch:is([data-kind="arrow"], [data-kind="arrow-failed"]) { inline-size: var(--sp-5); block-size: 0; background: none; border-block-start: var(--stroke-hairline) solid currentColor; }
 .txn-gr-swatch[data-kind="arrow-failed"] { color: var(--danger); border-block-start-style: dashed; }
-/* the turns of the pick, under the drawing so nothing in it moves */
-.txn-gr-picked { flex: none; border-block-start: var(--bd-strong); }
+/* the turns of the pick: under the drawing, or beside it where both fit */
+.txn-gr-picked { flex: none; padding: 0; border-block-start: var(--bd-strong); }
 .txn-gr-picked-head { display: flex; align-items: center; gap: var(--sp-3); min-block-size: var(--control-h); padding: var(--sp-2) var(--sp-4); }
 .txn-gr-picked-head p { flex: 1; min-inline-size: 0; max-inline-size: none; margin: 0; font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
 .txn-gr-picked-head .btn { flex: none; }
@@ -4952,8 +4959,23 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-gr-step b { color: var(--ink); }
 .txn-gr-step-copy { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink-2); }
 .txn-gr-step:hover { background: var(--surface-hover); }
-/* the zen control floats over this corner */
-.txn-ledger:not(.txn-compact) :is(.txn-gr-step, .txn-gr-picked-head) { padding-inline-end: calc(var(--txn-zen-size) + var(--sp-5)); }
+.txn-graphs[data-beside] { display: grid; grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) var(--txn-gr-side); }
+.txn-graphs[data-beside] > * { grid-column: 1 / -1; }
+.txn-graphs[data-beside] > .txn-whole { grid-row: 1; }
+.txn-graphs[data-beside] > .txn-gr-measure { grid-row: 2; }
+.txn-graphs[data-beside] > .tabs { grid-row: 3; }
+.txn-graphs[data-beside] > .tabpanel { grid-area: 4 / 1; }
+.txn-graphs[data-beside] > .txn-gr-picked { grid-area: 4 / 2; display: flex; flex-direction: column; min-block-size: 0; border-block-start: 0; border-inline-start: var(--bd-strong); }
+.txn-graphs[data-beside] .txn-gr-picked-head { flex: none; flex-wrap: wrap; align-items: start; padding-block: var(--sp-3); }
+.txn-graphs[data-beside] .txn-gr-picked-head > .txn-gr-swatch { margin-block-start: var(--sp-1); }
+.txn-graphs[data-beside] .txn-gr-picked-head p { flex-basis: 60%; }
+.txn-graphs[data-beside] .txn-gr-picked-head .txn-gr-name { display: block; }
+.txn-graphs[data-beside] .txn-gr-picked-head .btn { order: 1; }
+.txn-graphs[data-beside] .txn-gr-picked ul { flex: 1; min-block-size: 0; max-block-size: none; }
+.txn-graphs[data-beside] .txn-gr-picked li + li { border-block-start: var(--bd); }
+.txn-graphs[data-beside] .txn-gr-step { grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); padding-block: var(--sp-2); }
+.txn-graphs[data-beside] .txn-gr-step-facts { grid-area: 1 / 2; text-align: end; }
+.txn-graphs[data-beside] .txn-gr-step-copy { grid-column: 1 / -1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
 .txn-rail-only { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-4); border-block-end: var(--bd); font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-2); }
 .txn-app.txn-compact :is(.txn-gr-clear, .txn-rail-only-clear) { inline-size: var(--target-comfortable); block-size: var(--target-comfortable); }
 .txn-app.txn-compact .txn-gr-step { min-block-size: var(--target-comfortable); }
