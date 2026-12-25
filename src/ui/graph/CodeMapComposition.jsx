@@ -238,7 +238,7 @@ export function DefaultMapLegend() {
         <span className="gmp-map-swatch gmp-map-swatch--empty" aria-hidden="true" /> no indexed
         session
       </span>
-      <span className="gmp-legend-item gmp-legend-dim">brighter = more of it from indexed sessions</span>
+      <span className="gmp-legend-item gmp-legend-dim">stronger shade = more of it from indexed sessions</span>
       <span className="gmp-legend-item gmp-legend-dim">
         <span className="gmp-map-swatch gmp-map-swatch--edge" aria-hidden="true" /> one area uses another
       </span>

@@ -20,6 +20,7 @@ payload:
   linesAdded: 0
   linesRemoved: 0
   outputTokens: 12400
+  costUsd: 4.81
 cases:
   - name: publishing leads and the sessions are listed once each
     host: [onShare, onOpenSession]
@@ -34,8 +35,8 @@ cases:
       caption: '1 session, 1 possibly related'
       sessions: [[claude-code, Read the whole ledger archive., 'dec 22, 2025', null], [codex, Fix the rounding., null, possibly related]]
       open: s1
-      lines: [sessions wrote 12.4k tokens, across 2 sessions, the sessions behind it]
-      absent: [≈, conversation, recorded work]
+      lines: [sessions wrote 12.4k tokens, estimated cost $4.81, across 2 sessions, the sessions behind it]
+      absent: [≈, conversation, recorded work, spend]
   - name: a host that cannot publish shows no publish button
     host: []
     work: [{sessionId: s1, title: '', harness: claude-code, binding: bound, tasks: []}]

@@ -275,7 +275,7 @@ export default function ChangeDetail({
         </span>
         {payload.costUsd != null && (
           <span className="metaitem tnum">
-            <Coins size={14} aria-hidden="true" /> est. spend {formatCost(payload.costUsd)}
+            <Coins size={14} aria-hidden="true" /> estimated cost {formatCost(payload.costUsd)}
           </span>
         )}
       </div>

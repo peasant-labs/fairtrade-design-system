@@ -97,7 +97,7 @@ cases:
     component: DefaultMapLegend
     probes:
       - {selector: '.gmp-map-legend', text: no indexed session, absent: saved session}
-      - {selector: '.gmp-map-legend', text: brighter = more of it from indexed sessions, absent: on record}
+      - {selector: '.gmp-map-legend', text: stronger shade = more of it from indexed sessions, absent: brighter}
   - name: local transcript replaces archived app name
     module: /src/mockups/inuse/InUseShell.jsx
     component: default
