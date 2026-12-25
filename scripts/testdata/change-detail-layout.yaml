@@ -2,7 +2,8 @@
 # (scripts/journey/change-detail-layout.journey.mjs). The story lists two possibly related sessions with
 # a date each. `under` says whether the doubt and the date sit under the title or beside it, and `share`
 # is the least part of its row a title may have. `buttonRoom` is the least height, in px, that a
-# button under the page leaves around its words, on one line or two. Each mutation is CSS that must break the named check.
+# button or the git command under the page leaves around its words, on one line or two.
+# Each mutation is CSS that must break the named check.
 story: in-use-changedetail--possible-sessions-only
 buttonRoom: 8
 canvases:
@@ -22,3 +23,7 @@ mutations:
     canvas: on a small phone
     css: '.gmp-exits .btn { height: 30px !important; padding-block: 0 !important; }'
     expected: 'of room around its words'
+  - name: the git command keeps one line's height when it takes two
+    canvas: on a small phone
+    css: '.gmp-gitdiff { height: 36px !important; }'
+    expected: 'git diff main...feat/skip-after-rain has'

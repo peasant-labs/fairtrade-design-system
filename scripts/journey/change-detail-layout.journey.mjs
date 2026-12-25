@@ -1,7 +1,7 @@
 /* Journey: the sessions behind a change, in Storybook, both themes.
  *
  * Reads scripts/testdata/change-detail-layout.yaml (+ .manifest.yaml). jsdom has no layout, so this
- * reads the boxes: a title has most of its row at every width, a button leaves room around its words, and the page never scrolls sideways.
+ * reads the boxes: a title has most of its row at every width, a button or the git command leaves room around its words, and the page never scrolls sideways.
  */
 import { test, expect, storyUrl } from './lib/fixtures.mjs'
 import { settled } from './lib/settled.mjs'
@@ -26,11 +26,11 @@ const measure = (page, { under, share }, spare) => page.locator('.gmp-change-ses
     if (part < want.share) breaches.push(`a title has ${part.toFixed(2)} of its row`)
     if ((meta.top >= title.bottom) !== want.under) breaches.push(`the doubt and the date must sit ${want.under ? 'under' : 'beside'} the title`)
   }
-  for (const button of document.querySelectorAll('.gmp-exits .btn')) {
+  for (const box of document.querySelectorAll('.gmp-exits > *')) {
     const words = document.createRange()
-    words.selectNodeContents(button)
-    const spare = button.clientHeight - words.getBoundingClientRect().height
-    if (spare < want.spare) breaches.push(`${button.textContent.trim()} has ${spare.toFixed(0)}px of room around its words`)
+    words.selectNodeContents(box)
+    const spare = box.clientHeight - words.getBoundingClientRect().height
+    if (spare < want.spare) breaches.push(`${box.textContent.trim()} has ${spare.toFixed(0)}px of room around its words`)
   }
   return breaches
 }, { under, share, spare })

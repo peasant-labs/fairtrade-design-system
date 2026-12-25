@@ -533,7 +533,7 @@
   .gmp-exits .btn .lucide { flex: none; }
   .gmp-exits .btn-primary { min-height: var(--control-h); }
   .gmp-exits { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding-top: var(--sp-4); border-top: var(--bd); }
-  .gmp-gitdiff { padding: 0 var(--sp-3); height: var(--control-h); display: inline-flex; align-items: center; background: var(--canvas); border: var(--bd); font-size: var(--fs-label); color: var(--ink-2); }
+  .gmp-gitdiff { box-sizing: border-box; max-width: 100%; padding: var(--sp-1) var(--sp-3); min-height: var(--control-h); overflow-wrap: anywhere; display: inline-flex; align-items: center; background: var(--canvas); border: var(--bd); font-size: var(--fs-label); color: var(--ink-2); }
   .gmp-boundary { margin-top: var(--sp-4); font-size: var(--fs-label); text-transform: lowercase; color: var(--ink-4); border-left: var(--stroke-emphasis) solid var(--rule-strong); padding-left: var(--sp-3); line-height: var(--lh-mono); }
 }
 

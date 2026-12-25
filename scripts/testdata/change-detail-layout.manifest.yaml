@@ -4,3 +4,4 @@ requiredMutationNames:
   - the doubt and the date keep their place beside the title
   - the doubt and the date go under the title everywhere
   - a button keeps one line's height when its words take two
+  - the git command keeps one line's height when it takes two
