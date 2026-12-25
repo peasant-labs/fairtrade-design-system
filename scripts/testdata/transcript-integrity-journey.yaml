@@ -20,7 +20,7 @@ cases:
   - {name: phone flagged header, kind: header-phone, query: flagged, baseline: ledger-reading, viewport: {width: 390, height: 844}, touch: true}
   - {name: small phone flagged header, kind: header-phone, query: flagged, baseline: ledger-reading, viewport: {width: 320, height: 844}, touch: true}
   - {name: phone ledger folded mark, kind: folded-mark, query: flagged, viewport: {width: 390, height: 844}, touch: true}
-  - {name: small phone ledger folded mark, kind: folded-mark, query: flagged, viewport: {width: 320, height: 844}, touch: true, squeeze: '.txn-modelactions-head { flex-wrap: nowrap !important; }'}
+  - {name: small phone ledger folded mark, kind: folded-mark, query: flagged, viewport: {width: 320, height: 844}, touch: true, squeeze: '.txn-modelactions-head { flex-wrap: nowrap !important; } .txn-modelactions-head > * { max-width: 5rem; }'}
   - {name: axe on the open panel, kind: axe-panel, query: flagged, viewport: {width: 390, height: 844}, touch: true}
 # `pageMutations` change the built page after it loads: `move` is appended into `into`, then the
 # case's placement gate runs and must report a line containing `expect`.
