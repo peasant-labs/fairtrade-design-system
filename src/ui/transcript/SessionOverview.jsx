@@ -8,6 +8,7 @@ import WholeDocumentNote from './WholeDocumentNote.jsx'
    scrolled past into it. Every number is counted from the recorded turns. */
 
 /** @typedef {import('./insight.js').SessionInsight} SessionInsight */
+/** @typedef {import('../analytics/session-metrics.js').UsualComparison} UsualComparison */
 
 const ROWS = 3
 const count = (/** @type {number} */ n, /** @type {string} */ one, /** @type {string} */ many) => `${formatInteger(n)} ${n === 1 ? one : many}`
@@ -64,6 +65,21 @@ function Commands({ insight, onJump }) {
   )
 }
 
+/** @param {{ rows: readonly UsualComparison[] }} props */
+function NextToUsual({ rows }) {
+  return (
+    <ul className="txn-ov-rows">
+      {rows.map((row) => (
+        <li key={row.key} className="txn-ov-usual">
+          <span className="txn-ov-name">{row.label}</span>
+          <span className="txn-ov-scale" aria-hidden="true"><span className="txn-ov-bar" style={{ inlineSize: `${row.at * 100}%` }} /><span className="txn-ov-tick" style={{ insetInlineStart: `${row.usualAt * 100}%` }} /></span>
+          <span className="txn-ov-figure tnum">{row.note}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /**
  * @param {object} props
  * @param {SessionInsight | null} props.insight  null while only a part of the session is loaded
@@ -71,9 +87,10 @@ function Commands({ insight, onJump }) {
  * @param {boolean} props.open
  * @param {(open: boolean) => void} props.onOpenChange
  * @param {(turn: number) => void} props.onJump
+ * @param {readonly UsualComparison[] | null} [props.usual]  this session next to the reader's others
  * @param {'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'h1'} props.heading
  */
-export default function SessionOverview({ insight, partial, open, onOpenChange, onJump, heading: Heading }) {
+export default function SessionOverview({ insight, partial, open, onOpenChange, onJump, usual, heading: Heading }) {
   const toggle = (
     <button type="button" className="txn-textlink txn-ov-toggle" aria-expanded={open} aria-label={open ? 'hide overview' : 'show overview'} onClick={() => onOpenChange(!open)}>
       {open ? 'hide' : 'show'} {open ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
@@ -95,6 +112,13 @@ export default function SessionOverview({ insight, partial, open, onOpenChange, 
     { key: 'commands', n: counts.commands, unit: counts.commands === 1 ? 'command' : 'commands' },
     { key: 'failed', n: counts.failed, unit: 'failed' },
   ].filter((tally) => tally.n > 0)
+  const compared = !!usual && usual.length > 0, edited = insight.files.length > 0
+  // the band has room for two tables, and the commands are the one to leave out
+  const tables = [
+    edited && <div key="files"><Heading className="txn-ov-label">files edited most</Heading><Files insight={insight} /></div>,
+    insight.commands.length > 0 && !(compared && edited) && <div key="commands"><Heading className="txn-ov-label">commands run</Heading><Commands insight={insight} onJump={onJump} /></div>,
+    compared && <div key="usual"><Heading className="txn-ov-label">next to your other sessions <span className="txn-ov-key">your usual</span></Heading><NextToUsual rows={usual} /></div>,
+  ].filter(Boolean)
   return (
     <section className="txn-overview" aria-label="overview">
       <div className="txn-ov-lead">
@@ -120,12 +144,7 @@ export default function SessionOverview({ insight, partial, open, onOpenChange, 
         {toggle}
       </div>
       <TurnStrip groups={insight.groups} onJump={onJump} />
-      {(insight.files.length > 0 || insight.commands.length > 0) && (
-        <div className="txn-ov-tables">
-          {insight.files.length > 0 && <div><Heading className="txn-ov-label">files edited most</Heading><Files insight={insight} /></div>}
-          {insight.commands.length > 0 && <div><Heading className="txn-ov-label">commands run</Heading><Commands insight={insight} onJump={onJump} /></div>}
-        </div>
-      )}
+      {tables.length > 0 && <div className="txn-ov-tables">{tables}</div>}
     </section>
   )
 }

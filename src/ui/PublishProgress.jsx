@@ -63,7 +63,7 @@ export function PublishFacts({ start, end }) {
  * @property {string} [aside] - the right end of the label's line ("part 3 of 5").
  * @property {{ done: number, total: number, segments?: number }} [progress] - the measured progress of the active
  *           step. Without it no bar is drawn. `segments` above 1 splits the bar into that many parts.
- * @property {{ start?: string, end?: string }} [facts] - under the active step ("36 of 72 MiB", "about 1 min left").
+ * @property {{ start?: string, end?: string }} [facts] - under the active step ("36 of 72 MiB", "4 min so far").
  */
 
 function StepMark({ state, number }) {

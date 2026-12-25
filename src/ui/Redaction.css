@@ -15,7 +15,11 @@
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: var(--fs-sm);
+  /* it is a <section>: a page that caps and centres its own sections must not shrink it to nothing */
   min-width: 0;
+  max-width: none;
+  margin-inline: 0;
+  padding: 0;
   container-type: inline-size;
 }
 

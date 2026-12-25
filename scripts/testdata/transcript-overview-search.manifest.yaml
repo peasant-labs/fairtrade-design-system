@@ -1,6 +1,8 @@
 requiredOverviewNames:
   - a host that does not ask for it gets none
   - a whole session shows its ending and its counts
+  - next to the reader's other sessions it leaves out the commands
+  - with nothing to compare the commands stay
   - hidden it is one line
   - zen is for reading only
   - a part of a session states its size and no counts

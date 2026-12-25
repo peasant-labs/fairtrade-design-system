@@ -88,7 +88,7 @@ function ChoicePopup({ choices = CHOICES, state = 'ready', auto: autoStart = fal
 }
 const STEPS = [
   { id: 'check', label: 'privacy check, 14 matches hidden', state: 'done' },
-  { id: 'upload', label: 'uploading in parts', state: 'active', aside: 'part 3 of 5', progress: { done: 36, total: 72, segments: 5 }, facts: { start: '36 of 72 MiB', end: 'about 1 min left' } },
+  { id: 'upload', label: 'uploading in parts', state: 'active', aside: 'part 3 of 5', progress: { done: 36, total: 72, segments: 5 }, facts: { start: '36 of 72 MiB' } },
   { id: 'share', label: 'share with Acme Platform and Acme Company', state: 'waiting' },
 ]
 
@@ -116,7 +116,7 @@ export const PopupAutoOn = {
 }
 export const PopupCheckingMeasured = {
   name: 'popup, checking a long session',
-  render: () => <ChoicePopup state="checking" checking={{ stage: 'checking for secrets and personal details', time: '4 min so far, about 1 min left', note: 'this is a long session, so it takes a few minutes. it won’t time out.', progress: { done: 58, total: 72, label: '58 of 72 MiB' } }} />,
+  render: () => <ChoicePopup state="checking" checking={{ stage: 'checking for secrets and personal details', time: '4 min so far', note: 'this is a long session, so it takes a few minutes. it won’t time out.', progress: { done: 58, total: 72, label: '58 of 72 MiB' } }} />,
 }
 export const PopupCheckFailed = {
   name: 'popup, the check cannot read this session',

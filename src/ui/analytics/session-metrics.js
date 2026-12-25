@@ -4,6 +4,7 @@
    "when you work" is about the reader's day, not UTC. */
 
 import { closed } from '../closed-value.js'
+import { formatDecimal } from '../format.js'
 import { medianAndP90 } from './stats.js'
 import { isKnownTime } from '../transcript/time.js'
 
@@ -46,9 +47,24 @@ export const metricsRangeOf = (wire) => METRICS_RANGES.find((range) => range.wir
  * @property {number} [commitCount]
  */
 
+/**
+ * One prompt and the files edited while it was answered, each named once.
+ * @typedef {{ sessionId: string, editedFiles: readonly string[] }} MetricsPrompt
+ */
+/** @typedef {{ path: string, count: number }} FileCount */
 /** @typedef {{ start: Date, end: Date, sessions: number, minutes: number }} MetricsPeriod  end is the first moment after it */
 /** @typedef {{ key: string, label: string, sessions: number }} MetricsCount */
 /** @typedef {{ key: string, label: string, typical: number, long: number }} UsualRow */
+
+/**
+ * One thing about this session next to the same thing in the person's other sessions.
+ * @typedef {object} UsualComparison
+ * @property {string} key
+ * @property {string} label
+ * @property {number} at        where this session is on the row's scale, 0 to 1
+ * @property {number} usualAt   where the usual session is on the same scale
+ * @property {string} note      the comparison in words
+ */
 
 /**
  * @typedef {object} MetricsSummary
@@ -60,6 +76,8 @@ export const metricsRangeOf = (wire) => METRICS_RANGES.find((range) => range.wir
  * @property {MetricsCount[]} byHarness   most first; the harness filter does not apply to it
  * @property {MetricsCount[]} byProject   most first; the project filter does not apply to it
  * @property {UsualRow[] | null} usual    null for too few sessions to say
+ * @property {FileCount[]} edited         the prompts that edited each file, most first
+ * @property {FileCount[]} editedAgain    how often a later prompt of the same session edited the file again
  */
 
 const USUAL_MIN = 10
@@ -108,12 +126,13 @@ const totalOf = (sessions, read) => sessions.reduce((/** @type {number | null} *
   return total === null || typeof value !== 'number' ? null : total + value
 }, 0)
 
-/** @type {readonly { key: string, label: string, read: (session: MetricsSession) => number | undefined }[]} */
+/** @type {readonly { key: string, label: string, more: string, less: string, compared: boolean, read: (session: MetricsSession) => number | undefined }[]} */
 const USUAL = Object.freeze([
-  { key: 'time', label: 'time', read: (session) => session.durationMins },
-  { key: 'tokens', label: 'tokens', read: (session) => session.totalTokens },
-  { key: 'tools', label: 'tool calls', read: (session) => session.toolCallCount },
-  { key: 'turns', label: 'turns', read: (session) => session.turnCount },
+  { key: 'time', label: 'time', more: 'longer', less: 'shorter', compared: true, read: (session) => session.durationMins },
+  { key: 'tokens', label: 'tokens', more: 'more', less: 'fewer', compared: true, read: (session) => session.totalTokens },
+  { key: 'tools', label: 'tool calls', more: 'more', less: 'fewer', compared: true, read: (session) => session.toolCallCount },
+  // the session header already says how many turns there are, and tool calls move with them
+  { key: 'turns', label: 'turns', more: 'more', less: 'fewer', compared: false, read: (session) => session.turnCount },
 ])
 
 /** @param {MetricsSession[]} sessions @returns {UsualRow[] | null} */
@@ -121,6 +140,43 @@ function usualOf(sessions) {
   const rows = USUAL.flatMap(({ key, label, read }) => {
     const { count, median, p90 } = medianAndP90(sessions.flatMap((session) => read(session) ?? []))
     return count < USUAL_MIN || median === null || p90 === null ? [] : [{ key, label, typical: median, long: p90 }]
+  })
+  return rows.length > 0 ? rows : null
+}
+
+const NEARLY_ALL = 0.9
+/** within this factor of the usual, either way, a session is about usual */
+const ABOUT = 1.5
+
+/** @param {number} value @param {number} usual @param {number[]} others @param {{ more: string, less: string }} words */
+function noteOf(value, usual, others, { more, less }) {
+  /** @param {(other: number) => boolean} test */
+  const share = (test) => others.filter(test).length / others.length
+  if (share((other) => other < value) >= NEARLY_ALL) return `${more} than 9 in 10`
+  if (share((other) => other > value) >= NEARLY_ALL) return `${less} than 9 in 10`
+  if (value === usual || (value < usual * ABOUT && value > usual / ABOUT)) return 'about usual'
+  if (value < usual) return `${less} than usual`
+  const times = value / usual
+  return Number.isFinite(times) ? `${times < 3 ? Number(formatDecimal(times, 1)) : Math.round(times)}× your usual` : `${more} than usual`
+}
+
+/**
+ * One session next to the person's others. Null when the session is not in the list, or when there
+ * are too few others to call anything usual.
+ * @param {readonly MetricsSession[]} sessions  the list the metrics page reads, this session in it
+ * @param {string} id
+ * @returns {UsualComparison[] | null}
+ */
+export function compareWithUsual(sessions, id) {
+  const session = sessions.find((one) => one.id === id)
+  if (!session) return null
+  const rows = USUAL.filter((row) => row.compared).flatMap(({ key, label, read, ...words }) => {
+    const value = read(session)
+    const others = sessions.flatMap((other) => { const known = other.id === id ? undefined : read(other); return typeof known === 'number' && Number.isFinite(known) ? [known] : [] })
+    const { median, p90 } = medianAndP90(others)
+    if (typeof value !== 'number' || !Number.isFinite(value) || others.length < USUAL_MIN || median === null || p90 === null) return []
+    const top = Math.max(value, p90)
+    return [{ key, label, at: top > 0 ? value / top : 0, usualAt: top > 0 ? median / top : 0, note: noteOf(value, median, others, words) }]
   })
   return rows.length > 0 ? rows : null
 }
@@ -136,12 +192,32 @@ function busiestOf(hours, sessions) {
   return weekday < 0 || hour < 0 ? null : { weekday, hour }
 }
 
+/** @param {Map<string, number>} counts @returns {FileCount[]} */
+const rankedFiles = (counts) => [...counts].map(([path, count]) => ({ path, count })).sort((a, b) => b.count - a.count || a.path.localeCompare(b.path))
+
+/** @param {readonly MetricsPrompt[]} prompts @param {MetricsSession[]} sessions */
+function filesOf(prompts, sessions) {
+  /** @type {Map<string, Set<string>>} the files each session has edited so far */
+  const seen = new Map(sessions.map((session) => [session.id, new Set()]))
+  const edited = new Map(), again = new Map()
+  for (const { sessionId, editedFiles } of prompts) {
+    const before = seen.get(sessionId)
+    if (!before) continue
+    for (const path of editedFiles) {
+      edited.set(path, (edited.get(path) ?? 0) + 1)
+      if (before.has(path)) again.set(path, (again.get(path) ?? 0) + 1)
+      before.add(path)
+    }
+  }
+  return { edited: rankedFiles(edited), editedAgain: rankedFiles(again) }
+}
+
 /**
  * @param {readonly MetricsSession[]} sessions
- * @param {{ range: MetricsRange, now: Date, harness?: string | null, project?: string | null }} view
+ * @param {{ range: MetricsRange, now: Date, harness?: string | null, project?: string | null, prompts?: readonly MetricsPrompt[] }} view
  * @returns {MetricsSummary}
  */
-export function summarizeSessions(sessions, { range, now, harness = null, project = null }) {
+export function summarizeSessions(sessions, { range, now, harness = null, project = null, prompts = [] }) {
   const timed = sessions.flatMap((session) => {
     const at = Date.parse(session.startTime)
     return !isKnownTime(session.startTime) || at > now.getTime() ? [] : [{ session, at }]
@@ -181,5 +257,6 @@ export function summarizeSessions(sessions, { range, now, harness = null, projec
     byHarness: ranked(harnesses),
     byProject: ranked(projects),
     usual: usualOf(shown),
+    ...filesOf(prompts, shown),
   }
 }

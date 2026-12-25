@@ -12,6 +12,14 @@ sessions:
   - {id: go zero time, startTime: '0001-01-01T00:00:00Z', harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
   - {id: epoch, startTime: '1970-01-01T00:00:00Z', harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
   - {id: no time, startTime: not a time, harness: codex, projectKey: p1, projectLabel: ledger, durationMins: 5, totalTokens: 50, outputTokens: 10, turnCount: 1, toolCallCount: 0, commitCount: 0}
+# the last prompt is in a session outside four weeks, and the one before it in no session on the list
+prompts:
+  - {sessionId: today, editedFiles: [src/csv.ts, README.md]}
+  - {sessionId: today, editedFiles: [src/csv.ts]}
+  - {sessionId: today, editedFiles: []}
+  - {sessionId: monday, editedFiles: [src/csv.ts]}
+  - {sessionId: a helper, editedFiles: [src/csv.ts]}
+  - {sessionId: a year ago, editedFiles: [src/old.ts]}
 summaries:
   - name: four weeks is 28 days that end today
     range: 4w
@@ -55,6 +63,19 @@ patterns:
   - {name: ten are enough for a usual session, times: 10, want: {usual: 'time 11/18, tokens 1100/1820, tool calls 3/3, turns 7/7', busiest: null}}
   - {name: twenty with one clear peak name it, times: 20, peak: [2, 10], want: {busiest: wednesday 10}}
   - {name: a tie names nothing, times: 20, tie: true, want: {busiest: null}}
+# One session next to `others` that count up in tens: 10, 20, 30 and so on, for time, tokens and tool calls alike.
+# "10 others" have a usual of 55 and a 9 in 10 of 91.
+comparisons:
+  - {name: a session past nearly all the others, others: 10, value: 200, want: ['time longer than 9 in 10', 'tokens more than 9 in 10', 'tool calls more than 9 in 10'], at: 1, usualAt: 0.28}
+  - {name: a session under nearly all the others, others: 10, value: 4, want: ['time shorter than 9 in 10', 'tokens fewer than 9 in 10', 'tool calls fewer than 9 in 10'], at: 0.04, usualAt: 0.6}
+  - {name: a session near the middle, others: 10, value: 60, want: ['time about usual', 'tokens about usual', 'tool calls about usual'], at: 0.66, usualAt: 0.6}
+  - {name: a session above the middle says how far, others: 10, value: 88, want: ['time 1.6× your usual', 'tokens 1.6× your usual', 'tool calls 1.6× your usual'], at: 0.97, usualAt: 0.6}
+  - {name: a session below the middle, others: 10, value: 25, want: ['time shorter than usual', 'tokens fewer than usual', 'tool calls fewer than usual'], at: 0.27, usualAt: 0.6}
+  - {name: sessions that are all the same, others: 10, same: true, value: 10, want: ['time about usual', 'tokens about usual', 'tool calls about usual'], at: 1, usualAt: 1}
+  - {name: sessions with nothing in them, others: 10, zero: true, value: 0, want: ['time about usual', 'tokens about usual', 'tool calls about usual'], at: 0, usualAt: 0}
+  - {name: a figure this session does not know is left out, others: 10, value: 60, unknown: [totalTokens], want: ['time about usual', 'tool calls about usual'], at: 0.66, usualAt: 0.6}
+  - {name: nine others are too few to compare with, others: 9, value: 60, want: null}
+  - {name: a session that is not in the list, others: 10, value: 60, missing: true, want: null}
 page:
   - name: the page states what the numbers are
     want: {totals: ['4 sessions', '1h 45m in sessions', '180 tokens written', '8 tool calls', '2 linked to a commit'], title: sessions per day, bars: 28, harnesses: ['Claude Code 3', 'Codex 1'], usual: false}
@@ -63,10 +84,34 @@ page:
     want: {totals: ['4 sessions', '1h 45m in sessions', '180 tokens written', '8 tool calls']}
   - name: a harness in the list filters the page and can be taken off again
     press: Codex
-    want: {totals: ['1 session', '30m in sessions', '50 tokens written', '2 tool calls', '0 linked to a commit'], harnesses: ['Claude Code 3', 'Codex 1'], pressed: [Codex 1], clear: true}
+    want: {totals: ['1 session', '30m in sessions', '50 tokens written', '2 tool calls', '0 linked to a commit'], harnesses: ['Claude Code 3', 'Codex 1'], pressed: [Codex 1], clear: true, menus: ['project, all']}
   - name: a project opens its own page
     href: true
     want: {links: ['/analytics/p1', '/analytics/p2']}
+  - name: the harness menu filters the page
+    menu: harness, all
+    press: Codex
+    want: {totals: ['1 session', '30m in sessions', '50 tokens written', '2 tool calls', '0 linked to a commit'], clear: true}
+  - name: the project menu opens the project
+    menu: project, all
+    press: tiles
+    want: {opened: [p2], totals: ['4 sessions', '1h 45m in sessions', '180 tokens written', '8 tool calls', '2 linked to a commit']}
+  - name: one harness and one project have nothing to choose
+    only: [monday]
+    want: {menus: []}
+  - name: a project's page says what is edited there
+    projectKey: p1
+    prompts: true
+    want: {totals: ['2 sessions', '1h 30m in sessions', '150 tokens written', '7 tool calls', '1 linked to a commit'], parts: [sessions per day, when you work here, files edited most, edited again in the same session, by harness], files: ['src/csv.ts 3', 'README.md 1'], again: ['src/csv.ts 1'], unit: prompts, menus: ['harness, all']}
+  - name: a harness filter keeps to the files of its sessions
+    projectKey: p1
+    prompts: true
+    promptsCut: true
+    press: Codex
+    want: {files: [src/csv.ts 1], again: [], unit: last 6 prompts, parts: [sessions per day, when you work here, files edited most, by harness]}
+  - name: a project's page without its files
+    projectKey: p1
+    want: {parts: [sessions per day, when you work here, by harness]}
   - name: a range with nothing in it says so
     only: [before the year]
     want: {empty: no sessions in the last 4 weeks, bars: 0}

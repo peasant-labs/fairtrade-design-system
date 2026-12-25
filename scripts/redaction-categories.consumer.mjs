@@ -51,7 +51,7 @@ for (const row of recovery.cases) {
     onRecover: row.callback === 'recover' || row.callback === 'both' ? () => {} : undefined,
     onRetry: row.callback === 'retry' || row.callback === 'both' ? () => {} : undefined,
   })))
-  const button = document.body.querySelector('.pub-dialog .btn-primary.btn-sm')
+  const button = document.body.querySelector('.pub-dialog .dlg-foot .btn-primary')
   assert.ok(button, `${row.name}: packed retry action exists`)
   assert.equal(button.disabled, !row.allowed, `${row.name}: packed recovery/retry readiness`)
   await act(async () => root.unmount())

@@ -178,12 +178,18 @@
 .gan-m-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-5); }
 .gan-m-head > nav { flex: 1 1 100%; }
 .gan-m-filters { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-inline-start: auto; }
-.gan-m-clear { text-transform: lowercase; }
+.gan-m-clear { text-transform: lowercase; border-color: var(--amber-dim); }
+.gan-m-key { color: var(--ink-3); }
+.gan-m-filters .menu-list { max-block-size: 20rem; overflow-y: auto; }
+.gan-m-filters .menu-pop { max-inline-size: min(24rem, calc(100vw - var(--sp-6))); }
+.gan-m-filters .menu-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gan-m-own { text-transform: none; }
 .gan-m-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--sp-4); margin: 0; padding: var(--sp-4) 0; border-block: var(--bd); list-style: none; }
 .gan-m-totals b { display: block; font: 700 var(--fs-xl)/var(--lh-tight) var(--font-mono); color: var(--ink-strong); }
 .gan-m-totals span, .gan-m-aside, .gan-m-legend { font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
 .gan-m-body { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 7fr); align-items: start; gap: var(--sp-7) var(--sp-7); }
 .gan-m-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); align-items: start; gap: var(--sp-6); min-width: 0; }
+.gan-m-stack { display: grid; gap: var(--sp-6); min-width: 0; }
 .gan-m-part { min-width: 0; max-width: none; margin: 0; padding: 0; }
 .gan-m-parthead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); margin-block-end: var(--sp-4); }
 .gan-m-part h2 { margin: 0; font: 700 var(--fs-body)/var(--lh-mono) var(--font-mono); color: var(--ink-strong); text-transform: lowercase; }
@@ -219,6 +225,8 @@
 .gan-m-name[data-chrome] { text-transform: lowercase; }
 .gan-m-name .brand { flex: none; }
 .gan-m-name bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gan-m-path { display: flex; min-width: 0; }
+.gan-m-path bdi:first-child { flex: 0 9999 auto; color: var(--ink-2); }
 .gan-m-value { color: var(--ink-2); }
 .gan-m-more { color: var(--ink-3); }
 .gan-m-ranked[data-wide] li > :not(.gan-m-more) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) var(--sp-7); }
@@ -250,12 +258,23 @@
 
 .gan-m-empty { display: grid; justify-items: start; gap: var(--sp-3); padding-block: var(--sp-6); font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink-2); }
 .gan-m-empty p { margin: 0; }
-@media (width < 1024px) { .gan-m-body { grid-template-columns: minmax(0, 1fr); } }
+.gan-m-none { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--sp-6) var(--sp-7); inline-size: 100%; padding-block: var(--sp-6); }
+.gan-m-none-say { display: grid; justify-items: start; gap: var(--sp-4); }
+.gan-m-none h2 { margin: 0; font: 700 var(--fs-xl)/var(--lh-tight) var(--font-mono); color: var(--ink-strong); text-transform: lowercase; }
+.gan-m-none p { margin: 0; max-inline-size: 48ch; font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink-2); }
+.gan-m-none-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-block-start: var(--sp-2); }
+/* four rules and the bars that are not there yet */
+.gan-m-outline { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; justify-items: center; block-size: 15rem; border-block-end: var(--bd); background: repeating-linear-gradient(to bottom, var(--rule) 0 var(--stroke-hairline), transparent var(--stroke-hairline) 5rem); }
+.gan-m-outline i { box-sizing: border-box; inline-size: 56%; block-size: calc(var(--at) * 100%); border: var(--stroke-hairline) dashed var(--ink-4); border-block-end: 0; }
+@media (width < 1024px) { .gan-m-body, .gan-m-none { grid-template-columns: minmax(0, 1fr); } }
 @media (width < 768px) {
   .gan-m-filters { margin-inline-start: 0; }
+  .gan-m-filters .menu-pop.menu-float[data-align="end"] { inset-inline: 0 auto; }
   .gan-m-grid, .gan-m-bars { block-size: 12rem; }
   .gan-m-dates span:nth-child(even) { display: none; }
   .gan-m-hours { border-spacing: 1px; }
+  /* a file's name is worth more than the length of its bar */
+  .gan-m-ranked[data-wide] li > :not(.gan-m-more) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) var(--sp-7); }
   /* three columns are narrower than one label here, so every sixth hour is named */
   .gan-m-hours thead th span[data-minor] { display: none; }
 }

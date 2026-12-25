@@ -30,5 +30,6 @@ export const METRICS_SESSIONS = PER_WEEK.flatMap((sessions, week) => Array.from(
   }
 }))
 
-export const EDITED_FILES = [['src/routes/export.ts', 61], ['src/export/csv.ts', 38], ['src/export/repository.ts', 35], ['test/export.test.ts', 29], ['src/export/cursor.ts', 18], ['README.md', 9]].map(([path, edits]) => ({ path, edits }))
-export const REEDITED_FILES = [['src/routes/export.ts', 22], ['src/export/repository.ts', 13], ['src/export/csv.ts', 9]].map(([path, times]) => ({ path, times }))
+/* every session of the export project has a few prompts, and each prompt edits one or two of these */
+const FILES = ['src/routes/export.ts', 'src/export/csv.ts', 'src/routes/export.ts', 'src/export/repository.ts', 'src/routes/export.ts', 'test/export.test.ts', 'src/export/csv.ts', 'src/export/cursor.ts', 'src/export/repository.ts', 'README.md']
+export const METRICS_PROMPTS = METRICS_SESSIONS.flatMap(({ id, projectKey }, n) => (projectKey === 'export' ? Array.from({ length: 2 + (n % 4) }, (_, index) => ({ sessionId: id, editedFiles: [...new Set([FILES[(n * 3 + index * 2) % FILES.length], FILES[(n + index) % FILES.length]])] })) : []))
