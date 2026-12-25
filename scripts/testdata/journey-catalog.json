@@ -1341,6 +1341,14 @@
   },
   {
     "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript turns share one edge with notes open in zen on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript turns share one edge with notes open on a phone"
+  },
+  {
+    "project": "dark",
     "title": "transcript-reading.journey.mjs › frequent search culls offscreen highlights during scrolling"
   },
   {
@@ -2978,6 +2986,14 @@
   {
     "project": "light",
     "title": "transcript-overview.journey.mjs › transcript turn link lands on the last turn"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript turns share one edge with notes open in zen on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript turns share one edge with notes open on a phone"
   },
   {
     "project": "light",

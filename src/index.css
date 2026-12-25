@@ -4791,6 +4791,8 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 /* ---- notes: a margin beside the turns ----
    Each note is in the row of its turn, so it scrolls with it and two notes never overlap. */
 .txn-noterow { display: contents; }
+/* inside a grid an auto margin shrinks a row to its own words, so each turn would start somewhere else */
+.txn-stream[data-notes] .txn-turnrow { inline-size: 100%; }
 .txn-stream[data-notes] { container: txn-notes / inline-size; --txn-notes-w: 17rem; }
 .txn-ledger .txn-stream[data-notes] { padding-inline-start: var(--sp-4); }
 .txn-stream[data-notes] .txn-noterow { display: grid; grid-template-columns: minmax(0, 1fr) var(--txn-notes-w); column-gap: var(--sp-5); max-inline-size: calc(var(--txn-reader-width, 840px) + var(--txn-notes-w) + var(--sp-5)); margin-inline: auto; }
