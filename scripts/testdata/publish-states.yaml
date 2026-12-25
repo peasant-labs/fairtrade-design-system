@@ -397,6 +397,19 @@ popup:
     steps:
       - {press: show 3 examples, calls: []}
       - {press: hide examples, calls: []}
+  - name: the host names what the popup counts
+    state: ready
+    unit: {one: detail, many: details}
+    heading: publish “Fix flaky ingest test”
+    primary: {label: publish to 2 collectives, enabled: true}
+    rescan: {enabled: true}
+    lines: [3 details hidden, show details]
+    absent: [matches]
+    matchesOpen: false
+    removeButtons: [remove Acme Platform, remove Acme Company]
+    steps:
+      - {press: show details, calls: []}
+      - {press: hide details, calls: []}
 
 update:
   - name: update adds one collective

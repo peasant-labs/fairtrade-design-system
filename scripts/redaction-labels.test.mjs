@@ -1,6 +1,6 @@
 import { loadFixturePair, withMountedSource, createReport, click, assertExactNames } from './mounted-parts.mjs'
 
-const { fixture, manifest } = loadFixturePair('scripts/testdata/redaction-labels.yaml', 'scripts/testdata/redaction-labels.manifest.yaml', { categories: 'requiredCategoryNames', unknown: 'requiredUnknownNames', invalidLabels: 'requiredInvalidLabelNames' })
+const { fixture, manifest } = loadFixturePair('scripts/testdata/redaction-labels.yaml', 'scripts/testdata/redaction-labels.manifest.yaml', { categories: 'requiredCategoryNames', summaries: 'requiredSummaryNames', unknown: 'requiredUnknownNames', invalidLabels: 'requiredInvalidLabelNames' })
 assertExactNames(fixture.exports, manifest.requiredExportNames, 'public category exports')
 assertExactNames(fixture.frozen, manifest.requiredFrozenNames, 'frozen category exports')
 const report = createReport('redaction labels')
@@ -21,6 +21,12 @@ await withMountedSource(async ({ load, mount, React, window }) => {
     const diff = await mount(React.createElement(DiffView, { file: 'config/app.go', variant: 'redaction', matches: [diffMatch(row.category)] }))
     report.check(diff.container.querySelector('.dv-badge-cat')?.textContent === row.label, `${row.name}: the diff view shows the engine label`)
     await diff.unmount()
+  }
+  for (const row of fixture.summaries) {
+    const matches = Array.from({ length: row.listed }, (_, index) => ({ ...match('secrets'), id: String(index) }))
+    const mounted = await mount(React.createElement(RedactionReview, { matches, availableLevels: ['standard'], readOnly: true, unit: row.unit, found: row.found }))
+    report.check(mounted.container.querySelector('.rdx-summary-total')?.textContent === row.text, `${row.name}: the summary line`)
+    await mounted.unmount()
   }
   const api = await load('/src/ui/index.js')
   assertExactNames(api.AllRedactionCategories, fixture.categories.map((row) => row.category), 'canonical category ids')

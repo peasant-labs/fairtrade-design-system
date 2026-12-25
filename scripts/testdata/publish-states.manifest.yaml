@@ -11,6 +11,7 @@ requiredLabelNames:
   - automatic publishing on
   - outside your saved lists
 requiredPopupNames:
+  - the host names what the popup counts
   - full scan count with representative examples
   - connect to village first
   - waiting for github
@@ -70,6 +71,7 @@ requiredMutationNames:
   - publishing invokes the publication callback again
   - published action reverts to manage
   - representative examples replace the full match count
+  - the popup ignores the host's unit
   - final collective removal never invokes the update
   - a failed scan leaves publish on
   - a failed scan turns re-scan off
@@ -226,6 +228,11 @@ mutations:
     find: "const matchCount = scan?.matchCount ?? matches.length"
     replace: "const matchCount = matches.length"
     expectedDiagnostic: "full scan count with representative examples: the popup must read"
+  - name: the popup ignores the host's unit
+    file: src/ui/Publish.jsx
+    find: "scan?.unit ?? MATCH_UNIT"
+    replace: "MATCH_UNIT"
+    expectedDiagnostic: "the host names what the popup counts: the popup must read"
   - name: the stopped box repeats the review line
     file: src/ui/Publish.jsx
     find: "stopped while {stoppedAt ?? 'publishing'}."

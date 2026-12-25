@@ -299,6 +299,14 @@ export const LightTheme = {
 
 /* read-only — the review a publish popup shows: every match states its decision, and there is no
    keep or revert button, even with a toggle handler present. */
+/* a host that sends only the first findings names what it counts and how many there are in all */
+export const ShortenedListWithHostUnit = {
+  args: { matches: MATCHES, total: 3, availableLevels: ['standard'], readOnly: true, unit: { one: 'detail hidden', many: 'details hidden' }, found: 63 },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('.rdx-summary-total')?.textContent).toBe(`showing ${MATCHES.length} of 63 details hidden`)
+  },
+}
+
 export const ReadOnly = {
   name: 'read only',
   args: { matches: MATCHES, total: 3, availableLevels: ['standard'], readOnly: true, onToggle: fn() },

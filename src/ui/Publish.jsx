@@ -26,7 +26,7 @@ import Menu from './Menu.jsx'
 import Switch from './Switch.jsx'
 import { SignInProviders } from './SignIn.jsx'
 import CopyIconButton from './CopyIconButton.jsx'
-import { RedactionReview } from './Redaction.jsx'
+import { MATCH_UNIT, RedactionReview } from './Redaction.jsx'
 import { hasKnownRedactionCategories } from './redaction-categories.js'
 import { PublishFacts, PublishSteps, PublishTrack, measured } from './PublishProgress.jsx'
 import './Publish.css'
@@ -397,6 +397,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
   const matches = Array.isArray(scan?.matches) ? scan.matches : []
   const matchCount = scan?.matchCount ?? matches.length
   const sampled = matchCount > matches.length
+  const unit = scan?.unit ?? MATCH_UNIT
   const kept = matches.filter((match) => match?.kept).length
   // the matches open by themselves when one will leave un-redacted; the toggle overrides that
   const [openChoice, setOpen] = useState(null)
@@ -462,12 +463,12 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
           <p className={kept ? 'pub-line pub-line-alert' : 'pub-line'}>
             {kept ? <AlertTriangle aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}
             <span className="pub-line-text">
-              <span className="tnum">{matchCount}</span> {matchCount === 1 ? 'match' : 'matches'}
+              <span className="tnum">{matchCount}</span> {matchCount === 1 ? unit.one : unit.many}
               {kept ? <>, <span className="tnum">{kept}</span> kept un-redacted, will be sent</> : matchCount ? ' hidden' : ', nothing to redact'}
             </span>
             {matches.length > 0 && (
               <button type="button" className="btn btn-ghost btn-sm pub-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-                {sampled ? (open ? 'hide examples' : `show ${matches.length} examples`) : (open ? 'hide matches' : 'show matches')}
+                {sampled ? (open ? 'hide examples' : `show ${matches.length} examples`) : `${open ? 'hide' : 'show'} ${unit.many}`}
               </button>
             )}
           </p>
@@ -481,7 +482,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
             </div>
           ) : null}
           {open && matches.length > 0 && (
-            <RedactionReview readOnly={readOnlyReview} matches={matches} total={scan?.total ?? matches.length} availableLevels={['standard']} className="pub-review" />
+            <RedactionReview readOnly={readOnlyReview} matches={matches} unit={unit} found={matchCount} total={scan?.total ?? matches.length} availableLevels={['standard']} className="pub-review" />
           )}
         </>
       )}
@@ -508,7 +509,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {string} props.title - the session title, kept in its case.
  * @param {'publish'|'update'} [props.mode='publish']
  * @param {PublishDialogState} props.state - one of PUBLISH_DIALOG_STATES.
- * @param {{ matches?: import('./Redaction.jsx').RedactionMatch[], matchCount?: number, total?: number, failure?: string, failureHint?: string, failureDetail?: string, failureAction?: { label: string, onSelect: () => void, busy?: boolean }, note?: { line: string, detail?: string } }} [props.scan] - the host's scan result. `note` is a quiet line under a finished scan's count (what the scanned copy leaves out, and why), with its detail behind a "details" disclosure; it is information, not an alert, and publishing stays on. `failure` is one plain line and `failureHint` a second, quieter one (what fixes it); `failureAction` is the primary button in the failure box (the one action that fixes it); `failureDetail`, the actionable detail (what, why, where, the fix), shows as pre-wrapped mono text behind a "details" disclosure in the failure box. `matchCount` is the full occurrence count when `matches` contains only examples. Until it carries a
+ * @param {{ matches?: import('./Redaction.jsx').RedactionMatch[], matchCount?: number, unit?: { one: string, many: string }, total?: number, failure?: string, failureHint?: string, failureDetail?: string, failureAction?: { label: string, onSelect: () => void, busy?: boolean }, note?: { line: string, detail?: string } }} [props.scan] - the host's scan result. `note` is a quiet line under a finished scan's count (what the scanned copy leaves out, and why), with its detail behind a "details" disclosure; it is information, not an alert, and publishing stays on. `failure` is one plain line and `failureHint` a second, quieter one (what fixes it); `failureAction` is the primary button in the failure box (the one action that fixes it); `failureDetail`, the actionable detail (what, why, where, the fix), shows as pre-wrapped mono text behind a "details" disclosure in the failure box. `matchCount` is the full occurrence count when `matches` contains only examples. `unit` names what is counted, for one and for many (default match / matches). Until it carries a
  *        `matches` list, the popup says the transcript is not scanned and keeps publish off. A match with `kept: true` leaves un-redacted, and the
  *        popup says so and opens the matches.
  * @param {() => void} [props.onRescan]
