@@ -1908,6 +1908,7 @@
         "AllTools",
         "Expanded",
         "BashError",
+        "NoStatus",
         "Read",
         "Edit",
         "Default",

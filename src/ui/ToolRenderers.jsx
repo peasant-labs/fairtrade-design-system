@@ -93,8 +93,10 @@ function argPreview(tool) {
 
 /* ── status pill ──────────────────────────────────────────────────────────────
    status is NEVER color-only: ok = a check glyph + the word "ok"; error = an alert
-   glyph + the word "error". the glyph is decorative (aria-hidden); the word carries it. */
+   glyph + the word "error". the glyph is decorative (aria-hidden); the word carries it.
+   a call whose status nobody recorded gets no word. */
 function StatusPill({ status }) {
+  if (!status) return null
   const isError = status === 'error'
   const Glyph = isError ? CircleAlert : Check
   return (
@@ -214,6 +216,8 @@ function BashBody({ tool }) {
   const recorded = a.exitCode ?? a.exit_code
   const failed = tool.status === 'error' || (recorded != null && recorded !== 0)
   const exitCode = failed && recorded === 0 ? null : recorded
+  // a call nobody recorded an ending for says nothing
+  const ending = failed ? 'failed' : recorded === 0 || tool.status === 'ok' ? 'ok' : null
 
   return (
     <div className="trx-body">
@@ -229,11 +233,11 @@ function BashBody({ tool }) {
           <pre className="trx-pre trx-code">{output}</pre>
         </div>
       )}
-      <div className={`trx-exit${failed ? ' trx-exit-failed' : ''}`}>
+      {ending && <div className={`trx-exit${failed ? ' trx-exit-failed' : ''}`}>
         {failed && <CircleAlert aria-hidden="true" className="trx-exit-icon" />}
         {exitCode != null && <><span className="trx-eyebrow">exit</span> <span className="trx-exit-num tnum">{exitCode}</span></>}
-        <span className="trx-exit-word">{failed ? 'failed' : 'ok'}</span>
-      </div>
+        <span className="trx-exit-word">{ending}</span>
+      </div>}
     </div>
   )
 }
@@ -280,7 +284,7 @@ function GrepBody({ tool }) {
 function TaskBody({ tool }) {
   const a = tool.args ?? {}
   const agent = a.subagent ?? a.subagent_type ?? 'agent'
-  const taskStatus = a.taskStatus ?? a.status ?? (tool.status === 'error' ? 'failed' : 'done')
+  const taskStatus = a.taskStatus ?? a.status ?? { error: 'failed', ok: 'done' }[tool.status]
   const description = a.description ?? ''
   const prompt = a.prompt ?? ''
 
@@ -289,7 +293,7 @@ function TaskBody({ tool }) {
       <div className="trx-task-head">
         <Bot aria-hidden="true" className="trx-task-icon" />
         <span className="trx-task-agent">{agent}</span>
-        <span className="trx-task-status">{taskStatus}</span>
+        {taskStatus && <span className="trx-task-status">{taskStatus}</span>}
       </div>
       <div className="trx-task-line">
         <ChevronRight aria-hidden="true" className="trx-task-arrow" />
@@ -374,8 +378,8 @@ const BODY_BY_KIND = {
  * ToolCall — one collapsible tool-call row that dispatches on `tool.kind` to its body.
  *
  * Collapsed, the row is a real <button> (carries aria-expanded / aria-controls): a tool icon,
- * the tool name, a one-line arg preview, the duration, and a status word (icon + "ok"/"error",
- * never color alone). Activating it toggles real open/closed state and reveals the
+ * the tool name, a one-line arg preview, the duration, and the recorded status in a word (icon +
+ * "ok"/"error", never color alone). Activating it toggles real open/closed state and reveals the
  * kind-specific body. An unknown kind keeps the generic wrench icon + the DefaultBody.
  *
  * @param {object} props
@@ -387,7 +391,6 @@ export default function ToolCall({ tool, defaultOpen = false, className = '', ..
   const [open, setOpen] = useState(defaultOpen)
   const Icon = KIND_ICON[tool.kind] ?? Wrench
   const Body = BODY_BY_KIND[tool.kind] ?? DefaultBody
-  const status = tool.status ?? 'ok'
   const bodyId = `trx-body-${tool.name}-${tool.kind}`
   const previewText = argPreview(tool)
 
@@ -412,7 +415,7 @@ export default function ToolCall({ tool, defaultOpen = false, className = '', ..
         {tool.duration != null && (
           <span className="trx-tool-dur tnum">{fmtDuration(tool.duration)}</span>
         )}
-        <StatusPill status={status} />
+        <StatusPill status={tool.status} />
       </button>
 
       {open && (
