@@ -33,7 +33,7 @@ cases:
       exits: [publish 1 session, see this work on the code map, copy recap]
       primary: [publish 1 session]
       published: [s1]
-      sentence: '3 files changed across 1 session, 1 possibly related'
+      sentence: '3 files changed. 1 session worked on this, 1 more may be related.'
       totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
       sessions: [[claude-code, Read the whole ledger archive., 'dec 22, 2025', null], [codex, Fix the rounding., null, possibly related]]
       open: s1
@@ -45,7 +45,7 @@ cases:
     expect:
       exits: [see this work on the code map, copy recap]
       primary: []
-      sentence: 3 files changed across 1 session
+      sentence: 3 files changed. 1 session worked on this.
       totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
       sessions: [[claude-code, s1, null, null]]
       open: null
@@ -57,7 +57,7 @@ cases:
     expect:
       exits: [see this work on the code map, copy recap]
       primary: []
-      sentence: 3 files changed across 1 possibly related session
+      sentence: 3 files changed. 1 session may be related.
       totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
       sessions: [[codex, Fix the rounding., null, possibly related]]
       open: null
@@ -69,7 +69,7 @@ cases:
     expect:
       exits: [see this work on the code map, copy recap]
       primary: []
-      sentence: 3 files changed
+      sentence: 3 files changed.
       totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
       sessions: []
       open: null
@@ -81,13 +81,26 @@ cases:
     expect:
       exits: [publish 30 sessions, see this work on the code map, copy recap]
       primary: [publish 30 sessions]
-      sentence: 3 files changed across 30 sessions
+      sentence: 3 files changed. 30 sessions worked on this.
       totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
       shown: 25
       more: [show all 30 sessions, 30, show fewer]
       open: null
       lines: []
       absent: []
+  - name: several possible sessions make no claim about the files
+    host: []
+    work:
+      - {sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}
+      - {sessionId: s3, title: Read the ledger., harness: codex, binding: candidate, tasks: []}
+    expect:
+      exits: [see this work on the code map, copy recap]
+      primary: []
+      sentence: 3 files changed. 2 sessions may be related.
+      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
+      open: null
+      lines: []
+      absent: [worked on this, possibly related sessions]
   - name: nobody counted anything
     host: []
     change: {costUsd: null, outputTokens: 0}
@@ -95,7 +108,7 @@ cases:
     expect:
       exits: [see this work on the code map, copy recap]
       primary: []
-      sentence: 3 files changed across 1 possibly related session
+      sentence: 3 files changed. 1 session may be related.
       totals: []
       open: null
       lines: []
@@ -107,7 +120,7 @@ cases:
     expect:
       exits: [see this work on the code map, copy recap]
       primary: []
-      sentence: 1 file changed across 1 possibly related session
+      sentence: 1 file changed. 1 session may be related.
       totals: []
       open: null
       lines: []
@@ -119,7 +132,7 @@ cases:
     expect:
       exits: [see this work on the code map, copy recap]
       primary: []
-      sentence: 3 files changed across 1 possibly related session
+      sentence: 3 files changed. 1 session may be related.
       totals: ['2 connections added, 1 removed']
       open: null
       lines: []
@@ -131,7 +144,7 @@ cases:
     expect:
       exits: [see this work on the code map, copy recap]
       primary: []
-      sentence: 3 files changed across 1 possibly related session
+      sentence: 3 files changed. 1 session may be related.
       totals: [1 connection added]
       open: null
       lines: []
@@ -143,7 +156,7 @@ cases:
     expect:
       exits: [see this work on the code map, copy recap]
       primary: []
-      sentence: 3 files changed across 1 possibly related session
+      sentence: 3 files changed. 1 session may be related.
       totals: [2 connections removed]
       open: null
       lines: []

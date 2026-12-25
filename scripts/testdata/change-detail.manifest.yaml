@@ -4,6 +4,7 @@ requiredCaseNames:
   - a change with only possible sessions offers nothing to publish
   - a change without sessions offers nothing to publish
   - a long branch opens with the first sessions
+  - several possible sessions make no claim about the files
   - nobody counted anything
   - one file changed
   - connections were added and removed
@@ -21,6 +22,7 @@ requiredMutationNames:
   - the strip is drawn with nothing in it
   - one file is counted as several
   - a change without sessions counts them
+  - possible sessions are said to have worked on the change
 mutations:
   - name: publishing is one more quiet button
     file: src/ui/graph/ChangeDetail.jsx
@@ -74,6 +76,11 @@ mutations:
     expectedDiagnostic: "the sentence must be"
   - name: a change without sessions counts them
     file: src/ui/graph/ChangeDetail.jsx
-    find: "{sessions.length > 0 && <>{' '}across"
-    replace: "{<>{' '}across"
+    find: "{sessions.length > 0 && <>{' '}<button"
+    replace: "{<>{' '}<button"
+    expectedDiagnostic: "the sentence must be"
+  - name: possible sessions are said to have worked on the change
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "  if (proven === 0) return 'may be related.'\n"
+    replace: ""
     expectedDiagnostic: "the sentence must be"

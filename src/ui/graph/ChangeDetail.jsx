@@ -65,10 +65,11 @@ function connectionCount(added, removed) {
   return `${added} ${noun} added${removed === 0 ? '' : `, ${removed} removed`}`
 }
 const sessionCount = (n) => `${n} ${n === 1 ? 'session' : 'sessions'}`
-/* the proven sessions are the change's own; the possible ones are named beside them, never counted in. */
-function workCount(proven, possible) {
-  if (possible === 0) return sessionCount(proven)
-  return proven === 0 ? `${possible} possibly related ${possible === 1 ? 'session' : 'sessions'}` : `${sessionCount(proven)}, ${possible} possibly related`
+/* What the counted sessions have to do with the change. A proven session has a commit in the branch and
+   edited at least one of the changed files, not all of them; a possible one is never counted as proven. */
+function sessionClaim(proven, possible) {
+  if (proven === 0) return 'may be related.'
+  return possible === 0 ? 'worked on this.' : `worked on this, ${possible} more may be related.`
 }
 
 /**
@@ -237,10 +238,11 @@ export default function ChangeDetail({
           <button type="button" className={'gmp-frag' + (jumpTarget === PROOF.files ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.files, firstFilePath)}>
             {fileCount(payload.filesChanged)}
           </button>{' '}
-          changed
-          {sessions.length > 0 && <>{' '}across{' '}<button type="button" className={'gmp-frag' + (jumpTarget === PROOF.sessions ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.sessions)}>
-            {workCount(boundIds.length, sessions.length - boundIds.length)}
-          </button></>}
+          changed.
+          {sessions.length > 0 && <>{' '}<button type="button" className={'gmp-frag' + (jumpTarget === PROOF.sessions ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.sessions)}>
+            {sessionCount(boundIds.length || sessions.length)}
+          </button>{' '}
+          {sessionClaim(boundIds.length, sessions.length - boundIds.length)}</>}
         </p>
       </div>
 
