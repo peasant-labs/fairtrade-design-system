@@ -14,18 +14,21 @@ import { MAIN_PARTITION_ID } from './adapter.js'
  * read the strings from this object rather than repeating them, so a reworded value needs no test
  * edit. They do guard that the key set stays the same, that no value names a rule, a field or the
  * service behind the check, and that no value uses an em dash or a middle dot. The badge's
- * accessible name (helpName) must contain its visible label (badgeLabel).
+ * accessible name (helpName) must contain its visible label (badgeLabel). The badge speaks for the
+ * transcript and its earlier versions, because the flag stays after a new version is published. A
+ * turn mark speaks only for the version on screen, and says where the signs show: the check also
+ * finds removed parts, so a marked turn is not always one that was edited.
  */
 export const INTEGRITY_COPY = Object.freeze({
-  badgeLabel: 'suspicious transcript',
-  helpName: 'what does suspicious transcript mean?',
-  panelHeading: 'about this flag',
-  panelBody: 'This transcript has likely been edited after it was recorded, according to our automated detection systems.',
-  panelOtherTools: 'Custom tools, plugins or hooks used during the session can create false positives.',
-  statusText: 'This transcript has been flagged by an automated check and was likely modified after initially recorded.',
-  turnMark: 'flagged',
-  turnName: ', flagged by an automated check',
-  groupMark: 'includes a flagged turn',
+  badgeLabel: 'may have been edited after recording',
+  helpName: 'may have been edited after recording: what does this mean?',
+  panelHeading: 'about this label',
+  panelBody: 'An automated check found signs that this transcript, or an earlier version of it, was changed after it was recorded.',
+  panelOtherTools: 'It can be wrong: custom tools, plugins or hooks leave the same signs.',
+  statusText: 'An automated check found signs that this transcript, or an earlier version of it, was changed after it was recorded.',
+  turnMark: 'signs of editing',
+  turnName: ', an automated check found signs of editing here',
+  groupMark: 'includes a turn with signs of editing',
 })
 
 /**

@@ -630,10 +630,11 @@ render the same system.
 
 ### Integrity flag
 - **Badge:** drawn only for a served flag, inline to the right of the transcript title on the
-  title's line, one `--sp-4` (16px) after its text: one outlined button reading the warning glyph,
-  the words suspicious transcript and a (?) glyph. No fill at rest, never amber-filled; the edge
-  and the warning glyph are `--warning`, the words are `--ink` and the (?) glyph is `--ink-2`. It
-  is the control height, so 44px on a coarse pointer.
+  title's line, one `--sp-4` (16px) after its text: one outlined button reading the words may have
+  been edited after recording and a (?) glyph. It states a doubt, not an alarm: no warning glyph, no
+  amber and no fill at rest. The edge is `--rule-strong`, the words are `--ink` and the (?) glyph is
+  `--ink-2`. It is at least the control height, so 44px on a coarse pointer, and its words take a
+  second line where the header is narrower than they are.
 - **Placement:** never in the header's actions row, so the host's actions (not published, publish)
   hold the same place whether or not a transcript is flagged. A title that fills its line, and
   every header narrower than 768px, wraps the badge under the title at its left edge, one `--sp-4`
@@ -647,8 +648,11 @@ render the same system.
   closes it too.
 - **Wording:** every string the badge, the panel and the turn marks show lives in `INTEGRITY_COPY`
   (`src/ui/transcript/integrity.js`), the one place to edit it.
-- **Turn mark:** a flagged turn carries the same glyph and the word flagged on its head, so the cue
-  is a shape and a word, not a colour. A ledger action block that folds a flagged turn says so.
+- **Turn mark:** a flagged turn carries the words signs of editing on its head and a dashed grey
+  edge around it, so the cue is words and a shape, not a colour. The words say where the signs show,
+  not that this turn was edited. The mark is text: no icon, no pointer and no hover, because beside
+  the turn's buttons an icon reads as one more action. A ledger action block that folds a flagged
+  turn says so, under its summary where both do not fit on one line.
   Turns are marked only when the served content hash equals the hash of the rendered content;
   otherwise the badge draws alone.
 - **No clean state:** a transcript without a flag draws nothing. There is no verified, clean or
