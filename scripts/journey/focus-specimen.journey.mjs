@@ -118,7 +118,7 @@ async function open(page, run, viewport) {
   await page.goto(`${origin}/${spec.page.path}&theme=${run.theme}#${spec.page.hash}`, { waitUntil: 'networkidle' })
   await expect(page.locator(spec.page.within)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
-  await settled(page)
+  await settled(page, { theme: run.theme })
   expect(await page.locator('html').getAttribute('data-theme') || 'dark').toBe(run.theme)
   return assertServedBuild(page)
 }

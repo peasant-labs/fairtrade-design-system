@@ -122,8 +122,6 @@ const failuresFor = (measured, screen, viewport) => {
   return failures
 }
 
-/** In the page: two frames, so a style change has been laid out before the next measure. */
-
 const open = async (page, screen, viewport, theme) => {
   await page.setViewportSize({ width: viewport.width, height: viewport.height })
   await page.goto(`${origin}/${screen.path}&fb=off&theme=${theme}#inuse`)
