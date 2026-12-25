@@ -114,6 +114,13 @@ layouts:
   - {name: a phone, width: 340}
   - {name: a half window, width: 700}
   - {name: a wide window, width: 1400}
+# What ran after what, and the numbers over the matrix, for sessions that put many labels close
+# together. `runs` is one prompt per list, `!` marks a failed call; `prompts` is that many short ones.
+labels:
+  - {name: there and back between neighbours after a failure, graph: tools, widths: [440, 900, 1400], runs: [[Read, Edit, Grep, Edit!, Grep, Edit], [Edit, Grep!, Edit, Read, Edit!, Read]], paths: 7}
+  - {name: there and back over a tool in between, graph: tools, widths: [700, 900, 1400], runs: [[Read, Edit, Grep, Read], [Grep, Read, Grep!, Read, Grep]], paths: 5}
+  - {name: rows of tools that all hand over to each other, graph: tools, widths: [900, 1400], runs: [[Read, Edit, Grep, Glob, Write, Task], [Task, Read, Write, Edit, Task, Grep, Write, Glob], [Glob!, Read, Glob, Task!, Edit, Read!, Task]], paths: 16}
+  - {name: four digit prompts, graph: matrix, widths: [396, 900, 1400], prompts: 1180}
 # The graphs in the viewer. `whole` is the state of the host's read of the full session.
 graphs:
   - name: a host that does not ask for them keeps its own graph
@@ -141,6 +148,17 @@ graphs:
       - {pick: src/activity/repository.ts, facts: 'repository.ts 8m 20s, 3 edits, 1 read', turns: ['#1', '#7', '#12', '#19'], rail: 4 of 28 match, railTurns: ['#1', '#7', '#12', '#19']}
       - {tab: matrix, facts: 'repository.ts 8m 20s, 3 edits, 1 read', rail: 4 of 28 match}
       - {press: read 4 turns, list: true, reading: 0, rail: 4 of 28 match}
+  - name: a wide window lists the pick beside the drawing
+    width: 920
+    steps:
+      - {beside: false, drawnWidth: 920}
+      - {pick: src/activity/repository.ts, beside: true, drawnWidth: 624, turns: ['#1', '#7', '#12', '#19']}
+      - {tab: flow, beside: false}
+    hostGraph: true
+  - name: a window too narrow for both lists it under
+    width: 915
+    steps:
+      - {pick: src/activity/repository.ts, beside: false, drawnWidth: 915, turns: ['#1', '#7', '#12', '#19']}
   - name: picking the same mark again lets it go
     steps:
       - {pick: src/activity/repository.ts, rail: 4 of 28 match}

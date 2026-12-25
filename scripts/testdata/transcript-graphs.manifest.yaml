@@ -27,11 +27,18 @@ requiredLayoutNames:
   - a phone
   - a half window
   - a wide window
+requiredLabelNames:
+  - there and back between neighbours after a failure
+  - there and back over a tool in between
+  - rows of tools that all hand over to each other
+  - four digit prompts
 requiredGraphNames:
   - a host that does not ask for them keeps its own graph
   - every view is a tab, and the host's graph is the last one
   - without a host graph there is no flow tab
   - a pick lists its turns, narrows the rail and opens the transcript
+  - a wide window lists the pick beside the drawing
+  - a window too narrow for both lists it under
   - picking the same mark again lets it go
   - a turn of the pick opens there
   - opening them on a part of a session reads the rest first
@@ -50,6 +57,10 @@ requiredMutationNames:
   - a pick leaves the rail alone
   - a failure does not start a new line
   - two names touch
+  - a label takes its first place whatever is there
+  - there and back share one curve
+  - the last column number runs into the heading
+  - the pick is always under the drawing
   - every folder starts with the same path
   - a tie names a winner
   - files worked on twice count as worked on once
@@ -130,3 +141,23 @@ mutations:
     find: "+ 20 - Math.abs(a.y - b.y)"
     replace: "- 20 - Math.abs(a.y - b.y)"
     expectedDiagnostic: "no two names touch"
+  - name: a label takes its first place whatever is there
+    file: src/ui/transcript/graphs/layout.js
+    find: "spots[covers.indexOf(Math.min(...covers))]"
+    replace: "spots[0]"
+    expectedDiagnostic: "no label covers another or a tool"
+  - name: there and back share one curve
+    file: src/ui/transcript/graphs/layout.js
+    find: "const side = right ? -1 : 1"
+    replace: "const side = -1"
+    expectedDiagnostic: "each line has a path of its own"
+  - name: the last column number runs into the heading
+    file: src/ui/transcript/graphs/drawings.jsx
+    find: " until={end + after - textWidth('turns')}"
+    replace: ""
+    expectedDiagnostic: "four digit prompts"
+  - name: the pick is always under the drawing
+    file: src/ui/transcript/graphs/SessionGraphs.jsx
+    find: "listed && width >= BESIDE"
+    replace: "listed && width >= Infinity"
+    expectedDiagnostic: "a wide window lists the pick beside the drawing"

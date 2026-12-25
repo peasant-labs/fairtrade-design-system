@@ -7,7 +7,7 @@ import { transcriptPayload } from '../src/mockups/inuse/session-rows.js'
 
 const CASES = 'scripts/testdata/transcript-graphs.yaml'
 const REQUIRED = 'scripts/testdata/transcript-graphs.manifest.yaml'
-const { fixture } = loadFixturePair(CASES, REQUIRED, { prompts: 'requiredPromptNames', topics: 'requiredTopicNames', answers: 'requiredAnswerNames', failures: 'requiredFailureNames', folders: 'requiredFolderNames', layouts: 'requiredLayoutNames', graphs: 'requiredGraphNames' })
+const { fixture } = loadFixturePair(CASES, REQUIRED, { prompts: 'requiredPromptNames', topics: 'requiredTopicNames', answers: 'requiredAnswerNames', failures: 'requiredFailureNames', folders: 'requiredFolderNames', layouts: 'requiredLayoutNames', labels: 'requiredLabelNames', graphs: 'requiredGraphNames' })
 const report = createReport('transcript graphs')
 const CAPABILITIES = { canLabel: false, canContribute: false, canEdit: false, canExport: false, canChangeVisibility: false }
 const SPLIT = 30
@@ -18,9 +18,10 @@ const same = (label, actual, expected) => report.check(JSON.stringify(actual) ==
 
 await withMountedSource(async ({ load, mount, window, React }) => {
   /* The page has no layout here, so the drawing is told its width. */
+  let roomWidth = DRAWING_WIDTH
   globalThis.ResizeObserver = class {
     constructor(notify) { this.notify = notify }
-    observe(target) { this.notify([{ target, contentRect: { width: DRAWING_WIDTH, height: 0 } }], this) }
+    observe(target) { this.notify([{ target, contentRect: { width: roomWidth, height: 0 } }], this) }
     unobserve() {}
     disconnect() {}
   }
@@ -71,7 +72,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     }
   }
 
-  const { packFolders, settle, closestPairs, layFlow, textWidth } = await load('/src/ui/transcript/graphs/layout.js')
+  const { packFolders, settle, closestPairs, layFlow, textWidth, labelArea } = await load('/src/ui/transcript/graphs/layout.js')
   const { longSessionViewModel: viewModel } = await load('/src/mockups/inuse/longSession.js')
   const demo = sessionTopics(sessionInsight(viewModel))
   const apart = (a, b) => a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y
@@ -85,6 +86,34 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const names = marks.map((mark) => { const at = placed.at.get(mark.id); return { ...mark, x: at.x - mark.width / 2, y: at.y - mark.height / 2 } })
     report.check(everyPair(names, apart), `${row.name}: no two names touch`)
     report.check(names.every((name) => name.x >= -1 && name.x + name.width <= row.width + 1 && name.y >= -1 && name.y + name.height <= placed.height + 1), `${row.name}: every name is inside the drawing`)
+  }
+  // a fixed-width font, so a label's area follows from its place and its length
+  const prompts = (row) => row.runs ?? Array.from({ length: row.prompts }, () => [])
+  for (const row of fixture.labels) {
+    const said = prompts(row).flatMap((tools, index) => [{ user: index % 2 ? 'the export again' : 'the cursor again', at: index * 60 }, { assistant: '', tools: tools.map((name) => ({ tool: name.replace('!', ''), file: 'src/a.ts', failed: name.endsWith('!') })), at: index * 60 + 30 }])
+    const topics = sessionTopics(sessionInsight(adaptTranscript(transcriptPayload(said))))
+    for (const width of row.widths) {
+      const mounted = await mount(React.createElement(seven[row.graph], { topics, width, picked: null, onPick: () => {}, onRead: () => {}, id: 'graph' }))
+      const label = `labels: ${row.name}: ${width}px`
+      const all = (selector) => [...mounted.container.querySelectorAll(selector)]
+      const number = (node, name) => Number(node.getAttribute(name))
+      const areas = all(row.paths !== undefined ? '.txn-gr-next text' : '.txn-gr-svg > text[text-anchor]').map((node) => {
+        const area = labelArea({ x: number(node, 'x'), y: number(node, 'y') }, node.textContent)
+        return node.matches('[text-anchor="end"]') ? { ...area, x: area.x - area.width / 2 } : area
+      })
+      const boxes = all('.txn-gr-tool rect').map((node) => ({ x: number(node, 'x'), y: number(node, 'y'), width: number(node, 'width'), height: number(node, 'height') }))
+      const height = Number(mounted.container.querySelector('.txn-gr-svg').getAttribute('height'))
+      report.check(areas.length > 1, `${label}: there are labels to compare`)
+      report.check(everyPair([...boxes, ...areas], apart), `${label}: no label covers another or a tool`)
+      report.check(areas.every((area) => area.y >= 0 && area.y + area.height <= height), `${label}: every label is inside the drawing`)
+      if (row.paths !== undefined) {
+        const paths = all('.txn-gr-next path').map((node) => node.getAttribute('d'))
+        same(`${label}: lines`, paths.length, row.paths)
+        const ends = (path) => { const [, x1, y1, , x2, y2] = /^M(\S+),(\S+) (.*[ L])(\S+),(\S+)$/.exec(path) ?? []; return [x1, x2].sort().join() + [y1, y2].map((y) => Math.round(Number(y) / 4)).sort().join() }
+        same(`${label}: each line has a path of its own`, new Set(paths.map(ends)).size, paths.length)
+      }
+      await mounted.unmount()
+    }
   }
   for (const row of fixture.folders) {
     const files = row.files.map((title) => ({ id: title, title, steps: [{ id: title }], uses: new Map() }))
@@ -106,6 +135,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
 
   for (const row of fixture.graphs) {
     const asked = [], reading = []
+    roomWidth = row.width ?? DRAWING_WIDTH
     const status = Object.values(WholeDocumentStatus).find((entry) => entry.wire === row.whole)
     const mounted = await mount(React.createElement(TranscriptViewer, {
       viewModel, capabilities: CAPABILITIES, showGraphs: true, ...row.props,
@@ -133,6 +163,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       if (step.ask) same(`${name}: question`, text($('.txn-gr-ask')), step.ask)
       if (step.says) same(`${name}: answer`, text($('.txn-gr-says')), step.says)
       if (step.drawn !== undefined) same(`${name}: a drawing`, !!$('.txn-gr-svg'), step.drawn)
+      if (step.beside !== undefined) same(`${name}: the pick is beside the drawing`, $('.txn-graphs').hasAttribute('data-beside'), step.beside)
+      if (step.drawnWidth !== undefined) same(`${name}: the drawing's width`, Number($('.txn-gr-svg').getAttribute('width')), step.drawnWidth)
       if (step.host) report.check(!!$(`#${HOST_GRAPH}`), `${name}: the host's graph is drawn`)
       if (step.facts !== undefined) same(`${name}: the pick`, text($('.txn-gr-picked-head p')), step.facts)
       if (step.turns) same(`${name}: its turns`, all('.txn-gr-step b').map(text), step.turns)

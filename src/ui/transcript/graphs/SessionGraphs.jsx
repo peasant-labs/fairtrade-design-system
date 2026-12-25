@@ -9,10 +9,14 @@ import { EffortGraph, MatrixGraph, NetworkGraph, OverTimeGraph, ToolsGraph, Topi
 import { Named, counted, stepName } from './marks.jsx'
 
 /* One session, drawn seven ways, and the host's own flow graph beside them. A pick in any drawing
-   lists its turns under it, so a graph always leads back to what was said and done. */
+   lists its turns beside it, or under it where there is no room, so a graph always leads back to what
+   was said and done. */
 
 /** Below this the network and tool drawings cannot be read; the drawing scrolls sideways instead. */
 const LEAST = { [GraphView.Network.wire]: 620, [GraphView.Tools.wire]: 440 }
+/** The turns of a pick stand beside the drawing once the widest drawing still fits next to them. */
+const SIDE = { width: 272, gap: 24 }
+const BESIDE = Math.max(...Object.values(LEAST)) + SIDE.gap + SIDE.width
 const DRAWINGS = {
   [GraphView.Effort.wire]: EffortGraph,
   [GraphView.OverTime.wire]: OverTimeGraph,
@@ -122,24 +126,31 @@ export default function SessionGraphs({ insight, view, onViewChange, picked, onP
     marks[Math.min(marks.length - 1, Math.max(0, next))].focus()
   }
 
+  const listed = pick && !waiting && current !== GraphView.Flow
+  const beside = listed && width >= BESIDE
+  // the drawing is laid out again for the room it has left, so what was picked is brought back into view
+  useEffect(() => {
+    drawingRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+  }, [beside])
+
   const Drawing = DRAWINGS[current.wire]
   const content = current === GraphView.Flow ? flow : (
     <div className="txn-gr-body">
       <Heading className="txn-gr-ask">{current.question}</Heading>
       {!waiting && width > 0 && (
         <div className="txn-gr-drawing" ref={drawingRef} onKeyDown={onKeyDown}>
-          <Drawing id={id} topics={topics} width={Math.max(width, LEAST[current.wire] ?? 0)} picked={pick} onRead={onRead}
+          <Drawing id={id} topics={topics} width={Math.max(beside ? width - SIDE.gap - SIDE.width : width, LEAST[current.wire] ?? 0)} picked={pick} onRead={onRead}
             onPick={(topic) => (topic.id === picked ? onPick(null, []) : onPick(topic.id, topic.steps.map((step) => step.id)))} />
         </div>
       )}
     </div>
   )
   return (
-    <div className="txn-graphs">
+    <div className="txn-graphs" data-beside={beside || undefined} style={beside ? { '--txn-gr-side': `${SIDE.width}px` } : undefined}>
       {note}
       <div className="txn-gr-measure" ref={ref} aria-hidden="true" />
       <Tabs aria-label="graphs" value={current.wire} onChange={onViewChange} tabs={views.map((entry) => ({ id: entry.wire, label: entry.label, content: entry === current ? content : null }))} />
-      {pick && !waiting && current !== GraphView.Flow && <PickedTurns topic={pick} onRead={onRead} onClear={() => onPick(null, [])} />}
+      {listed && <PickedTurns topic={pick} onRead={onRead} onClear={() => onPick(null, [])} />}
     </div>
   )
 }
