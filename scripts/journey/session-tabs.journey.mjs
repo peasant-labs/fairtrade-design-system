@@ -44,6 +44,17 @@ const checks = {
     await expect.poll(async () => inside(await landed.boundingBox(), await frame.boundingBox()), `${context}: what was clicked is in view`).toBe(true)
     if (edited) await expect(landed, `${context}: and has the focus`).toBeFocused()
   },
+  async counts({ page, view, row, context }) {
+    await tabOf(view, row.tab).click()
+    await settled(page)
+    const found = await view.locator('.txn-file-cell').evaluateAll((cells) => cells.map((cell) => {
+      const at = (part) => cell.querySelector(part).getBoundingClientRect()
+      const counts = cell.querySelector('.txn-file-counts'), icon = at('.lucide'), name = at('.txn-file-path'), box = cell.getBoundingClientRect()
+      return { tall: counts.offsetHeight / parseFloat(getComputedStyle(counts).lineHeight), inside: at('.txn-file-counts').right <= box.right + 1, beside: name.left > icon.right && name.top < icon.bottom }
+    }))
+    expect(found.length, `${context}: there are files`).toBeGreaterThan(0)
+    for (const file of found) { expect(file.tall, context).toBeLessThan(1.5); expect(file.inside && file.beside, context).toBe(true) }
+  },
   async lists({ view, row, context }) {
     const lists = view.locator('.txn-stream .txn-md-list')
     await lists.first().scrollIntoViewIfNeeded()

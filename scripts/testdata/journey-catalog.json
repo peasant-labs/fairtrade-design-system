@@ -789,6 +789,10 @@
   },
   {
     "project": "dark",
+    "title": "session-tabs.journey.mjs › session tabs: what was done to a file stays in one piece on a phone"
+  },
+  {
+    "project": "dark",
     "title": "settled.journey.mjs › settled: a story shows its own theme and one colour"
   },
   {
@@ -2422,6 +2426,10 @@
   {
     "project": "light",
     "title": "session-tabs.journey.mjs › session tabs: the zen switch keeps one place in a long session"
+  },
+  {
+    "project": "light",
+    "title": "session-tabs.journey.mjs › session tabs: what was done to a file stays in one piece on a phone"
   },
   {
     "project": "light",

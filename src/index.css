@@ -2535,7 +2535,7 @@
   .txn-body .txn-md-list { margin-block: var(--sp-3) 0; padding-inline-start: var(--sp-5); }
   /* the markers are stated here because a host's reset takes them away */
   .txn-md-list-ul { list-style: disc; }
-  .txn-md-list-ul .txn-md-list-ul { list-style: circle; }
+  .txn-md-list .txn-md-list-ul { list-style: circle; }
   .txn-md-list-ol { list-style: decimal; }
   .txn-md-list.contains-task-list { list-style: none; }
   .txn-md-list-item::marker { color: var(--ink-3); }
@@ -2890,10 +2890,11 @@
   .txn-sort { display: inline-flex; align-items: center; gap: var(--sp-1); background: transparent; border: 0; cursor: pointer; font-family: var(--font-mono); font-size: var(--fs-sm); text-transform: lowercase; color: var(--ink-3); padding: 0; }
   .txn-sort:hover { color: var(--ink); }
   .txn-files-churn-col { width: 1%; white-space: nowrap; text-align: right; }
-  .txn-file-cell { display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; width: 100%; min-height: var(--target-min); padding: 0; background: transparent; border: 0; color: inherit; cursor: pointer; text-align: left; }
+  .txn-file-cell { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); min-width: 0; width: 100%; min-height: var(--target-min); padding: 0; background: transparent; border: 0; color: inherit; cursor: pointer; text-align: left; }
   .txn-file-cell .lucide { color: var(--ink-3); flex: none; }
-  .txn-file-path { color: var(--ink); }
-  .txn-file-counts { color: var(--ink-4); font-size: var(--fs-label); }
+  /* beside its icon at any length; the counts go under a name that leaves them no room */
+  .txn-file-path { max-inline-size: calc(100% - var(--ic-md) - var(--sp-2)); overflow-wrap: anywhere; color: var(--ink); }
+  .txn-file-counts { color: var(--ink-4); font-size: var(--fs-label); white-space: nowrap; }
   .txn-readonly { color: var(--ink-4); }
 
   /* ---- annotations tab ---- */
