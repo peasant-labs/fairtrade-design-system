@@ -9,6 +9,7 @@
 import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { assertMutationReported } from './mutations.mjs'
+import { settled } from './lib/settled.mjs'
 
 const FIXTURE = 'scripts/testdata/touch-targets.yaml'
 const MANIFEST = 'scripts/testdata/touch-targets.manifest.yaml'
@@ -16,8 +17,6 @@ const spec = loadStrictYaml(FIXTURE)
 const manifest = loadStrictYaml(MANIFEST)
 assertExactNames(spec.targets.map((t) => t.name), manifest.requiredTargetNames, `${FIXTURE} targets`)
 assertExactNames(spec.mutations.map((m) => m.name), manifest.requiredMutationNames, `${FIXTURE} mutations`)
-
-const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
 /** In the page: the smallest hit box and the tallest drawn box among a target's visible matches. */
 const measure = ({ name, selector }) => {
@@ -63,7 +62,7 @@ const open = async (browser, story, theme, touch, viewport = spec.viewport) => {
   await page.goto(`/iframe.html?id=${story}&viewMode=story&globals=theme:${theme}`)
   await page.locator('#storybook-root > *').first().waitFor()
   await page.evaluate(() => document.fonts.ready)
-  await page.evaluate(settle)
+  await settled(page, { theme })
   return { context, page }
 }
 
@@ -96,7 +95,7 @@ test('touch targets mutations', async ({ browser }, info) => {
       // Under worker contention the next measurement can land before the
       // mutation is reflected, so keep measuring for up to 10s instead of
       // sampling once.
-      await assertMutationReported(page, mutation, { measure: measureStory, expected: mutation.expect, settle: () => page.evaluate(settle), pollMs: 10_000 })
+      await assertMutationReported(page, mutation, { measure: measureStory, expected: mutation.expect, pollMs: 10_000 })
     } finally {
       await context.close()
     }

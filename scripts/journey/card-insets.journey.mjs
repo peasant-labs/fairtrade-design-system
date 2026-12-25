@@ -18,6 +18,7 @@
 import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { assertMutationReported } from './mutations.mjs'
+import { settled } from './lib/settled.mjs'
 
 const FIXTURE = 'scripts/testdata/card-insets.yaml'
 const MANIFEST = 'scripts/testdata/card-insets.manifest.yaml'
@@ -122,14 +123,13 @@ const failuresFor = (measured, screen, viewport) => {
 }
 
 /** In the page: two frames, so a style change has been laid out before the next measure. */
-const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
 const open = async (page, screen, viewport, theme) => {
   await page.setViewportSize({ width: viewport.width, height: viewport.height })
   await page.goto(`${origin}/${screen.path}&fb=off&theme=${theme}#inuse`)
   await expect(page.locator(spec.rows).first()).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
-  await page.evaluate(settle)
+  await settled(page, { theme })
 }
 
 for (const viewport of spec.viewports) {
@@ -162,6 +162,6 @@ test('card insets mutations', async ({ page }, info) => {
       expect(measured.length, `${mutation.name}: card rows must be measured`).toBeGreaterThan(0)
       return failuresFor(measured, screen, viewport)
     }
-    await assertMutationReported(page, mutation, { measure, expected: mutation.expect, settle: () => page.evaluate(settle), shown: 5 })
+    await assertMutationReported(page, mutation, { measure, expected: mutation.expect, shown: 5 })
   }
 })

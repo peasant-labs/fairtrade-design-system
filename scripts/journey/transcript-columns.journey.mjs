@@ -9,6 +9,7 @@
 import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { assertMutationReported } from './mutations.mjs'
+import { settled } from './lib/settled.mjs'
 
 const FIXTURE = 'scripts/testdata/transcript-columns.yaml'
 const MANIFEST = 'scripts/testdata/transcript-columns.manifest.yaml'
@@ -20,7 +21,6 @@ assertExactNames(spec.columns.map((c) => c.name), manifest.requiredColumnNames, 
 assertExactNames(spec.mutations.map((m) => m.name), manifest.requiredMutationNames, `${FIXTURE} mutations`)
 
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
-const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
 /** In the page: each visible column's scroll and client widths. */
 const measure = (columns) => columns.map(({ name, selector }) => {
@@ -38,7 +38,7 @@ const open = async (page, screen, viewport, theme) => {
   await page.goto(`${origin}/${screen.path}&fb=off&theme=${theme}#inuse`)
   await expect(page.locator(spec.columns[0].selector)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
-  await page.evaluate(settle)
+  await settled(page, { theme })
 }
 
 for (const viewport of spec.viewports) {
@@ -59,6 +59,6 @@ test('transcript columns mutations', async ({ page }, info) => {
   await open(page, spec.screens[0], viewport, info.project.name)
   for (const mutation of spec.mutations) {
     const measureColumns = async () => failuresFor(await page.evaluate(measure, spec.columns), 'mutated')
-    await assertMutationReported(page, mutation, { measure: measureColumns, expected: mutation.expect, settle: () => page.evaluate(settle) })
+    await assertMutationReported(page, mutation, { measure: measureColumns, expected: mutation.expect })
   }
 })

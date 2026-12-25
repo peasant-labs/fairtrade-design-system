@@ -9,6 +9,7 @@
 import { test, expect, storyUrl } from './lib/fixtures.mjs'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { assertMutationReported, ReportMatch } from './mutations.mjs'
+import { settled } from './lib/settled.mjs'
 
 const FIXTURE = 'scripts/testdata/minimap-layout.yaml'
 const MANIFEST = 'scripts/testdata/minimap-layout.manifest.yaml'
@@ -19,14 +20,13 @@ assertExactNames(spec.hollow.map((row) => row.name), manifest.requiredHollowName
 assertExactNames(spec.mutations.map((row) => row.name), manifest.requiredMutationNames, `${FIXTURE} mutations`)
 
 const NARROW_STORY = 'in-use-transcript-transcriptminimap--narrow-bars'
-const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 const rowByName = new Map([...spec.bars, ...spec.hollow].map((row) => [row.name, row]))
 
 async function open(page, row, theme) {
   const url = row.story ? storyUrl(row.story, theme) : storyUrl(NARROW_STORY, theme) + `&args=row:${row.name}`
   await page.goto(url)
   await expect(page.locator('.txn-minimap-track')).toBeVisible()
-  await page.evaluate(settle)
+  await settled(page, { theme })
 }
 
 /** In the page: failure lines for a bars row. */
@@ -148,7 +148,6 @@ for (const mutation of spec.mutations) {
       measure: () => measure(page, row),
       expected: mutation.expect,
       match: ReportMatch.Prefix,
-      settle: () => page.evaluate(settle),
       clean: true,
     })
   })
