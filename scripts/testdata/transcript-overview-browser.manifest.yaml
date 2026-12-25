@@ -9,3 +9,6 @@ requiredGraphNames: [on a desktop, on a phone]
 requiredNoteNames:
   - on a desktop
   - on a phone
+requiredEdgeNames:
+  - on a phone
+  - in zen on a desktop

@@ -5,7 +5,7 @@ import { loadFixturePair } from '../mounted-parts.mjs'
 
 const CASES = 'scripts/testdata/transcript-overview-browser.yaml'
 const REQUIRED = 'scripts/testdata/transcript-overview-browser.manifest.yaml'
-const { fixture } = loadFixturePair(CASES, REQUIRED, { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', holds: 'requiredHoldNames', landings: 'requiredLandingNames', refusals: 'requiredRefusalNames', figures: 'requiredFigureNames', toolRows: 'requiredToolRowNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
+const { fixture } = loadFixturePair(CASES, REQUIRED, { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', holds: 'requiredHoldNames', landings: 'requiredLandingNames', refusals: 'requiredRefusalNames', figures: 'requiredFigureNames', toolRows: 'requiredToolRowNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames', edges: 'requiredEdgeNames' })
 // what the controls are called, stated once beside the cases
 const { names } = fixture
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
@@ -278,4 +278,15 @@ for (const row of fixture.notes) test(`transcript notes ${row.name}`, async ({ p
   await page.getByRole('button', { name: row.inTools ? names.notes : names.notesCount, exact: true }).click()
   await expect(page.locator('.txn-note')).toHaveCount(0)
   await expect(stream).toBeVisible()
+})
+
+for (const row of fixture.edges) test(`transcript turns share one edge with notes open ${row.name}`, async ({ page }, info) => {
+  await open(page, info.project.name, row.viewport)
+  await expect(page.locator('button.txn-note').first()).toBeAttached()
+  if (row.zen) await page.getByRole('button', { name: names.zen, exact: true }).click()
+  await settled(page)
+  const boxes = await page.locator('.txn-stream .txn-turnrow').evaluateAll((rows) => rows.map((node) => { const { left, width } = node.getBoundingClientRect(); return `${Math.round(left)}+${Math.round(width)}` }))
+  expect(boxes.length).toBeGreaterThan(1)
+  // short and long turns start at one place and are equally wide, whatever they say
+  expect([...new Set(boxes)]).toHaveLength(1)
 })

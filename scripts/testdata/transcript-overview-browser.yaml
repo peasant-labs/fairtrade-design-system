@@ -1,6 +1,6 @@
 # The demo's 28-prompt session in a real browser. cell is a cell of the strip, turn the turn it opens;
 # pick is a row of the results.
-names: {overview: overview, search: search transcript, results: search results, tools: transcript tools, graphs: graphs, note: note, notes: notes, notesCount: notes 2, save: save, edit: edit note}
+names: {overview: overview, search: search transcript, results: search results, tools: transcript tools, graphs: graphs, note: note, notes: notes, notesCount: notes 2, save: save, edit: edit note, zen: zen mode}
 scrolls:
   - {name: on a desktop, viewport: {width: 1440, height: 900}, cell: 17, turn: 42}
   - {name: on a phone, viewport: {width: 390, height: 844}, cell: 17, turn: 42}
@@ -45,3 +45,7 @@ graphs:
 notes:
   - {name: on a desktop, viewport: {width: 1440, height: 900}, inTools: false, beside: true, note: '#18a–18b', turn: 42}
   - {name: on a phone, viewport: {width: 390, height: 844}, inTools: true, beside: false, note: '#18a–18b', turn: 42}
+# With notes open, every turn starts at the same place and is equally wide.
+edges:
+  - {name: on a phone, viewport: {width: 390, height: 844}, zen: false}
+  - {name: in zen on a desktop, viewport: {width: 1440, height: 900}, zen: true}
