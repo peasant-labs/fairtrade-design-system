@@ -27,6 +27,15 @@ export const Checked = {
   args: { defaultChecked: true, children: 'include provider metadata' },
 }
 
+/* a label can be a name somebody chose, so it keeps its capitals */
+export const NameWithCapitals = {
+  args: { children: 'Acme Platform' },
+  play: async ({ canvasElement }) => {
+    const label = canvasElement.querySelector('label.check')
+    await expect(getComputedStyle(label).textTransform).toBe('none')
+  },
+}
+
 export const Disabled = {
   args: { disabled: true, defaultChecked: true, children: 'verified by collective (locked)' },
 }
