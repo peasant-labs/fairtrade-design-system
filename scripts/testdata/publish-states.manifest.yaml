@@ -17,12 +17,16 @@ requiredPopupNames:
   - checking for sensitive content
   - the scan failed
   - the scan failed with a detail
+  - the scan failed with no way to run it again
+  - the scan failed without words or a way to run it again
+  - the scan failed with an action that runs it again
   - not in a collective yet
   - ready to publish
   - ready with a match kept un-redacted
   - ready before any scan
   - publishing
   - stopped at a named step
+  - stopped by the person
   - done
   - waits for approval
   - stopped without an automatic recovery
@@ -50,6 +54,10 @@ requiredTransitionNames:
   - keyboard focus remains inside during publish and pending approval
 
 requiredMutationNames:
+  - a check nothing can run again is waited for
+  - a fixing action does not count as a way to run the check again
+  - a cancel is marked as a warning
+  - the cancel line's region appears with its words
   - a missing visibility reads as private
   - the scan note holds publishing back
   - the scan note is dropped
@@ -83,6 +91,26 @@ requiredMutationNames:
   - ambiguous recovery remains enabled
   - recovery retains an obsolete callback
 mutations:
+  - name: a check nothing can run again is waited for
+    file: src/ui/Publish.jsx
+    find: " || (state === 'scan-failed' && !canCheckAgain(scan, onRescan))"
+    replace: ""
+    expectedDiagnostic: 'the scan failed with no way to run it again: the popup must not read "waits for the check"'
+  - name: a fixing action does not count as a way to run the check again
+    file: src/ui/Publish.jsx
+    find: "return typeof onRescan === 'function' || (!!scan?.failureAction?.label && typeof scan.failureAction.onSelect === 'function')"
+    replace: "return typeof onRescan === 'function'"
+    expectedDiagnostic: 'the scan failed with an action that runs it again: the popup must read "publish waits for the check."'
+  - name: a cancel is marked as a warning
+    file: src/ui/Publish.jsx
+    find: "const stoppedByPerson = stopped && cancelled"
+    replace: "const stoppedByPerson = false && cancelled"
+    expectedDiagnostic: "stopped by the person: no alert and no warning mark"
+  - name: the cancel line's region appears with its words
+    file: src/ui/Publish.jsx
+    find: "{(publishing || stoppedByPerson) && <div"
+    replace: "{stoppedByPerson && <div"
+    expectedDiagnostic: "publishing: the cancel line has an empty status region ready"
   - name: publishing invokes the publication callback again
     file: src/ui/Publish.jsx
     find: "if (latest?.open && latest.ready && !latest.blocked) latest.onPublish?.()"

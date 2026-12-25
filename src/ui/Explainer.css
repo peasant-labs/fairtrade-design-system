@@ -185,9 +185,11 @@
   border-bottom: 0;
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  line-height: var(--lh-mono);
+  line-height: var(--lh-body);
   color: var(--ink-3);
 }
+/* and it stands on the row's line: the anchor is the figure's box, not a line of prose around it */
+.term-anchor:has(> .term.metaitem) { display: inline-flex; }
 .term:hover,
 .term-anchor.is-pinned .term {
   color: var(--ink);

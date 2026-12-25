@@ -161,7 +161,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         assert.equal(target.querySelector('button').getAttribute('aria-expanded'), 'true', `${row.name}: relocated output revealed`)
         assert.equal(target.closest('.txn-modelactions').querySelector('button').getAttribute('aria-expanded'), 'true', `${row.name}: relocated list revealed`)
       }
-      assert.deepEqual(callbacks, row.expectedCallbacks, `${row.name}: positioning must not select`)
+      assert.deepEqual(callbacks, row.expectedCallbacks, `${row.name}: positioning must report its turn once`)
       assert.deepEqual(history, row.expectedHistory, `${row.name}: positioning must not write history`)
       assert.equal(scrolls.at(-1)?.behavior, row.scrollBehavior, `${row.name}: positioning retains automatic scrolling`)
       assert.ok(m.container.querySelector(`#turn-${row.activeTurn} .txn-active`), `${row.name}: controlled selection remains independent`)

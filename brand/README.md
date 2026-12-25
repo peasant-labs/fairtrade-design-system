@@ -12,7 +12,7 @@ The only difference between apps is the number of branch pairs:
 | --- | --- | --- |
 | peasant local | 1 | `public/brand/peasant.svg` |
 | village online | 2 | `public/brand/village.svg` |
-| website, including docs | 3 | `public/brand/website.svg` |
+| website, including docs | 2 | `public/brand/website.svg` |
 | fairtrade docs and demo | 4 | `public/brand/fairtrade.svg` |
 
 Every icon uses the same square 32×32 canvas, placement and stroke. Colors are

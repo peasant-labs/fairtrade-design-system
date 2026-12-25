@@ -32,6 +32,9 @@ import {
   GraphLegend,
 } from '../../ui'
 
+/* what `&notes=` asks of the long demo */
+const DemoNotes = Object.freeze({ None: 'none', Refused: 'refused' })
+
 /* ============================================================================
    TranscriptApp — the canonical transcript demo, now a CONSUMER of the lifted
    fairtrade /ui components (no inline transcript components remain). It owns its
@@ -1169,8 +1172,12 @@ ${mermaidGlyphs.source}
   const usual = useMemo(() => compareWithUsual([...METRICS_SESSIONS, vm.session], vm.session.id), [vm])
   // the local app owns the header row: the publish bar (status, one action, more) and its popup.
   const publish = usePublishFlow(vm)
-  // `?transcript=ledger-long&notes=refused` shows what happens to a note the host cannot save
-  const notes = useDemoNotes(search === 'ledger-long', new URLSearchParams(window.location.search).get('notes') === 'refused')
+  // `&turn=6` opens the ledger demos at a turn, as a shared link does; the long one also shows the position counter
+  const turnParam = new URLSearchParams(window.location.search).get('turn') ?? ''
+  const linkedTurn = ['ledger-reading', 'ledger-long'].includes(search) && /^\d+$/.test(turnParam) ? { kind: 'turn', turnIndex: Number(turnParam) } : undefined
+  // `?transcript=ledger-long&notes=refused` shows what happens to a note the host cannot save, `&notes=none` a host without notes
+  const notesParam = new URLSearchParams(window.location.search).get('notes')
+  const notes = useDemoNotes(search === 'ledger-long' && notesParam !== DemoNotes.None, notesParam === DemoNotes.Refused)
   return (
     <>
       <TranscriptViewer
@@ -1187,7 +1194,8 @@ ${mermaidGlyphs.source}
         presentation={ledger ? 'ledger' : 'classic'}
         {...(search === 'ledger-compaction' ? { filters: compactionFilters, onFiltersChange: setCompactionFilters } : {})}
         {...(flagged ? integrityBoundProps : {})}
-        initialPosition={search === 'ledger-reading' && /^\d+$/.test(new URLSearchParams(window.location.search).get('turn') ?? '') ? { kind: 'turn', turnIndex: Number(new URLSearchParams(window.location.search).get('turn')) } : undefined}
+        initialPosition={linkedTurn}
+        footer={linkedTurn && search === 'ledger-long' ? { progress: true } : undefined}
         sidebarLayout={ledger ? sidebarLayout : undefined}
         onSidebarLayoutChange={ledger ? setSidebarLayout : undefined}
         onZenChange={ledger ? () => {} : undefined}

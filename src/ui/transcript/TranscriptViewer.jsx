@@ -1289,10 +1289,17 @@ export default function TranscriptViewer({
     if (result !== 'applied') return result
 
     if (position.kind === 'top') {
+      navigationTargetRef.current = null
       sc.scrollTo({ top: 0, behavior: 'auto' })
       latestTraceReadingSnapshotRef.current = readTraceReadingSnapshot()
       return 'applied'
     }
+
+    // The link names this turn, so the counter and the rail do too, wherever on screen it comes to rest.
+    // The scrolls of the landing and of the page settling keep it; the reader's own scroll releases it.
+    selectTurn(position.turnIndex, { report: activeTurnRef.current !== position.turnIndex })
+    // the turns a jump to it was waiting for are here, and this is that landing
+    if (pendingJumpRef.current === position.turnIndex) pendingJumpRef.current = null
 
     const projected = visibleTurns.find(turn => turn.index === position.turnIndex)
     const location = ledger && !String(projected?.displayContent ?? projected?.content ?? '').trim() ? actionLayout.locations.get(position.turnIndex) : null
@@ -1482,7 +1489,8 @@ export default function TranscriptViewer({
   }, [bandShown, leaveOverview, markOverview])
 
   const progress = useMemo(() => {
-    const idx = navigableTurns.findIndex((t) => t.index === activeTurn)
+    // a turn drawn inside another card, or folded away, counts as the card it is in
+    const idx = navigableTurns.findLastIndex((t) => t.index <= activeTurn)
     return { cur: Math.max(1, idx + 1), total: navigableTurns.length }
   }, [activeTurn, navigableTurns])
   /* The bottom bar's quiet row is host opt-in: a host that wants the shortcut hint or the position
@@ -1491,11 +1499,11 @@ export default function TranscriptViewer({
   const footerProgress = footer?.progress === true && tab === 'trace' && viewMode === 'list' && navigableTurns.length > 0
 
   /* ── navigation + interactions (effects/handlers only; safe under static render) ── */
-  function selectTurn(idx) {
+  function selectTurn(idx, { report = true } = {}) {
     readerAnchor.clear()
     activeTurnRef.current = idx
     navigationTargetRef.current = idx
-    setActiveTurn(idx)
+    if (report) setActiveTurn(idx)
   }
   function releaseTurnNavigation() {
     readerAnchor.clear()

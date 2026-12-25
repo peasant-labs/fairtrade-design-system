@@ -5,7 +5,7 @@ import { loadFixturePair } from '../mounted-parts.mjs'
 
 const CASES = 'scripts/testdata/transcript-overview-browser.yaml'
 const REQUIRED = 'scripts/testdata/transcript-overview-browser.manifest.yaml'
-const { fixture } = loadFixturePair(CASES, REQUIRED, { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', holds: 'requiredHoldNames', refusals: 'requiredRefusalNames', toolRows: 'requiredToolRowNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
+const { fixture } = loadFixturePair(CASES, REQUIRED, { scrolls: 'requiredScrollNames', searches: 'requiredSearchNames', holds: 'requiredHoldNames', landings: 'requiredLandingNames', refusals: 'requiredRefusalNames', figures: 'requiredFigureNames', toolRows: 'requiredToolRowNames', graphs: 'requiredGraphNames', notes: 'requiredNoteNames' })
 // what the controls are called, stated once beside the cases
 const { names } = fixture
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
@@ -138,6 +138,29 @@ for (const row of fixture.holds) test(`transcript search holds the line ${row.na
   }
 })
 
+/** The turn the viewer says the reader is on: its counter, and the marked card of the user turns. */
+const named = (page) => page.evaluate(() => ({
+  counter: document.querySelector('.txn-progress').textContent,
+  rail: document.querySelector('.txn-rail-turn[aria-current="true"] b')?.textContent ?? null,
+}))
+
+for (const row of fixture.landings) test(`transcript turn link lands ${row.name}`, async ({ page }, info) => {
+  await open(page, info.project.name, row.viewport, `ledger-long&turn=${row.turn}${row.notes ? '' : '&notes=none'}`)
+  const linked = { counter: row.counter, rail: row.rail }
+  await settled(page)
+  await expect(page.locator(`#turn-${row.turn}`)).toBeInViewport()
+  await expect(page.locator('.txn-note').first()).toBeAttached({ attached: row.notes })
+  expect(await named(page), 'the linked turn is named').toEqual(linked)
+  // a narrower window wraps every line again and moves the transcript; the reader has still not scrolled
+  await page.setViewportSize({ ...row.viewport, width: row.viewport.width - 40 })
+  await settled(page)
+  expect(await named(page), 'the page settling does not name another turn').toEqual(linked)
+  const stream = await page.locator('.txn-stream').boundingBox()
+  await page.mouse.move(stream.x + stream.width / 2, stream.y + 60)
+  await page.mouse.wheel(0, row.wheel)
+  await expect.poll(async () => (await named(page)).counter, { message: 'the reader scrolls on' }).not.toBe(row.counter)
+})
+
 for (const row of fixture.refusals) test(`transcript refused note holds the line ${row.name}`, async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: row.motion })
   await open(page, info.project.name, row.viewport, 'ledger-long&notes=refused')
@@ -156,6 +179,20 @@ for (const row of fixture.refusals) test(`transcript refused note holds the line
   await expect(page.locator('.txn-note [role="alert"]')).toBeAttached()
   await settled(page)
   expect(Math.abs(await lineTop(page) - from), 'the refusal moved the line').toBeLessThanOrEqual(1)
+})
+
+for (const row of fixture.figures) test(`transcript header figures ${row.name}`, async ({ page }, info) => {
+  await open(page, info.project.name, row.viewport, row.transcript)
+  await page.evaluate(() => document.fonts.ready)
+  const figures = await page.locator('.txn-meta .metaitem').evaluateAll((all) => all.map((figure) => {
+    const { top, height } = figure.getBoundingClientRect()
+    return { opens: figure.matches('.term'), top, height }
+  }))
+  expect(figures.filter((figure) => figure.opens), 'figures that open a definition').toHaveLength(row.definitions)
+  for (const { top, height } of figures) {
+    expect(Math.abs(top - figures[0].top), 'one line').toBeLessThanOrEqual(0.5)
+    expect(Math.abs(height - figures[0].height), 'one height').toBeLessThanOrEqual(0.5)
+  }
 })
 
 for (const row of fixture.toolRows) test(`transcript tool rows ${row.name}`, async ({ page }, info) => {

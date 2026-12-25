@@ -551,7 +551,7 @@
     --edge: var(--rule-strong);
     --edge-error: var(--danger);
   }
-  .tb-graph-flow { position: relative; flex: 1; min-height: 0; }
+  .tb-graph-flow { position: relative; flex: 1; min-height: 0; container-type: inline-size; }
   /* the engine renders its own controls + legend, so the vendor attribution
      overlay is redundant chrome. */
   .tb-graph .react-flow__attribution { display: none; }
@@ -566,6 +566,10 @@
     height: 100px !important;
     border: var(--bd) !important;
     background: var(--surface) !important;
+  }
+  /* on a narrow canvas the map would cover the cards it helps to find; panning and "fit view" remain */
+  @container (width < 560px) {
+    .tb-graph-minimap { display: none !important; }
   }
   .tb-graph-controls {
     position: absolute;

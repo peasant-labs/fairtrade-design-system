@@ -36,7 +36,8 @@ labels:
 # rescan: whether a re-scan button renders and is enabled (null: none).
 # lines: text that must appear in the popup; absent: text that must not; alert: text in a
 # role=alert element. removeButtons: the access rows' remove buttons, exactly (none while
-# publishing). kept: match ids the host marks kept (they leave un-redacted); unscanned: the host
+# publishing). noRescan: the host gives no re-scan; cancelled: the person asked for the stop; status:
+# text in a role=status element, with no alert and no warning mark in the popup. kept: match ids the host marks kept (they leave un-redacted); unscanned: the host
 # gives no scan yet. matchesOpen: whether the matches review is open on mount.
 # steps: press a control by its accessible name or text (or a key), then the exact callbacks it
 # made, as [name, ...arguments]. stoppedDetail and accessFailure pass those props (accessFailure's
@@ -97,6 +98,44 @@ popup:
     removeButtons: [remove Acme Platform, remove Acme Company]
     steps:
       - {press: publish to 2 collectives, calls: []}
+  # Nothing can run the check again (a session above the size limit), so the popup never says it waits for it.
+  - name: the scan failed with no way to run it again
+    state: scan-failed
+    noRescan: true
+    heading: publish “Fix flaky ingest test”
+    primary: {label: publish to 2 collectives, enabled: false}
+    rescan: null
+    failure: {failure: 'this session is larger than 64 MiB, so it can''t be published.'}
+    alert: this session is larger than 64 MiB, so it can't be published.
+    lines: [this session is larger than 64 MiB, so it can't be published.]
+    absent: [waits for the check, re-scan, nothing leaves your machine until]
+    removeButtons: [remove Acme Platform, remove Acme Company]
+    steps:
+      - {press: publish to 2 collectives, calls: []}
+  - name: the scan failed without words or a way to run it again
+    state: scan-failed
+    noRescan: true
+    heading: publish “Fix flaky ingest test”
+    primary: {label: publish to 2 collectives, enabled: false}
+    rescan: null
+    alert: the scan failed, so publish is off.
+    lines: [the scan failed, so publish is off.]
+    absent: [waits for the check, re-scan]
+    removeButtons: [remove Acme Platform, remove Acme Company]
+    steps: []
+  # The action that fixes the failure runs the check again too.
+  - name: the scan failed with an action that runs it again
+    state: scan-failed
+    noRescan: true
+    heading: publish “Fix flaky ingest test”
+    primary: {label: publish to 2 collectives, enabled: false}
+    rescan: null
+    failure: {failure: this session needs a quick re-index., failureAction: {label: re-index and retry}}
+    alert: this session needs a quick re-index.
+    lines: [publish waits for the check.]
+    removeButtons: [remove Acme Platform, remove Acme Company]
+    steps:
+      - {press: re-index and retry, calls: [[onFailureAction]]}
   # Publishing never needs a collective: with none, the popup says who can read it and publishes. The
   # older state for "in no collective" is the same ready popup.
   - name: ready with no collective
@@ -215,6 +254,20 @@ popup:
     alert: stopped while setting who can read it.
     lines: [stopped while setting who can read it.]
     absent: [review who can read it., nothing leaves your machine until, nothing changed on village.]
+    removeButtons: [remove Acme Platform, remove Acme Company]
+    steps:
+      - {press: retry, calls: [[onRetry]]}
+  # The person pressed cancel: the same words in the same place, announced, with no warning mark.
+  - name: stopped by the person
+    state: stopped
+    cancelled: true
+    stoppedDetail: 'upload cancelled after 12 of 40 MiB'
+    heading: publish “Fix flaky ingest test”
+    primary: {label: retry, enabled: true}
+    rescan: {enabled: true}
+    status: stopped while setting who can read it.
+    lines: [stopped while setting who can read it., details, 'upload cancelled after 12 of 40 MiB']
+    absent: [nothing leaves your machine until]
     removeButtons: [remove Acme Platform, remove Acme Company]
     steps:
       - {press: retry, calls: [[onRetry]]}

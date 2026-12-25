@@ -30,7 +30,7 @@
   "variants": {
     "peasant": 1,
     "village": 2,
-    "website": 3,
+    "website": 2,
     "fairtrade": 4
   }
 }

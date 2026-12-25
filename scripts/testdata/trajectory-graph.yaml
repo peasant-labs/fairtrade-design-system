@@ -1,0 +1,73 @@
+# The flow graph on the real engine. `turns` are drawn first, then `next` replaces what it names; the
+# number of turns never changes. A turn is [index, role, words, tools], a tool is [name, failed].
+# `cards` and `tools` are what the graph shows after, `worked` how often it was worked out again, and
+# `down` how far the view moved with the card the reader was on, in canvas units.
+cases:
+  - name: tool calls arrive for the same turns
+    turns: [[0, user, Fix the cursor.], [1, assistant, Reading the route.], [2, assistant, Done.]]
+    next:
+      turns: [[0, user, Fix the cursor.], [1, assistant, Reading the route., [[Read], [Bash]]], [2, assistant, Done.]]
+    cards: [0, 1, 2]
+    tools: {1: [Read, Bash]}
+    failed: 0
+    worked: 1
+    down: 0
+  - name: a turn that had nothing to show gets a card
+    turns: [[0, user, Fix the cursor.], [1, assistant, ''], [2, assistant, Done.], [3, user, Thanks.]]
+    next:
+      turns: [[0, user, Fix the cursor.], [1, assistant, '', [[Edit]]], [2, assistant, Done.], [3, user, Thanks.]]
+    reading: 2
+    cards: [0, 1, 2, 3]
+    tools: {1: [Edit]}
+    failed: 0
+    worked: 1
+    down: 1
+  - name: a tool call fails
+    turns: [[0, user, Fix the cursor.], [1, assistant, Testing., [[Bash]]]]
+    next:
+      turns: [[0, user, Fix the cursor.], [1, assistant, Testing., [[Bash, true]]]]
+    cards: [0, 1]
+    tools: {1: [Bash]}
+    failed: 1
+    worked: 1
+    down: 0
+  - name: a phase and an annotation arrive
+    turns: [[0, user, Fix the cursor.], [1, assistant, Testing.]]
+    next:
+      phases: [{index: 0, type: testing, startTurn: 1, endTurn: 1}]
+      annotations: [{turnIndex: 1, type: error, label: tests failed}]
+    cards: [0, 1]
+    tools: {}
+    failed: 0
+    errors: [1]
+    worked: 1
+    down: 0
+  - name: one turn is filtered out
+    turns: [[0, user, Fix the cursor.], [1, assistant, Testing.]]
+    next:
+      filtered: [1]
+    cards: [0, 1]
+    tools: {}
+    failed: 0
+    dimmed: [0]
+    worked: 1
+    down: 0
+  - name: a match the reader has moved away from is not brought back
+    turns: [[0, user, Fix the cursor.], [1, assistant, Testing.], [2, assistant, Done.]]
+    match: 0
+    next:
+      turns: [[0, user, Fix the cursor.], [1, assistant, Testing., [[Bash]]], [2, assistant, Done.]]
+    reading: 2
+    cards: [0, 1, 2]
+    tools: {1: [Bash]}
+    failed: 0
+    worked: 1
+    down: 0
+  - name: the same data in new objects
+    turns: [[0, user, Fix the cursor.], [1, assistant, Testing., [[Bash]]]]
+    next: {}
+    cards: [0, 1]
+    tools: {1: [Bash]}
+    failed: 0
+    worked: 0
+    down: 0

@@ -50,10 +50,16 @@ function ControlledComposition({ onStateChange }) {
   )
 }
 
+/* The map fits its drawing to its own width, and the checks compare that fit exactly, so the width is
+   the story's and not the window's. */
+const MAP_WIDTH = { width: 900 }
+// the map beside its rail is in a frame of one pixel on each side
+const FRAMED_MAP_WIDTH = { width: 902 }
+
 function LateHydrationHarness({ onStateChange }) {
   const [state, setState] = useState(() => createCodeMapState({ presentation: 'canvas' }))
   return (
-    <>
+    <div style={FRAMED_MAP_WIDTH}>
       <button
         type="button"
         onClick={() => setState(createCodeMapState({
@@ -81,7 +87,7 @@ function LateHydrationHarness({ onStateChange }) {
         legend={false}
         height={420}
       />
-    </>
+    </div>
   )
 }
 
@@ -91,7 +97,7 @@ function InteractionMatrixHarness({ surface, onStateChange, onSelect, onZoomChan
   const [state, setState] = useState(() => createCodeMapState(cases[0].initialState))
   const [revision, setRevision] = useState(0)
   return (
-    <>
+    <div style={MAP_WIDTH}>
       <div aria-label={`${surface} interaction cases`}>
         {cases.map((testCase) => (
           <button type="button" key={testCase.name} onClick={() => {
@@ -137,7 +143,7 @@ function InteractionMatrixHarness({ surface, onStateChange, onSelect, onZoomChan
           height={420}
         />
       )}
-    </>
+    </div>
   )
 }
 
@@ -602,11 +608,13 @@ function assertInteractionStructure(testCase, canvas) {
   }
 }
 
+const onNavigator = (surface) => surface === 'navigator'
+
 function nodeFor(surface, id, canvas) {
   const node = payload.nodes.find((candidate) => candidate.id === id)
   if (!node) throw new Error(`unknown fixture node ${id}`)
   const label = node.name || node.id
-  return surface === 'navigator'
+  return onNavigator(surface)
     ? canvas.getByRole('treeitem', { name: new RegExp(`^${escapeRegex(label)}`, 'i') })
     : canvas.getByRole('button', { name: new RegExp(`^${escapeRegex(label)}:`, 'i') })
 }
@@ -617,14 +625,18 @@ function disclosureFor(surface, id, canvas) {
   return disclosure
 }
 
+/* The navigator's disclosure is for the pointer: a keyboard and a screen reader use the tree item, so it
+   has no role to find it by. */
+const POINTER_ONLY = { selector: 'button.gmp-navigator-disclosure' }
+
 async function findDisclosure(surface, id, canvas) {
   const node = payload.nodes.find((candidate) => candidate.id === id)
   const label = node?.name || id
   const name = new RegExp(`^(show|hide) children for ${escapeRegex(label)}$`, 'i')
   try {
-    return await canvas.findByRole('button', { name })
+    return onNavigator(surface) ? await canvas.findByLabelText(name, POINTER_ONLY) : await canvas.findByRole('button', { name })
   } catch (error) {
-    const available = canvas.queryAllByRole('button')
+    const available = canvas.queryAllByRole('button', { hidden: true })
       .map((button) => button.getAttribute('aria-label') || button.textContent?.trim())
       .filter(Boolean)
     throw new Error(`missing ${surface} disclosure for ${id}; available buttons: ${available.join(' | ')}`, { cause: error })
@@ -634,7 +646,8 @@ async function findDisclosure(surface, id, canvas) {
 function queryDisclosure(surface, id, canvas) {
   const node = payload.nodes.find((candidate) => candidate.id === id)
   const label = node?.name || id
-  return canvas.queryByRole('button', { name: new RegExp(`^(show|hide) children for ${escapeRegex(label)}$`, 'i') })
+  const name = new RegExp(`^(show|hide) children for ${escapeRegex(label)}$`, 'i')
+  return onNavigator(surface) ? canvas.queryByLabelText(name, POINTER_ONLY) : canvas.queryByRole('button', { name })
 }
 
 function clearInteractionSpies(args) {

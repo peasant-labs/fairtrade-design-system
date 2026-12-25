@@ -9,7 +9,7 @@
    it (and imports `@xyflow/react/dist/style.css` once) only if it mounts this
    graph; an app that imports only `@peasant-labs/fairtrade/ui` never pulls it in. */
 
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import {
   ReactFlow,
   MiniMap,
@@ -23,6 +23,7 @@ import {
 import { Role } from '@peasant-labs/schema'
 import { turnsToFlow, computeLaneHeaders } from './turnsToFlow.js'
 import { useCanvasSync } from './useCanvasSync.js'
+import { useSameValue } from './useSameValue.js'
 import { NODE_DIMENSIONS, EDGE_DEFAULTS } from './constants.js'
 import { TurnCardNode } from './nodes/TurnCardNode.jsx'
 import { ToolPillNode } from './nodes/ToolPillNode.jsx'
@@ -31,6 +32,19 @@ import { GraphControls } from './GraphControls.jsx'
 import { TrajectoryGraphLegend } from './TrajectoryGraphLegend.jsx'
 
 /** @typedef {import('./types.js').TurnNodeData} TurnNodeData */
+
+/** @param {{ type?: string }} node */
+const isTurn = (node) => node.type === 'turn'
+
+/**
+ * The turn drawn nearest to a height of the canvas.
+ * @param {import('./types.js').FlowNode[]} nodes
+ * @param {number} height
+ */
+function turnNearest(nodes, height) {
+  const away = (/** @type {import('./types.js').FlowNode} */ node) => Math.abs(node.position.y + NODE_DIMENSIONS.turnBaseHeight / 2 - height)
+  return nodes.reduce((/** @type {import('./types.js').FlowNode | null} */ nearest, node) => (isTurn(node) && (!nearest || away(node) < away(nearest)) ? node : nearest), null)
+}
 
 /** The custom node registry the engine renders each node type through. */
 const nodeTypes = {
@@ -67,35 +81,43 @@ export function TrajectoryGraph(props) {
  * @returns {JSX.Element}
  */
 function TrajectoryGraphCanvas({
-  turns,
-  toolVMsByTurn,
-  filteredTurns,
-  phases,
-  annotations,
-  searchMatches,
+  turns: givenTurns,
+  toolVMsByTurn: givenToolVMs,
+  filteredTurns: givenFilteredTurns,
+  phases: givenPhases,
+  annotations: givenAnnotations,
+  searchMatches: givenMatches,
   searchQuery,
   activeMatchIndex,
   focusTurn: focusTurnCmd,
   focusPhase: focusPhaseCmd,
   onPhaseActivate,
   onViewportChange,
-  selectedTurns,
+  selectedTurns: givenSelection,
   provider,
   className = '',
 }) {
   const rf = useReactFlow()
+  // a host may build these again on every render; the graph is only worked out again when they differ
+  const turns = useSameValue(givenTurns)
+  const toolVMsByTurn = useSameValue(givenToolVMs)
+  const phases = useSameValue(givenPhases)
+  const annotations = useSameValue(givenAnnotations)
+  const searchMatches = useSameValue(givenMatches)
+  const selectedTurns = useSameValue(givenSelection)
   const { focusTurn, focusPhase } = useCanvasSync(phases, turns, onPhaseActivate)
 
-  const filteredIndices = useMemo(() => {
-    if (filteredTurns.length === turns.length) return new Set()
-    const filteredSet = new Set(filteredTurns)
+  // the filtered turns are found by identity, so both lists are read as the host gave them
+  const filteredIndices = useSameValue(useMemo(() => {
     /** @type {Set<number>} */
     const positions = new Set()
-    for (let i = 0; i < turns.length; i++) {
-      if (filteredSet.has(turns[i])) positions.add(i)
+    if (givenFilteredTurns.length === givenTurns.length) return positions
+    const filteredSet = new Set(givenFilteredTurns)
+    for (let i = 0; i < givenTurns.length; i++) {
+      if (filteredSet.has(givenTurns[i])) positions.add(i)
     }
     return positions
-  }, [turns, filteredTurns])
+  }, [givenTurns, givenFilteredTurns]))
 
   const flowGraph = useMemo(
     () =>
@@ -140,36 +162,44 @@ function TrajectoryGraphCanvas({
   const [nodes, setNodes, onNodesChange] = useNodesState(allNodes)
   const [edgeState, setEdges, onEdgesChange] = useEdgesState(edges)
 
-  const prevTurnsLen = useRef(turns.length)
-  const prevSearchQuery = useRef(searchQuery)
-  const prevFilteredLen = useRef(filteredTurns.length)
-  useEffect(() => {
-    const changed =
-      turns.length !== prevTurnsLen.current ||
-      searchQuery !== prevSearchQuery.current ||
-      filteredTurns.length !== prevFilteredLen.current
-    if (changed) {
-      setNodes(allNodes)
-      setEdges(edges)
-      prevTurnsLen.current = turns.length
-      prevSearchQuery.current = searchQuery
-      prevFilteredLen.current = filteredTurns.length
-    }
-  }, [allNodes, edges, turns.length, searchQuery, filteredTurns.length, setNodes, setEdges])
+  /* A new graph replaces the drawn one and leaves the reader where they are. A turn that had nothing to
+     show can get a card when its tool calls arrive, which moves every card below it, so the view moves
+     along with the card in the middle of it. */
+  const canvasRef = useRef(/** @type {HTMLDivElement | null} */ (null))
+  const drawn = useRef({ nodes: allNodes, edges })
+  useLayoutEffect(() => {
+    const before = drawn.current
+    if (before.nodes === allNodes && before.edges === edges) return
+    drawn.current = { nodes: allNodes, edges }
+    const { x, y, zoom } = rf.getViewport()
+    const read = turnNearest(before.nodes, ((canvasRef.current?.clientHeight ?? 0) / 2 - y) / zoom)
+    const moved = read ? (allNodes.find((node) => node.id === read.id)?.position.y ?? read.position.y) - read.position.y : 0
+    // a card that was measured keeps its size, so it is not hidden while it is measured again
+    setNodes((current) => {
+      const was = new Map(current.map((node) => [node.id, node]))
+      return allNodes.map((node) => { const old = was.get(node.id); return old ? { ...node, measured: old.measured, selected: old.selected } : node })
+    })
+    setEdges(edges)
+    if (moved) rf.setViewport({ x, y: y - moved * zoom, zoom })
+  }, [allNodes, edges, rf, setNodes, setEdges])
 
+  // a match is brought into view once; cards that are measured or drawn again don't bring it back
+  const shownMatch = useRef(/** @type {string | null} */ (null))
   useEffect(() => {
-    if (activeMatchIndex === undefined) return
-    const entryIdx = turns[activeMatchIndex]?.index
-    if (entryIdx === undefined) return
+    const entryIdx = activeMatchIndex === undefined ? undefined : turns[activeMatchIndex]?.index
+    if (entryIdx === undefined) { shownMatch.current = null; return }
+    const asked = JSON.stringify([searchQuery, activeMatchIndex, entryIdx])
+    if (shownMatch.current === asked) return
     const match = nodes.find((n) => n.type === 'turn' && /** @type {TurnNodeData} */ (n.data).turn.index === entryIdx)
     if (match) {
+      shownMatch.current = asked
       rf.setCenter(
         match.position.x + NODE_DIMENSIONS.turnWidth / 2,
         match.position.y + NODE_DIMENSIONS.turnBaseHeight / 2,
         { zoom: 1, duration: 350 },
       )
     }
-  }, [activeMatchIndex, nodes, rf, turns])
+  }, [activeMatchIndex, searchQuery, nodes, rf, turns])
 
   const prevFocusTurnSeq = useRef(-1)
   useEffect(() => {
@@ -190,7 +220,7 @@ function TrajectoryGraphCanvas({
     if (nodes.length > 0 && !fitted.current) {
       fitted.current = true
       setTimeout(() => {
-        const first = nodes.find((n) => n.type === 'turn')
+        const first = nodes.find(isTurn)
         if (first) {
           rf.setCenter(
             first.position.x + NODE_DIMENSIONS.turnWidth / 2,
@@ -239,7 +269,7 @@ function TrajectoryGraphCanvas({
 
   return (
     <div className={cls}>
-      <div className="tb-graph-flow">
+      <div className="tb-graph-flow" ref={canvasRef}>
         <ReactFlow
           nodes={nodes}
           edges={edgeState}

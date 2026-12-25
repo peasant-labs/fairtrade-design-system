@@ -1,0 +1,23 @@
+# What the story smoke reports for a story that behaves like this. `events` are what the page sends on
+# Storybook's channel, each after `at` milliseconds: an error, or the `phase` the story comes to; `shows` is whether the story puts anything on screen;
+# `popupAt` is when it opens a popup outside its root.
+# `expected` is one text per report, in order.
+limitMs: 1500
+stories:
+  - {name: passes, shows: true, events: [{at: 200, phase: completing}], expected: []}
+  - name: fails long after it is on screen
+    shows: true
+    events: [{at: 600, type: playFunctionThrewException, message: the button is missing}, {at: 620, phase: completing}]
+    expected: ['playFunctionThrewException: the button is missing']
+  - {name: never finishes, shows: true, events: [], expected: ['its checks had not finished after 1.5 s']}
+  - {name: opens its popup after its checks are over, shows: false, popupAt: 400, events: [{at: 1, phase: completing}], expected: []}
+  - {name: shows nothing, shows: false, events: [{at: 50, phase: completing}], expected: [empty root]}
+  - name: cannot be drawn
+    shows: false
+    events: [{at: 50, type: storyThrewException, message: no such prop}, {at: 60, phase: completing}]
+    expected: ['storyThrewException: no such prop']
+  - name: leaves a promise unhandled
+    shows: true
+    events: [{at: 100, type: unhandledErrorsWhilePlaying, message: not caught}, {at: 120, phase: completing}]
+    expected: ['unhandled: not caught']
+  - {name: logs an error just after it finishes, shows: true, logsAt: 40, events: [{at: 1, phase: completing}], expected: [too late]}

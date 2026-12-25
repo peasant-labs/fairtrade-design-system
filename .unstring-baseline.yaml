@@ -54,7 +54,6 @@ rules:
     scripts/journey/dense-type.journey.mjs: 5
     scripts/journey/lib/fixtures.mjs: 1
     scripts/journey/phone-header.journey.mjs: 1
-    scripts/journey/storybook-smoke.journey.mjs: 1
     scripts/journey/theme-rows.test.mjs: 1
     scripts/journey/token-measure.journey.mjs: 4
     scripts/journey/touch-targets.journey.mjs: 1
@@ -152,7 +151,7 @@ rules:
     src/ui/PolicySelect.jsx: 1
     src/ui/PromptDigest.jsx: 14
     src/ui/PromptDigest.stories.jsx: 1
-    src/ui/Publish.jsx: 31
+    src/ui/Publish.jsx: 30
     src/ui/RepoPicker.jsx: 2
     src/ui/RoleRoster.jsx: 1
     src/ui/Settings.jsx: 16
@@ -258,7 +257,7 @@ rules:
     src/ui/PolicySelect.stories.jsx: 2
     src/ui/PromptDigest.stories.jsx: 46
     src/ui/ProviderIcon.stories.jsx: 5
-    src/ui/Publish.stories.jsx: 34
+    src/ui/Publish.stories.jsx: 33
     src/ui/RailShell.stories.jsx: 2
     src/ui/Redaction.stories.jsx: 19
     src/ui/RepoPicker.stories.jsx: 10

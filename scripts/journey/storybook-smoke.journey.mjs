@@ -1,8 +1,9 @@
 /* Journey: Storybook smoke.
  *
  * Ports scripts/sbsmoke.mjs onto Playwright: loads every non-docs story
- * iframe (play() auto-runs inside the iframe) and fails on real JS errors or
- * an empty root. Clicks are trusted input events, so this also absorbs what
+ * iframe, waits until the story says its play() is over (story-checks.mjs),
+ * and fails on real JS errors, a failed or unfinished check, or an empty root.
+ * Clicks are trusted input events, so this also absorbs what
  * scripts/check-map-pointer.mjs proves separately with a raw CDP mouse.
  *
  * One test per theme; stories run serially in a single page. A story that
@@ -11,10 +12,16 @@
  */
 import { readFile } from 'node:fs/promises'
 import { test as base, expect } from '@playwright/test'
+import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { storyUrl } from './lib/fixtures.mjs'
 import { assertWebServerServing } from './server-liveness.mjs'
+import { listenForStories, runStory } from './story-checks.mjs'
 
-const RESOURCE_NOISE = /Failed to load resource|ERR_NAME_NOT_RESOLVED|net::ERR|favicon|Download the React DevTools|preload/i
+const STORY_CHECKS = 'scripts/testdata/story-checks.yaml'
+const STORY_NAMES = 'scripts/testdata/story-checks.manifest.yaml'
+const spec = loadStrictYaml(STORY_CHECKS)
+const manifest = loadStrictYaml(STORY_NAMES)
+assertExactNames(spec.stories.map((row) => row.name), manifest.requiredStoryNames, 'story-checks stories')
 
 // No determinism shim here: stories' own play() functions assume a live
 // clock (e.g. the daterange keyboard-nav story asserts the current year),
@@ -47,34 +54,11 @@ test.describe('storybook smoke', () => {
       .map((e) => e.id)
     expect(ids.length).toBeGreaterThan(0)
 
+    await listenForStories(page)
     const failures = []
     for (const id of ids) {
-      const errs = []
-      const onConsole = (m) => {
-        if (m.type() === 'error' && !RESOURCE_NOISE.test(m.text())) errs.push(m.text())
-      }
-      const onPageError = (e) => errs.push('pageerror: ' + e.message)
-      page.on('console', onConsole)
-      page.on('pageerror', onPageError)
       try {
-        await page.goto(storyUrl(id, theme), { waitUntil: 'domcontentloaded', timeout: 20000 })
-        // The story signals readiness through its root mounting; play()
-        // runs inside the iframe on load. One macrotask of grace lets
-        // settle-time console errors flush through.
-        await page.waitForFunction(
-          () => {
-            const r = document.querySelector('#storybook-root,#root')
-            return (r && r.childElementCount > 0) || document.querySelector('.dlg-overlay [role="dialog"]') !== null
-          },
-          null,
-          { timeout: 15000 },
-        )
-        await page.waitForTimeout(50)
-        const empty = await page.evaluate(() => {
-          const r = document.querySelector('#storybook-root,#root')
-          return (!r || r.childElementCount === 0) && !document.querySelector('.dlg-overlay [role="dialog"]')
-        })
-        if (empty) errs.push('smoke: empty root')
+        const errs = await runStory(page, storyUrl(id, theme))
         if (errs.length) failures.push({ id, errs: errs.slice(0, 2) })
       } catch (e) {
         // A dead static server surfaces here as a navigation failure on the
@@ -83,11 +67,22 @@ test.describe('storybook smoke', () => {
         // against the story ids that happened to be next.
         await assertWebServerServing()
         failures.push({ id, errs: ['goto: ' + e.message] })
-      } finally {
-        page.off('console', onConsole)
-        page.off('pageerror', onPageError)
       }
     }
     expect(failures, JSON.stringify(failures.slice(0, 5), null, 2)).toEqual([])
+  })
+
+  /** A page that sends on Storybook's channel what a story with these events would. */
+  const storyPage = (row) => `<!doctype html><title>story</title><div id="storybook-root">${row.shows ? '<p>story</p>' : ''}</div><script>
+    const heard = {}
+    window.__STORYBOOK_ADDONS_CHANNEL__ = { on: (type, act) => { (heard[type] ??= []).push(act) } }
+    for (const { at, type = 'storyRenderPhaseChanged', message, phase } of ${JSON.stringify(row.events)}) setTimeout(() => heard[type]?.forEach((act) => act(type === 'unhandledErrorsWhilePlaying' ? [{ message }] : { message, newPhase: phase })), at)
+    if (${row.popupAt ?? 0}) setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<div class="dlg-overlay"><div role="dialog">popup</div></div>'), ${row.popupAt ?? 0})
+    if (${row.logsAt ?? 0}) setTimeout(() => console.error('too late'), ${row.logsAt ?? 0})
+  </script>`
+  for (const row of spec.stories) test(`a story that ${row.name}`, async ({ page }) => {
+    await listenForStories(page)
+    await page.route('http://story.test/', (route) => route.fulfill({ contentType: 'text/html', body: storyPage(row) }))
+    expect(await runStory(page, 'http://story.test/', { limitMs: spec.limitMs })).toEqual(row.expected)
   })
 })
