@@ -112,6 +112,7 @@ requiredMutationNames:
   - link a source by its id alone
   - join two sources that carry no id
   - ignore the stored relationships
+  - name the merged link after the earlier session
 mutations:
   - name: print position plus one instead of the served number
     file: src/ui/transcript/adapter.js
@@ -373,3 +374,8 @@ mutations:
     find: "  if (relationships?.length) return cookRelationships(relationships, navigation)"
     replace: ""
     expectedDiagnostic: source-stored-relationships
+  - name: name the merged link after the earlier session
+    file: src/ui/transcript/adapter.js
+    find: ", ...(row.navigation ? { action: OPEN_PARENT } : {}) })"
+    replace: " })"
+    expectedDiagnostic: source-both-from-one-session

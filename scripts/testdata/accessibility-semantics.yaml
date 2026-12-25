@@ -59,7 +59,7 @@ input:
   scent: {tag: heavy churn, active: true, hoverText: prompt to look not a verdict}
   rank: {rankMode: debt}
   overflow: {commitHash: abcdef, overflow: [{sessionId: s, title: session}], expanded: false}
-  context: {relationships: [{kind: inherited, label: context inherited from, navigation: {}}, {kind: started, label: started by, navigation: {}}], open: {}}
+  context: {relationships: [{kind: inherited, label: context inherited from, action: open the earlier session, navigation: {}}, {kind: started, label: started by, action: open the parent session, navigation: {}}], open: {}}
   usage: {scopes: [{scope: session, ownerCount: 1, tokens: [], cost: []}]}
   viewer:
     id: semantics
