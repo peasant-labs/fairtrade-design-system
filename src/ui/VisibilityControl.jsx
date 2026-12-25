@@ -32,7 +32,7 @@ function visibilityTooltip(visibility, sharedWith) {
   if (visibility === 'shared') {
     return sharedWith ? `shared with: ${sharedWith}` : 'shared with a group'
   }
-  if (visibility === 'public') return 'public: anyone with the link can view'
+  if (visibility === 'public') return 'public: anyone can find and read it'
   return 'private: only you can view'
 }
 
@@ -78,7 +78,7 @@ export function VisibilityEye({ visibility = 'private', sharedWith, size = 'md' 
 // the two user-selectable visibility options for the segmented control (shared is server-managed).
 const SEG_OPTIONS = [
   { value: 'private', Icon: Lock, label: 'private', desc: 'Only you can view this.' },
-  { value: 'public', Icon: Globe, label: 'public', desc: 'Anyone with the link can view.' },
+  { value: 'public', Icon: Globe, label: 'public', desc: 'Anyone can find and read it.' },
 ]
 
 /**

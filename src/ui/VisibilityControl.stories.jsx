@@ -87,7 +87,7 @@ export const Segmented = {
 
     // each option shows its one-line description.
     expect(canvas.getByText('Only you can view this.')).toBeInTheDocument()
-    expect(canvas.getByText('Anyone with the link can view.')).toBeInTheDocument()
+    expect(canvas.getByText('Anyone can find and read it.')).toBeInTheDocument()
 
     // private starts pressed; public is not. the choice is not color-only (aria-pressed).
     expect(priv).toHaveAttribute('aria-pressed', 'true')

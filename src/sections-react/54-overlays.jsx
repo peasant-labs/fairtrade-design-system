@@ -53,7 +53,7 @@ export function OverlaysSection() {
                   <div className="pop-card" role="dialog" aria-label="share transcript" id="pop-share">
                     <div className="pop-head"><Link aria-hidden="true" /><span className="pop-title">share transcript</span></div>
                     <div className="pop-body">
-                      <p>Anyone with the link can read this transcript. Token counts and turns stay visible.</p>
+                      <p>Anyone can find and read it. Token counts and turns stay visible.</p>
                       <div className="field input-ico" style={{ marginBottom: 0 }}><Link aria-hidden="true" /><input className="input" value="https://commons.example/t/9f3c" readOnly aria-label="share link" /></div>
                     </div>
                     <div className="pop-foot">
