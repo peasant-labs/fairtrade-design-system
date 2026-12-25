@@ -1,0 +1,7 @@
+requiredCaseNames:
+  - the toolbar counts the loaded turns
+  - the label box opens under its turn
+  - the label box opens over a turn at the foot of the window
+  - a pick is listed beside a wide drawing
+  - a pick is listed under a narrow drawing
+  - the search shortcut is a key

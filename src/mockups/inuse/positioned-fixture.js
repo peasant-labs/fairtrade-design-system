@@ -28,7 +28,7 @@ const START = Date.parse('2026-11-12T09:00:00Z')
 /** The demo scenarios, one per mounted state. */
 export const PositionedDemoScenario = Object.freeze({
   Open: 'open', Far: 'far', History: 'history', NoNumber: 'nonumber', Busy: 'busy', Stale: 'stale',
-  Denied: 'denied', Unavailable: 'unavailable', Failed: 'failed', Malformed: 'malformed', Network: 'network',
+  Denied: 'denied', Unavailable: 'unavailable', Failed: 'failed', Malformed: 'malformed', Network: 'network', Loading: 'loading',
 })
 export const POSITIONED_DEMO_SCENARIOS = Object.freeze(Object.values(PositionedDemoScenario))
 
@@ -248,6 +248,8 @@ export function buildPositionedDemo(scenario = 'open', { delayMs = 30, mutateBod
       return window ? ok(window) : answer({ status: 400, body: null })
     },
     segment(request) {
+      // a read that never lands keeps the state it is on the way to
+      if (scenario === PositionedDemoScenario.Loading && request.index === 2) return new Promise(() => {})
       if (scenario === PositionedDemoScenario.Network && request.index === 1 && first('network')) return new Promise((_, reject) => setTimeout(() => reject(new TypeError('Failed to fetch')), delayMs))
       const refusal = segmentRefusal(request)
       if (refusal) return answer(refusal)
@@ -260,7 +262,7 @@ export function buildPositionedDemo(scenario = 'open', { delayMs = 30, mutateBod
   /* the default open's run is segment 0; the other scenarios read a run that includes segment 1 */
   const farTurn = main.rows[(SEGMENTS - 2) * ROWS_PER_SEGMENT + 2].recordedIndex
   const failingTurn = main.rows[ROWS_PER_SEGMENT].recordedIndex
-  const failing = [PositionedDemoScenario.Busy, PositionedDemoScenario.Stale, PositionedDemoScenario.Failed, PositionedDemoScenario.Malformed, PositionedDemoScenario.Network]
+  const failing = [PositionedDemoScenario.Busy, PositionedDemoScenario.Stale, PositionedDemoScenario.Failed, PositionedDemoScenario.Malformed, PositionedDemoScenario.Network, PositionedDemoScenario.Loading]
   const deepLink = scenario === PositionedDemoScenario.Far ? farTurn : failing.includes(scenario) ? failingTurn : undefined
   return {
     transport,

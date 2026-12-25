@@ -849,10 +849,10 @@ const SOURCE_CALLBACKS = { onNavigateRelationship: () => window.location.assign(
 /* The positioned demo: the real reader and the real segment adapter over a mock transport whose
    every body passes Schema's parsers. `?transcript=positioned&read=<scenario>` picks the state:
    open, far (a deep link far from the opening run), history (the earlier section open), nonumber
-   (a row the server sent no number for), and busy, stale, denied, unavailable, failed, malformed
-   and network. `&source=<case>` adds a named case of transcript-source-rows.yaml, the rows that say
-   where the session came from, and opens at the top where they are. The host-owned landing line is
-   drawn the way a host does it, in the prelude. */
+   (a row the server sent no number for), loading (one segment never lands), and busy, stale, denied,
+   unavailable, failed, malformed and network. `&source=<case>` adds a named case of
+   transcript-source-rows.yaml, the rows that say where the session came from, and opens at the top
+   where they are. The host-owned landing line is drawn the way a host does it, in the prelude. */
 function PositionedTranscriptDemo({ theme }) {
   const scenario = useMemo(() => {
     const read = new URLSearchParams(window.location.search).get('read') ?? 'open'

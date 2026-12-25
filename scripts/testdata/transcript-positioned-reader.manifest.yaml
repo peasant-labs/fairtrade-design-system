@@ -93,6 +93,7 @@ requiredMutationNames:
   - tell the reader inside the state updater
   - key saved labels by display index in TranscriptViewer
   - key label callback by display index in TurnCard
+  - the label box names no turn
   - leave segment failure handler unguarded
   - scroll handle returns viewport top without subtracting stream top
   - scroll handle treats zero-height stream as in view
@@ -263,8 +264,13 @@ mutations:
     expectedDiagnostic: number-saved-label-keys-recorded-index
   - name: key label callback by display index in TurnCard
     file: src/ui/transcript/TurnCard.jsx
-    find: "          ) : onLabel && linkIndex !== undefined && (\n            <button type=\"button\" className=\"txn-labelbtn\" onClick={() => onLabel(linkIndex)}>"
-    replace: "          ) : onLabel && (\n            <button type=\"button\" className=\"txn-labelbtn\" onClick={() => onLabel(turn.index)}>"
+    find: "          ) : onLabel && linkIndex !== undefined && (\n            <button type=\"button\" className=\"txn-labelbtn\" onClick={(event) => onLabel(linkIndex, event.currentTarget)}>"
+    replace: "          ) : onLabel && (\n            <button type=\"button\" className=\"txn-labelbtn\" onClick={(event) => onLabel(turn.index, event.currentTarget)}>"
+    expectedDiagnostic: number-saved-label-keys-recorded-index
+  - name: the label box names no turn
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "turnLabel: turn.numberAbsent ? undefined : turn.label"
+    replace: "turnLabel: undefined"
     expectedDiagnostic: number-saved-label-keys-recorded-index
   - name: leave segment failure handler unguarded
     file: src/ui/transcript/positioned-read.js
