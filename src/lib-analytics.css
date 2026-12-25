@@ -118,6 +118,7 @@
   .gan-typrow { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: var(--bd); }
   .gan-typrow:last-child { border-bottom: 0; }
   .gan-typlab { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--ink-2); text-transform: lowercase; }
+  .gan-typnote { display: block; color: var(--ink-3); }
   .gan-typvals { display: inline-flex; align-items: baseline; gap: var(--sp-2); }
   .gan-typmed { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--ink-strong); font-variant-numeric: tabular-nums; }
   .gan-typsep { color: var(--ink-3); }
