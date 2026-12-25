@@ -40,14 +40,13 @@ requiredGroupCaseNames:
   - a flagged turn marks its row and the folded summary
   - no flagged turn draws no mark
 requiredCssCaseNames:
-  - the badge keeps ink text and a warning edge
+  - the badge keeps ink text and a strong grey edge
   - the badge keeps the control height and width
-  - the warning glyph is the warning colour
   - the open badge takes the elevated fill
   - the badge wraps beside the title one step from it
   - the panel is capped between the phone gutters
-  - a flagged card is drawn with a dashed warning outline
-  - the mark icon is the warning colour
+  - a flagged card is drawn with a dashed grey outline
+  - the mark's words are quiet ink
 requiredCopyKeys:
   - badgeLabel
   - helpName
@@ -74,6 +73,7 @@ requiredMutationNames:
   - the heading suffix is dropped
   - the group mark is dropped
   - the dashed outline turns solid
+  - the label accuses the transcript
 mutations:
   - name: the hash check is skipped
     file: src/ui/transcript/integrity.js
@@ -142,6 +142,11 @@ mutations:
     expectedDiagnostic: "the summary mark must read"
   - name: the dashed outline turns solid
     file: src/index.css
-    find: "outline: var(--stroke-hairline) dashed var(--warning); outline-offset: calc(var(--stroke-hairline) * -1); border-color: transparent;"
-    replace: "outline: var(--stroke-hairline) solid var(--warning); outline-offset: calc(var(--stroke-hairline) * -1); border-color: transparent;"
-    expectedDiagnostic: "must declare outline: var(--stroke-hairline) dashed var(--warning)"
+    find: "outline: var(--stroke-hairline) dashed var(--ink-3); outline-offset: calc(var(--stroke-hairline) * -1); border-color: transparent;"
+    replace: "outline: var(--stroke-hairline) solid var(--ink-3); outline-offset: calc(var(--stroke-hairline) * -1); border-color: transparent;"
+    expectedDiagnostic: "must declare outline: var(--stroke-hairline) dashed var(--ink-3)"
+  - name: the label accuses the transcript
+    file: src/ui/transcript/integrity.js
+    find: "badgeLabel: 'may have been edited after recording'"
+    replace: "badgeLabel: 'suspicious transcript'"
+    expectedDiagnostic: "copy makes no accusation: badgeLabel"

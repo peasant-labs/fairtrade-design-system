@@ -1153,6 +1153,14 @@
   },
   {
     "project": "dark",
+    "title": "transcript-integrity.journey.mjs › transcript integrity small phone flagged header"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-integrity.journey.mjs › transcript integrity small phone ledger folded mark"
+  },
+  {
+    "project": "dark",
     "title": "transcript-motion.journey.mjs › transcript demo follows the page theme without resetting the reader"
   },
   {
@@ -2790,6 +2798,14 @@
   {
     "project": "light",
     "title": "transcript-integrity.journey.mjs › transcript integrity phone ledger folded mark"
+  },
+  {
+    "project": "light",
+    "title": "transcript-integrity.journey.mjs › transcript integrity small phone flagged header"
+  },
+  {
+    "project": "light",
+    "title": "transcript-integrity.journey.mjs › transcript integrity small phone ledger folded mark"
   },
   {
     "project": "light",

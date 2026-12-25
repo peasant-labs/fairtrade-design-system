@@ -623,7 +623,7 @@ export const PhoneHeader = {
 
 /* ── integrity flag ───────────────────────────────────────────────────────────
    A served integrity flag draws one outlined badge button on the title's line, right after the
-   title (under it on a phone), never in the header's actions row. It opens a short explanation, and a mark on each flagged turn (a glyph and a word, never a fill).
+   title (under it on a phone), never in the header's actions row. It opens a short explanation, and a mark on each flagged turn (words, never a fill).
    The reading session flags two turns: an assistant prose turn and the tool-only turn the ledger
    folds into its action block. Without a bound content hash the badge draws alone. There is no
    clean or verified state: a transcript with no flag draws nothing. */
