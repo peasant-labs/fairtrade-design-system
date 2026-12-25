@@ -4703,14 +4703,22 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 .txn-ledger .txn-stream { padding-inline: calc(var(--txn-zen-size) + var(--sp-4)); }
 
 /* Fixed measures prefer the viewer's centre, clamped to the space between the rails.
-   Full width deliberately retains the original stream-centred behaviour. */
+   Full width deliberately retains the original stream-centred behaviour.
+   One rule places the column and its handle: the room there is, the column in that room, and where
+   the column starts. Only the room is written differently, because the column is inside the stream's
+   two gutters and the handle is not. */
 @media (width >= 1024px) {
-  .txn-ledger .txn-body-grid[data-reader-fixed="true"]:not([data-reader-room="true"]):not([data-zen="true"]) :is(.txn-turnwrap-ledger, .txn-turn-rule, .txn-phase, .txn-turnrow) {
-    margin-inline-start: clamp(0px, calc((100% - min(100%, var(--txn-reader-width)) + var(--txn-right-space) - var(--txn-left-space)) / 2), calc(100% - min(100%, var(--txn-reader-width))));
-    margin-inline-end: 0;
+  .txn-ledger .txn-body-grid[data-reader-fixed="true"]:not([data-reader-room="true"]):not([data-zen="true"]) :is(.txn-turnwrap-ledger, .txn-turn-rule, .txn-phase, .txn-turnrow, .txn-reader-handle) {
+    --txn-reader-space: 100%;
+    --txn-reader-column: min(var(--txn-reader-space), var(--txn-reader-width));
+    --txn-reader-start: clamp(0px, calc((var(--txn-reader-space) - var(--txn-reader-column) + var(--txn-right-space) - var(--txn-left-space)) / 2), calc(var(--txn-reader-space) - var(--txn-reader-column)));
+    margin-inline: var(--txn-reader-start) 0;
   }
   .txn-ledger .txn-body-grid[data-reader-fixed="true"]:not([data-reader-room="true"]):not([data-zen="true"]) .txn-reader-handle {
-    inset-inline-start: clamp(var(--sp-4), calc(50% + (var(--txn-reader-width) / 2) + (var(--txn-right-space) - var(--txn-left-space)) / 2), calc(100% - var(--sp-5)));
+    --txn-reader-gutter: calc(var(--txn-zen-size) + var(--sp-4));
+    --txn-reader-space: calc(100% - 2 * var(--txn-reader-gutter));
+    margin-inline: 0;
+    inset-inline-start: calc(var(--txn-reader-gutter) + var(--txn-reader-start) + var(--txn-reader-column));
   }
 }
 

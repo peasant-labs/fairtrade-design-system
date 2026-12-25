@@ -5,3 +5,9 @@ requiredCaseNames:
   - a pick is listed beside a wide drawing
   - a pick is listed under a narrow drawing
   - the search shortcut is a key
+  - the width handle stays at the column's edge in a compact viewer
+  - the width handle stays at the column's edge in a small viewer
+  - the width handle stays at the column's edge in a laptop window
+  - the width handle stays at the column's edge in a desktop window
+  - the width handle stays at the column's edge in a wide window
+  - the width handle stays at the column's edge after a drag to a narrow width
