@@ -1,3 +1,4 @@
 # Required-NAME manifest for flow-graph-layout.yaml: deletion protection for the canvases the flow graph
-# layout journey covers.
-requiredCanvasNames: [on a desktop, in a narrow column, on a phone]
+# layout journey covers, and for the breaches it must report.
+requiredCanvasNames: [on a desktop, in a narrow column, on a phone, in a short box on a small phone]
+requiredMutationNames: [the controls lie on the drawing, the legend lies on the drawing, the first card is wider than the canvas]

@@ -1,6 +1,22 @@
-# The flow graph's layout on the real engine, at canvas widths a host gives it. The map helps on a wide
+# The flow graph's layout on the real engine, at canvas sizes a host gives it. The map helps on a wide
 # canvas and covers the cards on a narrow one. `lines` is how many lines of a card's words may show.
+# `strip` says whether the legend and the controls sit in a strip above the drawing or in its corners.
+# Each mutation is CSS that must break the named check.
 canvases:
-  - {name: on a desktop, viewport: {width: 1280, height: 800}, map: true, lines: 2}
-  - {name: in a narrow column, viewport: {width: 720, height: 800}, map: true, lines: 2}
-  - {name: on a phone, viewport: {width: 390, height: 844}, map: false, lines: 2}
+  - {name: on a desktop, viewport: {width: 1280, height: 800}, map: true, lines: 2, strip: false}
+  - {name: in a narrow column, viewport: {width: 720, height: 800}, map: true, lines: 2, strip: false}
+  - {name: on a phone, viewport: {width: 390, height: 844}, map: false, lines: 2, strip: true}
+  - {name: in a short box on a small phone, viewport: {width: 320, height: 322}, map: false, lines: 2, strip: true}
+mutations:
+  - name: the controls lie on the drawing
+    canvas: on a phone
+    css: '.tb-graph-controls { position: absolute !important; bottom: 0.75rem; left: 0.75rem; flex-direction: column !important; }'
+    expected: 'the controls lie on the drawing'
+  - name: the legend lies on the drawing
+    canvas: in a short box on a small phone
+    css: '.ft-graph-legend-item { position: relative; top: 5rem; }'
+    expected: 'the legend lies on the drawing'
+  - name: the first card is wider than the canvas
+    canvas: in a short box on a small phone
+    css: '.ft-gnode { min-width: 340px; }'
+    expected: 'the first card is cut'

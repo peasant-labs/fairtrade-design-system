@@ -30,6 +30,28 @@ export const NODE_DIMENSIONS = Object.freeze({
   phasePadding: 12,
 })
 
+/** How close the first card may come to the edge of the canvas when the graph opens, in px. */
+const FIRST_VIEW_GUTTER = 16
+const FIRST_VIEW_ZOOM = 1.05
+
+/**
+ * The viewport the graph opens on: the first card in the middle of the canvas, and whole. A canvas
+ * narrower than the card shrinks it to fit, and a canvas too short to centre it shows its top.
+ * @param {{ x: number, y: number }} card  where the first card is drawn
+ * @param {{ width: number, height: number }} canvas
+ * @returns {{ x: number, y: number, zoom: number }}
+ */
+export function firstView(card, canvas) {
+  const { turnWidth, turnBaseHeight } = NODE_DIMENSIONS
+  const fits = (canvas.width - 2 * FIRST_VIEW_GUTTER) / turnWidth
+  const zoom = fits > 0 ? Math.min(FIRST_VIEW_ZOOM, fits) : FIRST_VIEW_ZOOM
+  return {
+    x: canvas.width / 2 - (card.x + turnWidth / 2) * zoom,
+    y: Math.max(FIRST_VIEW_GUTTER, canvas.height / 2 - turnBaseHeight * zoom) - card.y * zoom,
+    zoom,
+  }
+}
+
 /**
  * Default edge stroke roles. Colours are token-backed custom properties
  * (`--edge` / `--edge-error`) declared on the `.tb-graph` root.

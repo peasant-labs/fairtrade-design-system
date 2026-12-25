@@ -2,6 +2,7 @@
 # with `payload` plus the case's `work`, and reads the exits, the sessions behind the change and the
 # words. `sessions` is [harness mark's name, title, day, doubt] per row; a proven binding outranks a possible one; `published` is what the publish
 # press hands the host: the proven sessions only (every generated one when absent). `more` presses the disclosure.
+# `change` replaces payload fields. `totals` is the whole strip under the sentence, and [] means the strip is not drawn.
 payload:
   baseRef: base
   branch: feature
@@ -32,10 +33,11 @@ cases:
       exits: [publish 1 session, see this work on the code map, copy recap]
       primary: [publish 1 session]
       published: [s1]
-      caption: '1 session, 1 possibly related'
+      sentence: '3 files changed across 1 session, 1 possibly related'
+      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
       sessions: [[claude-code, Read the whole ledger archive., 'dec 22, 2025', null], [codex, Fix the rounding., null, possibly related]]
       open: s1
-      lines: [sessions wrote 12.4k tokens, estimated cost $4.81, across 2 sessions, the sessions behind it]
+      lines: [across 2 sessions, the sessions behind it]
       absent: [≈, conversation, recorded work, spend]
   - name: a host that cannot publish shows no publish button
     host: []
@@ -43,7 +45,8 @@ cases:
     expect:
       exits: [see this work on the code map, copy recap]
       primary: []
-      caption: 1 session
+      sentence: 3 files changed across 1 session
+      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
       sessions: [[claude-code, s1, null, null]]
       open: null
       lines: []
@@ -54,7 +57,8 @@ cases:
     expect:
       exits: [see this work on the code map, copy recap]
       primary: []
-      caption: 1 possibly related session
+      sentence: 3 files changed across 1 possibly related session
+      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
       sessions: [[codex, Fix the rounding., null, possibly related]]
       open: null
       lines: [sessions behind it]
@@ -65,7 +69,8 @@ cases:
     expect:
       exits: [see this work on the code map, copy recap]
       primary: []
-      caption: 0 sessions
+      sentence: 3 files changed
+      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
       sessions: []
       open: null
       lines: []
@@ -76,9 +81,70 @@ cases:
     expect:
       exits: [publish 30 sessions, see this work on the code map, copy recap]
       primary: [publish 30 sessions]
-      caption: 30 sessions
+      sentence: 3 files changed across 30 sessions
+      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
       shown: 25
       more: [show all 30 sessions, 30, show fewer]
       open: null
       lines: []
       absent: []
+  - name: nobody counted anything
+    host: []
+    change: {costUsd: null, outputTokens: 0}
+    work: [{sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}]
+    expect:
+      exits: [see this work on the code map, copy recap]
+      primary: []
+      sentence: 3 files changed across 1 possibly related session
+      totals: []
+      open: null
+      lines: []
+      absent: [token, connection, cost, click any number]
+  - name: one file changed
+    host: []
+    change: {costUsd: null, outputTokens: 0, filesChanged: 1}
+    work: [{sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}]
+    expect:
+      exits: [see this work on the code map, copy recap]
+      primary: []
+      sentence: 1 file changed across 1 possibly related session
+      totals: []
+      open: null
+      lines: []
+      absent: [1 files]
+  - name: connections were added and removed
+    host: []
+    change: {costUsd: null, outputTokens: 0, newEdges: [{from: a0, to: b0, count: 1}, {from: a1, to: b1, count: 1}], removedEdges: [{from: a0, to: b0, count: 1}]}
+    work: [{sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}]
+    expect:
+      exits: [see this work on the code map, copy recap]
+      primary: []
+      sentence: 3 files changed across 1 possibly related session
+      totals: ['2 connections added, 1 removed']
+      open: null
+      lines: []
+      absent: [token]
+  - name: one connection was added
+    host: []
+    change: {costUsd: null, outputTokens: 0, newEdges: [{from: a0, to: b0, count: 1}]}
+    work: [{sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}]
+    expect:
+      exits: [see this work on the code map, copy recap]
+      primary: []
+      sentence: 3 files changed across 1 possibly related session
+      totals: [1 connection added]
+      open: null
+      lines: []
+      absent: [0 removed]
+  - name: connections were only removed
+    host: []
+    change: {costUsd: null, outputTokens: 0, removedEdges: [{from: a0, to: b0, count: 1}, {from: a1, to: b1, count: 1}]}
+    work: [{sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}]
+    expect:
+      exits: [see this work on the code map, copy recap]
+      primary: []
+      sentence: 3 files changed across 1 possibly related session
+      totals: [2 connections removed]
+      open: null
+      lines: []
+      absent: [0 connections, added]

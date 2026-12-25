@@ -1,0 +1,18 @@
+# The change page's session list, at the widths a host gives it, read from the boxes the browser drew
+# (scripts/journey/change-detail-layout.journey.mjs). The story lists two possibly related sessions with
+# a date each. `under` says whether the doubt and the date sit under the title or beside it, and `share`
+# is the least part of its row a title may have. Each mutation is CSS that must break the named check.
+story: in-use-changedetail--possible-sessions-only
+canvases:
+  - {name: on a small phone, viewport: {width: 320, height: 844}, under: true, share: 0.7}
+  - {name: on a phone, viewport: {width: 390, height: 844}, under: true, share: 0.7}
+  - {name: on a desktop, viewport: {width: 1440, height: 900}, under: false, share: 0.7}
+mutations:
+  - name: the doubt and the date keep their place beside the title
+    canvas: on a phone
+    css: '.gmp-change-session { display: flex !important; }'
+    expected: 'of its row'
+  - name: the doubt and the date go under the title everywhere
+    canvas: on a desktop
+    css: '.gmp-change-session { flex-wrap: wrap; } .gmp-change-session-meta { flex-basis: 100% !important; }'
+    expected: 'must sit beside the title'

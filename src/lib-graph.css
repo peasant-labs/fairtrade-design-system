@@ -450,10 +450,9 @@
   .gmp-detail-head { margin-bottom: var(--sp-5); }
   .gmp-detail-title { font-family: var(--font-display); font-weight: 700; color: var(--ink-strong); font-size: var(--fs-lg); margin-top: var(--sp-2); }
   .gmp-caption { margin-top: var(--sp-4); color: var(--ink-2); font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); max-width: var(--measure-prose); }
-  .gmp-frag { display: inline; padding: 0 var(--sp-1); background: transparent; border: 0; border-bottom: var(--stroke-hairline) dotted var(--amber-dim); color: var(--amber); font-family: var(--font-mono); font-size: var(--fs-body); cursor: pointer; }
+  .gmp-frag { display: inline; padding: 0; text-align: start; background: transparent; border: 0; border-bottom: var(--stroke-hairline) dotted var(--amber-dim); color: var(--amber); font-family: var(--font-mono); font-size: var(--fs-body); cursor: pointer; }
   .gmp-frag:hover { color: var(--amber-bright); border-bottom-style: solid; }
   .gmp-frag-on { color: var(--amber-bright); border-bottom-style: solid; background: color-mix(in srgb, var(--amber) 12%, transparent); }
-  .gmp-caption-hint { display: block; margin-top: var(--sp-2); font-size: var(--fs-label); text-transform: lowercase; color: var(--ink-4); }
 
   /* signals band */
   .gmp-signals { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-bottom: var(--sp-4); }
@@ -467,8 +466,6 @@
 
   /* totals footnotes */
   .gmp-totals { display: flex; flex-wrap: wrap; gap: var(--sp-4); padding: var(--sp-3) 0; border-top: var(--bd); border-bottom: var(--bd); margin-bottom: var(--sp-5); }
-  .gmp-add { color: var(--add-rail); }
-  .gmp-del { color: var(--del-rail); }
 
   .gmp-detail-sec { margin-bottom: var(--sp-5); }
   .gmp-detail-sechead { border: 0; padding: 0 0 var(--sp-3); }
@@ -515,15 +512,19 @@
   .gmp-annot-pop-foot { display: flex; justify-content: flex-end; gap: var(--sp-2); }
 
   /* the sessions behind the change: harness mark, title, day */
-  .gmp-change-sessions { margin: 0; padding: 0; list-style: none; border: var(--bd); }
+  .gmp-change-sessions { container-type: inline-size; margin: 0; padding: 0; list-style: none; border: var(--bd); }
   .gmp-change-session { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--control-h); padding: var(--sp-2) var(--sp-3); background: var(--surface); }
   .gmp-change-session + .gmp-change-session { border-top: var(--bd); }
   .gmp-change-session-name { flex: 1; min-width: 0; padding: 0; background: none; border: 0; font-family: var(--font-body); font-size: var(--fs-sm); text-align: left; color: var(--ink); overflow-wrap: anywhere; }
   button.gmp-change-session-name { min-height: var(--target-min); cursor: pointer; }
   button.gmp-change-session-name:hover { text-decoration: underline; }
   button.gmp-change-session-name:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-  .gmp-change-session-maybe,
-  .gmp-change-session-when { flex: none; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); }
+  .gmp-change-session-meta { flex: none; display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); }
+  /* in a narrow list the title takes the row's full width and the doubt and the day sit under it */
+  @container (width < 560px) {
+    .gmp-change-session { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); padding-block: var(--sp-3); }
+    .gmp-change-session-meta { grid-column: 2; }
+  }
   .gmp-change-sessions + .btn { margin-top: var(--sp-2); }
 
   /* exits */
@@ -547,18 +548,19 @@
     display: flex;
     flex-direction: column;
     height: 100%;
+    container-type: inline-size;
     background: var(--canvas);
     --edge: var(--rule-strong);
     --edge-error: var(--danger);
   }
-  .tb-graph-flow { position: relative; flex: 1; min-height: 0; container-type: inline-size; }
+  .tb-graph-flow { position: relative; flex: 1; min-height: 0; }
   /* the engine renders its own controls + legend, so the vendor attribution
      overlay is redundant chrome. */
   .tb-graph .react-flow__attribution { display: none; }
 
-  /* overlays: the minimap, the viewport controls, and the legend all sit above
-     the canvas. `left`/`bottom`/`width`/`height` are canvas-overlay geometry,
-     not spacing-scale values. */
+  /* On a wide canvas the minimap, the viewport controls, and the legend are overlays
+     in its corners, and the bar that holds the last two has no box of its own.
+     `left`/`bottom`/`width`/`height` are canvas-overlay geometry, not spacing-scale values. */
   .tb-graph-minimap {
     left: 3rem !important;
     bottom: 0.75rem !important;
@@ -567,10 +569,7 @@
     border: var(--bd) !important;
     background: var(--surface) !important;
   }
-  /* on a narrow canvas the map would cover the cards it helps to find; panning and "fit view" remain */
-  @container (width < 560px) {
-    .tb-graph-minimap { display: none !important; }
-  }
+  .tb-graph-bar { display: contents; }
   .tb-graph-controls {
     position: absolute;
     z-index: var(--z-sticky);
@@ -607,6 +606,29 @@
     padding: var(--sp-2) var(--sp-3);
     border: var(--bd);
     background: var(--surface);
+  }
+
+  /* A narrow canvas has no free corner: the cards fill its width. The legend and the controls take a
+     strip above the drawing, and the map goes; panning and "fit view" remain. */
+  @container (width < 560px) {
+    .tb-graph-minimap { display: none !important; }
+    .tb-graph-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--sp-2) var(--sp-4);
+      padding: var(--sp-2) var(--sp-3);
+      border-bottom: var(--bd);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: var(--fs-label);
+      color: var(--ink-3);
+    }
+    /* the words and the controls share the strip's rows. !important: the legend's own rule is unlayered. */
+    .tb-graph-legend { display: contents !important; }
+    .tb-graph-controls { position: static; flex-direction: row; margin-left: auto; }
+    .tb-graph-controls-btn { border-bottom: 0; border-right: var(--bd); }
+    .tb-graph-controls-btn:last-child { border-right: 0; }
   }
 
   /* Graph node handles (engine only). The node VISUALS are the .ft-gnode-* /
