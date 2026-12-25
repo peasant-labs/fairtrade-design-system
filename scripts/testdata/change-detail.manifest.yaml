@@ -10,6 +10,9 @@ requiredCaseNames:
   - connections were added and removed
   - one connection was added
   - connections were only removed
+  - one rule break
+  - several rule breaks
+  - a file row says that it opens a diff
 requiredMutationNames:
   - publishing is one more quiet button
   - a session with two bindings counts twice
@@ -23,6 +26,8 @@ requiredMutationNames:
   - one file is counted as several
   - a change without sessions counts them
   - possible sessions are said to have worked on the change
+  - one rule break is counted as several
+  - a file row does not say that it opens
 mutations:
   - name: publishing is one more quiet button
     file: src/ui/graph/ChangeDetail.jsx
@@ -84,3 +89,13 @@ mutations:
     find: "  if (proven === 0) return 'may be related.'\n"
     replace: ""
     expectedDiagnostic: "the sentence must be"
+  - name: one rule break is counted as several
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "payload.violations.length === 1 ? 'rule break' : 'rule breaks'"
+    replace: "'rule breaks'"
+    expectedDiagnostic: "the signals must be"
+  - name: a file row does not say that it opens
+    file: src/ui/graph/ChangeDetail.jsx
+    find: ", show diff`}"
+    replace: "`}"
+    expectedDiagnostic: "the file buttons must be"

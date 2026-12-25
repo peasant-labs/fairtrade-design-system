@@ -1,8 +1,10 @@
 # The change page's session list, at the widths a host gives it, read from the boxes the browser drew
 # (scripts/journey/change-detail-layout.journey.mjs). The story lists two possibly related sessions with
 # a date each. `under` says whether the doubt and the date sit under the title or beside it, and `share`
-# is the least part of its row a title may have. Each mutation is CSS that must break the named check.
+# is the least part of its row a title may have. `buttonRoom` is the least height, in px, that a
+# button under the page leaves around its words, on one line or two. Each mutation is CSS that must break the named check.
 story: in-use-changedetail--possible-sessions-only
+buttonRoom: 8
 canvases:
   - {name: on a small phone, viewport: {width: 320, height: 844}, under: true, share: 0.7}
   - {name: on a phone, viewport: {width: 390, height: 844}, under: true, share: 0.7}
@@ -16,3 +18,7 @@ mutations:
     canvas: on a desktop
     css: '.gmp-change-session { flex-wrap: wrap; } .gmp-change-session-meta { flex-basis: 100% !important; }'
     expected: 'must sit beside the title'
+  - name: a button keeps one line's height when its words take two
+    canvas: on a small phone
+    css: '.gmp-exits .btn { height: 30px !important; padding-block: 0 !important; }'
+    expected: 'of room around its words'

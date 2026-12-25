@@ -32,6 +32,8 @@ await withMountedSource(async ({ load, mount, React, window }) => {
     is('the sentence', text(all('.gmp-caption')[0]), expect.sentence)
     is('the totals', all('.gmp-totals > *').map(text), expect.totals)
     report.check(expect.totals.length > 0 || all('.gmp-totals').length === 0, `${name}: a strip with no totals must not be drawn`)
+    if (expect.signals) is('the signals', all('.gmp-signal').map(text), expect.signals)
+    if (expect.files) is('the file buttons', all('.gmp-file-head').map((button) => [button.getAttribute('aria-expanded'), button.getAttribute('aria-label')]), expect.files)
     if (expect.sessions) {
       is('the sessions', all('.gmp-change-session').map((row) => [
         row.querySelector('[role="img"]')?.getAttribute('aria-label'),

@@ -103,7 +103,7 @@ function DiffFile({ file, diff, open, onToggle }) {
   const convos = diff ? new Set(diff.hunks.map((h) => h.sessionId).filter(Boolean)).size : null
   return (
     <div className="gmp-file">
-      <button type="button" className="gmp-file-head" aria-expanded={open} onClick={onToggle}>
+      <button type="button" className="gmp-file-head" aria-expanded={open} aria-label={`${file.path} ${STATUS_LABEL[status] ?? status}, show diff`} onClick={onToggle}>
         {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
         <span className="mono gmp-file-path">{file.path}</span>
         <span className={'chip gmp-file-status ' + (STATUS_TONE[status] ?? '')}>{STATUS_LABEL[status] ?? status}</span>
@@ -256,7 +256,7 @@ export default function ChangeDetail({
           ))}
           {payload.violations.length > 0 && (
             <span className="gmp-signal gmp-signal-warn">
-              <TriangleAlert size={14} aria-hidden="true" /> <b className="tnum">{payload.violations.length}</b> rule breaks
+              <TriangleAlert size={14} aria-hidden="true" /> <b className="tnum">{payload.violations.length}</b> {payload.violations.length === 1 ? 'rule break' : 'rule breaks'}
             </span>
           )}
         </div>
@@ -283,7 +283,7 @@ export default function ChangeDetail({
 
       {/* files changed with lazy per-file diffs */}
       <div className="gmp-detail-sec">
-        <div className="sb-head gmp-detail-sechead">files changed, click a path to open its diff</div>
+        <div className="sb-head gmp-detail-sechead">files changed</div>
         <div className="gmp-files">
           {payload.files.map((f) => (
             <div key={f.path} ref={(el) => { fileRefs.current[f.path] = el }}>

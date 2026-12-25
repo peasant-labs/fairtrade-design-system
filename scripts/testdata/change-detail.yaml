@@ -161,3 +161,42 @@ cases:
       open: null
       lines: []
       absent: [0 connections, added]
+  - name: one rule break
+    host: []
+    change: {frictions: [], violations: [{kind: cycle, from: a0, to: b0}]}
+    work: []
+    expect:
+      exits: [see this work on the code map, copy recap]
+      primary: []
+      sentence: 3 files changed.
+      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
+      signals: [1 rule break]
+      open: null
+      lines: [files changed]
+      absent: [click a path]
+  - name: several rule breaks
+    host: []
+    change: {frictions: [], violations: [{kind: cycle, from: a0, to: b0}, {kind: cycle, from: a1, to: b1}]}
+    work: []
+    expect:
+      exits: [see this work on the code map, copy recap]
+      primary: []
+      sentence: 3 files changed.
+      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
+      signals: [2 rule breaks]
+      open: null
+      lines: [files changed]
+      absent: [click a path]
+  - name: a file row says that it opens a diff
+    host: []
+    change: {files: [{path: src/Report.py, status: M, linesAdded: 1, linesRemoved: 0}]}
+    work: []
+    expect:
+      exits: [see this work on the code map, copy recap]
+      primary: []
+      sentence: 3 files changed.
+      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
+      files: [['false', 'src/Report.py changed, show diff']]
+      open: null
+      lines: [files changed]
+      absent: [click a path]
