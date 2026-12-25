@@ -159,7 +159,7 @@ cases:
     # context is the at-rule chain around the rule, outermost first, joined with " > "
     rules:
       - {selector: .txn-tab, context: '@layer components', prop: white-space, value: nowrap}
-      - {selector: '.txn-diffs .bs-seg-opt, .txn-viewtoggle .bs-seg-opt', context: '@layer components', prop: white-space, value: nowrap}
+      - {selector: '.txn-list-head .bs-seg-opt, .txn-viewtoggle .bs-seg-opt', context: '@layer components', prop: white-space, value: nowrap}
       - {selector: .txn-tb-chip, context: '@layer components', prop: white-space, value: nowrap}
       - {selector: .txn-diff .dl .t, context: '@layer components', prop: white-space, value: pre-wrap}
       - {selector: .txn-diff .dl .t, context: '@layer components', prop: overflow-wrap, value: anywhere}

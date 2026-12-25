@@ -2,8 +2,8 @@
 # named here; deleting a gate or adding one without updating this file fails
 # scripts/run-test-lib.test.mjs. The two counts pin the raw leaf list and the deduped gate
 # list, so a duplicate or a dropped composite is visible before the set comparison.
-expectedLeafCount: 195
-expectedGateCount: 186
+expectedLeafCount: 199
+expectedGateCount: 188
 requiredGateCommands:
   - node scripts/transcript-insight.test.mjs
   - node scripts/parts-mutations.mjs scripts/transcript-insight.test.mjs scripts/testdata/transcript-insight.manifest.yaml
