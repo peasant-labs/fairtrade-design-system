@@ -29,9 +29,9 @@ const HIGHLIGHT_ICON = { request: Play, phase: Flag, error: AlertTriangle, check
 /* annotation kind → label + glyph + tooltip (mirrors the mockup's ANNOTATION_META). */
 const ANNOTATION_META = {
   error: { label: 'error', icon: AlertTriangle, tip: 'a tool returned an error or a non-zero exit code' },
-  retry: { label: 'retry', icon: RefreshCw, tip: 'the same tool ran 3+ times within 5 turns' },
-  revert: { label: 'reverted edit', icon: RotateCcw, tip: 'a file was edited again after an earlier change' },
-  subagent: { label: 'subagent', icon: CornerDownRight, tip: 'a Task spawned a nested subagent at depth > 0' },
+  retry: { label: 'retry', icon: RefreshCw, tip: 'two or more calls failed in a row' },
+  revert: { label: 're-edit', icon: RotateCcw, tip: 'a file was edited again after an earlier change' },
+  subagent: { label: 'subagent', icon: CornerDownRight, tip: 'a subagent was started here' },
 }
 const ANNOTATION_ORDER = ['error', 'retry', 'revert', 'subagent']
 

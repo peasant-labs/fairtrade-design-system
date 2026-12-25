@@ -94,7 +94,7 @@ for (const row of fixture.positionDirectories) {
 }
 for (const row of fixture.positionCases) {
   assertFields(row, ['name', 'directory', 'loaded', 'expect'], `${FIXTURE} ${row.name}`, ['refs', 'withoutPositions', 'dropSpans', 'dropTurns', 'hiddenCategories', 'thenLoaded', 'jump'])
-  assertFields(row.expect, ['header', 'captions', 'labels', 'filesScope'], `${FIXTURE} ${row.name} expect`, ['thenHeader', 'failure', 'loads', 'absent', 'silent'])
+  assertFields(row.expect, ['header', 'captions', 'labels', 'filesWhole'], `${FIXTURE} ${row.name} expect`, ['thenHeader', 'failure', 'loads', 'absent', 'silent'])
   if (('jump' in row) !== ('failure' in row.expect)) throw new Error(`${FIXTURE} ${row.name}: a jump and its failure copy are stated together`)
   if (('thenLoaded' in row) !== ('thenHeader' in row.expect)) throw new Error(`${FIXTURE} ${row.name}: a second load and its header are stated together`)
 }
@@ -232,6 +232,12 @@ function viewModel(loaded, extra = {}) {
 
 const CAPABILITIES = { canEdit: false, canLabel: false, canContribute: true, canChangeVisibility: false, canExport: true }
 const text = (node) => (node?.textContent ?? '').replace(/\s+/g, ' ').trim()
+
+/** The files tab says it lists a part of the session exactly when a part is missing. */
+function checkFilesHead(row, container) {
+  const said = text(container.querySelector('.txn-list-empty')) || text(container.querySelector('.txn-list-head .txn-trace-count'))
+  report.check(said !== '' && said.includes('in the loaded part of the session') === !row.expect.filesWhole, `${row.name}: the files tab says ${JSON.stringify(said)}, and the session is ${row.expect.filesWhole ? '' : 'not '}all here`)
+}
 
 await withMountedSource(async ({ load, mount, window, React }) => {
   const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
@@ -390,16 +396,14 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const atPosition = mounted.container.querySelectorAll('.txn-turn').length
       report.check(atPosition <= row.expect.maxCards, `${row.name}: mounted cards at scrollTop ${scrollTop} must not exceed ${row.expect.maxCards}`)
     }
-    /* The Files tab states the exact loaded-region scope. */
+    /* The Files tab says when it lists a part of the session. */
     const filesTab = [...mounted.container.querySelectorAll('[role="tab"]')].find((node) => text(node).startsWith('files'))
     if (filesTab) {
       await mounted.act(() => click(window, filesTab))
       await mounted.settle()
-      const filesPane = mounted.container.querySelector('.txn-files')
-      const scopeLine = filesPane?.querySelectorAll('.txn-scope')[0]
       const table = mounted.container.querySelector('.txn-filetable')
       const listed = table ? text(table) : ''
-      report.check(text(scopeLine) === `${row.expect.filesScope}. a file that appears only in an unloaded segment is not listed.`, `${row.name}: the Files tab must state its loaded-region scope`)
+      checkFilesHead(row, mounted.container)
       if (loaded.length > 0) {
         report.check(listed.includes('loaded.js'), `${row.name}: a file from a loaded turn is listed`)
         report.check(!listed.includes('unloaded.js'), `${row.name}: a file only in an unloaded turn is not listed`)
@@ -471,9 +475,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const filesTab = [...mounted.container.querySelectorAll('[role="tab"]')].find((node) => text(node).startsWith('files'))
       await mounted.act(() => click(window, filesTab))
       await mounted.settle()
-      const scopeLine = text(mounted.container.querySelector('.txn-files .txn-scope'))
-      report.check(scopeLine === `${row.expect.filesScope}. a file that appears only in an unloaded segment is not listed.`, `${row.name}: files sentence ${JSON.stringify(scopeLine)} must start ${JSON.stringify(row.expect.filesScope)}`)
-      checkWithinTotal(`${row.name} files sentence`, header, row.withoutPositions ? [] : [scopeLine.replace(/^derived from (?:all )?/, 'turn ')])
+      checkFilesHead(row, mounted.container)
       if (row.thenLoaded) {
         const traceTab = [...mounted.container.querySelectorAll('[role="tab"]')].find((node) => text(node).startsWith('full trace'))
         await mounted.act(() => click(window, traceTab))

@@ -98,7 +98,7 @@ export function packFolders(files, width, weigh = fileEffort(files).of) {
       files: members.map((topic, index) => ({
         topic,
         x: x + CELL.pad + (index % columns + 0.5) * CELL.width,
-        // the names sit under the squares, so a line between two squares crosses neither
+        // the names sit under the squares
         y: y + CELL.head + Math.floor(index / columns) * CELL.height + 36,
         size: Math.max(12, Math.sqrt(weigh(topic) / most) * 48),
       })),

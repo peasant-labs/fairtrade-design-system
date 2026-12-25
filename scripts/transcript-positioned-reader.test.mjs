@@ -438,19 +438,19 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         const headings = [...view.container.querySelectorAll('.txn-turn-heading')].map((el) => el.textContent)
         const headNums = [...view.container.querySelectorAll('.txn-turnnum')].map((el) => el.textContent)
         const links = [...view.container.querySelectorAll('.txn-anchor')].map((el) => el.getAttribute('aria-label'))
-        const railLabels = presentation === Presentation.Ledger
+        const railLabels = () => presentation === Presentation.Ledger
           ? [...view.container.querySelectorAll('.txn-rail-left .txn-rail-turn-top b')].map((el) => el.textContent)
           : [...view.container.querySelectorAll('.txn-rail-left .swf-index')].map((el) => el.textContent)
         const boundaryChip = view.container.querySelector('.txn-tb-chip')?.textContent ?? null
         const okHeadings = headings.includes('assistant turn 9a') && headings.includes('user turn 10') && headings.includes('assistant turn 10a')
         const okHeadNums = JSON.stringify(headNums) === JSON.stringify(['#9a', '#10', '#10a'])
         const okLinks = links.includes('copy link to turn 9a') && links.includes('copy link to turn 10')
-        const okRail = JSON.stringify(railLabels) === JSON.stringify(['#9a', '#10'])
+        const okRail = JSON.stringify(railLabels()) === JSON.stringify(['#9a', '#10'])
         const okBoundary = presentation === Presentation.Ledger ? boundaryChip === null : boundaryChip === 'user turn 10'
         await view.act(() => click(window, view.container.querySelector('[role="tab"][id$="-annotations"]')))
         const annoTurn = view.container.querySelector('.txn-anno-turn')?.textContent ?? ''
-        const annoRail = view.container.querySelector('.txn-rail-left .txn-ol-leaf')?.textContent ?? ''
-        const okAnnos = annoTurn.startsWith('turn 9a') && annoRail === 'turn 9a'
+        // the rail beside every tab is the user turns
+        const okAnnos = annoTurn.startsWith('turn 9a') && JSON.stringify(railLabels()) === JSON.stringify(['#9a', '#10'])
         if (!okHeadings || !okHeadNums || !okLinks || !okRail || !okBoundary || !okAnnos) allPassed = false
         await view.unmount()
       }

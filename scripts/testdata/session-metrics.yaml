@@ -72,7 +72,9 @@ comparisons:
   - {name: a session above the middle says how far, others: 10, value: 88, want: ['time 1.6× your usual', 'tokens 1.6× your usual', 'tool calls 1.6× your usual'], at: 0.97, usualAt: 0.6}
   - {name: a session below the middle, others: 10, value: 25, want: ['time shorter than usual', 'tokens fewer than usual', 'tool calls fewer than usual'], at: 0.27, usualAt: 0.6}
   - {name: sessions that are all the same, others: 10, same: true, value: 10, want: ['time about usual', 'tokens about usual', 'tool calls about usual'], at: 1, usualAt: 1}
-  - {name: sessions with nothing in them, others: 10, zero: true, value: 0, want: ['time about usual', 'tokens about usual', 'tool calls about usual'], at: 0, usualAt: 0}
+  - {name: sessions with nothing in them, others: 10, zero: true, value: 0, want: ['time about usual', 'tool calls about usual'], at: 0, usualAt: 0}
+  - {name: a session whose tokens nobody counted is not fewer than usual, others: 10, value: 60, uncounted: this, want: ['time about usual', 'tool calls about usual'], at: 0.66, usualAt: 0.6}
+  - {name: others nobody counted are no usual, others: 10, value: 60, uncounted: others, want: ['time about usual', 'tool calls about usual'], at: 0.66, usualAt: 0.6}
   - {name: a figure this session does not know is left out, others: 10, value: 60, unknown: [totalTokens], want: ['time about usual', 'tool calls about usual'], at: 0.66, usualAt: 0.6}
   - {name: nine others are too few to compare with, others: 9, value: 60, want: null}
   - {name: a session that is not in the list, others: 10, value: 60, missing: true, want: null}

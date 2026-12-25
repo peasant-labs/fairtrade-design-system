@@ -3,6 +3,7 @@ import { memo } from 'react'
 import { DiffHunks } from './DiffEntryCard.jsx'
 import TaskBody from './TaskBody.jsx'
 import { formatDurationMs } from './time.js'
+import { callEnding, callFailed } from './work-summary.js'
 import { ToolGroup } from './view-model.js'
 
 export const COMMAND_INPUT_HEADING = 'input'
@@ -76,14 +77,13 @@ function EditBody({ tool }) {
   )
 }
 
-/** bash: optional description, the command, an exit/duration eyebrow, then stdout. @param {{ tool: ToolCallVM }} props */
+/** bash: optional description, the command, how it ended and how long it took, then stdout. @param {{ tool: ToolCallVM }} props */
 function BashBody({ tool }) {
   const a = rec(tool.args)
   const description = str(a?.description)
   const command = str(a?.command) ?? ''
   const stdout = str(tool.output) ?? ''
-  const exit = tool.exitCode ?? 0
-  const failed = tool.exitCode != null && tool.exitCode !== 0
+  const ending = callEnding(tool)
   const duration = fmtDuration(tool.durationMs)
   return (
     <div className="txn-tcbody">
@@ -101,12 +101,7 @@ function BashBody({ tool }) {
               <Clock size={14} aria-hidden="true" /> {duration}
             </span>
           )}
-          <span
-            className={'txn-exitbadge tnum' + (failed ? ' txn-exit-failed' : '')}
-            title={'exit code ' + exit}
-          >
-            exit {exit}
-          </span>
+          {ending && <span className={'txn-exitbadge tnum' + (callFailed(tool) ? ' txn-exit-failed' : '')}>{ending}</span>}
         </span>
       </div>
       <pre className="txn-code" tabIndex={0} aria-label="command output">{stdout}</pre>

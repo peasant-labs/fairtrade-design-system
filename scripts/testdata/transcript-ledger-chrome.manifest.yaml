@@ -9,7 +9,7 @@ requiredCaseNames:
   - an unknown presentation value falls back to classic
   - ledger pins the timeline alone
   - ledger renders the supplied subtitle under the title
-  - ledger leaves the other tab outlines on the classic rails
+  - ledger keeps the user turns beside every tab
 requiredCaseKinds:
   omitted presentation uses ledger chrome: ledger
   classic keeps its provider chrome when a subtitle is supplied: classic
@@ -17,7 +17,7 @@ requiredCaseKinds:
   an unknown presentation value falls back to classic: classic
   ledger pins the timeline alone: ledger
   ledger renders the supplied subtitle under the title: ledger
-  ledger leaves the other tab outlines on the classic rails: ledger
+  ledger keeps the user turns beside every tab: ledger
 requiredInteractionNames:
   - the minimap is one slider over the visible turns
   - each decorative bar carries its turn kind

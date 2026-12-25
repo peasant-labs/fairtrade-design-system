@@ -162,7 +162,7 @@ rules:
     src/ui/StepsWaterfall.jsx: 1
     src/ui/Timeline.jsx: 11
     src/ui/ToastHost.jsx: 4
-    src/ui/ToolRenderers.jsx: 13
+    src/ui/ToolRenderers.jsx: 12
     src/ui/TranscriptLibraryTable.jsx: 1
     src/ui/TranscriptMarkers.stories.jsx: 1
     src/ui/VillageObservations.jsx: 4
@@ -193,7 +193,7 @@ rules:
     src/ui/transcript/OutlineRail.jsx: 7
     src/ui/transcript/Scorecard.jsx: 2
     src/ui/transcript/TranscriptBoundary.jsx: 2
-    src/ui/transcript/TranscriptViewer.jsx: 67
+    src/ui/transcript/TranscriptViewer.jsx: 65
     src/ui/transcript/TranscriptViewer.stories.jsx: 1
     src/ui/transcript/TurnCard.jsx: 6
     src/ui/transcript/UsageDisclosure.jsx: 3

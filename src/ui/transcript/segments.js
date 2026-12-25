@@ -21,7 +21,9 @@
    a segment read; the truncation notice and the mounted-card bound read them. */
 
 import { isConversationTurn } from '@peasant-labs/schema'
-import { buildFiles, buildToolGroupCounts } from './adapter.js'
+import { buildDiffs, buildFiles, buildHighlights, buildToolGroupCounts, indexAnnotations } from './adapter.js'
+import { buildPatternAnnotations } from './analytics.js'
+import { TurnContentState } from './view-model.js'
 import { formatInteger } from '../format.js'
 import { hasImageParts } from './image-parts.js'
 
@@ -571,20 +573,15 @@ export function timelineSpans(directory, renderedIndexes, sourceBytes) {
   return spans.filter((span) => span.share > 0)
 }
 
-/** What the trace count and the Files tab have actually read. */
+/** What the trace count has actually read. */
 export function loadedScope(directory, regions) {
   const totalSegments = Math.max(0, isFiniteNumber(directory?.totalSegments) ? directory.totalSegments : regions.length)
   const loadedSegments = regions.reduce((sum, region) => sum + region.refs.length, 0)
   const loadedTurns = regions.reduce((sum, region) => sum + region.turns.length, 0)
   const totalTurns = Math.max(loadedTurns, isFiniteNumber(directory?.totalTurns) ? directory.totalTurns : loadedTurns)
   const complete = directory?.complete !== false && totalSegments > 0 && loadedSegments >= totalSegments
-  /* With a directory total the sentence is in conversation turns, the unit the header
-     and every boundary use. The held count is never compared with the total. */
   const totalConversationTurns = conversationTotal(directory)
   const loadedConversationTurns = regions.reduce((sum, region) => sum + region.turns.filter(isConversationTurn).length, 0)
-  const segmentPart = complete
-    ? `all ${totalSegments} ${totalSegments === 1 ? 'segment' : 'segments'} loaded`
-    : `${loadedSegments} of ${totalSegments} ${totalSegments === 1 ? 'segment' : 'segments'} loaded`
   return {
     loadedSegments,
     totalSegments,
@@ -593,15 +590,6 @@ export function loadedScope(directory, regions) {
     complete,
     loadedConversationTurns,
     totalConversationTurns,
-    filesText: directory?.complete === false
-      ? `derived from the loaded part of the session`
-      : totalConversationTurns == null
-      ? complete
-        ? `derived from all ${formatInteger(loadedTurns)} loaded ${turnUnit(loadedTurns)}`
-        : `derived from ${formatInteger(loadedTurns)} of ${formatInteger(totalTurns)} ${turnUnit(totalTurns)}, ${segmentPart}`
-      : complete
-        ? `derived from all ${formatInteger(totalConversationTurns)} loaded ${turnUnit(totalConversationTurns)}`
-        : `derived from ${formatInteger(loadedConversationTurns)} of ${formatInteger(totalConversationTurns)} ${turnUnit(totalConversationTurns)}, ${segmentPart}`,
   }
 }
 
@@ -625,6 +613,35 @@ export function mountedCardBound(segments) {
     so a segmented viewer and a whole-transcript view model cannot disagree. */
 export function loadedFiles(turns) {
   return buildFiles(turns ?? [])
+}
+
+/**
+ * What the tabs beside the trace list, from the turns in hand and by the builders the whole
+ * transcript uses. A turn whose content is still on its way adds nothing. Patterns are looked for in
+ * one unbroken run at a time, so two calls with a missing part between them never read as a retry.
+ * `whole` is true when these lists are the session's own: nothing is missing or on its way.
+ * @param {SegmentDirectoryVM | null | undefined} directory
+ * @param {SegmentRegionVM[]} regions
+ * @param {{ phases?: import('./view-model.js').PhaseVM[], git?: import('./view-model.js').SessionGitVM }} [session]
+ */
+export function loadedLists(directory, regions, { phases = [], git } = {}) {
+  const runs = regions.map((region) => region.turns.filter((turn) => turn.contentState !== TurnContentState.Loading))
+  const turns = runs.flat()
+  const held = new Set(turns.map((turn) => turn.index))
+  const last = Math.max((directory?.totalSegments ?? 0) - 1, ...(directory?.segments ?? []).map((ref) => ref.index))
+  const reaches = {
+    start: regions[0]?.firstSegment === 0 && held.has(regions[0].turns[0]?.index),
+    end: directory?.complete !== false && regions.at(-1)?.lastSegment === last && held.has(regions.at(-1).turns.at(-1)?.index),
+  }
+  const annotations = runs.flatMap((run) => buildPatternAnnotations(run).map((found) => ({ ...found, id: `${found.id}-${found.turn}` })))
+  return {
+    files: buildFiles(turns),
+    diffs: buildDiffs(turns),
+    highlights: buildHighlights(turns, phases, git, reaches).filter((highlight) => held.has(highlight.turn)),
+    annotations,
+    annotationsByTurn: indexAnnotations(annotations),
+    whole: regions.length === 1 && reaches.start && reaches.end && turns.length === regions[0].turns.length,
+  }
 }
 
 /** Tool-group counts scoped to the turns the viewer actually holds. */

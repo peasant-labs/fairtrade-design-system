@@ -49,8 +49,9 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   }
   for (const row of fixture.comparisons) {
     const session = (id, value) => ({ ...fixture.sessions[0], id, durationMins: value, totalTokens: value, toolCallCount: value })
-    const others = Array.from({ length: row.others }, (_, index) => session(String(index), row.zero ? 0 : row.same ? 10 : (index + 1) * 10))
-    const own = Object.fromEntries(Object.entries(session('this', row.value)).filter(([key]) => !row.unknown?.includes(key)))
+    const counted = (one, who) => (row.uncounted === who ? { ...one, totalTokens: 0 } : one)
+    const others = Array.from({ length: row.others }, (_, index) => counted(session(String(index), row.zero ? 0 : row.same ? 10 : (index + 1) * 10), 'others'))
+    const own = Object.fromEntries(Object.entries(counted(session('this', row.value), 'this')).filter(([key]) => !row.unknown?.includes(key)))
     const got = compareWithUsual(row.missing ? others : [...others, own], 'this')
     same(row.name, got && got.map((one) => `${one.label} ${one.note}`), row.want)
     if (row.want) same(`${row.name}: where the bar and the tick stand`, [got[0].at, got[0].usualAt].map((at) => Number(at.toFixed(2))), [row.at, row.usualAt])

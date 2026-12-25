@@ -1,0 +1,129 @@
+# Required-NAME manifest for transcript-session-tabs.yaml: deletion protection, plus the production
+# mutations that scripts/transcript-session-tabs.test.mjs must catch.
+requiredSessionCaseNames:
+  - a session that is all here
+  - a session with a part still missing
+  - a session opened far from its start
+  - a session with no edits
+  - commands that ended in every way, and no token count
+  - a prompt nobody answered used no tokens
+  - a session with nothing read yet
+requiredClickCaseNames:
+  - an edited file opens its diff
+  - a file that was only read opens its last read
+  - a highlight opens its turn
+requiredBuildCaseNames:
+  - scrolling builds no list again
+requiredRunCaseNames:
+  - failures on both sides of a missing part are not a loop
+  - the same failures with nothing missing are a loop
+  - two failures in a row are a loop whichever the tool
+  - a longer streak is still one loop
+  - a call that worked ends the streak
+  - a new prompt ends the streak
+  - a message between two failures does not end the streak
+  - two failures sent together are a loop
+  - the failures of a subagent are no loop of the session
+  - calls that worked are not a loop
+  - every edit of a file after the first is a re-edit
+  - a message to a helper starts none
+  - a middle part has neither the first request nor the final response
+  - a turn that is still loading adds nothing
+requiredMutationNames:
+  - give the reader's empty lists to the tabs
+  - say zero while a part is missing
+  - call the last loaded reply final
+  - call the first loaded prompt the first request
+  - list a searched folder as a file
+  - find patterns across a missing part
+  - open the diffs without going to the file
+  - count a turn that is still loading
+  - give a code to a command that recorded none
+  - let a failed command read exit 0
+  - show a zero nobody counted
+  - hide a zero that is true
+  - call a streak of one a loop
+  - carry a streak past a prompt
+  - take silence for success
+  - filter by an index nobody filled
+mutations:
+  - name: give the reader's empty lists to the tabs
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "const diffs = loaded?.diffs ?? vm?.diffs ?? NONE"
+    replace: "const diffs = vm?.diffs ?? NONE"
+    expectedDiagnostic: "a session that is all here: the diffs tab says"
+  - name: say zero while a part is missing
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "(count === 0 && unsure ? null : listsWhole ? count : count > 0 ? `${count}+` : null)"
+    replace: "count"
+    expectedDiagnostic: "a session with nothing read yet: the highlights tab says"
+  - name: call the last loaded reply final
+    file: src/ui/transcript/adapter.js
+    find: "title: reaches.end ? 'final response' : 'latest loaded response'"
+    replace: "title: 'final response'"
+    expectedDiagnostic: "a session with a part still missing: the highlights are"
+  - name: call the first loaded prompt the first request
+    file: src/ui/transcript/adapter.js
+    find: "if (firstUser && reaches.start) {"
+    replace: "if (firstUser) {"
+    expectedDiagnostic: "a middle part has neither the first request nor the final response: the highlights are"
+  - name: list a searched folder as a file
+    file: src/ui/transcript/adapter.js
+    find: "if (!path || tc.group === ToolGroup.Search) continue"
+    replace: "if (!path) continue"
+    expectedDiagnostic: "a session that is all here: the files tab says"
+  - name: find patterns across a missing part
+    file: src/ui/transcript/segments.js
+    find: "const annotations = runs.flatMap((run) =>"
+    replace: "const annotations = [turns].flatMap((run) =>"
+    expectedDiagnostic: "failures on both sides of a missing part are not a loop: found"
+  - name: open the diffs without going to the file
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "    diffLandingRef.current = file.path\n"
+    replace: ""
+    expectedDiagnostic: "an edited file opens its diff: landed on"
+  - name: count a turn that is still loading
+    file: src/ui/transcript/segments.js
+    find: "region.turns.filter((turn) => turn.contentState !== TurnContentState.Loading)"
+    replace: "region.turns"
+    expectedDiagnostic: "a turn that is still loading adds nothing: found"
+  - name: give a code to a command that recorded none
+    file: src/ui/transcript/work-summary.js
+    find: "return call.exitCode != null ? `exit ${call.exitCode}` : null"
+    replace: "return `exit ${call.exitCode ?? 0}`"
+    expectedDiagnostic: "pnpm format, opened, says"
+  - name: let a failed command read exit 0
+    file: src/ui/transcript/work-summary.js
+    find: "return call.exitCode ? `exit ${call.exitCode}` : 'error'"
+    replace: "return `exit ${call.exitCode ?? 0}`"
+    expectedDiagnostic: "pnpm lint, opened, says"
+  - name: show a zero nobody counted
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "return session.totalTokens > 0 || (whole && !turns.some((turn) => turn.role === Role.Assistant))"
+    replace: "return true"
+    expectedDiagnostic: "and no token count: the tokens say"
+  - name: hide a zero that is true
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "return session.totalTokens > 0 || (whole"
+    replace: "return session.totalTokens > 0 || (!whole"
+    expectedDiagnostic: "a prompt nobody answered used no tokens: the tokens say"
+  - name: call a streak of one a loop
+    file: src/ui/transcript/analytics.js
+    find: "const RETRY_STREAK = 2"
+    replace: "const RETRY_STREAK = 1"
+    expectedDiagnostic: "a call that worked ends the streak: found"
+  - name: carry a streak past a prompt
+    file: src/ui/transcript/analytics.js
+    find: "if (turn.role === Role.User && !nested) streak = 0"
+    replace: ""
+    expectedDiagnostic: "a new prompt ends the streak: found"
+  - name: take silence for success
+    file: src/ui/transcript/work-summary.js
+    find: "return calls === 0"
+    replace: "return true"
+    expectedDiagnostic: "a session with no edits: the annotations tab says 0"
+  - name: filter by an index nobody filled
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "loaded?.annotationsByTurn ?? vm?.filterIndex"
+    replace: "vm?.filterIndex"
+    expectedDiagnostic: "with only retries ticked the trace holds"

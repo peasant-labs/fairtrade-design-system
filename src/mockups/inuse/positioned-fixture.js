@@ -29,6 +29,7 @@ const START = Date.parse('2026-11-12T09:00:00Z')
 export const PositionedDemoScenario = Object.freeze({
   Open: 'open', Far: 'far', History: 'history', NoNumber: 'nonumber', Busy: 'busy', Stale: 'stale',
   Denied: 'denied', Unavailable: 'unavailable', Failed: 'failed', Malformed: 'malformed', Network: 'network', Loading: 'loading',
+  Waiting: 'waiting', Short: 'short', NoEdits: 'noedits', Outcomes: 'outcomes', NoAnswer: 'noanswer', Files: 'files',
 })
 export const POSITIONED_DEMO_SCENARIOS = Object.freeze(Object.values(PositionedDemoScenario))
 
@@ -42,19 +43,91 @@ const PROMPTS = [
   'Summarise what changed in the fetch set and why.',
 ]
 
-/** One task: a prompt, a tool call, a reply, a follow-up tool call, a reply and a closing note. */
-function taskTurns(task, firstIndex) {
+/** A session short enough to be served in one part. */
+const SHORT_TASKS = 2
+
+/** One task: a prompt, a search and a read, a reply, an edit, a reply and a closing note. The second
+    task's test run fails. Without `edits` the task only reads. */
+function taskTurns(task, firstIndex, edits) {
   const at = (offset) => new Date(START + (firstIndex + offset) * 47_000).toISOString()
   const file = FILES[task % FILES.length]
   const read = (id, path) => ({ id, name: 'Read', arguments: JSON.stringify({ file_path: path }), result: `// ${path}\nexport const step = ${task}\n` })
+  const test = `scripts/${file.split('/').pop()}`
+  const search = { id: `call-${task}-s`, name: 'Grep', arguments: JSON.stringify({ pattern: 'fetchSet', path: 'src/reader' }), result: `${file}:12\n` }
+  const edit = { id: `call-${task}-b`, name: 'Edit', arguments: JSON.stringify({ file_path: test, old_string: 'expect(asked).toEqual([1, 2])', new_string: `expect(asked).toEqual([1])\nexpect(task).toBe(${task + 1})` }), result: '' }
+  const failed = { id: `call-${task}-t`, name: 'Bash', arguments: JSON.stringify({ command: 'pnpm test' }), result: '1 test failed', isError: true, exitCode: 1 }
   return [
     { index: firstIndex, role: 'user', depth: 0, entryType: 'text', content: PROMPTS[task % PROMPTS.length], timestamp: at(0) },
-    { index: firstIndex + 1, role: 'assistant', depth: 0, entryType: 'text', content: `Reading \`${file}\` first.`, timestamp: at(1), toolCalls: [read(`call-${task}-a`, file)] },
+    { index: firstIndex + 1, role: 'assistant', depth: 0, entryType: 'text', content: `Reading \`${file}\` first.`, timestamp: at(1), toolCalls: [search, read(`call-${task}-a`, file)] },
     { index: firstIndex + 2, role: 'assistant', depth: 0, entryType: 'text', content: `The window names its own run, so the reader asks for exactly those segments and nothing between them. Task ${task + 1} keeps that rule.`, timestamp: at(2) },
-    { index: firstIndex + 3, role: 'assistant', depth: 0, entryType: 'text', content: 'Checking the test that pins it.', timestamp: at(3), toolCalls: [read(`call-${task}-b`, `scripts/${file.split('/').pop()}`)] },
+    { index: firstIndex + 3, role: 'assistant', depth: 0, entryType: 'text', content: 'Checking the test that pins it.', timestamp: at(3), toolCalls: [edits ? edit : read(`call-${task}-b`, test), ...(edits && task === 1 ? [failed] : [])] },
     { index: firstIndex + 4, role: 'assistant', depth: 0, entryType: 'text', content: 'The case fails when a segment between the runs is requested, which is the point.', timestamp: at(4) },
     { index: firstIndex + 5, role: 'assistant', depth: 0, entryType: 'text', content: `Done with task ${task + 1}.`, timestamp: at(5) },
   ]
+}
+
+const LIST_REPLY = `What is left, most important first:
+
+1. Fix the two failing commands
+2. Read the helpers' answers
+   - the fetch set
+   - the landing rule
+
+Nothing else changed:
+
+- no file was edited
+- no test was added
+`
+
+/** One prompt answered with four commands, one for each way a command can end, three helpers sent in
+    one turn, and a reply with an ordered, an unordered and a nested list. */
+function outcomeTurns() {
+  const at = (offset) => new Date(START + offset * 47_000).toISOString()
+  const command = (id, line, ending) => ({ id: `call-${id}`, name: 'Bash', arguments: JSON.stringify({ command: line }), result: `${line} has run`, ...ending })
+  const helper = (id, description) => ({ id: `call-${id}`, name: 'Task', arguments: JSON.stringify({ subagent_type: 'Explore', description, prompt: description }), result: 'Done.' })
+  const reply = (index, content, toolCalls) => ({ index, role: 'assistant', depth: 0, entryType: 'text', content, timestamp: at(index), ...(toolCalls ? { toolCalls } : {}) })
+  return [
+    { index: 0, role: 'user', depth: 0, entryType: 'text', content: 'Run the checks and send helpers to look around.', timestamp: at(0) },
+    reply(1, 'Running the checks.', [
+      command('failed', 'pnpm lint', { isError: true }),
+      command('failed-code', 'pnpm build', { isError: true, exitCode: 2 }),
+      command('passed', 'pnpm format', {}),
+      command('passed-code', 'pnpm test', { exitCode: 0 }),
+    ]),
+    reply(2, 'Sending three helpers.', [helper('h1', 'Find the fetch set'), helper('h2', 'Find the landing rule'), helper('h3', 'Find the history section')]),
+    reply(3, LIST_REPLY),
+  ]
+}
+
+/** The files each prompt of the files session changed: two folders, and one file most of them share. */
+const FILE_PROMPTS = [
+  ['Water only the zones that stayed dry.', ['scheduler/zones.py', 'scheduler/weather.py']],
+  ['Cover the new rule.', ['scheduler/zones.py', 'tests/test_zones.py']],
+  ['Say in the command line why a zone was skipped.', ['scheduler/zones.py', 'scheduler/weather.py', 'scheduler/cli.py', 'tests/test_rain.py']],
+  ['Add the skipped zones to the daily report.', ['scheduler/report.py']],
+]
+
+/** Four prompts, each answered with one edit in every file it names. */
+function fileTurns() {
+  const at = (index) => new Date(START + index * 47_000).toISOString()
+  return FILE_PROMPTS.flatMap(([content, files], prompt) => [
+    { index: prompt * 2, role: 'user', depth: 0, entryType: 'text', content, timestamp: at(prompt * 2) },
+    { index: prompt * 2 + 1, role: 'assistant', depth: 0, entryType: 'text', content: 'Done.', timestamp: at(prompt * 2 + 1), toolCalls: files.map((file, index) => ({ id: `call-${prompt}-${index}`, name: 'Edit', arguments: JSON.stringify({ file_path: file, old_string: 'dry = True', new_string: 'dry = rain < 8' }), result: '' })) },
+  ])
+}
+
+/** The sessions that are written out turn by turn. */
+const RECORDED = {
+  [PositionedDemoScenario.Outcomes]: outcomeTurns,
+  [PositionedDemoScenario.NoAnswer]: () => outcomeTurns().slice(0, 1),
+  [PositionedDemoScenario.Files]: fileTurns,
+}
+
+/** What each short session's header says about tokens. 0 is what a server sends when nobody counted. */
+const SHORT_TOKENS = {
+  [PositionedDemoScenario.Short]: { totalTokens: 97_700, tokensIn: 91_200, tokensOut: 6_500 },
+  [PositionedDemoScenario.Outcomes]: { totalTokens: 0, tokensIn: 0, tokensOut: 0 },
+  [PositionedDemoScenario.NoAnswer]: { totalTokens: 0, tokensIn: 0, tokensOut: 0 },
 }
 
 function context(totals, overrides = {}) {
@@ -82,9 +155,9 @@ function mustParse(parser, body, name) {
 }
 
 /** Build one partition's turns, rows and segment bodies. */
-function buildPartition({ tasks, segmentRows, partition, contextFor, drop }) {
-  const turns = []
-  for (let task = 0; task < tasks; task += 1) turns.push(...taskTurns(task, turns.length))
+function buildPartition({ tasks = 0, recorded = [], segmentRows, partition, contextFor, drop, edits = true }) {
+  const turns = [...recorded]
+  for (let task = 0; task < tasks; task += 1) turns.push(...taskTurns(task, turns.length, edits))
   const labels = computeTurnLabels(turns)
   const rows = turns.map((turn, position) => {
     const row = { position, recordedIndex: turn.index, recordedIndexState: 'present', displayNumber: labels[position], turn }
@@ -126,16 +199,21 @@ function buildPartition({ tasks, segmentRows, partition, contextFor, drop }) {
  * @param {{ delayMs?: number, mutateBody?: (name: string, body: object) => object }} [options]
  */
 export function buildPositionedDemo(scenario = 'open', { delayMs = 30, mutateBody } = {}) {
+  const recorded = RECORDED[scenario]?.()
+  const short = !!recorded || scenario === PositionedDemoScenario.Short || scenario === PositionedDemoScenario.NoEdits
+  const segmentRows = short ? SHORT_TASKS * ROWS_PER_SEGMENT : ROWS_PER_SEGMENT
   const main = buildPartition({
-    tasks: SEGMENTS,
-    segmentRows: ROWS_PER_SEGMENT,
+    tasks: recorded ? 0 : short ? SHORT_TASKS : SEGMENTS,
+    recorded,
+    edits: scenario !== PositionedDemoScenario.NoEdits,
+    segmentRows,
     partition: { kind: 'main' },
     contextFor: (totals) => context(totals),
     drop: scenario === PositionedDemoScenario.NoNumber ? (position) => position === 2 : undefined,
   })
   const history = buildPartition({
     tasks: 1,
-    segmentRows: ROWS_PER_SEGMENT,
+    segmentRows,
     partition: { kind: 'history', sectionIndex: 0 },
     contextFor: (totals) => context(totals),
   })
@@ -158,7 +236,8 @@ export function buildPositionedDemo(scenario = 'open', { delayMs = 30, mutateBod
       durationMins: Math.round((main.rows.length * 47) / 60),
       turnCount: main.rows.length,
       conversationTurnCount: main.totals.totalConversationTurns,
-      toolCallCount: SEGMENTS * 2,
+      toolCallCount: main.turns.reduce((sum, turn) => sum + (turn.toolCalls?.length ?? 0), 0),
+      ...SHORT_TOKENS[scenario],
     },
   }, 'header')
 
@@ -186,7 +265,7 @@ export function buildPositionedDemo(scenario = 'open', { delayMs = 30, mutateBod
   const windowBody = (partition, partitionValue, turn) => {
     const requested = turn === undefined ? undefined : partition.rows.find((row) => row.recordedIndex === turn)
     const anchorRow = requested ?? partition.rows[0]
-    const anchorSegment = Math.floor(anchorRow.position / ROWS_PER_SEGMENT)
+    const anchorSegment = Math.floor(anchorRow.position / segmentRows)
     const run = turn === undefined ? [anchorSegment] : [anchorSegment, Math.min(anchorSegment + 1, partition.segments.length - 1)].filter((value, index, list) => list.indexOf(value) === index)
     return check(zPositionedWindow, {
       context: partition.ctx,
@@ -209,7 +288,7 @@ export function buildPositionedDemo(scenario = 'open', { delayMs = 30, mutateBod
   const targetWindows = new Map(main.rows.map((row) => [row.recordedIndex, windowBody(main, { kind: 'main' }, row.recordedIndex)]))
 
   /* a body whose context names another transcript: it parses, and the reader must discard it */
-  const foreignSegment = check(zPositionedSegment, { ...main.segments[1], context: context(main.totals, { transport: { kind: 'village_transcript', transcriptId: '7f3d2c1b-0a9e-4d8c-b7a6-5e4f3d2c1b0a' } }) }, 'foreign segment')
+  const foreignSegment = check(zPositionedSegment, { ...main.segments.at(short ? 0 : 1), context: context(main.totals, { transport: { kind: 'village_transcript', transcriptId: '7f3d2c1b-0a9e-4d8c-b7a6-5e4f3d2c1b0a' } }) }, 'foreign segment')
 
   const attempts = new Map()
   const first = (key) => {
@@ -249,7 +328,7 @@ export function buildPositionedDemo(scenario = 'open', { delayMs = 30, mutateBod
     },
     segment(request) {
       // a read that never lands keeps the state it is on the way to
-      if (scenario === PositionedDemoScenario.Loading && request.index === 2) return new Promise(() => {})
+      if ((scenario === PositionedDemoScenario.Loading && request.index === 2) || scenario === PositionedDemoScenario.Waiting) return new Promise(() => {})
       if (scenario === PositionedDemoScenario.Network && request.index === 1 && first('network')) return new Promise((_, reject) => setTimeout(() => reject(new TypeError('Failed to fetch')), delayMs))
       const refusal = segmentRefusal(request)
       if (refusal) return answer(refusal)
@@ -260,8 +339,8 @@ export function buildPositionedDemo(scenario = 'open', { delayMs = 30, mutateBod
   }
 
   /* the default open's run is segment 0; the other scenarios read a run that includes segment 1 */
-  const farTurn = main.rows[(SEGMENTS - 2) * ROWS_PER_SEGMENT + 2].recordedIndex
-  const failingTurn = main.rows[ROWS_PER_SEGMENT].recordedIndex
+  const farTurn = main.segments.at(-2)?.rows[2].recordedIndex
+  const failingTurn = main.segments[1]?.rows[0].recordedIndex
   const failing = [PositionedDemoScenario.Busy, PositionedDemoScenario.Stale, PositionedDemoScenario.Failed, PositionedDemoScenario.Malformed, PositionedDemoScenario.Network, PositionedDemoScenario.Loading]
   const deepLink = scenario === PositionedDemoScenario.Far ? farTurn : failing.includes(scenario) ? failingTurn : undefined
   return {

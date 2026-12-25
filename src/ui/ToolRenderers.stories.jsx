@@ -12,6 +12,8 @@ import { frame } from './story-frame.jsx'
      bash stdout+exit, grep matches, task spawn, webfetch snippet, default JSON args).
    - BashError: a failing `go test` — exit 1, status "error", the failure in clay + the word.
 
+   - NoStatus: calls with no recorded status or exit code, which claim neither.
+
    the theme toolbar flips data-theme; classes + tokens come from src/index.css, the trx-*
    rules from ToolRenderers.css. */
 
@@ -243,6 +245,20 @@ export const BashError = {
     expect(canvas.getByText('1')).toBeInTheDocument()
     expect(canvas.getByText('failed')).toBeInTheDocument()
     expect(canvas.getByText(/--- FAIL: TestParseStream/)).toBeInTheDocument()
+  },
+}
+
+// ── NoStatus: calls whose ending nobody recorded say nothing about it ─────────
+export const NoStatus = {
+  render: () => (
+    <div>
+      <ToolCall defaultOpen tool={{ kind: 'bash', name: 'Bash', args: { command: 'go vet ./...', output: 'vet has run' } }} />
+      <ToolCall defaultOpen tool={{ kind: 'task', name: 'Task', args: { subagent: 'doc-writer', description: 'document the stream' } }} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    expect(canvasElement.querySelectorAll('.trx-panel')).toHaveLength(2)
+    expect(canvasElement.querySelector('.trx-status, .trx-exit, .trx-task-status')).toBeNull()
   },
 }
 

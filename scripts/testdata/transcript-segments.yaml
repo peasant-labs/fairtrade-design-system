@@ -210,7 +210,7 @@ mountCases:
       boundarySides: [newer]
       captions:
         - 30 segments, 30 MiB
-      filesScope: derived from 82 of 1,312 turns, 2 of 32 segments loaded
+      filesWhole: false
       continuationCount: 0
       truncation: false
       notIndexed: false
@@ -233,7 +233,7 @@ mountCases:
       captions:
         - 1 segment, 4 KiB
         - 1 segment, 4 KiB
-      filesScope: derived from 28 of 55 turns, 2 of 4 segments loaded
+      filesWhole: false
       continuationCount: 0
       truncation: false
       notIndexed: false
@@ -247,7 +247,7 @@ mountCases:
       boundarySides: [newer]
       captions:
         - 3 segments, 12 KiB
-      filesScope: derived from 14 of 55 turns, 1 of 4 segments loaded
+      filesWhole: false
       continuationCount: 0
       truncation: true
       truncationCopy: 4 MiB
@@ -262,7 +262,7 @@ mountCases:
       captions:
         - 1 segment, 1 MiB
         - 30 segments, 30 MiB
-      filesScope: derived from 41 of 1,312 turns, 1 of 32 segments loaded
+      filesWhole: false
       continuationCount: 1
       truncation: false
       notIndexed: false
@@ -275,7 +275,7 @@ mountCases:
       boundarySides: [between]
       captions:
         - 2 segments, 8 KiB
-      filesScope: derived from 27 of 55 turns, 2 of 4 segments loaded
+      filesWhole: false
       continuationCount: 1
       truncation: false
       notIndexed: false
@@ -289,7 +289,7 @@ mountCases:
       captions:
         - 2 segments, 8 KiB
         - 1 segment, 4 KiB
-      filesScope: derived from 14 of 55 turns, 1 of 4 segments loaded
+      filesWhole: false
       continuationCount: 1
       truncation: false
       notIndexed: false
@@ -312,7 +312,7 @@ mountCases:
       captions:
         - 1 segment, 4 KiB
         - 1 segment, 4 KiB
-      filesScope: derived from 27 of 55 turns, 2 of 4 segments loaded
+      filesWhole: false
       heldCaptions: ['these turns are hidden because surrounding turns are not loaded']
       heldOrder: [boundary, held, boundary]
       continuationCount: 1
@@ -336,7 +336,7 @@ mountCases:
       boundarySides: [between]
       captions:
         - 1 segment, 4 KiB
-      filesScope: derived from 41 of 55 turns, 3 of 4 segments loaded
+      filesWhole: false
       heldCaptions:
         - these turns are hidden because surrounding turns are not loaded
         - these turns are hidden because surrounding turns are not loaded
@@ -362,7 +362,7 @@ mountCases:
       boundaryCount: 2
       boundarySides: [older, between]
       captions: ['1 segment, 4 KiB', '1 segment, 4 KiB']
-      filesScope: derived from 27 of 55 turns, 2 of 4 segments loaded
+      filesWhole: false
       heldCaptions: ['these turns are hidden because surrounding turns are not loaded']
       heldOrder: [boundary, held, boundary]
       continuationCount: 1
@@ -376,7 +376,7 @@ mountCases:
       boundaryCount: 0
       boundarySides: []
       captions: []
-      filesScope: derived from all 10 loaded turns
+      filesWhole: true
       continuationCount: 0
       truncation: false
       notIndexed: false
@@ -388,7 +388,7 @@ mountCases:
       boundaryCount: 0
       boundarySides: []
       captions: []
-      filesScope: derived from 0 of 0 turns, 0 of 0 segments loaded
+      filesWhole: false
       continuationCount: 0
       truncation: false
       notIndexed: true
@@ -642,7 +642,7 @@ positionCases:
       header: 53 of 77 turns
       captions: ['turns 20–43 of 77']
       labels: ['load more, segment, turns 20–43 of 77']
-      filesScope: derived from 53 of 77 turns, 3 of 4 segments loaded
+      filesWhole: false
       absent: ['55', '79']
   - name: a gap with one conversation turn
     directory: one turn middle segment
@@ -651,7 +651,7 @@ positionCases:
       header: 76 of 77 turns
       captions: ['turn 20 of 77']
       labels: ['load more, segment, turn 20 of 77']
-      filesScope: derived from 76 of 77 turns, 2 of 3 segments loaded
+      filesWhole: false
   - name: a gap with no conversation turns
     directory: no turn middle segment
     loaded: [0, 2]
@@ -660,7 +660,7 @@ positionCases:
       captions: ['no conversation turns, 1 segment, 12 KiB']
       labels: ['load more, segment, no conversation turns, 1 segment, 12 KiB']
       loads: 1
-      filesScope: derived from 77 of 77 turns, 2 of 3 segments loaded
+      filesWhole: false
   - name: a three segment gap with an empty middle
     directory: empty third of five
     loaded: [0, 4]
@@ -668,7 +668,7 @@ positionCases:
       header: 18 of 30 turns
       captions: ['turns 11–22 of 30']
       labels: ['load more, 3 segments, turns 11–22 of 30']
-      filesScope: derived from 18 of 30 turns, 2 of 5 segments loaded
+      filesWhole: false
   - name: a directory holding only its second page
     directory: six segments in two pages
     refs: [3, 4, 5]
@@ -677,7 +677,7 @@ positionCases:
       header: 10 of 77 turns
       captions: ['turns 54–77 of 77']
       labels: ['load more, 2 segments, turns 54–77 of 77']
-      filesScope: derived from 10 of 77 turns, 1 of 6 segments loaded
+      filesWhole: false
   - name: a gap that reaches into a page not received names no position
     directory: six segments in two pages
     refs: [3, 4, 5]
@@ -686,7 +686,7 @@ positionCases:
       header: 12 of 77 turns
       captions: ['1 segment, 1 MiB', 'turns 66–77 of 77']
       labels: ['load more, segment, 1 segment, 1 MiB', 'load more, segment, turns 66–77 of 77']
-      filesScope: derived from 12 of 77 turns, 1 of 6 segments loaded
+      filesWhole: false
   - name: an older server sends no positions
     directory: golden eighty rows
     withoutPositions: true
@@ -696,7 +696,7 @@ positionCases:
       header: 53 of 80 turns
       captions: ['1 segment, 1 MiB']
       labels: ['load more, segment, 1 segment, 1 MiB']
-      filesScope: derived from 55 of 80 turns, 3 of 4 segments loaded
+      filesWhole: false
       failure: could not load that part of the transcript.
       silent: true
   - name: the header keeps one unit while loading and when complete
@@ -708,7 +708,7 @@ positionCases:
       thenHeader: 77 turns
       captions: ['turns 41–77 of 77']
       labels: ['load more, 3 segments, turns 41–77 of 77']
-      filesScope: derived from 40 of 77 turns, 2 of 5 segments loaded
+      filesWhole: false
   - name: a fully loaded session whose adapter dropped a duplicate
     directory: golden eighty rows
     loaded: [0, 1, 2, 3]
@@ -717,7 +717,7 @@ positionCases:
       header: 77 turns
       captions: []
       labels: []
-      filesScope: derived from all 77 loaded turns
+      filesWhole: true
   - name: a fully loaded session with a filter on
     directory: golden eighty rows
     loaded: [0, 1, 2, 3]
@@ -726,7 +726,7 @@ positionCases:
       header: 72 of 77 turns
       captions: []
       labels: []
-      filesScope: derived from all 77 loaded turns
+      filesWhole: true
   - name: the timeline and the jump failure name positions
     directory: twelve segments of seventy seven
     loaded: [0]
@@ -735,7 +735,7 @@ positionCases:
       header: 20 of 77 turns
       captions: ['turns 21–77 of 77']
       labels: ['load more, 11 segments, turns 21–77 of 77']
-      filesScope: derived from 20 of 77 turns, 1 of 12 segments loaded
+      filesWhole: false
       failure: could not load the window around turns 36–60.
   - name: a later loaded run names its positions
     directory: twelve segments of seventy seven
@@ -744,7 +744,7 @@ positionCases:
       header: 25 of 77 turns
       captions: ['turns 1–35 of 77', 'turns 61–77 of 77']
       labels: ['load more, 2 segments, turns 1–35 of 77', 'load more, 9 segments, turns 61–77 of 77']
-      filesScope: derived from 25 of 77 turns, 1 of 12 segments loaded
+      filesWhole: false
   - name: a segment without a span names its extent
     directory: twelve segments of seventy seven
     dropSpans: [2]
@@ -754,7 +754,7 @@ positionCases:
       header: 20 of 77 turns
       captions: ['11 segments, 44 KiB']
       labels: ['load more, 11 segments, 11 segments, 44 KiB']
-      filesScope: derived from 20 of 77 turns, 1 of 12 segments loaded
+      filesWhole: false
       failure: could not load that part of the transcript.
   - name: a segment with no conversation turns names its extent
     directory: no turn middle segment
@@ -763,7 +763,7 @@ positionCases:
       header: 0 of 77 turns
       captions: ['turns 1–19 of 77', 'turns 20–77 of 77']
       labels: ['load more, segment, turns 1–19 of 77', 'load more, segment, turns 20–77 of 77']
-      filesScope: derived from 0 of 77 turns, 1 of 3 segments loaded
+      filesWhole: false
   - name: the files sentence counts conversation turns
     directory: five segments of seventy seven
     loaded: [0, 1]
@@ -771,7 +771,7 @@ positionCases:
       header: 40 of 77 turns
       captions: ['turns 41–77 of 77']
       labels: ['load more, 3 segments, turns 41–77 of 77']
-      filesScope: derived from 40 of 77 turns, 2 of 5 segments loaded
+      filesWhole: false
   - name: a sparse directory never prints a turn id as a position
     directory: golden rows with identities from 500
     loaded: [0, 2, 3]
@@ -780,7 +780,7 @@ positionCases:
       header: 53 of 77 turns
       captions: ['turns 20–43 of 77']
       labels: ['load more, segment, turns 20–43 of 77']
-      filesScope: derived from 53 of 77 turns, 3 of 4 segments loaded
+      filesWhole: false
       failure: could not load the window around turns 20–43.
       absent: ['500', '520', '544', '579']
   # The unit agrees with the number beside it: the total in an "of" pair.
@@ -793,7 +793,7 @@ positionCases:
       thenHeader: 1 turn
       captions: ['no conversation turns, 1 segment, 4 KiB']
       labels: ['load more, segment, no conversation turns, 1 segment, 4 KiB']
-      filesScope: derived from 1 of 1 turn, 1 of 2 segments loaded
+      filesWhole: false
   - name: an older server with a thousand rows groups its digits
     directory: twelve hundred rows in two segments
     withoutPositions: true
@@ -802,7 +802,7 @@ positionCases:
       header: 10 of 1,200 turns
       captions: ['1 segment, 1 MiB']
       labels: ['load more, segment, 1 segment, 1 MiB']
-      filesScope: derived from 10 of 1,200 turns, 1 of 2 segments loaded
+      filesWhole: false
       silent: true
 
 # A whole transcript, with no directory: the header counts conversation turns among the

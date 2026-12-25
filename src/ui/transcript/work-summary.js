@@ -11,8 +11,8 @@
        also fills `filePath` from a
        search tool's `path` scope, which is a directory or a glob rather than a file the turn
        touched, so `search`, `fetch`, `tasks`, `bash` and `other` contribute no file;
-     • a failure is a tool flagged `isError`, or a `bash` call whose recorded exit code is
-       non-zero (the two ways a failed run reaches the cooked model);
+     • a failure is a tool flagged `isError`, or one whose recorded exit code is non-zero (the two
+       ways a failed run reaches the cooked model);
      • the duration is the sum of the recorded, finite tool durations;
      • zero parts are left out of a label, so a turn never reads "0 edits"; when commands, files
        and edits are all zero the count falls back to the turn's call count, and the meta then
@@ -98,12 +98,40 @@ export function drawsAsSubagent(turn) {
 }
 
 /**
- * Whether a call failed: the producer flagged it, or a command recorded a non-zero exit code.
- * @param {ToolCallVM} tool
+ * Whether a call failed: the producer flagged it, or it recorded a non-zero exit code. The one rule
+ * for every view, for a cooked call and a wire call alike.
+ * @param {{ isError?: boolean, exitCode?: number | null }} call
  * @returns {boolean}
  */
-export function callFailed(tool) {
-  return !!tool.isError || (tool.group === ToolGroup.Bash && tool.exitCode != null && tool.exitCode !== 0)
+export function callFailed(call) {
+  return !!call.isError || (call.exitCode != null && call.exitCode !== 0)
+}
+
+/**
+ * How a call ended, in words, or null when nothing recorded it. An exit code that was not recorded is
+ * never given a number, and a call flagged as failed never reads "exit 0".
+ * @param {{ isError?: boolean, exitCode?: number | null }} call
+ * @returns {string | null}
+ */
+export function callEnding(call) {
+  if (callFailed(call)) return call.exitCode ? `exit ${call.exitCode}` : 'error'
+  return call.exitCode != null ? `exit ${call.exitCode}` : null
+}
+
+/**
+ * Whether these turns can say how their calls ended: one call recorded a failure or an exit code, or
+ * there is no call. Harnesses record failures differently and some not at all, so without either the
+ * absence of a failure is unknown, not a success.
+ * @param {readonly { toolCalls?: readonly { isError?: boolean, exitCode?: number | null }[] }[]} turns
+ * @returns {boolean}
+ */
+export function endingsRecorded(turns) {
+  let calls = 0
+  for (const turn of turns) for (const call of turn.toolCalls ?? []) {
+    if (callEnding(call) !== null) return true
+    calls += 1
+  }
+  return calls === 0
 }
 
 /**

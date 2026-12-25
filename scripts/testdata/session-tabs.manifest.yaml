@@ -1,0 +1,8 @@
+requiredCaseNames:
+  - the zen switch keeps one place
+  - the zen switch keeps one place in a long session
+  - a file opens at its diff
+  - a failed command opens at its turn
+  - names stay clear of the lines
+  - lists in a message show their markers
+  - what was done to a file stays in one piece on a phone

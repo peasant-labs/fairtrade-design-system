@@ -34,6 +34,7 @@
 
 import { Role } from '@peasant-labs/schema'
 import { TOOL_GROUPS } from './view-model.js'
+import { callFailed } from './work-summary.js'
 
 /**
  * The canonical filter state every consumer starts from. Complete (every category,
@@ -228,9 +229,9 @@ export function passesTags(turn, tags, annotationsByTurn) {
   if (wanted.length === 0) return true
 
   // `errors` keeps its pre-existing turn-level source (a turn or one of its
-  // calls flagged in the wire) so wiring the other two cannot change what the
+  // calls that failed) so wiring the other two cannot change what the
   // one already-working tag matched.
-  if (tags.errors && (turn.isError || (turn.toolCalls ?? []).some((x) => x.isError))) return true
+  if (tags.errors && (turn.isError || (turn.toolCalls ?? []).some(callFailed))) return true
 
   const anns = annotationsByTurn?.[turn.index] ?? []
   return anns.some((a) => a.kind != null && wanted.includes(a.kind))

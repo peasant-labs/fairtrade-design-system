@@ -14,10 +14,10 @@ import {
 import { isConversationTurn, Role } from '@peasant-labs/schema'
 import { TranscriptContinuationState, TranscriptContinuationLabels } from './continuation-values.js'
 import { Presentation } from './state-capabilities.js'
-import { buildDiffs } from './adapter.js'
 import ProviderIcon from '../ProviderIcon.jsx'
 import { transcriptHeadingLevel } from './heading.js'
 import { MarkdownContext } from './markdown-context.js'
+import { endingsRecorded } from './work-summary.js'
 import { formatDurationMins, formatDurationMs } from './time.js'
 import { DEFAULT_TRANSCRIPT_FILTERS, categoryCounts, filtersActive as countActiveFilters, projectTurn } from './filters.js'
 import { actionGroups } from './action-groups.js'
@@ -26,7 +26,7 @@ import {
   isWordlessAssistant,
   loadedRegions,
   loadedScope,
-  loadedFiles,
+  loadedLists,
   loadedToolGroupCounts,
   mountedCardBound,
   normaliseSegments,
@@ -219,18 +219,37 @@ function measureReaderFull(stream) {
 /* the five session views (count badges come off the cooked VM). */
 const TAB_ORDER = /** @type {const} */ (['highlights', 'trace', 'diffs', 'files', 'annotations'])
 const TAB_LABEL = { highlights: 'highlights', trace: 'full trace', diffs: 'diffs', files: 'files', annotations: 'annotations' }
+/* what an empty tab says it has none of */
+const TAB_EMPTY = { highlights: 'no highlights', diffs: 'no edits', files: 'no files read or changed', annotations: 'no errors, retries, re-edits or subagents' }
+/** The same for a session where nothing says whether its calls worked: it says nothing about failures. */
+const NO_REEDITS = 'no re-edits or subagents'
+const NONE = Object.freeze([])
+const NO_INDEX = Object.freeze({})
+const countOf = (count, one) => `${formatInteger(count)} ${count === 1 ? one : `${one}s`}`
+/** "1 read, 2 edits": what was done to a file. */
+const fileUses = (file) => [[file.reads, 'read'], [file.edits, 'edit'], [file.writes, 'write'], [file.deletes, 'delete']].filter(([count]) => count > 0).map(([count, one]) => countOf(count, one)).join(', ')
 const CONTINUATION_STATES = new Set(Object.values(TranscriptContinuationState))
 
 /* phase id/key → glyph (PhaseVM carries a semantic key, not a component). */
 const PHASE_ICON = { exploration: FileSearch, debugging: AlertTriangle, implementation: Pencil, planning: ListTree, review: ShieldCheck }
 /* highlight kind → glyph. */
 const HIGHLIGHT_ICON = { request: Play, phase: Flag, error: AlertTriangle, checkpoint: GitCommitHorizontal, final: Sparkles }
+/**
+ * Whether the session's token total is a count. A server that has no count for a session can send 0,
+ * and a session with a reply always used some, so 0 counts only once every turn is here and none of
+ * them is a reply.
+ */
+function tokensCounted(session, whole, turns) {
+  if (session.totalTokens == null) return false
+  return session.totalTokens > 0 || (whole && !turns.some((turn) => turn.role === Role.Assistant))
+}
+
 /* annotation kind → label + glyph + tooltip. */
 const ANNOTATION_META = {
   error: { label: 'error', icon: AlertTriangle, chip: 'chip-err', tip: 'a tool returned an error or a non-zero exit code' },
-  retry: { label: 'retry', icon: RefreshCw, chip: 'chip-warn', tip: 'the same tool ran 3+ times within 5 turns' },
-  revert: { label: 'reverted edit', icon: RotateCcw, chip: 'chip-warn', tip: 'a file was edited again after an earlier change' },
-  subagent: { label: 'subagent', icon: CornerDownRight, chip: '', tip: 'a Task spawned a nested subagent at depth > 0' },
+  retry: { label: 'retry', icon: RefreshCw, chip: 'chip-warn', tip: 'two or more calls failed in a row' },
+  revert: { label: 're-edit', icon: RotateCcw, chip: 'chip-warn', tip: 'a file was edited again after an earlier change' },
+  subagent: { label: 'subagent', icon: CornerDownRight, chip: '', tip: 'a subagent was started here' },
 }
 
 /* the canonical default view-state lives in filters.js so the rail's fallback, this
@@ -911,36 +930,30 @@ export default function TranscriptViewer({
      slices may describe the whole session (the host supplies the header projection),
      so keep the entries whose turns are in the rendered regions. */
   const loadedTurnIndexes = useMemo(() => new Set(allSegmentTurns?.map((turn) => turn.index) ?? []), [allSegmentTurns])
-  const inLoadedTurns = useCallback((turnIndex) => !segmentMode || loadedTurnIndexes.has(turnIndex), [segmentMode, loadedTurnIndexes])
   const tasks = useMemo(
     () => (segmentMode
       ? (vm?.tasks ?? []).filter((task) => (task.turnIndices ?? []).some((index) => loadedTurnIndexes.has(index)))
       : vm?.tasks ?? []),
     [segmentMode, vm?.tasks, loadedTurnIndexes],
   )
-  const files = useMemo(
-    () => (segmentMode ? loadedFiles(allSegmentTurns ?? []) : vm?.files ?? []),
-    [segmentMode, allSegmentTurns, vm?.files],
+  const loaded = useMemo(
+    () => (segmentMode ? loadedLists(directory, regions, { phases: vm?.analytics?.phases, git: vm?.session?.git }) : null),
+    [segmentMode, directory, regions, vm?.analytics?.phases, vm?.session?.git],
   )
-  const diffs = useMemo(
-    () => (previewSegments ? buildDiffs(allSegmentTurns ?? []) : segmentMode ? (vm?.diffs ?? []).filter(diff => inLoadedTurns(diff.turn)) : vm?.diffs ?? []),
-    [segmentMode, vm?.diffs, allSegmentTurns, previewSegments, inLoadedTurns],
-  )
-  const highlights = useMemo(() => {
-    const existing = segmentMode ? (vm?.highlights ?? []).filter((highlight) => inLoadedTurns(highlight.turn)) : vm?.highlights ?? []
-    if (!previewSegments) return existing
-    const latest = [...(allSegmentTurns ?? [])].reverse().find(turn => turn.role === Role.Assistant && turn.depth === 0 && turn.content?.trim())
-    const others = existing.filter(highlight => highlight.id !== 'hl-final')
-    return latest ? [...others, { id: 'hl-final', kind: 'final', icon: 'final', turn: latest.index, title: incompleteTail ? 'latest loaded response' : 'final response', sub: latest.content }] : others
-  }, [segmentMode, vm?.highlights, inLoadedTurns, incompleteTail, previewSegments, allSegmentTurns])
+  const files = loaded?.files ?? vm?.files ?? NONE
+  const diffs = loaded?.diffs ?? vm?.diffs ?? NONE
+  const highlights = loaded?.highlights ?? vm?.highlights ?? NONE
+  /* a list from a part of the session is not the session's: its count says so, and an empty one is
+     not yet a zero */
+  const annotationsByTurn = loaded?.annotationsByTurn ?? vm?.filterIndex?.annotationsByTurn ?? NO_INDEX
+  const listsWhole = !loaded || loaded.whole
+  const endingsKnown = useMemo(() => endingsRecorded(turns), [turns])
   const scorecardBands = vm?.analytics?.scorecardBands ?? []
   // eslint-disable-next-line react-hooks/exhaustive-deps -- stabilizing empty commits would stop visible and system-hidden turn projections recomputing when commits are absent
   const commits = session?.git?.commits ?? []
   const annotations = useMemo(
-    () => (segmentMode
-      ? (allSegmentTurns ?? []).flatMap((turn) => turn.annotations ?? [])
-      : vm?.analytics?.patternAnnotations ?? turns.flatMap((t) => t.annotations ?? [])),
-    [segmentMode, vm?.analytics?.patternAnnotations, turns, allSegmentTurns],
+    () => loaded?.annotations ?? vm?.analytics?.patternAnnotations ?? turns.flatMap((t) => t.annotations ?? []),
+    [loaded, vm?.analytics?.patternAnnotations, turns],
   )
   const toolGroupCounts = useMemo(
     () => (segmentMode ? loadedToolGroupCounts(allSegmentTurns ?? []) : vm?.filterIndex?.toolGroupCounts ?? {}),
@@ -976,7 +989,7 @@ export default function TranscriptViewer({
     const { checkpoint } = filters
     const selCommit = checkpoint !== 'all' ? commits.find((c) => c.shortHash === checkpoint || c.hash === checkpoint) : null
     const ctx = {
-      annotationsByTurn: vm?.filterIndex?.annotationsByTurn ?? {},
+      annotationsByTurn,
       checkpointTurn: selCommit?.turn ?? null, // adapter-joined anchor; scopes only when present
     }
     const sourceFiltersMatch = searchReveal?.sourceIndex != null && searchReveal.filterFingerprint === filterFingerprint(filters)
@@ -998,7 +1011,7 @@ export default function TranscriptViewer({
       const base = projected ?? { ...t, content: '', displayContent: '', thinking: undefined, toolCalls: [] }
       return { ...base, toolCalls: [...(base.toolCalls ?? []), call].sort((a, b) => a.sourceIndex - b.sourceIndex) }
     }).filter((t) => t != null)
-  }, [turns, filters, commits, vm, searchReveal, systemReveal, session.id])
+  }, [turns, filters, commits, annotationsByTurn, searchReveal, systemReveal, session.id])
   const actionLayout = useMemo(() => actionGroups(turns, visibleTurns), [turns, visibleTurns])
 
   /* Conversation turns. Every turn COUNT reports this set, and the contract owns the
@@ -1151,13 +1164,13 @@ export default function TranscriptViewer({
     const { checkpoint } = filters
     const selCommit = checkpoint !== 'all' ? commits.find((c) => c.shortHash === checkpoint || c.hash === checkpoint) : null
     const ctx = {
-      annotationsByTurn: vm?.filterIndex?.annotationsByTurn ?? {},
+      annotationsByTurn,
       checkpointTurn: selCommit?.turn ?? null,
     }
     const revealFilters = { ...filters, categories: { ...filters.categories, system: true } }
     const shown = new Set(visibleTurns.map((turn) => turn.index))
     return turns.map((turn) => projectTurn(turn, revealFilters, ctx)).filter((turn) => turn != null && !shown.has(turn.index))
-  }, [turns, filters, commits, vm, visibleTurns])
+  }, [turns, filters, commits, annotationsByTurn, visibleTurns])
   const readerAnchor = useReaderWidthAnchor({ readerPx, scrollRef, activeTurnRef, turnRefs, actionRefs, actionLayout, visibleTurns, ledger, sessionId: session.id, tab, viewMode, searchOpen, onSettle: () => { if (scrollRef.current) syncScrollChrome(scrollRef.current) } })
   const turnNotes = useTurnNotes({ notes, sessionId: session.id, complete: !segmentMode || scope?.complete === true, hidden: searchOpen, turns, visibleTurns, systemGroups, anchorHref, readerAnchor, scrollRef, copied: copiedTurn, onCopy: allowClipboard ? copyAnchor : undefined })
   useEffect(() => {
@@ -1766,10 +1779,31 @@ export default function TranscriptViewer({
       sc.scrollTop + sc.clientHeight * 0.4))
   }
 
+  const diffsByPath = useMemo(() => {
+    const m = new Map()
+    for (const d of diffs) { if (!m.has(d.path)) m.set(d.path, []); m.get(d.path).push(d) }
+    return m
+  }, [diffs])
+  const diffGroupRefs = useRef(new Map())
+  const diffLandingRef = useRef(null)
   function openFile(file) {
-    if (file.edited) selectTab('diffs')
-    else jumpTo(file.turn ?? 0)
+    if (!diffsByPath.has(file.path)) return jumpTo(file.turn ?? 0)
+    setDiffMode('file')
+    setDiffGroupsOpen((groups) => ({ ...groups, [file.path]: true }))
+    diffLandingRef.current = file.path
+    selectTab('diffs')
   }
+  /* the diffs open at the file the reader picked */
+  useLayoutEffect(() => {
+    const path = diffLandingRef.current
+    if (tab !== 'diffs' || path === null) return
+    diffLandingRef.current = null
+    const head = diffGroupRefs.current.get(path)
+    const list = head?.closest('.txn-diffs')
+    if (!list) return
+    list.scrollTop += head.getBoundingClientRect().top - list.getBoundingClientRect().top
+    head.focus({ preventScroll: true })
+  }, [tab])
 
   /* ── reading width: the drag handle changes ONLY --txn-reader-width ───────────
      The column is centred, so the trailing edge moves half as far as the width: two
@@ -2038,11 +2072,6 @@ export default function TranscriptViewer({
     })
     return arr
   }, [files, fileSort])
-  const diffsByPath = useMemo(() => {
-    const m = new Map()
-    for (const d of diffs) { if (!m.has(d.path)) m.set(d.path, []); m.get(d.path).push(d) }
-    return [...m.entries()]
-  }, [diffs])
 
   /* commits split into per-turn-anchored (the adapter joined commitTime→turn) vs end-cluster
      (no anchor available — e.g. turns without parseable timestamps). */
@@ -2071,8 +2100,10 @@ export default function TranscriptViewer({
 
   // the graphs count the whole session, so no filter would change them
   const tabHasFilters = (tab === 'trace' && !graphsShown) || tab === 'highlights'
-  // a graph reaches every edge of the center, so the control leaves its corner for the header row
-  const zenInHead = graphOpen && !mobile
+  /* ledger only: classic gains no control and no mode class. The switch is the last thing in the
+     head of every tab, the one place it never covers content. A compact viewer has no rails to
+     hide, so it shows the switch only to leave a zen it kept, in the footer. The word "zen" never
+     changes, the switch tracks the pressed state, and its name stays "zen mode". */
   const zenControl = ledger && (
     <button
       type="button"
@@ -2090,15 +2121,36 @@ export default function TranscriptViewer({
       <span className="txn-zen-switch" aria-hidden="true" />
     </button>
   )
+  const listScope = listsWhole ? '' : ' in the loaded part of the session'
+  /** The head of a tab beside the trace, and its sentence when it has nothing to list. */
+  const lists = {
+    highlights: { count: highlights.length, says: countOf(highlights.length, 'highlight') },
+    diffs: {
+      count: diffs.length,
+      says: `${countOf(diffs.length, 'edit')} across ${countOf(diffsByPath.size, 'file')}`,
+      actions: (
+        <div className="bs-seg" role="group" aria-label="group diffs by">
+          <button type="button" className="bs-seg-opt" aria-pressed={diffMode === 'file'} onClick={() => setDiffMode('file')}>by file</button>
+          <button type="button" className="bs-seg-opt" aria-pressed={diffMode === 'turn'} onClick={() => setDiffMode('turn')}>by turn</button>
+        </div>
+      ),
+    },
+    files: { count: files.length, says: countOf(files.length, 'file') },
+    annotations: { count: annotations.length, says: countOf(annotations.length, 'annotation'), ...(endingsKnown ? {} : { unsure: true, empty: NO_REEDITS }) },
+  }
+  const listCount = ({ count, unsure }) => (count === 0 && unsure ? null : listsWhole ? count : count > 0 ? `${count}+` : null)
+  const listHead = ({ count, says, actions, empty = TAB_EMPTY[tab] }) => (<>
+    <div className="txn-trace-head txn-list-head">
+      {turnsLoading ? <LoadingTurns loaded={heldConversationCount} total={totalConversationCount} /> : <span className="txn-trace-count tnum">{count > 0 && says + listScope}</span>}
+      <div className="txn-trace-actions">{count > 0 && actions}{!mobile && zenControl}</div>
+    </div>
+    {count === 0 && <p className="txn-list-empty">{empty}{listScope || ' in this session'}.</p>}
+  </>)
   const tabStrip = (
     <div className="tabs txn-tabs" role="tablist" aria-label="session views" onKeyDown={onTabKey} onFocusCapture={event => revealTab(event.target)}>
       {TAB_ORDER.map((id) => {
         const on = tab === id
-        const count = id === 'highlights' ? highlights.length
-          : id === 'trace' ? traceBadgeCount
-          : id === 'diffs' ? diffs.length
-          : id === 'files' ? files.length
-          : annotations.length
+        const count = id === 'trace' ? traceBadgeCount : listCount(lists[id])
         return (
           <button
             key={id}
@@ -2118,7 +2170,7 @@ export default function TranscriptViewer({
             }}
             onClick={() => selectTab(id)}
           >
-            {TAB_LABEL[id]} <span className="cnt tnum">{count}</span>
+            {TAB_LABEL[id]}{count !== null && <>{' '}<span className="cnt tnum">{count}</span></>}
           </button>
         )
       })}
@@ -2271,7 +2323,13 @@ export default function TranscriptViewer({
           {/* a figure that was not measured is left out, never shown as unknown or as zero */}
           {session.inputSubmissionCount != null && <span className="metaitem"><MessageSquareText size={14} aria-hidden="true" /> <b className="tnum">{session.inputSubmissionCount}</b> {session.inputSubmissionCount === 1 ? 'prompt' : 'prompts'}</span>}
           {session.toolCallCount != null && <span className="metaitem"><Wrench size={14} aria-hidden="true" /> <b className="tnum">{session.toolCallCount}</b> tools</span>}
-          {!vm.usageScopes?.length && session.totalTokens != null && <Term className="metaitem" def={formatCount(session.tokensIn ?? 0) + ' input tokens, ' + formatCount(session.tokensOut ?? 0) + ' output tokens'}><Coins size={14} aria-hidden="true" /> <b className="tnum">{formatCount(session.totalTokens)}</b> tokens</Term>}
+          {!vm.usageScopes?.length && tokensCounted(session, listsWhole, turns) && (() => {
+            const parts = [[session.tokensIn, 'input tokens'], [session.tokensOut, 'output tokens']].filter(([count]) => count)
+            const figure = <><Coins size={14} aria-hidden="true" /> <b className="tnum">{formatCount(session.totalTokens)}</b> tokens</>
+            return parts.length > 0
+              ? <Term className="metaitem" def={parts.map(([count, name]) => `${formatCount(count)} ${name}`).join(', ')}>{figure}</Term>
+              : <span className="metaitem">{figure}</span>
+          })()}
           {commits.length > 0 && <span className="metaitem"><GitCommitHorizontal size={14} aria-hidden="true" /> <b className="tnum">{commits.length}</b> {commits.length === 1 ? 'commit' : 'commits'}</span>}
           {/* the line counts ride with the file count as one unit, so "+11 −4" never wraps onto a
               line of its own */}
@@ -2361,7 +2419,7 @@ export default function TranscriptViewer({
               </button>
             </div>
             <div className="txn-rail-body" id="txn-rail-left-body">
-              <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} partial={segmentMode && !scope?.complete} tab={tab} presentation={presentation} activeTurn={activeTurn} onJump={(idx) => jumpTo(idx, { switchTab: false })} />
+              <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} partial={segmentMode && !scope?.complete} tab="trace" presentation={presentation} activeTurn={activeTurn} onJump={(idx) => jumpTo(idx)} />
             </div>
             </>)}
           </Collapsible>
@@ -2417,7 +2475,7 @@ export default function TranscriptViewer({
                     <button type="button" className="bs-seg-opt" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}><List size={14} aria-hidden="true" /> list</button>
                     <button type="button" className="bs-seg-opt" aria-pressed={viewMode === 'graph'} onClick={() => setViewMode('graph')}><Network size={14} aria-hidden="true" /> {showGraphs ? 'graphs' : 'graph'}</button>
                   </div>
-                  {zenInHead && zenControl}
+                  {!mobile && zenControl}
                 </div>
               </div>}
 
@@ -2708,7 +2766,8 @@ export default function TranscriptViewer({
             </div>
           )}
 
-          {tab === 'highlights' && (
+          {lists[tab] && listHead(lists[tab])}
+          {tab === 'highlights' && (highlights.length > 0 || scorecardBands.length > 0) && (
             <div className="txn-highlights">
               <Scorecard bands={scorecardBands} />
               <div className="txn-hl-cards">
@@ -2738,26 +2797,16 @@ export default function TranscriptViewer({
             </div>
           )}
 
-          {tab === 'diffs' && (
+          {tab === 'diffs' && diffs.length > 0 && (
             <div className="txn-diffs">
-              {directory?.complete === false && <p className="txn-scope">in the loaded part of the session</p>}
-              <div className="txn-diffs-head">
-                <span className="txn-diffs-count tnum">{diffs.length} {diffs.length === 1 ? 'edit' : 'edits'} across {diffsByPath.length} {diffsByPath.length === 1 ? 'file' : 'files'}</span>
-                <div className="txn-diffs-actions">
-                  <div className="bs-seg" role="group" aria-label="group diffs by">
-                    <button type="button" className="bs-seg-opt" aria-pressed={diffMode === 'file'} onClick={() => setDiffMode('file')}>by file</button>
-                    <button type="button" className="bs-seg-opt" aria-pressed={diffMode === 'turn'} onClick={() => setDiffMode('turn')}>by turn</button>
-                  </div>
-                </div>
-              </div>
               {diffMode === 'file' ? (
-                diffsByPath.map(([path, entries]) => {
+                [...diffsByPath].map(([path, entries]) => {
                   const adds = entries.reduce((n, d) => n + d.adds, 0)
                   const dels = entries.reduce((n, d) => n + d.dels, 0)
                   const open = diffGroupsOpen[path] ?? true // file groups default open
                   return (
                     <div className="txn-filegroup" key={path}>
-                      <button type="button" className="txn-fg-head" aria-expanded={open} onClick={() => setDiffGroupsOpen((m) => ({ ...m, [path]: !(m[path] ?? true) }))}>
+                      <button type="button" className="txn-fg-head" ref={(el) => { if (el) diffGroupRefs.current.set(path, el); else diffGroupRefs.current.delete(path) }} aria-expanded={open} onClick={() => setDiffGroupsOpen((m) => ({ ...m, [path]: !(m[path] ?? true) }))}>
                         {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
                         <Pencil size={14} aria-hidden="true" />
                         <span className="mono txn-fg-path">{path}</span>
@@ -2776,15 +2825,8 @@ export default function TranscriptViewer({
             </div>
           )}
 
-          {tab === 'files' && (
+          {tab === 'files' && files.length > 0 && (
             <div className="txn-files">
-              <div className="txn-files-head">
-                <span className="txn-files-count tnum">{files.length} {files.length === 1 ? 'file' : 'files'}</span>
-              </div>
-              {scope && <p className="txn-scope" role="status">{scope.filesText}. a file that appears only in an unloaded segment is not listed.</p>}
-              {scope && !scope.complete && files.length === 0 && (
-                <p className="txn-scope txn-scope-unloaded">no file appears in the loaded turns. load more to widen the read.</p>
-              )}
               <table className="dtable txn-filetable">
                 <thead>
                   <tr>
@@ -2800,12 +2842,12 @@ export default function TranscriptViewer({
                           type="button"
                           className="txn-file-cell"
                           onClick={() => openFile(f)}
-                          aria-label={f.edited ? `${f.path}, jump to diffs` : `${f.path}, jump to last read`}
-                          title={f.edited ? 'jump to diffs' : 'jump to last read'}
+                          aria-label={`${f.path}, ${diffsByPath.has(f.path) ? 'jump to diffs' : 'jump to last read'}`}
+                          title={diffsByPath.has(f.path) ? 'jump to diffs' : 'jump to last read'}
                         >
                           {f.edited ? <Pencil size={14} aria-hidden="true" /> : <FileText size={14} aria-hidden="true" />}
                           <span className="mono txn-file-path">…/{f.leaf}</span>
-                          <span className="txn-file-counts tnum">{f.reads ? `${f.reads}r ` : ''}{f.edits ? `${f.edits}e ` : ''}{f.writes ? `${f.writes}w` : ''}</span>
+                          <span className="txn-file-counts tnum">{fileUses(f)}</span>
                         </button>
                       </td>
                       <td className="txn-files-churn-col">
@@ -2820,9 +2862,9 @@ export default function TranscriptViewer({
             </div>
           )}
 
-          {tab === 'annotations' && (
+          {tab === 'annotations' && annotations.length > 0 && (
             <div className="txn-annotations">
-              <p className="txn-anno-intro">auto-detected friction moments: tool errors and non-zero exits, retry loops, edits that re-touch a file, and subagent spawns. click a row to jump to the turn.</p>
+              <p className="txn-anno-intro">errors, retries, files edited again, and subagents. click a row to go to its turn.</p>
               {annotations.map((a) => {
                 const meta = ANNOTATION_META[a.kind] ?? { label: a.kind, icon: AlertTriangle, chip: '', tip: a.kind }
                 const Icon = meta.icon
@@ -2843,13 +2885,6 @@ export default function TranscriptViewer({
             </div>
           )}
 
-          {/* ===================== ZEN ===================== */}
-          {/* ledger only: the reading layout is the surface zen belongs to, so classic gains no
-              control, no mode class and no reserved gutter. The only way out of zen normally lives
-              in the center column, with a reserved gutter. A compact retained zen session puts
-              this same control in the footer until zen is off. It is one stable toggle: the word "zen" never changes, the switch tracks
-              the pressed state, and its accessible name stays "zen mode" in both states. */}
-          {!(mobile && zenActive) && !searchOpen && !zenInHead && zenControl}
         </section>
 
         {/* RIGHT: filters */}
@@ -2915,7 +2950,7 @@ export default function TranscriptViewer({
           <div className="txn-mobile-drawer-body">
             {mobileDrawer === 'filters' && directory?.complete === false && <p className="txn-scope">in the loaded part of the session</p>}
             {(mobileDrawer || exitingMobileDrawer) === 'outline'
-              ? <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} partial={segmentMode && !scope?.complete} tab={tab} presentation={presentation} activeTurn={activeTurn} onJump={(idx) => { jumpTo(idx, { switchTab: false }); closeMobileDrawer() }} />
+              ? <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} partial={segmentMode && !scope?.complete} tab="trace" presentation={presentation} activeTurn={activeTurn} onJump={(idx) => { jumpTo(idx); closeMobileDrawer() }} />
               : <FiltersRail tab={tab} filters={filters} onFiltersChange={setFilters} counts={counts} checkpoints={commits} filtersActive={filtersActive}
                 onClear={() => setFilters(DEFAULT_FILTERS)}
                 onJumpStart={() => { jumpTo(navigableTurns[0]?.index ?? 0, { switchTab: false }); closeMobileDrawer() }}

@@ -1,0 +1,111 @@
+import { test, expect } from '@playwright/test'
+import { loadFixturePair } from '../mounted-parts.mjs'
+import { settled } from './lib/settled.mjs'
+
+/* The tabs beside the trace on the built in-use demo, in both themes.
+   Cases: scripts/testdata/session-tabs.yaml (+ .manifest.yaml). */
+const CASES = 'scripts/testdata/session-tabs.yaml'
+const REQUIRED = 'scripts/testdata/session-tabs.manifest.yaml'
+const { fixture } = loadFixturePair(CASES, REQUIRED, { cases: 'requiredCaseNames' })
+const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
+const tabOf = (view, name) => view.locator('.txn-tabs').getByRole('tab', { name })
+const inside = (box, frame) => box.y >= frame.y - 1 && box.y + Math.min(box.height, 24) <= frame.y + frame.height + 1
+
+const checks = {
+  async zen({ page, view, row, context }) {
+    const zen = view.locator('.txn-zen-control')
+    const seen = {}
+    const look = async (name) => {
+      await settled(page)
+      const covers = await zen.evaluate((node) => {
+        const at = node.getBoundingClientRect()
+        return [...document.querySelectorAll('.txn-center :is(.txn-stream, .txn-highlights, .txn-diffs, .txn-files, .txn-annotations, .txn-list-empty, .txn-graphslot)')]
+          .filter((list) => { const box = list.getBoundingClientRect(); return box.width > 0 && box.bottom > at.top && box.top < at.bottom && box.right > at.left && box.left < at.right }).map((list) => list.className)
+      })
+      expect(covers, `${context}: on ${name} the switch covers nothing`).toEqual([])
+      await expect(view.locator('.txn-trace-head .txn-zen-control'), `${context}: on ${name} the switch is in the head`).toBeVisible()
+      const [box, column] = [await zen.boundingBox(), await view.locator('.txn-center').boundingBox()]
+      const head = await view.locator('.txn-trace-head').filter({ visible: true }).boundingBox()
+      seen[name] = `${Math.round(column.x + column.width - box.x - box.width)} from the end, ${Math.round(box.y - head.y)} down a head of ${Math.round(head.height)}`
+    }
+    for (const name of row.tabs) { await tabOf(view, name).click(); await look(name) }
+    await tabOf(view, row.trace).click()
+    await view.locator('.txn-viewtoggle button').last().click()
+    await look('graphs')
+    expect(new Set(Object.values(seen)).size, `${context}: one place on every tab ${JSON.stringify(seen)}`).toBe(1)
+  },
+  async click({ page, view, row, context }) {
+    await tabOf(view, row.tab).click()
+    const edited = row.row === 'last edited'
+    const target = edited ? view.locator('.txn-file-cell').filter({ has: page.locator('.lucide-pencil') }).last() : view.locator('.txn-hl-card').filter({ hasText: row.row }).first()
+    await expect(target, `${context}: ${row.tab} lists it`).toBeVisible()
+    const path = edited ? (await target.getAttribute('aria-label')).split(', ')[0] : null
+    await target.click()
+    await expect(tabOf(view, row.opens), context).toHaveAttribute('aria-selected', 'true')
+    const landed = edited ? view.locator('.txn-fg-head').filter({ has: page.locator('.txn-fg-path', { hasText: path }) }).first() : view.locator(`#${row.turn}`)
+    const frame = view.locator(edited ? '.txn-diffs' : '.txn-stream')
+    await expect.poll(async () => inside(await landed.boundingBox(), await frame.boundingBox()), `${context}: what was clicked is in view`).toBe(true)
+    if (edited) await expect(landed, `${context}: and has the focus`).toBeFocused()
+  },
+  async counts({ page, view, row, context }) {
+    await tabOf(view, row.tab).click()
+    await settled(page)
+    const found = await view.locator('.txn-file-cell').evaluateAll((cells) => cells.map((cell) => {
+      const at = (part) => cell.querySelector(part).getBoundingClientRect()
+      const counts = cell.querySelector('.txn-file-counts'), icon = at('.lucide'), name = at('.txn-file-path'), box = cell.getBoundingClientRect()
+      return { tall: counts.offsetHeight / parseFloat(getComputedStyle(counts).lineHeight), inside: at('.txn-file-counts').right <= box.right + 1, beside: name.left > icon.right && name.top < icon.bottom }
+    }))
+    expect(found.length, `${context}: there are files`).toBeGreaterThan(0)
+    for (const file of found) { expect(file.tall, context).toBeLessThan(1.5); expect(file.inside && file.beside, context).toBe(true) }
+  },
+  async lists({ view, row, context }) {
+    const lists = view.locator('.txn-stream .txn-md-list')
+    await lists.first().scrollIntoViewIfNeeded()
+    const found = await lists.evaluateAll((nodes) => nodes.map((list) => {
+      const item = list.querySelector('li')
+      return { marker: getComputedStyle(item).listStyleType, room: item.getBoundingClientRect().left - list.getBoundingClientRect().left }
+    }))
+    expect(found.map((list) => list.marker), `${context}: every list shows its markers`).toEqual(row.markers)
+    for (const list of found) expect(list.room, `${context}: with room for them`).toBeGreaterThanOrEqual(16)
+  },
+  async labels({ page, view, row, context }) {
+    await view.locator('.txn-viewtoggle button').last().click()
+    await expect(view.locator('.txn-graphs').getByRole('tab', { name: row.graph }), context).toHaveAttribute('aria-selected', 'true')
+    await settled(page)
+    await view.locator('.txn-gr-svg').scrollIntoViewIfNeeded()
+    const found = await view.locator('.txn-gr-svg').evaluate((svg) => {
+      const crossed = [], names = [...svg.querySelectorAll('text')]
+      let behind = 0
+      for (const name of names) {
+        const box = name.getBoundingClientRect()
+        let through = false
+        for (let x = box.left; x < box.right; x += 1) for (let y = box.top; y < box.bottom; y += 2) {
+          const stack = document.elementsFromPoint(x, y), line = stack.findIndex((node) => node.matches('.txn-gr-line'))
+          if (line < 0) continue
+          const plate = stack.findIndex((node) => node.matches('.txn-gr-plate'))
+          if (plate >= 0 && plate < line) behind += 1
+          else through = true
+        }
+        if (through) crossed.push(name.textContent)
+      }
+      return { crossed, names: names.length, behind }
+    })
+    expect(found.names, `${context}: the graph has names`).toBeGreaterThan(0)
+    expect(found.crossed, `${context}: no line shows through a name`).toEqual([])
+    expect(found.behind, `${context}: a line does pass behind one, so the check looks at something`).toBeGreaterThan(0)
+  },
+}
+
+for (const row of fixture.cases) {
+  test(`session tabs: ${row.name}`, async ({ browser }, info) => {
+    const window = await browser.newContext({ viewport: { width: row.width, height: 900 }, colorScheme: info.project.name })
+    const page = await window.newPage()
+    await page.goto(`${origin}/?fb=off&app=transcript&${row.query}&theme=${info.project.name}#inuse`)
+    const view = page.locator('#inuse')
+    await view.locator('.txn-app').scrollIntoViewIfNeeded()
+    await page.evaluate(() => document.fonts.ready)
+    await settled(page, { theme: info.project.name })
+    await checks[row.kind]({ page, view, row, context: `${row.name} (${info.project.name})` })
+    await window.close()
+  })
+}

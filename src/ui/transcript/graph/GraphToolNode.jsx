@@ -14,6 +14,7 @@
      totalDurationMs ⇐ Σ ToolCallVM.durationMs
      hasError        ⇐ any cooked isError / nonzero exitCode */
 import { formatDurationMs } from '../time.js'
+import { callFailed } from '../work-summary.js'
 
 /**
  * One cooked tool entry for the cluster. A strict presentational subset of
@@ -48,10 +49,6 @@ function baseName(path) {
   if (!path) return ''
   const parts = path.split('/')
   return parts[parts.length - 1] || path
-}
-
-function rowFailed(t) {
-  return !!t.isError || (t.exitCode != null && t.exitCode !== 0)
 }
 
 /**
@@ -93,7 +90,7 @@ export function GraphToolNode({
 
       <ul className="ft-gnode-tools-list">
         {visible.map((t) => {
-          const failed = rowFailed(t)
+          const failed = callFailed(t)
           const arg = t.preview || baseName(t.filePath)
           return (
             <li

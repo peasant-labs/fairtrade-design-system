@@ -26,6 +26,7 @@
 import { Role, SessionOutcome, isConversationTurn } from '@peasant-labs/schema'
 import { extractPath, countDiff } from './adapter.parse.js'
 import { taskDurationMs } from './time.js'
+import { callFailed } from './work-summary.js'
 
 /** @typedef {import('./wire-types.js').TurnDetail} TurnDetail */
 /** @typedef {import('./wire-types.js').ToolCallDetail} ToolCallDetail */
@@ -226,60 +227,44 @@ export function buildTaskWaterfall(tasks) {
  * @property {'info' | 'warning' | 'error'} severity
  */
 
-const SUBAGENT_TOOLS = new Set(['Task', 'EnterWorktree', 'SendMessage', 'TeamCreate'])
+/* the calls that start a subagent; sending one a message or changing worktree starts none */
+const SUBAGENT_TOOLS = new Set(['Task', 'Agent'])
 const FILE_CHANGE_TOOLS = new Set(['Write', 'Edit', 'NotebookEdit'])
+/* the contract's `retryLoop`: an error streak of at least this many inside one task */
+const RETRY_STREAK = 2
 
 /**
- * Walk a transcript and surface error / retry / revert / subagent moments,
- * sorted by display position.
+ * Walk a transcript and surface error / retry / re-edit / subagent moments, sorted by display
+ * position. The words mean what they mean in the contract and in peasant:
+ *   - a retry loop is two or more failed calls in a row within one prompt, whichever the tool. A
+ *     streak is one loop, marked at its second failure. A call that worked or a new prompt ends it; a
+ *     message between two calls does not. A subagent's own calls are not part of it;
+ *   - a re-edit is every edit of a file after the first one (kind `revert`).
  * @param {TurnDetail[]} turns
  * @returns {TranscriptAnnotation[]}
  */
 export function annotateTranscript(turns) {
   /** @type {TranscriptAnnotation[]} */
   const annotations = []
-  /** @type {{ name: string, index: number }[]} */
-  const recent = []
-  /** @type {Map<string, number[]>} */
-  const fileEditTurns = new Map()
+  /** @type {Set<string>} */
+  const edited = new Set()
+  let streak = 0
 
   for (let i = 0; i < turns.length; i++) {
-    const turn = turns[i]
-    if (!turn.toolCalls) continue
-
-    for (const tc of turn.toolCalls) {
-      if (tc.isError || (tc.exitCode !== undefined && tc.exitCode !== null && tc.exitCode !== 0)) {
-        annotations.push({ turnIndex: i, type: 'error', label: `${tc.name} failed`, severity: 'error' })
-      }
-      if (SUBAGENT_TOOLS.has(tc.name)) {
-        annotations.push({ turnIndex: i, type: 'subagent', label: `Subagent: ${tc.name}`, severity: 'info' })
-      }
-      if (FILE_CHANGE_TOOLS.has(tc.name)) {
-        const path = extractPath(tc)
-        if (path) {
-          const list = fileEditTurns.get(path) ?? []
-          list.push(i)
-          fileEditTurns.set(path, list)
-        }
-      }
-      const repeats = recent.filter((r) => i - r.index <= 5 && r.name === tc.name)
-      if (repeats.length >= 2) {
-        annotations.push({ turnIndex: i, type: 'retry', label: 'Retry loop', severity: 'warning' })
-        recent.length = 0
-      }
-      recent.push({ name: tc.name, index: i })
+    const turn = turns[i], nested = turn.depth > 0
+    if (turn.role === Role.User && !nested) streak = 0
+    for (const tc of turn.toolCalls ?? []) {
+      const failed = callFailed(tc)
+      if (failed) annotations.push({ turnIndex: i, type: 'error', label: `${tc.name} failed`, severity: 'error' })
+      if (!nested) streak = failed ? streak + 1 : 0
+      if (!nested && streak === RETRY_STREAK) annotations.push({ turnIndex: i, type: 'retry', label: 'Retry loop', severity: 'warning' })
+      if (SUBAGENT_TOOLS.has(tc.name)) annotations.push({ turnIndex: i, type: 'subagent', label: `Subagent: ${tc.name}`, severity: 'info' })
+      const path = FILE_CHANGE_TOOLS.has(tc.name) ? extractPath(tc) : undefined
+      if (path && edited.has(path)) annotations.push({ turnIndex: i, type: 'revert', label: `Re-edit: ${path.split('/').pop() ?? path}`, severity: 'warning' })
+      if (path) edited.add(path)
     }
   }
-
-  for (const [path, indices] of fileEditTurns) {
-    if (indices.length > 1) {
-      const last = indices[indices.length - 1]
-      const fileName = path.split('/').pop() ?? path
-      annotations.push({ turnIndex: last, type: 'revert', label: `Re-edit: ${fileName}`, severity: 'warning' })
-    }
-  }
-
-  return annotations.sort((a, b) => a.turnIndex - b.turnIndex)
+  return annotations
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -336,11 +321,7 @@ function hasOnlyTools(turn, tools) {
 }
 /** @param {TurnDetail} turn @returns {boolean} */
 function turnHasError(turn) {
-  for (const tc of turn.toolCalls ?? []) {
-    if (tc.isError) return true
-    if (tc.exitCode !== undefined && tc.exitCode !== null && tc.exitCode !== 0) return true
-  }
-  return false
+  return turn.toolCalls?.some(callFailed) ?? false
 }
 /** @param {TurnDetail} turn @returns {boolean} */
 function isTesting(turn) {
@@ -379,8 +360,7 @@ function extractFailedAttempts(turns) {
 
     for (const tc of turn.toolCalls) {
       currentTools.push(tc.name)
-      const failed = tc.isError || (tc.exitCode !== undefined && tc.exitCode !== null && tc.exitCode !== 0)
-      if (failed && currentTools.length > 0) {
+      if (callFailed(tc) && currentTools.length > 0) {
         if (currentTools.some((t) => WRITE_TOOLS.has(t) || t === 'Bash')) {
           attempts.push({ tools: [...currentTools], turnRange: [startIdx, i] })
         }
@@ -780,12 +760,21 @@ function makeBand(id, label, value, band, flags) {
  * keyed by the WIRE turn index, so it aligns with `TurnVM.index`.
  * @param {TranscriptAnnotation} a
  * @param {TurnDetail[]} turns
+ * @param {number} at  its place in the list: one turn can hold several of a kind
  * @returns {AnnotationVM}
  */
-function patternToVM(a, turns) {
+function patternToVM(a, turns, at) {
   const wireIndex = turns[a.turnIndex]?.index ?? a.turnIndex
-  return { id: `pattern-${a.type}-${a.turnIndex}`, kind: a.type, turn: wireIndex, label: a.label }
+  return { id: `pattern-${a.type}-${a.turnIndex}-${at}`, kind: a.type, turn: wireIndex, label: a.label }
 }
+
+/**
+ * The errors, retries, re-edits and subagents in one unbroken run of turns. A cooked turn carries
+ * every field the detection reads, so the same call serves a wire turn and a loaded one.
+ * @param {TurnDetail[]} turns
+ * @returns {AnnotationVM[]}
+ */
+export const buildPatternAnnotations = (turns) => annotateTranscript(turns).map((a, at) => patternToVM(a, turns, at))
 
 /**
  * Map a raw `TaskGroup` onto the cooked `TaskGroupVM` (1-based index, wire turn
@@ -848,7 +837,7 @@ export function computeTaskGroups(turns) {
  */
 export function computeAnalytics(turns, opts = {}) {
   const phases = detectPhases(turns)
-  const patternAnnotations = annotateTranscript(turns).map((a) => patternToVM(a, turns))
+  const patternAnnotations = buildPatternAnnotations(turns)
   const taskGroups = computeTaskGroups(turns)
   const scorecardBands = assessScorecard(opts.scorecard, opts.medians)
 
