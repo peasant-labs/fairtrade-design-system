@@ -4,6 +4,11 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.15.0
+
+- say which session a source link opens (#442)
+- count from sessions on the code map, and time long transcripts (#433)
+
 ## 0.14.0
 
 - say where a session came from in the part-by-part reader (#434)
