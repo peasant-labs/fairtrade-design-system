@@ -4,7 +4,7 @@ import { frame } from './story-frame.jsx'
 
 /* CommitGraph story. CSF3 under 'in use/' — a realistic source-control history, newest at the
    top. Default carries a feature branch (lane 1) that forks off the main line (lane 0) and merges
-   back, ~9 commits, a few with recorded sessions behind them (filled dots + sparkle), one merge
+   back, ~9 commits, a few with indexed sessions behind them (filled dots + sparkle), one merge
    commit. Linear is the single-lane case. classes + tokens come from CommitGraph.css (imported by
    the component) and src/index.css via .storybook/preview.jsx; the theme toolbar flips data-theme.
    Selection is wired through a small stateful wrapper so the amber active-row treatment is visible. */
