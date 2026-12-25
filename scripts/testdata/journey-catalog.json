@@ -541,7 +541,11 @@
   },
   {
     "project": "dark",
-    "title": "menu-placement.journey.mjs › menu placement: a phone header menu stays in the window"
+    "title": "menu-placement.journey.mjs › menu placement: a phone header menu stays in the window beside every tool"
+  },
+  {
+    "project": "dark",
+    "title": "menu-placement.journey.mjs › menu placement: a phone header menu stays in the window without notes"
   },
   {
     "project": "dark",
@@ -2149,7 +2153,11 @@
   },
   {
     "project": "light",
-    "title": "menu-placement.journey.mjs › menu placement: a phone header menu stays in the window"
+    "title": "menu-placement.journey.mjs › menu placement: a phone header menu stays in the window beside every tool"
+  },
+  {
+    "project": "light",
+    "title": "menu-placement.journey.mjs › menu placement: a phone header menu stays in the window without notes"
   },
   {
     "project": "light",
