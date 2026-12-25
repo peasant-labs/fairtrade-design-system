@@ -745,6 +745,10 @@
   },
   {
     "project": "dark",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that opens its popup after its checks are over"
+  },
+  {
+    "project": "dark",
     "title": "storybook-smoke.journey.mjs › storybook smoke › a story that passes"
   },
   {
@@ -1102,42 +1106,6 @@
   {
     "project": "dark",
     "title": "transcript-nesting.journey.mjs › nested agent insets phone"
-  },
-  {
-    "project": "dark",
-    "title": "transcript-overview.journey.mjs › transcript far turns keep the place in another tab on a desktop"
-  },
-  {
-    "project": "dark",
-    "title": "transcript-overview.journey.mjs › transcript far turns keep the place in another tab on a desktop with motion"
-  },
-  {
-    "project": "dark",
-    "title": "transcript-overview.journey.mjs › transcript far turns keep the place in another tab on a low window"
-  },
-  {
-    "project": "dark",
-    "title": "transcript-overview.journey.mjs › transcript far turns keep their room on a desktop"
-  },
-  {
-    "project": "dark",
-    "title": "transcript-overview.journey.mjs › transcript far turns keep their room on a desktop with motion"
-  },
-  {
-    "project": "dark",
-    "title": "transcript-overview.journey.mjs › transcript far turns keep their room on a low window"
-  },
-  {
-    "project": "dark",
-    "title": "transcript-overview.journey.mjs › transcript far turns land on a desktop"
-  },
-  {
-    "project": "dark",
-    "title": "transcript-overview.journey.mjs › transcript far turns land on a desktop with motion"
-  },
-  {
-    "project": "dark",
-    "title": "transcript-overview.journey.mjs › transcript far turns land on a low window"
   },
   {
     "project": "dark",
@@ -2289,6 +2257,10 @@
   },
   {
     "project": "light",
+    "title": "storybook-smoke.journey.mjs › storybook smoke › a story that opens its popup after its checks are over"
+  },
+  {
+    "project": "light",
     "title": "storybook-smoke.journey.mjs › storybook smoke › a story that passes"
   },
   {
@@ -2646,42 +2618,6 @@
   {
     "project": "light",
     "title": "transcript-nesting.journey.mjs › nested agent insets phone"
-  },
-  {
-    "project": "light",
-    "title": "transcript-overview.journey.mjs › transcript far turns keep the place in another tab on a desktop"
-  },
-  {
-    "project": "light",
-    "title": "transcript-overview.journey.mjs › transcript far turns keep the place in another tab on a desktop with motion"
-  },
-  {
-    "project": "light",
-    "title": "transcript-overview.journey.mjs › transcript far turns keep the place in another tab on a low window"
-  },
-  {
-    "project": "light",
-    "title": "transcript-overview.journey.mjs › transcript far turns keep their room on a desktop"
-  },
-  {
-    "project": "light",
-    "title": "transcript-overview.journey.mjs › transcript far turns keep their room on a desktop with motion"
-  },
-  {
-    "project": "light",
-    "title": "transcript-overview.journey.mjs › transcript far turns keep their room on a low window"
-  },
-  {
-    "project": "light",
-    "title": "transcript-overview.journey.mjs › transcript far turns land on a desktop"
-  },
-  {
-    "project": "light",
-    "title": "transcript-overview.journey.mjs › transcript far turns land on a desktop with motion"
-  },
-  {
-    "project": "light",
-    "title": "transcript-overview.journey.mjs › transcript far turns land on a low window"
   },
   {
     "project": "light",
