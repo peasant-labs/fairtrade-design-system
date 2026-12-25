@@ -2375,7 +2375,7 @@
   /* a tab, a segment and a turn chip keep their label on one line; a narrow strip scrolls instead */
   .txn-tab { padding: var(--sp-3) 2px; white-space: nowrap; }
   .txn-tab .cnt { font-variant-numeric: tabular-nums; }
-  .txn-diffs .bs-seg-opt, .txn-viewtoggle .bs-seg-opt { flex: none; white-space: nowrap; }
+  .txn-list-head .bs-seg-opt, .txn-viewtoggle .bs-seg-opt { flex: none; white-space: nowrap; }
 
   /* ---- body grid: center + right rail ---- */
   /* split layout: outline (user turns) | transcript | filters. each side rail collapses to a thin strip
@@ -2450,7 +2450,7 @@
   .txn-list-empty { margin: 0; padding: var(--sp-5) var(--sp-4); max-inline-size: var(--measure-prose); font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink-2); }
   .txn-trace-loading { flex: 1 1 auto; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); min-width: 0; }
   .txn-trace-loading .pub-track { flex: 0 1 200px; }
-  .txn-viewtoggle { height: var(--control-h-sm); }
+  .txn-viewtoggle, .txn-app:not(.txn-compact) .txn-list-head .bs-seg { height: var(--control-h-sm); }
 
   /* positioned, so the hidden turn headings inside it scroll with it and stretch nothing outside */
   .txn-stream { position: relative; flex: 1; min-height: 0; overflow: auto; padding: var(--sp-3) var(--sp-4) var(--sp-7); }

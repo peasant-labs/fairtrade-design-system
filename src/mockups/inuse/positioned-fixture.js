@@ -29,7 +29,7 @@ const START = Date.parse('2026-11-12T09:00:00Z')
 export const PositionedDemoScenario = Object.freeze({
   Open: 'open', Far: 'far', History: 'history', NoNumber: 'nonumber', Busy: 'busy', Stale: 'stale',
   Denied: 'denied', Unavailable: 'unavailable', Failed: 'failed', Malformed: 'malformed', Network: 'network', Loading: 'loading',
-  Waiting: 'waiting', Short: 'short', NoEdits: 'noedits', Outcomes: 'outcomes', NoAnswer: 'noanswer',
+  Waiting: 'waiting', Short: 'short', NoEdits: 'noedits', Outcomes: 'outcomes', NoAnswer: 'noanswer', Files: 'files',
 })
 export const POSITIONED_DEMO_SCENARIOS = Object.freeze(Object.values(PositionedDemoScenario))
 
@@ -97,6 +97,30 @@ function outcomeTurns() {
     reply(2, 'Sending three helpers.', [helper('h1', 'Find the fetch set'), helper('h2', 'Find the landing rule'), helper('h3', 'Find the history section')]),
     reply(3, LIST_REPLY),
   ]
+}
+
+/** The files each prompt of the files session changed: two folders, and one file most of them share. */
+const FILE_PROMPTS = [
+  ['Water only the zones that stayed dry.', ['scheduler/zones.py', 'scheduler/weather.py']],
+  ['Cover the new rule.', ['scheduler/zones.py', 'tests/test_zones.py']],
+  ['Say in the command line why a zone was skipped.', ['scheduler/zones.py', 'scheduler/weather.py', 'scheduler/cli.py', 'tests/test_rain.py']],
+  ['Add the skipped zones to the daily report.', ['scheduler/report.py']],
+]
+
+/** Four prompts, each answered with one edit in every file it names. */
+function fileTurns() {
+  const at = (index) => new Date(START + index * 47_000).toISOString()
+  return FILE_PROMPTS.flatMap(([content, files], prompt) => [
+    { index: prompt * 2, role: 'user', depth: 0, entryType: 'text', content, timestamp: at(prompt * 2) },
+    { index: prompt * 2 + 1, role: 'assistant', depth: 0, entryType: 'text', content: 'Done.', timestamp: at(prompt * 2 + 1), toolCalls: files.map((file, index) => ({ id: `call-${prompt}-${index}`, name: 'Edit', arguments: JSON.stringify({ file_path: file, old_string: 'dry = True', new_string: 'dry = rain < 8' }), result: '' })) },
+  ])
+}
+
+/** The sessions that are written out turn by turn. */
+const RECORDED = {
+  [PositionedDemoScenario.Outcomes]: outcomeTurns,
+  [PositionedDemoScenario.NoAnswer]: () => outcomeTurns().slice(0, 1),
+  [PositionedDemoScenario.Files]: fileTurns,
 }
 
 /** What each short session's header says about tokens. 0 is what a server sends when nobody counted. */
@@ -175,7 +199,7 @@ function buildPartition({ tasks = 0, recorded = [], segmentRows, partition, cont
  * @param {{ delayMs?: number, mutateBody?: (name: string, body: object) => object }} [options]
  */
 export function buildPositionedDemo(scenario = 'open', { delayMs = 30, mutateBody } = {}) {
-  const recorded = scenario === PositionedDemoScenario.Outcomes ? outcomeTurns() : scenario === PositionedDemoScenario.NoAnswer ? outcomeTurns().slice(0, 1) : undefined
+  const recorded = RECORDED[scenario]?.()
   const short = !!recorded || scenario === PositionedDemoScenario.Short || scenario === PositionedDemoScenario.NoEdits
   const segmentRows = short ? SHORT_TASKS * ROWS_PER_SEGMENT : ROWS_PER_SEGMENT
   const main = buildPartition({

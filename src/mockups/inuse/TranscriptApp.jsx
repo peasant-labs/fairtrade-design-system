@@ -768,7 +768,7 @@ import { readingPayload } from './reading-fixture.js'
 import { buildLargeRunModel, buildSegmentsModel } from './segments-fixture.js'
 import YAML from 'yaml'
 import sourceRowsText from '../../../scripts/testdata/transcript-source-rows.yaml?raw'
-import { buildPositionedDemo, POSITIONED_DEMO_SCENARIOS } from './positioned-fixture.js'
+import { buildPositionedDemo, PositionedDemoScenario, POSITIONED_DEMO_SCENARIOS } from './positioned-fixture.js'
 import { usePositionedTranscript, PositionedLanding } from '../../ui/transcript/positioned-read.js'
 import nestingSource from '../../../scripts/testdata/transcript-nesting.yaml?raw'
 import { integrityBoundProps } from './integrity-fixture.js'
@@ -851,7 +851,8 @@ const SOURCE_CALLBACKS = { onNavigateRelationship: () => window.location.assign(
    open, far (a deep link far from the opening run), history (the earlier section open), nonumber
    (a row the server sent no number for), loading (one segment never lands), waiting (none lands),
    short (a session that is all here), noedits (a short one that only reads), outcomes (commands that
-   ended in every way, helpers and lists), noanswer (a prompt nobody answered), and busy, stale, denied,
+   ended in every way, helpers and lists), noanswer (a prompt nobody answered), files
+   (prompts that share files, with its graphs), and busy, stale, denied,
    unavailable, failed, malformed and network. `&source=<case>` adds a named case of
    transcript-source-rows.yaml, the rows that say where the session came from, and opens at the top
    where they are. The host-owned landing line is drawn the way a host does it, in the prelude. */
@@ -879,6 +880,7 @@ function PositionedTranscriptDemo({ theme }) {
       capabilities={CAPABILITIES}
       streamPrelude={prelude}
       showOutcome={false}
+      showGraphs={scenario === PositionedDemoScenario.Files}
     />
   )
 }

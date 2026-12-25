@@ -17,14 +17,16 @@ const checks = {
     const seen = {}
     const look = async (name) => {
       await settled(page)
-      const box = await zen.boundingBox()
-      seen[name] = `${Math.round(box.x)},${Math.round(box.y - (await view.locator('.txn-center').boundingBox()).y)}`
       const covers = await zen.evaluate((node) => {
         const at = node.getBoundingClientRect()
         return [...document.querySelectorAll('.txn-center :is(.txn-stream, .txn-highlights, .txn-diffs, .txn-files, .txn-annotations, .txn-list-empty, .txn-graphslot)')]
           .filter((list) => { const box = list.getBoundingClientRect(); return box.width > 0 && box.bottom > at.top && box.top < at.bottom && box.right > at.left && box.left < at.right }).map((list) => list.className)
       })
       expect(covers, `${context}: on ${name} the switch covers nothing`).toEqual([])
+      await expect(view.locator('.txn-trace-head .txn-zen-control'), `${context}: on ${name} the switch is in the head`).toBeVisible()
+      const [box, column] = [await zen.boundingBox(), await view.locator('.txn-center').boundingBox()]
+      const head = await view.locator('.txn-trace-head').filter({ visible: true }).boundingBox()
+      seen[name] = `${Math.round(column.x + column.width - box.x - box.width)} from the end, ${Math.round(box.y - head.y)} down a head of ${Math.round(head.height)}`
     }
     for (const name of row.tabs) { await tabOf(view, name).click(); await look(name) }
     await tabOf(view, row.trace).click()
@@ -36,6 +38,7 @@ const checks = {
     await tabOf(view, row.tab).click()
     const edited = row.row === 'last edited'
     const target = edited ? view.locator('.txn-file-cell').filter({ has: page.locator('.lucide-pencil') }).last() : view.locator('.txn-hl-card').filter({ hasText: row.row }).first()
+    await expect(target, `${context}: ${row.tab} lists it`).toBeVisible()
     const path = edited ? (await target.getAttribute('aria-label')).split(', ')[0] : null
     await target.click()
     await expect(tabOf(view, row.opens), context).toHaveAttribute('aria-selected', 'true')

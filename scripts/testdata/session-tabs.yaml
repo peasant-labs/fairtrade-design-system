@@ -1,6 +1,6 @@
 # What only a real layout shows about the tabs beside the trace, on the built demo in both themes.
 # Checked by scripts/journey/session-tabs.journey.mjs.
-#   zen     the zen switch is in the same place on every tab and in graphs, and covers no content.
+#   zen     the zen switch has the same place in the head of every tab and of graphs, and covers no content.
 #   click   a click in one tab ends in another with what was clicked in view.
 #   counts  what was done to a file is on one line, inside its cell, and its name is beside its icon.
 #   lists   an ordered, a nested and an unordered list in a message each show their markers, in order.
@@ -10,6 +10,6 @@ cases:
   - {name: the zen switch keeps one place in a long session, kind: zen, query: transcript=ledger-long, width: 1280, trace: full trace, tabs: [highlights, full trace, diffs, files, annotations]}
   - {name: a file opens at its diff, kind: click, query: transcript=ledger-long, width: 1440, tab: files, row: last edited, opens: diffs}
   - {name: a failed command opens at its turn, kind: click, query: transcript=positioned&read=short, width: 1440, tab: highlights, row: Bash failed, opens: full trace, turn: turn-9}
-  - {name: names stay clear of the lines, kind: labels, query: transcript=ledger-long, width: 1440, graph: effort}
+  - {name: names stay clear of the lines, kind: labels, query: transcript=positioned&read=files, width: 1440, graph: effort}
   - {name: lists in a message show their markers, kind: lists, query: transcript=positioned&read=outcomes, width: 1440, markers: [decimal, circle, disc]}
   - {name: what was done to a file stays in one piece on a phone, kind: counts, query: transcript=positioned&read=short, width: 390, tab: files}

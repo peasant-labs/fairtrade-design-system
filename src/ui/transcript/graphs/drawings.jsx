@@ -83,7 +83,7 @@ export function EffortGraph({ topics, width, picked, onPick }) {
         const names = [fit(topic.label, 136), weight(topic) || counted(topic.steps.length, 'prompt')], plate = Math.max(...names.map(textWidth)) + 8
         return (
         <Mark key={topic.id} name={`${topic.title}, ${[weight(topic), counted(topic.steps.length, 'prompt')].filter(Boolean).join(', ')}`} picked={isPicked(topic, picked)} lit={litOf(topic, picked)} onPick={() => onPick(topic)}>
-          <rect className="txn-gr-plate" x={x - plate / 2} y={y + 29} width={plate} height={37} />
+          <rect className="txn-gr-plate" x={x - plate / 2} y={y + 27} width={plate} height={39} />
           <rect className="txn-gr-hit" x={x - 70} y={y - 28} width={140} height={94} />
           <rect className="txn-gr-fill" x={x - size / 2} y={y - size / 2} width={size} height={size} />
           <text data-label="" x={x} y={y + 42} textAnchor="middle">{names[0]}</text>
