@@ -1,0 +1,12 @@
+# Where an open menu is, measured in a real layout in both themes. Checked by
+# scripts/journey/menu-placement.journey.mjs. `on` is the page that is opened: the built demo or a story.
+#   inset  the menu would run off the window, so it moves inside the page inset (16px) on both sides.
+#          On a phone the header's menu is in the tools the `opener` button shows.
+#   stays  the menu fits, so its `align` edge is exactly the edge of its button.
+cases:
+  - {name: a phone header menu stays in the window, on: demo, query: transcript=ledger&bar=published, opener: transcript tools, menu: more, align: end, widths: [320, 360, 390], place: inset}
+  - {name: an end menu at the left edge moves in, on: story, menu: 'left, end', align: end, widths: [320, 360, 390], place: inset}
+  - {name: a start menu at the right edge moves in, on: story, menu: 'right, start', align: start, widths: [320, 360, 390], place: inset}
+  - {name: a start menu that fits stays at its button, on: story, menu: 'left, start', align: start, widths: [320, 390, 1440], place: stays}
+  - {name: an end menu that fits stays at its button, on: story, menu: 'right, end', align: end, widths: [320, 390, 1440], place: stays}
+  - {name: a desktop header menu stays at its button, on: demo, query: transcript=ledger&bar=published, menu: more, align: end, widths: [1440], place: stays}

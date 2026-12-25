@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import BrandMark from './BrandMark.jsx'
 
@@ -10,6 +10,9 @@ import BrandMark from './BrandMark.jsx'
    useEffect: click/Down/Up opens (Down -> first item, Up -> last), arrows move between enabled
    items, Home/End jump, Esc/Tab/outside-click close, and Esc returns focus to the trigger.
    reuses the .menu-* styles with zero new css. */
+
+// an open menu keeps this far from the sides of the window: the page inset, in pixels
+const INSET = 16
 
 /**
  * @typedef {Object} MenuItem
@@ -92,6 +95,25 @@ export default function Menu({ label, items = [], align = 'start', caption, defa
     document.addEventListener('mousedown', onDocDown)
     return () => document.removeEventListener('mousedown', onDocDown)
   }, [open])
+
+  /* a menu lines up with its button, and moves sideways only when that puts it outside the page
+     inset. A button can be nearer the edge than the inset, and then its own edge is the limit. The
+     move is a margin, so it never fights the menuIn slide. */
+  useLayoutEffect(() => {
+    const pop = menuRef.current, trigger = triggerRef.current
+    if (!open || !pop || !trigger) return undefined
+    const place = () => {
+      pop.style.marginInline = ''
+      const box = pop.getBoundingClientRect(), button = trigger.getBoundingClientRect()
+      const first = Math.min(INSET, button.left), last = Math.max(document.documentElement.clientWidth - INSET, button.right)
+      const move = Math.round(Math.max(first - box.left, Math.min(0, last - box.right)))
+      // the edge that `align` pins is moved by its own margin, and the other margin keeps the width
+      if (move) pop.style.marginInline = `${move}px ${-move}px`
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [open, align])
 
   const onTriggerClick = (e) => {
     e.preventDefault()

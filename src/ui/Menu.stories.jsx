@@ -68,6 +68,25 @@ export const IconOnly = {
   },
 }
 
+/* two buttons at each side of the window, one menu opening towards the middle and one towards the
+   edge. A menu stays lined up with its button when it fits, and moves inside the page inset when not. */
+export const AtTheEdges = {
+  name: 'at the edges of the window',
+  decorators: frame('full'),
+  parameters: { layout: 'fullscreen' },
+  render: () => {
+    const items = [{ label: 'copy link', icon: Share2 }, { label: 'copy as markdown', icon: Copy }]
+    return (
+      <div style={{ display: 'flex', gap: 'var(--sp-2)', padding: 'var(--sp-3)', minHeight: 'calc(var(--sp-8) * 4)' }}>
+        <Menu icon={MoreHorizontal} ariaLabel="left, start" align="start" items={items} />
+        <Menu icon={MoreHorizontal} ariaLabel="left, end" align="end" items={items} />
+        <span style={{ marginInlineStart: 'auto' }}><Menu icon={MoreHorizontal} ariaLabel="right, start" align="start" items={items} /></span>
+        <Menu icon={MoreHorizontal} ariaLabel="right, end" align="end" items={items} />
+      </div>
+    )
+  },
+}
+
 export const Providers = {
   args: {
     label: 'route to provider',

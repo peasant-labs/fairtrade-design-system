@@ -1,0 +1,7 @@
+requiredCaseNames:
+  - a phone header menu stays in the window
+  - an end menu at the left edge moves in
+  - a start menu at the right edge moves in
+  - a start menu that fits stays at its button
+  - an end menu that fits stays at its button
+  - a desktop header menu stays at its button
