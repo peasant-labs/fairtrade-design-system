@@ -12,9 +12,14 @@ const pages = {
   demo: (row, theme) => `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}/?fb=off&app=transcript&${row.query}&theme=${theme}#inuse`,
   story: (row, theme) => `http://localhost:${process.env.JOURNEY_SB_PORT || 6017}/iframe.html?id=overlays-menu--at-the-edges&viewMode=story&globals=theme:${theme}`,
 }
+/* how far the menu's lined-up side is from the same side of its button */
+const apart = {
+  start: (box, button) => box.x - button.x,
+  end: (box, button) => box.x + box.width - button.x - button.width,
+}
 const places = {
   inset: ({ box, width }) => box.x >= INSET && box.x + box.width <= width - INSET,
-  stays: ({ box, button, row }) => Math.abs(row.align === 'end' ? box.x + box.width - button.x - button.width : box.x - button.x) <= 1,
+  stays: ({ box, button, row }) => Math.abs(apart[row.align](box, button)) <= 1,
 }
 
 for (const row of fixture.cases) {

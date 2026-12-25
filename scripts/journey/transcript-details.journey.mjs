@@ -54,9 +54,10 @@ const checks = {
     }
   },
   async handle({ page, view, row, context }) {
-    const handle = view.getByRole('separator', { name: 'reading width' }), grid = view.locator('.txn-body-grid')
+    const handle = view.locator('.txn-reader-handle'), grid = view.locator('.txn-body-grid')
+    const toggles = { open: (side) => `.txn-rail-strip-${side} .txn-rail-reopen`, closed: (side) => `.txn-rail-${side} .txn-rail-collapse` }
     const setRail = async (side, state) => {
-      if (await grid.getAttribute(`data-${side}-rail`) !== state) await view.locator(state === 'open' ? `.txn-rail-strip-${side} .txn-rail-reopen` : `.txn-rail-${side} .txn-rail-collapse`).click()
+      if (await grid.getAttribute(`data-${side}-rail`) !== state) await view.locator(toggles[state](side)).click()
       await expect(grid).toHaveAttribute(`data-${side}-rail`, state)
     }
     const setRails = async (mix) => { const [turns, filters] = mix.split('/'); await setRail('left', turns); await setRail('right', filters); await settled(page) }
