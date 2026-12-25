@@ -235,10 +235,10 @@ export function DefaultMapLegend() {
         <span className="gmp-map-swatch" aria-hidden="true" /> code area (folder or file)
       </span>
       <span className="gmp-legend-item gmp-legend-dim">
-        <span className="gmp-map-swatch gmp-map-swatch--empty" aria-hidden="true" /> no saved
-        session behind it
+        <span className="gmp-map-swatch gmp-map-swatch--empty" aria-hidden="true" /> no indexed
+        session
       </span>
-      <span className="gmp-legend-item gmp-legend-dim">brighter = more of it built with AI on record</span>
+      <span className="gmp-legend-item gmp-legend-dim">brighter = more of it from indexed sessions</span>
       <span className="gmp-legend-item gmp-legend-dim">
         <span className="gmp-map-swatch gmp-map-swatch--edge" aria-hidden="true" /> one area uses another
       </span>

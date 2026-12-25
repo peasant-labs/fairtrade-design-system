@@ -18,7 +18,7 @@ import './CommitGraph.css'
    per-lane HUE. Lanes are told apart by INK WEIGHT and dash pattern, never colour: lane 0 +
    commit edges stroke var(--rule-strong); branch lanes stroke var(--rule); merge stubs are
    dashed var(--rule). A commit node is a square dot — FILLED (amber when selected, else ink)
-   if a recorded session is behind it, HOLLOW (border only) otherwise — and a session also flies
+   if an indexed session is behind it, HOLLOW (border only) otherwise — and a session also flies
    a tiny sparkle so the signal never rides on fill alone. The single sanctioned accent is amber,
    scarce, for the active/selected row. tokens only, hairline, mono, calm. */
 
@@ -233,7 +233,7 @@ export default function CommitGraph({
   return (
     <div ref={rootRef} className={cls} role="list" aria-label={label} {...rest}>
       {sessionLanes && sessionLanes.length > 0 && (
-        <div className="cg-session-spine" role="listitem" aria-label="recorded sessions" style={{ gridTemplateColumns: `repeat(${sessionLanes.length}, minmax(0, 1fr))` }}>
+        <div className="cg-session-spine" role="listitem" aria-label="indexed sessions" style={{ gridTemplateColumns: `repeat(${sessionLanes.length}, minmax(0, 1fr))` }}>
           {sessionLanes.map((session) => (
             <SessionLane
               key={session.sessionId}

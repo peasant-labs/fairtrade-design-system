@@ -308,5 +308,5 @@ function formatCount(value) {
 function formatCoverage(recorded, total) {
   const denominator = Number(total) || 0
   if (denominator <= 0) return 'no coverage data'
-  return `${Math.round(((Number(recorded) || 0) / denominator) * 100)}% ai-built`
+  return `${Math.round(((Number(recorded) || 0) / denominator) * 100)}% from sessions`
 }

@@ -244,7 +244,7 @@
   /* coverage line + micro-bar */
   .gmp-coverage { display: flex; flex-direction: column; gap: var(--sp-2); }
   .gmp-coverage-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-2); }
-  /* the "files built with ai" label takes the remaining width (and ellipsises if pinched); the percentage
+  /* the "files from sessions" label takes the remaining width (and ellipsises if pinched); the percentage
      never shrinks or breaks, so "35%" stays on one line instead of dropping the "%" below "35". */
   .gmp-coverage-top > .label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .gmp-coverage-pct { flex: none; white-space: nowrap; color: var(--ink-strong); font-weight: 600; }

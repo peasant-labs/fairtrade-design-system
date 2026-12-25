@@ -12,6 +12,7 @@ requiredCaseNames:
   - settings describes enabled and blocked rules
   - transcript turn totals and phases agree
   - changes legend is literal
+  - code map legend says what its shading counts
   - local transcript replaces archived app name
   - village title follows transcript fixture
   - direct publish success also sets published bar
@@ -104,7 +105,7 @@ mutations:
     expectedDiagnostic: transcript turn totals and phases agree
   - name: metaphorical changes legend
     file: src/ui/graph/Changes.jsx
-    find: 'a star marks a recorded session'
+    find: 'a star marks an indexed session'
     replace: 'a filled dot also flies a sparkle'
     expectedDiagnostic: changes legend is literal
   - name: archived app title

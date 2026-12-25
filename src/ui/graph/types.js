@@ -62,7 +62,7 @@
        linesAdded, linesRemoved
        filesChanged — authoritative changed-file count (passed through from the
          matching ChangeSummary row; backs the caption/totals "N files touched")
-       outputTokens — SUM of output_tokens over bound sessions (backs "ai wrote N tokens")
+       outputTokens — SUM of output_tokens over bound sessions (backs "sessions wrote N tokens")
      PRESENT (optional):
        costUsd
      DERIVED (in the component, from the payload — no extra field):

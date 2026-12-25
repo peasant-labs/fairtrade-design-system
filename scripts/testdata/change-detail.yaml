@@ -34,7 +34,7 @@ cases:
       caption: '1 session, 1 possibly related'
       sessions: [[claude-code, Read the whole ledger archive., 'dec 22, 2025', null], [codex, Fix the rounding., null, possibly related]]
       open: s1
-      lines: [ai wrote 12.4k tokens, across 2 sessions, the sessions behind it]
+      lines: [sessions wrote 12.4k tokens, across 2 sessions, the sessions behind it]
       absent: [≈, conversation, recorded work]
   - name: a host that cannot publish shows no publish button
     host: []
