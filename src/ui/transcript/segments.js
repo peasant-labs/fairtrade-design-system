@@ -21,7 +21,7 @@
    a segment read; the truncation notice and the mounted-card bound read them. */
 
 import { isConversationTurn } from '@peasant-labs/schema'
-import { buildDiffs, buildFiles, buildHighlights, buildToolGroupCounts } from './adapter.js'
+import { buildDiffs, buildFiles, buildHighlights, buildToolGroupCounts, indexAnnotations } from './adapter.js'
 import { buildPatternAnnotations } from './analytics.js'
 import { TurnContentState } from './view-model.js'
 import { formatInteger } from '../format.js'
@@ -633,11 +633,13 @@ export function loadedLists(directory, regions, { phases = [], git } = {}) {
     start: regions[0]?.firstSegment === 0 && held.has(regions[0].turns[0]?.index),
     end: directory?.complete !== false && regions.at(-1)?.lastSegment === last && held.has(regions.at(-1).turns.at(-1)?.index),
   }
+  const annotations = runs.flatMap((run) => buildPatternAnnotations(run).map((found) => ({ ...found, id: `${found.id}-${found.turn}` })))
   return {
     files: buildFiles(turns),
     diffs: buildDiffs(turns),
     highlights: buildHighlights(turns, phases, git, reaches).filter((highlight) => held.has(highlight.turn)),
-    annotations: runs.flatMap((run) => buildPatternAnnotations(run).map((found) => ({ ...found, id: `${found.id}-${found.turn}` }))),
+    annotations,
+    annotationsByTurn: indexAnnotations(annotations),
     whole: regions.length === 1 && reaches.start && reaches.end && turns.length === regions[0].turns.length,
   }
 }

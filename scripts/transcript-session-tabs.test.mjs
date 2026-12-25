@@ -66,6 +66,14 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       report.check(open === want.open, `${row.name}: ${command}, opened, says ${open}, not ${want.open}`)
       report.check(!!badge?.matches('.txn-exit-failed') === want.failed, `${row.name}: ${command}, opened, ${want.failed ? 'does not look failed' : 'looks failed'}`)
     }
+    for (const [name, want] of Object.entries(row.filtered ?? {})) {
+      const box = () => [...view.container.querySelectorAll('.txn-filters label, .txn-filters [role="checkbox"]')].find((node) => text(node).startsWith(name))
+      const press = () => view.go(box().querySelector('input') ?? box())
+      await press()
+      const left = [...view.container.querySelectorAll('.txn-stream [id^="turn-"]')].map((node) => node.id)
+      report.check(same(left, want), `${row.name}: with only ${name} ticked the trace holds ${JSON.stringify(left)}`)
+      await press()
+    }
     for (const [name, line] of Object.entries(row.heads ?? {})) {
       await view.go(view.tabOf(name))
       const said = text(view.container.querySelector('.txn-list-empty')) || text(view.container.querySelector('.txn-list-head [role="status"]') ?? view.container.querySelector('.txn-list-head .txn-trace-count'))
@@ -100,6 +108,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     report.check(selected.startsWith(row.opens), `${row.name}: opened ${selected}`)
     const landed = !row.lands.startsWith('turn-') ? text(window.document.activeElement?.querySelector?.('.txn-fg-path')) : view.container.querySelector('.txn-active')?.closest('[id^="turn-"]')?.id
     report.check(landed === row.lands, `${row.name}: landed on ${landed || 'nothing'}, not ${row.lands}`)
+    const current = [...view.container.querySelectorAll('.txn-rail-turn[aria-current="true"] b')].map(text)
+    report.check(same(current, [row.rail]), `${row.name}: the rail marks ${JSON.stringify(current)}, not ${row.rail}`)
     await view.unmount()
   }
 
@@ -115,13 +125,16 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     await view.unmount()
   }
 
+  const callOf = (word) => { const name = word.replace('!', ''); return { id: name, name, group: 'other', filePath: 'src/a.js', ...(word.endsWith('!') ? { isError: true } : {}) } }
+  const plainTurns = { prompt: { role: 'user', content: 'a prompt' }, says: { role: 'assistant', content: 'a message' } }
+  const turnOf = (said) => plainTurns[said] ?? { role: 'assistant', content: '', depth: said.startsWith('>') ? 1 : 0, toolCalls: said.split(' ').filter((word) => word !== '>').map(callOf) }
   for (const row of fixture.runCases) {
     let index = 0
     const segments = row.segments.map((segment) => ({
       index: segment.index,
       turns: [
         ...(segment.talk ? [{ role: 'user', content: 'a prompt' }] : []),
-        ...segment.calls.map((name) => ({ role: 'assistant', content: '', toolCalls: [{ id: name, name, group: 'other', filePath: 'src/a.js', ...(segment.failed ? { isError: true } : {}) }] })),
+        ...segment.turns.map(turnOf),
         ...(segment.talk ? [{ role: 'assistant', content: 'a reply' }] : []),
       ].map((turn) => ({ index: index++, depth: 0, annotations: [], toolCalls: [], ...turn, ...(segment.loading ? { contentState: 'loading' } : {}) })),
     }))

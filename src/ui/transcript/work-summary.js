@@ -119,6 +119,22 @@ export function callEnding(call) {
 }
 
 /**
+ * Whether these turns can say how their calls ended: one call recorded a failure or an exit code, or
+ * there is no call. Harnesses record failures differently and some not at all, so without either the
+ * absence of a failure is unknown, not a success.
+ * @param {readonly { toolCalls?: readonly { isError?: boolean, exitCode?: number | null }[] }[]} turns
+ * @returns {boolean}
+ */
+export function endingsRecorded(turns) {
+  let calls = 0
+  for (const turn of turns) for (const call of turn.toolCalls ?? []) {
+    if (callEnding(call) !== null) return true
+    calls += 1
+  }
+  return calls === 0
+}
+
+/**
  * Summarize one turn's tool calls.
  * @param {ToolCallVM[]} [tools]
  * @returns {WorkSummary}

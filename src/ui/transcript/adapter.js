@@ -738,7 +738,7 @@ function mapEntryAnnotations(annotations) {
  * @param {AnnotationVM[]} entryAnns
  * @returns {Record<number, AnnotationVM[]>}
  */
-function indexAnnotations(patternAnns, entryAnns) {
+export function indexAnnotations(patternAnns, entryAnns = []) {
   /** @type {Record<number, AnnotationVM[]>} */
   const byTurn = {}
   for (const a of patternAnns) {

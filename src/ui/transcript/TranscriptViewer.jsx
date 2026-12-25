@@ -17,6 +17,7 @@ import { Presentation } from './state-capabilities.js'
 import ProviderIcon from '../ProviderIcon.jsx'
 import { transcriptHeadingLevel } from './heading.js'
 import { MarkdownContext } from './markdown-context.js'
+import { endingsRecorded } from './work-summary.js'
 import { formatDurationMins, formatDurationMs } from './time.js'
 import { DEFAULT_TRANSCRIPT_FILTERS, categoryCounts, filtersActive as countActiveFilters, projectTurn } from './filters.js'
 import { actionGroups } from './action-groups.js'
@@ -220,7 +221,10 @@ const TAB_ORDER = /** @type {const} */ (['highlights', 'trace', 'diffs', 'files'
 const TAB_LABEL = { highlights: 'highlights', trace: 'full trace', diffs: 'diffs', files: 'files', annotations: 'annotations' }
 /* what an empty tab says it has none of */
 const TAB_EMPTY = { highlights: 'no highlights', diffs: 'no edits', files: 'no files read or changed', annotations: 'no errors, retries, re-edits or subagents' }
+/** The same for a session where nothing says whether its calls worked: it says nothing about failures. */
+const NO_REEDITS = 'no re-edits or subagents'
 const NONE = Object.freeze([])
+const NO_INDEX = Object.freeze({})
 const countOf = (count, one) => `${formatInteger(count)} ${count === 1 ? one : `${one}s`}`
 /** "1 read, 2 edits": what was done to a file. */
 const fileUses = (file) => [[file.reads, 'read'], [file.edits, 'edit'], [file.writes, 'write'], [file.deletes, 'delete']].filter(([count]) => count > 0).map(([count, one]) => countOf(count, one)).join(', ')
@@ -243,7 +247,7 @@ function tokensCounted(session, whole, turns) {
 /* annotation kind → label + glyph + tooltip. */
 const ANNOTATION_META = {
   error: { label: 'error', icon: AlertTriangle, chip: 'chip-err', tip: 'a tool returned an error or a non-zero exit code' },
-  retry: { label: 'retry', icon: RefreshCw, chip: 'chip-warn', tip: 'a tool ran again after it had just failed twice' },
+  retry: { label: 'retry', icon: RefreshCw, chip: 'chip-warn', tip: 'two or more calls failed in a row' },
   revert: { label: 're-edit', icon: RotateCcw, chip: 'chip-warn', tip: 'a file was edited again after an earlier change' },
   subagent: { label: 'subagent', icon: CornerDownRight, chip: '', tip: 'a subagent was started here' },
 }
@@ -941,7 +945,9 @@ export default function TranscriptViewer({
   const highlights = loaded?.highlights ?? vm?.highlights ?? NONE
   /* a list from a part of the session is not the session's: its count says so, and an empty one is
      not yet a zero */
+  const annotationsByTurn = loaded?.annotationsByTurn ?? vm?.filterIndex?.annotationsByTurn ?? NO_INDEX
   const listsWhole = !loaded || loaded.whole
+  const endingsKnown = useMemo(() => endingsRecorded(turns), [turns])
   const scorecardBands = vm?.analytics?.scorecardBands ?? []
   // eslint-disable-next-line react-hooks/exhaustive-deps -- stabilizing empty commits would stop visible and system-hidden turn projections recomputing when commits are absent
   const commits = session?.git?.commits ?? []
@@ -983,7 +989,7 @@ export default function TranscriptViewer({
     const { checkpoint } = filters
     const selCommit = checkpoint !== 'all' ? commits.find((c) => c.shortHash === checkpoint || c.hash === checkpoint) : null
     const ctx = {
-      annotationsByTurn: vm?.filterIndex?.annotationsByTurn ?? {},
+      annotationsByTurn,
       checkpointTurn: selCommit?.turn ?? null, // adapter-joined anchor; scopes only when present
     }
     const sourceFiltersMatch = searchReveal?.sourceIndex != null && searchReveal.filterFingerprint === filterFingerprint(filters)
@@ -1005,7 +1011,7 @@ export default function TranscriptViewer({
       const base = projected ?? { ...t, content: '', displayContent: '', thinking: undefined, toolCalls: [] }
       return { ...base, toolCalls: [...(base.toolCalls ?? []), call].sort((a, b) => a.sourceIndex - b.sourceIndex) }
     }).filter((t) => t != null)
-  }, [turns, filters, commits, vm, searchReveal, systemReveal, session.id])
+  }, [turns, filters, commits, annotationsByTurn, searchReveal, systemReveal, session.id])
   const actionLayout = useMemo(() => actionGroups(turns, visibleTurns), [turns, visibleTurns])
 
   /* Conversation turns. Every turn COUNT reports this set, and the contract owns the
@@ -1158,13 +1164,13 @@ export default function TranscriptViewer({
     const { checkpoint } = filters
     const selCommit = checkpoint !== 'all' ? commits.find((c) => c.shortHash === checkpoint || c.hash === checkpoint) : null
     const ctx = {
-      annotationsByTurn: vm?.filterIndex?.annotationsByTurn ?? {},
+      annotationsByTurn,
       checkpointTurn: selCommit?.turn ?? null,
     }
     const revealFilters = { ...filters, categories: { ...filters.categories, system: true } }
     const shown = new Set(visibleTurns.map((turn) => turn.index))
     return turns.map((turn) => projectTurn(turn, revealFilters, ctx)).filter((turn) => turn != null && !shown.has(turn.index))
-  }, [turns, filters, commits, vm, visibleTurns])
+  }, [turns, filters, commits, annotationsByTurn, visibleTurns])
   const readerAnchor = useReaderWidthAnchor({ readerPx, scrollRef, activeTurnRef, turnRefs, actionRefs, actionLayout, visibleTurns, ledger, sessionId: session.id, tab, viewMode, searchOpen, onSettle: () => { if (scrollRef.current) syncScrollChrome(scrollRef.current) } })
   const turnNotes = useTurnNotes({ notes, sessionId: session.id, complete: !segmentMode || scope?.complete === true, hidden: searchOpen, turns, visibleTurns, systemGroups, anchorHref, readerAnchor, scrollRef, copied: copiedTurn, onCopy: allowClipboard ? copyAnchor : undefined })
   useEffect(() => {
@@ -2130,15 +2136,15 @@ export default function TranscriptViewer({
       ),
     },
     files: { count: files.length, says: countOf(files.length, 'file') },
-    annotations: { count: annotations.length, says: countOf(annotations.length, 'annotation') },
+    annotations: { count: annotations.length, says: countOf(annotations.length, 'annotation'), ...(endingsKnown ? {} : { unsure: true, empty: NO_REEDITS }) },
   }
-  const listCount = ({ count }) => (listsWhole ? count : count > 0 ? `${count}+` : null)
-  const listHead = ({ count, says, actions }) => (<>
+  const listCount = ({ count, unsure }) => (count === 0 && unsure ? null : listsWhole ? count : count > 0 ? `${count}+` : null)
+  const listHead = ({ count, says, actions, empty = TAB_EMPTY[tab] }) => (<>
     <div className="txn-trace-head txn-list-head">
       {turnsLoading ? <LoadingTurns loaded={heldConversationCount} total={totalConversationCount} /> : <span className="txn-trace-count tnum">{count > 0 && says + listScope}</span>}
       <div className="txn-trace-actions">{count > 0 && actions}{!mobile && zenControl}</div>
     </div>
-    {count === 0 && <p className="txn-list-empty">{TAB_EMPTY[tab]}{listScope || ' in this session'}.</p>}
+    {count === 0 && <p className="txn-list-empty">{empty}{listScope || ' in this session'}.</p>}
   </>)
   const tabStrip = (
     <div className="tabs txn-tabs" role="tablist" aria-label="session views" onKeyDown={onTabKey} onFocusCapture={event => revealTab(event.target)}>

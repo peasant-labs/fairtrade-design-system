@@ -8,6 +8,7 @@
 #   files       each row of the files tab: its name and what was done to it.
 #   tokens      the token fact under the title; null is no fact, because nobody counted.
 #   found       every row of the annotations tab, in order.
+#   filtered    the turns left in the trace with only that filter ticked.
 #   commands    each command in the trace: what its closed row says about how it ended, then what the
 #               opened one says. null is nothing.
 sessionCases:
@@ -36,10 +37,10 @@ sessionCases:
     highlights: [initial request, final response]
   - name: a session with no edits
     read: noedits
-    counts: {highlights: '2', diffs: '0', files: '4', annotations: '0'}
+    counts: {highlights: '2', diffs: '0', files: '4', annotations: null}
     heads:
       diffs: no edits in this session.
-      annotations: no errors, retries, re-edits or subagents in this session.
+      annotations: no re-edits or subagents in this session.
     highlights: [initial request, final response]
   - name: commands that ended in every way, and no token count
     read: outcomes
@@ -49,6 +50,7 @@ sessionCases:
       annotations: 6 annotations
       files: no files read or changed in this session.
     found: [Bash failed, Bash failed, Retry loop, 'Subagent: Task', 'Subagent: Task', 'Subagent: Task']
+    filtered: {errors: [turn-1], retries: [turn-1], re-edit: []}
     commands:
       pnpm lint: {closed: error, open: error, failed: true}
       pnpm build: {closed: exit 2, open: exit 2, failed: true}
@@ -58,6 +60,8 @@ sessionCases:
     read: noanswer
     tokens: 0 tokens
     counts: {highlights: '1', diffs: '0', files: '0', annotations: '0'}
+    heads:
+      annotations: no errors, retries, re-edits or subagents in this session.
   - name: a session with nothing read yet
     read: waiting
     counts: {highlights: null, diffs: null, files: null, annotations: null}
@@ -66,42 +70,83 @@ sessionCases:
       diffs: no edits in the loaded part of the session.
       files: no files read or changed in the loaded part of the session.
 
-# A click in one tab that ends in another.
+# A click in one tab that ends in another. `rail` is the user turn the rail marks as current then.
 clickCases:
-  - {name: an edited file opens its diff, read: short, tab: files, click: 'scripts/eviction.js, jump to diffs', opens: diffs, lands: scripts/eviction.js}
-  - {name: a highlight opens its turn, read: short, tab: highlights, click: Bash failed, opens: full trace, lands: turn-9}
+  - {name: an edited file opens its diff, read: short, tab: files, click: 'scripts/eviction.js, jump to diffs', opens: diffs, lands: scripts/eviction.js, rail: '#1'}
+  - {name: a file that was only read opens its last read, read: short, tab: files, click: 'src/reader/eviction.js, jump to last read', opens: full trace, lands: turn-7, rail: '#2'}
+  - {name: a highlight opens its turn, read: short, tab: highlights, click: Bash failed, opens: full trace, lands: turn-9, rail: '#2'}
 
 # The lists follow the turns, never the reader: how many times they are built.
 buildCases:
   - {name: scrolling builds no list again, read: short, scrolls: 40, builds: 0}
 
-# Runs of loaded turns, straight into the one builder. Each row is a segment: its index, its calls,
-# and with `talk` a prompt before them and a reply after them.
+# Runs of loaded turns, straight into the one builder. Each row is a segment: its index, its turns,
+# and with `talk` a prompt before them and a reply after them. A turn is one of:
+#   Bash          an assistant turn with one call. "Bash!" is a call that failed.
+#   Bash! Read!   one assistant turn with both calls.
+#   > Bash!       a subagent's own turn.
+#   prompt, says  a user prompt, or an assistant message with no call.
+# A retry loop is the contract's `retryLoop`: an error streak of two or more inside one task.
 runCases:
-  - name: calls on both sides of a missing part are not a retry
+  - name: failures on both sides of a missing part are not a loop
     totalSegments: 3
-    segments: [{index: 0, calls: [Read, Read], failed: true}, {index: 2, calls: [Read]}]
+    segments: [{index: 0, turns: [Read!]}, {index: 2, turns: [Read!]}]
     annotations: [Read failed, Read failed]
-  - name: the same calls with nothing missing are a retry
+  - name: the same failures with nothing missing are a loop
     totalSegments: 2
-    segments: [{index: 0, calls: [Read, Read], failed: true}, {index: 1, calls: [Read]}]
+    segments: [{index: 0, turns: [Read!]}, {index: 1, turns: [Read!]}]
     annotations: [Read failed, Read failed, Retry loop]
-  - name: calls that worked are not a retry
+  - name: two failures in a row are a loop whichever the tool
     totalSegments: 1
-    segments: [{index: 0, calls: [Read, Read, Read, Read]}]
+    segments: [{index: 0, turns: [Bash!, Read!]}]
+    annotations: [Bash failed, Read failed, Retry loop]
+  - name: a longer streak is still one loop
+    totalSegments: 1
+    segments: [{index: 0, turns: [Bash!, Bash!, Bash!, Bash!]}]
+    annotations: [Bash failed, Bash failed, Retry loop, Bash failed, Bash failed]
+  - name: a call that worked ends the streak
+    totalSegments: 1
+    segments: [{index: 0, turns: [Bash!, Bash, Bash!]}]
+    annotations: [Bash failed, Bash failed]
+  - name: a new prompt ends the streak
+    totalSegments: 1
+    segments: [{index: 0, turns: [Bash!, prompt, Bash!]}]
+    annotations: [Bash failed, Bash failed]
+  # the contract counts stored entries, and there this message is an entry without an error, which
+  # ends the streak. A reader has calls, and a word between two failed tries is not a success.
+  - name: a message between two failures does not end the streak
+    totalSegments: 1
+    segments: [{index: 0, turns: [Bash!, says, Bash!]}]
+    annotations: [Bash failed, Bash failed, Retry loop]
+  # the contract can hold both answers in one entry, which is one error; a reader has two failed calls
+  - name: two failures sent together are a loop
+    totalSegments: 1
+    segments: [{index: 0, turns: [Bash! Read!]}]
+    annotations: [Bash failed, Read failed, Retry loop]
+  - name: the failures of a subagent are no loop of the session
+    totalSegments: 1
+    segments: [{index: 0, turns: ['> Bash!', '> Bash!']}]
+    annotations: [Bash failed, Bash failed]
+  - name: calls that worked are not a loop
+    totalSegments: 1
+    segments: [{index: 0, turns: [Read, Read, Read, Read]}]
     annotations: []
+  - name: every edit of a file after the first is a re-edit
+    totalSegments: 1
+    segments: [{index: 0, turns: [Write, Edit, Edit]}]
+    annotations: ['Re-edit: a.js', 'Re-edit: a.js']
   - name: a message to a helper starts none
     totalSegments: 1
-    segments: [{index: 0, calls: [Agent, SendMessage, EnterWorktree]}]
+    segments: [{index: 0, turns: [Agent, SendMessage, EnterWorktree]}]
     annotations: ['Subagent: Agent']
   - name: a middle part has neither the first request nor the final response
     totalSegments: 3
-    segments: [{index: 1, calls: [Read], talk: true}]
+    segments: [{index: 1, turns: [Read], talk: true}]
     annotations: []
     highlights: [latest loaded response]
     whole: false
   - name: a turn that is still loading adds nothing
     totalSegments: 1
-    segments: [{index: 0, calls: [Write, Write], loading: true}]
+    segments: [{index: 0, turns: [Write, Write], loading: true}]
     annotations: []
     whole: false

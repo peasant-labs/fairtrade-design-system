@@ -229,62 +229,42 @@ export function buildTaskWaterfall(tasks) {
 
 /* the calls that start a subagent; sending one a message or changing worktree starts none */
 const SUBAGENT_TOOLS = new Set(['Task', 'Agent'])
-const FILE_CHANGE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
-/* a call is a retry when the same tool failed this often in the turns just before it */
-const RETRY_FAILURES = 2
-const RETRY_TURNS = 5
+const FILE_CHANGE_TOOLS = new Set(['Write', 'Edit', 'NotebookEdit'])
+/* the contract's `retryLoop`: an error streak of at least this many inside one task */
+const RETRY_STREAK = 2
 
 /**
- * Walk a transcript and surface error / retry / revert / subagent moments,
- * sorted by display position.
+ * Walk a transcript and surface error / retry / re-edit / subagent moments, sorted by display
+ * position. The words mean what they mean in the contract and in peasant:
+ *   - a retry loop is two or more failed calls in a row within one prompt, whichever the tool. A
+ *     streak is one loop, marked at its second failure. A call that worked or a new prompt ends it; a
+ *     message between two calls does not. A subagent's own calls are not part of it;
+ *   - a re-edit is every edit of a file after the first one (kind `revert`).
  * @param {TurnDetail[]} turns
  * @returns {TranscriptAnnotation[]}
  */
 export function annotateTranscript(turns) {
   /** @type {TranscriptAnnotation[]} */
   const annotations = []
-  /** @type {{ name: string, index: number }[]} the failed calls not yet part of a retry */
-  let failures = []
-  /** @type {Map<string, number[]>} */
-  const fileEditTurns = new Map()
+  /** @type {Set<string>} */
+  const edited = new Set()
+  let streak = 0
 
   for (let i = 0; i < turns.length; i++) {
-    const turn = turns[i]
-    if (!turn.toolCalls) continue
-
-    for (const tc of turn.toolCalls) {
+    const turn = turns[i], nested = turn.depth > 0
+    if (turn.role === Role.User && !nested) streak = 0
+    for (const tc of turn.toolCalls ?? []) {
       const failed = callFailed(tc)
-      if (failed) {
-        annotations.push({ turnIndex: i, type: 'error', label: `${tc.name} failed`, severity: 'error' })
-      }
-      if (SUBAGENT_TOOLS.has(tc.name)) {
-        annotations.push({ turnIndex: i, type: 'subagent', label: `Subagent: ${tc.name}`, severity: 'info' })
-      }
-      if (!failed && FILE_CHANGE_TOOLS.has(tc.name)) {
-        const path = extractPath(tc)
-        if (path) {
-          const list = fileEditTurns.get(path) ?? []
-          list.push(i)
-          fileEditTurns.set(path, list)
-        }
-      }
-      if (failures.filter((one) => i - one.index <= RETRY_TURNS && one.name === tc.name).length >= RETRY_FAILURES) {
-        annotations.push({ turnIndex: i, type: 'retry', label: 'Retry loop', severity: 'warning' })
-        failures = failures.filter((one) => one.name !== tc.name)
-      }
-      if (failed) failures.push({ name: tc.name, index: i })
+      if (failed) annotations.push({ turnIndex: i, type: 'error', label: `${tc.name} failed`, severity: 'error' })
+      if (!nested) streak = failed ? streak + 1 : 0
+      if (!nested && streak === RETRY_STREAK) annotations.push({ turnIndex: i, type: 'retry', label: 'Retry loop', severity: 'warning' })
+      if (SUBAGENT_TOOLS.has(tc.name)) annotations.push({ turnIndex: i, type: 'subagent', label: `Subagent: ${tc.name}`, severity: 'info' })
+      const path = FILE_CHANGE_TOOLS.has(tc.name) ? extractPath(tc) : undefined
+      if (path && edited.has(path)) annotations.push({ turnIndex: i, type: 'revert', label: `Re-edit: ${path.split('/').pop() ?? path}`, severity: 'warning' })
+      if (path) edited.add(path)
     }
   }
-
-  for (const [path, indices] of fileEditTurns) {
-    if (indices.length > 1) {
-      const last = indices[indices.length - 1]
-      const fileName = path.split('/').pop() ?? path
-      annotations.push({ turnIndex: last, type: 'revert', label: `Re-edit: ${fileName}`, severity: 'warning' })
-    }
-  }
-
-  return annotations.sort((a, b) => a.turnIndex - b.turnIndex)
+  return annotations
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
