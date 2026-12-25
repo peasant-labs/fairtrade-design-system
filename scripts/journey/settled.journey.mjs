@@ -7,6 +7,7 @@
  */
 import { test, expect, storyUrl } from './lib/fixtures.mjs'
 import { settled } from './lib/settled.mjs'
+import { PROJECT_THEMES } from './theme-rows.mjs'
 
 const STORY = 'in-use-transcript-transcriptminimap--segment-gaps'
 const SLOWED = 1 / 50_000
@@ -50,11 +51,12 @@ test('settled: an inherited colour has reached the innermost element', async ({ 
 // on a plain page: Storybook applies its theme again on its own and would hide a missing wait
 test('settled: a theme that arrives late is waited for', async ({ page, theme }) => {
   await page.setContent('<p>x</p>')
-  await page.evaluate((late) => {
+  const other = PROJECT_THEMES.find((name) => name !== theme)
+  await page.evaluate(([first, late]) => {
     const root = document.documentElement
-    root.setAttribute('data-theme', late === 'light' ? '' : 'light')
-    setTimeout(() => root.setAttribute('data-theme', late === 'light' ? 'light' : ''), 1000)
-  }, theme)
+    root.setAttribute('data-theme', first)
+    setTimeout(() => root.setAttribute('data-theme', late), 1000)
+  }, [other, theme])
   await settled(page, { theme })
-  expect(await page.locator('html').getAttribute('data-theme') || 'dark').toBe(theme)
+  expect(await page.locator('html').getAttribute('data-theme')).toBe(theme)
 })

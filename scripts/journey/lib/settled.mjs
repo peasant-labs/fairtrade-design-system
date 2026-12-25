@@ -1,3 +1,4 @@
+// @ts-check
 /* When a page is ready to be measured.
  *
  * Every journey runs with reduced motion, where the base layer shortens each transition to .01ms
@@ -9,6 +10,8 @@
  */
 const THEME_TIMEOUT_MS = 10_000
 const MOTION_TIMEOUT_MS = 10_000
+/* the play state of the Web Animations API that this waits out */
+const PlayState = Object.freeze({ Running: 'running' })
 
 /**
  * Wait until the page shows `theme` and none of its transitions or finite animations is running.
@@ -20,10 +23,10 @@ const MOTION_TIMEOUT_MS = 10_000
  */
 export async function settled(page, { theme } = {}) {
   if (theme) await page.waitForFunction((name) => (document.documentElement.getAttribute('data-theme') || 'dark') === name, theme, { timeout: THEME_TIMEOUT_MS })
-  const moving = await page.evaluate(async (limit) => {
+  const moving = await page.evaluate(async ({ limit, playing }) => {
     const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
     // getAnimations applies pending styles first, so it also returns what those styles start
-    const running = () => document.getAnimations().filter((animation) => animation.playState === 'running' && Number.isFinite(animation.effect?.getComputedTiming().endTime))
+    const running = () => document.getAnimations().filter((animation) => animation.playState === playing && Number.isFinite(animation.effect?.getComputedTiming().endTime))
     const start = performance.now()
     // two frames for the page to render what was just changed, then two in a row without motion
     await frame()
@@ -32,11 +35,15 @@ export async function settled(page, { theme } = {}) {
       const now = running()
       still = now.length ? 0 : still + 1
       if (now.length && performance.now() - start > limit) {
-        return now.map(({ effect, transitionProperty, animationName }) => `${effect.target?.localName}.${effect.target?.getAttribute('class') ?? ''} ${transitionProperty ?? animationName ?? 'animation'}`)
+        return now.map((animation) => {
+          const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null
+          const motion = animation instanceof CSSTransition ? animation.transitionProperty : animation instanceof CSSAnimation ? animation.animationName : 'animation'
+          return `${target?.localName}.${target?.getAttribute('class') ?? ''} ${motion}`
+        })
       }
       await frame()
     }
     return []
-  }, MOTION_TIMEOUT_MS)
+  }, { limit: MOTION_TIMEOUT_MS, playing: PlayState.Running })
   if (moving.length) throw new Error(`the page is still moving after ${MOTION_TIMEOUT_MS}ms:\n${[...new Set(moving)].slice(0, 8).join('\n')}`)
 }
