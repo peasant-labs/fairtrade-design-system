@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { loadFixturePair } from '../mounted-parts.mjs'
+import { settled } from './lib/settled.mjs'
 
 /* Details of the reading view on the built in-use demo, in both themes.
    Cases: scripts/testdata/transcript-details.yaml (+ .manifest.yaml). */
@@ -24,6 +25,7 @@ const checks = {
     await button.click()
     const box = page.getByRole('dialog', { name: `label turn #${row.turn}` })
     await expect(box, context).toBeVisible()
+    await settled(page)
     const [at, from, window] = [await box.boundingBox(), await button.boundingBox(), page.viewportSize()]
     const seen = JSON.stringify({ at, from, window })
     const gap = row.atFoot ? from.y - (at.y + at.height) : at.y - (from.y + from.height)
@@ -35,16 +37,18 @@ const checks = {
     await expect(box, context).toHaveCount(0)
     await expect(button, `${context}: focus goes back to the button`).toBeFocused()
   },
-  async pick({ view, row, context }) {
+  async pick({ page, view, row, context }) {
     await view.locator('.txn-viewtoggle button').last().click()
     const zen = await view.locator('.txn-zen-control').boundingBox()
     await view.locator('[data-mark]').first().click()
+    await settled(page)
     const drawing = await view.locator('.txn-graphs > .tabpanel:visible').boundingBox(), list = await view.locator('.txn-gr-picked').boundingBox()
     const seen = JSON.stringify({ drawing, list, zen })
     if (row.beside) expect(list.x >= drawing.x + drawing.width && list.y === drawing.y, `${context}: the list is beside the drawing ${seen}`).toBe(true)
     else expect(list.y >= drawing.y + drawing.height, `${context}: the list is under the drawing ${seen}`).toBe(true)
     for (const tab of await view.locator('.txn-graphs').getByRole('tab').all()) {
       await tab.click()
+      await settled(page)
       const covered = await view.locator('.txn-graphs').boundingBox()
       expect(apart(covered, await view.locator('.txn-zen-control').boundingBox()), `${context}: zen covers nothing in ${await tab.textContent()}`).toBe(true)
     }
@@ -66,6 +70,7 @@ for (const row of fixture.cases) {
     const view = page.locator('#inuse')
     await view.locator('.txn-app').scrollIntoViewIfNeeded()
     await page.evaluate(() => document.fonts.ready)
+    await settled(page, { theme: info.project.name })
     await checks[row.kind]({ page, view, row, context: `${row.name} (${info.project.name})` })
     await window.close()
   })
