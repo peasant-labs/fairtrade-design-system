@@ -6,9 +6,14 @@
 #   heads       the line over each list, or the one sentence of a tab with nothing to list.
 #   highlights  the titles in the highlights tab, in order.
 #   files       each row of the files tab: its name and what was done to it.
+#   tokens      the token fact under the title; null is no fact, because nobody counted.
+#   found       every row of the annotations tab, in order.
+#   commands    each command in the trace: what its closed row says about how it ended, then what the
+#               opened one says. null is nothing.
 sessionCases:
   - name: a session that is all here
     read: short
+    tokens: 97.7k tokens
     counts: {highlights: '3', diffs: '2', files: '4', annotations: '1'}
     heads:
       highlights: 3 highlights
@@ -36,6 +41,23 @@ sessionCases:
       diffs: no edits in this session.
       annotations: no errors, retries, re-edits or subagents in this session.
     highlights: [initial request, final response]
+  - name: commands that ended in every way, and no token count
+    read: outcomes
+    tokens: null
+    counts: {highlights: '3', diffs: '0', files: '0', annotations: '6'}
+    heads:
+      annotations: 6 annotations
+      files: no files read or changed in this session.
+    found: [Bash failed, Bash failed, Retry loop, 'Subagent: Task', 'Subagent: Task', 'Subagent: Task']
+    commands:
+      pnpm lint: {closed: error, open: error, failed: true}
+      pnpm build: {closed: exit 2, open: exit 2, failed: true}
+      pnpm format: {closed: null, open: null, failed: false}
+      pnpm test: {closed: null, open: exit 0, failed: false}
+  - name: a prompt nobody answered used no tokens
+    read: noanswer
+    tokens: 0 tokens
+    counts: {highlights: '1', diffs: '0', files: '0', annotations: '0'}
   - name: a session with nothing read yet
     read: waiting
     counts: {highlights: null, diffs: null, files: null, annotations: null}
@@ -58,12 +80,20 @@ buildCases:
 runCases:
   - name: calls on both sides of a missing part are not a retry
     totalSegments: 3
-    segments: [{index: 0, calls: [Read, Read]}, {index: 2, calls: [Read]}]
-    annotations: []
+    segments: [{index: 0, calls: [Read, Read], failed: true}, {index: 2, calls: [Read]}]
+    annotations: [Read failed, Read failed]
   - name: the same calls with nothing missing are a retry
     totalSegments: 2
-    segments: [{index: 0, calls: [Read, Read]}, {index: 1, calls: [Read]}]
-    annotations: [Retry loop]
+    segments: [{index: 0, calls: [Read, Read], failed: true}, {index: 1, calls: [Read]}]
+    annotations: [Read failed, Read failed, Retry loop]
+  - name: calls that worked are not a retry
+    totalSegments: 1
+    segments: [{index: 0, calls: [Read, Read, Read, Read]}]
+    annotations: []
+  - name: a message to a helper starts none
+    totalSegments: 1
+    segments: [{index: 0, calls: [Agent, SendMessage, EnterWorktree]}]
+    annotations: ['Subagent: Agent']
   - name: a middle part has neither the first request nor the final response
     totalSegments: 3
     segments: [{index: 1, calls: [Read], talk: true}]

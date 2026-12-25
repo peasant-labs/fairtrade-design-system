@@ -14,6 +14,7 @@ import {
 import { MemoToolBody as ToolBody } from './ToolBody.jsx'
 import UsageDisclosure from './UsageDisclosure.jsx'
 import { formatDurationMs } from './time.js'
+import { callEnding, callFailed } from './work-summary.js'
 import Collapsible from './Collapsible.jsx'
 import { ToolGroup } from './view-model.js'
 
@@ -50,7 +51,6 @@ export default function ToolCall({ tool, open = false, onToggle, showChevron = t
   // a write keeps the new-file glyph even though it cooks to the `edits` group (like the mockup).
   const isWrite = tool.group === ToolGroup.Edits && /^write$/i.test(tool.name)
   const Icon = isWrite ? FilePlus2 : GROUP_ICON[tool.group] || Wrench
-  const failed = tool.isError || (tool.group === ToolGroup.Bash && tool.exitCode != null && tool.exitCode !== 0)
   const duration = fmtDuration(tool.durationMs)
   return (
     <div className="toolcall txn-toolcall" ref={actionRef}>
@@ -71,9 +71,9 @@ export default function ToolCall({ tool, open = false, onToggle, showChevron = t
         <span className="right">
           {tool.pending && <span className="txn-tc-dur">pending</span>}
           {duration && <span className="tnum txn-tc-dur">{duration}</span>}
-          {failed && (
+          {callFailed(tool) && (
             <span className="chip chip-err txn-pill">
-              <AlertTriangle size={14} aria-hidden="true" /> {tool.exitCode != null ? `exit ${tool.exitCode}` : 'error'}
+              <AlertTriangle size={14} aria-hidden="true" /> {callEnding(tool)}
             </span>
           )}
         </span>

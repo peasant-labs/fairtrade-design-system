@@ -44,6 +44,16 @@ const checks = {
     await expect.poll(async () => inside(await landed.boundingBox(), await frame.boundingBox()), `${context}: what was clicked is in view`).toBe(true)
     if (edited) await expect(landed, `${context}: and has the focus`).toBeFocused()
   },
+  async lists({ view, row, context }) {
+    const lists = view.locator('.txn-stream .txn-md-list')
+    await lists.first().scrollIntoViewIfNeeded()
+    const found = await lists.evaluateAll((nodes) => nodes.map((list) => {
+      const item = list.querySelector('li')
+      return { marker: getComputedStyle(item).listStyleType, room: item.getBoundingClientRect().left - list.getBoundingClientRect().left }
+    }))
+    expect(found.map((list) => list.marker), `${context}: every list shows its markers`).toEqual(row.markers)
+    for (const list of found) expect(list.room, `${context}: with room for them`).toBeGreaterThanOrEqual(16)
+  },
   async labels({ page, view, row, context }) {
     await view.locator('.txn-viewtoggle button').last().click()
     await expect(view.locator('.txn-graphs').getByRole('tab', { name: row.graph }), context).toHaveAttribute('aria-selected', 'true')

@@ -7,6 +7,7 @@
 
 import { Role } from '@peasant-labs/schema'
 import { NODE_DIMENSIONS, EDGE_DEFAULTS } from './constants.js'
+import { callFailed } from '../../work-summary.js'
 
 /** @typedef {import('./types.js').TurnDetail} TurnDetail */
 /** @typedef {import('./types.js').Phase} Phase */
@@ -156,7 +157,7 @@ export function turnsToFlow({
     if (toolCalls.length > 0) {
       const toolNodeId = `tools-${turn.index}`
       const totalDuration = toolCalls.reduce((sum, tc) => sum + (tc.durationMs ?? 0), 0)
-      const hasError = toolCalls.some((tc) => tc.isError || (tc.exitCode !== undefined && tc.exitCode !== 0))
+      const hasError = toolCalls.some(callFailed)
 
       // Cooked one-line previews for this turn's tools (no wire parse in the node).
       /** @type {Record<string, string>} */

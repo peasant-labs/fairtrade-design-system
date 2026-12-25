@@ -40,7 +40,7 @@ export const metricsRangeOf = (wire) => METRICS_RANGES.find((range) => range.wir
  * @property {string} projectKey
  * @property {string} projectLabel
  * @property {number} durationMins
- * @property {number} [totalTokens]     used for a usual session only: it holds the context, so it is never added up
+ * @property {number} [totalTokens]     used for a usual session only: it holds the context, so it is never added up. 0 is read as not counted
  * @property {number} [outputTokens]
  * @property {number} [turnCount]
  * @property {number} [toolCallCount]
@@ -129,7 +129,8 @@ const totalOf = (sessions, read) => sessions.reduce((/** @type {number | null} *
 /** @type {readonly { key: string, label: string, more: string, less: string, compared: boolean, read: (session: MetricsSession) => number | undefined }[]} */
 const USUAL = Object.freeze([
   { key: 'time', label: 'time', more: 'longer', less: 'shorter', compared: true, read: (session) => session.durationMins },
-  { key: 'tokens', label: 'tokens', more: 'more', less: 'fewer', compared: true, read: (session) => session.totalTokens },
+  // a session nobody counted can arrive as 0, and one that used none says nothing about a usual session
+  { key: 'tokens', label: 'tokens', more: 'more', less: 'fewer', compared: true, read: (session) => session.totalTokens || undefined },
   { key: 'tools', label: 'tool calls', more: 'more', less: 'fewer', compared: true, read: (session) => session.toolCallCount },
   // the session header already says how many turns there are, and tool calls move with them
   { key: 'turns', label: 'turns', more: 'more', less: 'fewer', compared: false, read: (session) => session.turnCount },

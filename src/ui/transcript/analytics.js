@@ -26,6 +26,7 @@
 import { Role, SessionOutcome, isConversationTurn } from '@peasant-labs/schema'
 import { extractPath, countDiff } from './adapter.parse.js'
 import { taskDurationMs } from './time.js'
+import { callFailed } from './work-summary.js'
 
 /** @typedef {import('./wire-types.js').TurnDetail} TurnDetail */
 /** @typedef {import('./wire-types.js').ToolCallDetail} ToolCallDetail */
@@ -226,8 +227,12 @@ export function buildTaskWaterfall(tasks) {
  * @property {'info' | 'warning' | 'error'} severity
  */
 
-const SUBAGENT_TOOLS = new Set(['Task', 'EnterWorktree', 'SendMessage', 'TeamCreate'])
-const FILE_CHANGE_TOOLS = new Set(['Write', 'Edit', 'NotebookEdit'])
+/* the calls that start a subagent; sending one a message or changing worktree starts none */
+const SUBAGENT_TOOLS = new Set(['Task', 'Agent'])
+const FILE_CHANGE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
+/* a call is a retry when the same tool failed this often in the turns just before it */
+const RETRY_FAILURES = 2
+const RETRY_TURNS = 5
 
 /**
  * Walk a transcript and surface error / retry / revert / subagent moments,
@@ -238,8 +243,8 @@ const FILE_CHANGE_TOOLS = new Set(['Write', 'Edit', 'NotebookEdit'])
 export function annotateTranscript(turns) {
   /** @type {TranscriptAnnotation[]} */
   const annotations = []
-  /** @type {{ name: string, index: number }[]} */
-  const recent = []
+  /** @type {{ name: string, index: number }[]} the failed calls not yet part of a retry */
+  let failures = []
   /** @type {Map<string, number[]>} */
   const fileEditTurns = new Map()
 
@@ -248,13 +253,14 @@ export function annotateTranscript(turns) {
     if (!turn.toolCalls) continue
 
     for (const tc of turn.toolCalls) {
-      if (tc.isError || (tc.exitCode !== undefined && tc.exitCode !== null && tc.exitCode !== 0)) {
+      const failed = callFailed(tc)
+      if (failed) {
         annotations.push({ turnIndex: i, type: 'error', label: `${tc.name} failed`, severity: 'error' })
       }
       if (SUBAGENT_TOOLS.has(tc.name)) {
         annotations.push({ turnIndex: i, type: 'subagent', label: `Subagent: ${tc.name}`, severity: 'info' })
       }
-      if (FILE_CHANGE_TOOLS.has(tc.name)) {
+      if (!failed && FILE_CHANGE_TOOLS.has(tc.name)) {
         const path = extractPath(tc)
         if (path) {
           const list = fileEditTurns.get(path) ?? []
@@ -262,12 +268,11 @@ export function annotateTranscript(turns) {
           fileEditTurns.set(path, list)
         }
       }
-      const repeats = recent.filter((r) => i - r.index <= 5 && r.name === tc.name)
-      if (repeats.length >= 2) {
+      if (failures.filter((one) => i - one.index <= RETRY_TURNS && one.name === tc.name).length >= RETRY_FAILURES) {
         annotations.push({ turnIndex: i, type: 'retry', label: 'Retry loop', severity: 'warning' })
-        recent.length = 0
+        failures = failures.filter((one) => one.name !== tc.name)
       }
-      recent.push({ name: tc.name, index: i })
+      if (failed) failures.push({ name: tc.name, index: i })
     }
   }
 
@@ -336,11 +341,7 @@ function hasOnlyTools(turn, tools) {
 }
 /** @param {TurnDetail} turn @returns {boolean} */
 function turnHasError(turn) {
-  for (const tc of turn.toolCalls ?? []) {
-    if (tc.isError) return true
-    if (tc.exitCode !== undefined && tc.exitCode !== null && tc.exitCode !== 0) return true
-  }
-  return false
+  return turn.toolCalls?.some(callFailed) ?? false
 }
 /** @param {TurnDetail} turn @returns {boolean} */
 function isTesting(turn) {
@@ -379,8 +380,7 @@ function extractFailedAttempts(turns) {
 
     for (const tc of turn.toolCalls) {
       currentTools.push(tc.name)
-      const failed = tc.isError || (tc.exitCode !== undefined && tc.exitCode !== null && tc.exitCode !== 0)
-      if (failed && currentTools.length > 0) {
+      if (callFailed(tc) && currentTools.length > 0) {
         if (currentTools.some((t) => WRITE_TOOLS.has(t) || t === 'Bash')) {
           attempts.push({ tools: [...currentTools], turnRange: [startIdx, i] })
         }
@@ -780,11 +780,12 @@ function makeBand(id, label, value, band, flags) {
  * keyed by the WIRE turn index, so it aligns with `TurnVM.index`.
  * @param {TranscriptAnnotation} a
  * @param {TurnDetail[]} turns
+ * @param {number} at  its place in the list: one turn can hold several of a kind
  * @returns {AnnotationVM}
  */
-function patternToVM(a, turns) {
+function patternToVM(a, turns, at) {
   const wireIndex = turns[a.turnIndex]?.index ?? a.turnIndex
-  return { id: `pattern-${a.type}-${a.turnIndex}`, kind: a.type, turn: wireIndex, label: a.label }
+  return { id: `pattern-${a.type}-${a.turnIndex}-${at}`, kind: a.type, turn: wireIndex, label: a.label }
 }
 
 /**
@@ -793,7 +794,7 @@ function patternToVM(a, turns) {
  * @param {TurnDetail[]} turns
  * @returns {AnnotationVM[]}
  */
-export const buildPatternAnnotations = (turns) => annotateTranscript(turns).map((a) => patternToVM(a, turns))
+export const buildPatternAnnotations = (turns) => annotateTranscript(turns).map((a, at) => patternToVM(a, turns, at))
 
 /**
  * Map a raw `TaskGroup` onto the cooked `TaskGroupVM` (1-based index, wire turn

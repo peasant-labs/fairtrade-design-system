@@ -850,7 +850,8 @@ const SOURCE_CALLBACKS = { onNavigateRelationship: () => window.location.assign(
    every body passes Schema's parsers. `?transcript=positioned&read=<scenario>` picks the state:
    open, far (a deep link far from the opening run), history (the earlier section open), nonumber
    (a row the server sent no number for), loading (one segment never lands), waiting (none lands),
-   short (a session that is all here), noedits (a short one that only reads), and busy, stale, denied,
+   short (a session that is all here), noedits (a short one that only reads), outcomes (commands that
+   ended in every way, helpers and lists), noanswer (a prompt nobody answered), and busy, stale, denied,
    unavailable, failed, malformed and network. `&source=<case>` adds a named case of
    transcript-source-rows.yaml, the rows that say where the session came from, and opens at the top
    where they are. The host-owned landing line is drawn the way a host does it, in the prelude. */

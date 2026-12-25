@@ -4,3 +4,4 @@ requiredCaseNames:
   - a file opens at its diff
   - a failed command opens at its turn
   - names stay clear of the lines
+  - lists in a message show their markers

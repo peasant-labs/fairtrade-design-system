@@ -2533,6 +2533,12 @@
   .txn-body strong,
   .txn-body b { color: var(--amber-bright); font-weight: 700; }
   .txn-body .txn-md-list { margin-block: var(--sp-3) 0; padding-inline-start: var(--sp-5); }
+  /* the markers are stated here because a host's reset takes them away */
+  .txn-md-list-ul { list-style: disc; }
+  .txn-md-list-ul .txn-md-list-ul { list-style: circle; }
+  .txn-md-list-ol { list-style: decimal; }
+  .txn-md-list.contains-task-list { list-style: none; }
+  .txn-md-list-item::marker { color: var(--ink-3); }
   .txn-body .txn-md-list-item { padding-inline-start: var(--sp-1); }
   .txn-body .txn-md-list-item + .txn-md-list-item { margin-block-start: var(--sp-1); }
   .txn-body .txn-md-list-item > .txn-md-list { margin-block-start: var(--sp-1); }
@@ -4833,8 +4839,6 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-note-time { display: block; padding: 0 var(--sp-3); text-transform: lowercase; }
 .txn-note-text { padding: var(--sp-3); overflow-wrap: anywhere; font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink); }
 .txn-note-text > :first-child, .txn-note-text > :first-child > :first-child { margin-block-start: 0; padding-block-start: 0; }
-.txn-note-text ul { list-style: disc; }
-.txn-note-text ol { list-style: decimal; }
 .txn-note footer { display: flex; justify-content: flex-end; padding: var(--sp-2) var(--sp-3); }
 .txn-note-failed { margin: 0; padding: var(--sp-2) var(--sp-3) 0; font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--danger); }
 .txn-note-remove { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-3); border-block-end: var(--bd); }

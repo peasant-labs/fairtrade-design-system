@@ -773,6 +773,10 @@
   },
   {
     "project": "dark",
+    "title": "session-tabs.journey.mjs › session tabs: lists in a message show their markers"
+  },
+  {
+    "project": "dark",
     "title": "session-tabs.journey.mjs › session tabs: names stay clear of the lines"
   },
   {
@@ -2402,6 +2406,10 @@
   {
     "project": "light",
     "title": "session-tabs.journey.mjs › session tabs: a file opens at its diff"
+  },
+  {
+    "project": "light",
+    "title": "session-tabs.journey.mjs › session tabs: lists in a message show their markers"
   },
   {
     "project": "light",

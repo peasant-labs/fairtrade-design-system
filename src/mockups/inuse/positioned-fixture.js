@@ -29,7 +29,7 @@ const START = Date.parse('2026-11-12T09:00:00Z')
 export const PositionedDemoScenario = Object.freeze({
   Open: 'open', Far: 'far', History: 'history', NoNumber: 'nonumber', Busy: 'busy', Stale: 'stale',
   Denied: 'denied', Unavailable: 'unavailable', Failed: 'failed', Malformed: 'malformed', Network: 'network', Loading: 'loading',
-  Waiting: 'waiting', Short: 'short', NoEdits: 'noedits',
+  Waiting: 'waiting', Short: 'short', NoEdits: 'noedits', Outcomes: 'outcomes', NoAnswer: 'noanswer',
 })
 export const POSITIONED_DEMO_SCENARIOS = Object.freeze(Object.values(PositionedDemoScenario))
 
@@ -66,6 +66,46 @@ function taskTurns(task, firstIndex, edits) {
   ]
 }
 
+const LIST_REPLY = `What is left, most important first:
+
+1. Fix the two failing commands
+2. Read the helpers' answers
+   - the fetch set
+   - the landing rule
+
+Nothing else changed:
+
+- no file was edited
+- no test was added
+`
+
+/** One prompt answered with four commands, one for each way a command can end, three helpers sent in
+    one turn, and a reply with an ordered, an unordered and a nested list. */
+function outcomeTurns() {
+  const at = (offset) => new Date(START + offset * 47_000).toISOString()
+  const command = (id, line, ending) => ({ id: `call-${id}`, name: 'Bash', arguments: JSON.stringify({ command: line }), result: `${line} has run`, ...ending })
+  const helper = (id, description) => ({ id: `call-${id}`, name: 'Task', arguments: JSON.stringify({ subagent_type: 'Explore', description, prompt: description }), result: 'Done.' })
+  const reply = (index, content, toolCalls) => ({ index, role: 'assistant', depth: 0, entryType: 'text', content, timestamp: at(index), ...(toolCalls ? { toolCalls } : {}) })
+  return [
+    { index: 0, role: 'user', depth: 0, entryType: 'text', content: 'Run the checks and send helpers to look around.', timestamp: at(0) },
+    reply(1, 'Running the checks.', [
+      command('failed', 'pnpm lint', { isError: true }),
+      command('failed-code', 'pnpm build', { isError: true, exitCode: 2 }),
+      command('passed', 'pnpm format', {}),
+      command('passed-code', 'pnpm test', { exitCode: 0 }),
+    ]),
+    reply(2, 'Sending three helpers.', [helper('h1', 'Find the fetch set'), helper('h2', 'Find the landing rule'), helper('h3', 'Find the history section')]),
+    reply(3, LIST_REPLY),
+  ]
+}
+
+/** What each short session's header says about tokens. 0 is what a server sends when nobody counted. */
+const SHORT_TOKENS = {
+  [PositionedDemoScenario.Short]: { totalTokens: 97_700, tokensIn: 91_200, tokensOut: 6_500 },
+  [PositionedDemoScenario.Outcomes]: { totalTokens: 0, tokensIn: 0, tokensOut: 0 },
+  [PositionedDemoScenario.NoAnswer]: { totalTokens: 0, tokensIn: 0, tokensOut: 0 },
+}
+
 function context(totals, overrides = {}) {
   return {
     protocolVersion: '0.2.0',
@@ -91,8 +131,8 @@ function mustParse(parser, body, name) {
 }
 
 /** Build one partition's turns, rows and segment bodies. */
-function buildPartition({ tasks, segmentRows, partition, contextFor, drop, edits = true }) {
-  const turns = []
+function buildPartition({ tasks = 0, recorded = [], segmentRows, partition, contextFor, drop, edits = true }) {
+  const turns = [...recorded]
   for (let task = 0; task < tasks; task += 1) turns.push(...taskTurns(task, turns.length, edits))
   const labels = computeTurnLabels(turns)
   const rows = turns.map((turn, position) => {
@@ -135,10 +175,12 @@ function buildPartition({ tasks, segmentRows, partition, contextFor, drop, edits
  * @param {{ delayMs?: number, mutateBody?: (name: string, body: object) => object }} [options]
  */
 export function buildPositionedDemo(scenario = 'open', { delayMs = 30, mutateBody } = {}) {
-  const short = scenario === PositionedDemoScenario.Short || scenario === PositionedDemoScenario.NoEdits
+  const recorded = scenario === PositionedDemoScenario.Outcomes ? outcomeTurns() : scenario === PositionedDemoScenario.NoAnswer ? outcomeTurns().slice(0, 1) : undefined
+  const short = !!recorded || scenario === PositionedDemoScenario.Short || scenario === PositionedDemoScenario.NoEdits
   const segmentRows = short ? SHORT_TASKS * ROWS_PER_SEGMENT : ROWS_PER_SEGMENT
   const main = buildPartition({
-    tasks: short ? SHORT_TASKS : SEGMENTS,
+    tasks: recorded ? 0 : short ? SHORT_TASKS : SEGMENTS,
+    recorded,
     edits: scenario !== PositionedDemoScenario.NoEdits,
     segmentRows,
     partition: { kind: 'main' },
@@ -171,6 +213,7 @@ export function buildPositionedDemo(scenario = 'open', { delayMs = 30, mutateBod
       turnCount: main.rows.length,
       conversationTurnCount: main.totals.totalConversationTurns,
       toolCallCount: main.turns.reduce((sum, turn) => sum + (turn.toolCalls?.length ?? 0), 0),
+      ...SHORT_TOKENS[scenario],
     },
   }, 'header')
 

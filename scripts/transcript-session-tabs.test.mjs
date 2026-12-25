@@ -53,6 +53,19 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const shown = view.tabOf(name).querySelector('.cnt')
       report.check((shown ? text(shown) : null) === count, `${row.name}: the ${name} tab says ${shown ? text(shown) : 'no number'}, not ${count ?? 'no number'}`)
     }
+    if (row.tokens !== undefined) {
+      const fact = [...view.container.querySelectorAll('.txn-meta .metaitem')].map(text).find((said) => said.endsWith('tokens')) ?? null
+      report.check(fact === row.tokens, `${row.name}: the tokens say ${JSON.stringify(fact)}, not ${JSON.stringify(row.tokens)}`)
+    }
+    for (const [command, want] of Object.entries(row.commands ?? {})) {
+      const call = [...view.container.querySelectorAll('.txn-toolcall')].find((node) => text(node.querySelector('.path')) === command)
+      const closed = text(call.querySelector('.chip-err')) || null
+      report.check(closed === want.closed, `${row.name}: ${command}, closed, says ${closed}, not ${want.closed}`)
+      await view.go(call.querySelector('.txn-tc-head'))
+      const badge = call.querySelector('.txn-exitbadge'), open = text(badge) || null
+      report.check(open === want.open, `${row.name}: ${command}, opened, says ${open}, not ${want.open}`)
+      report.check(!!badge?.matches('.txn-exit-failed') === want.failed, `${row.name}: ${command}, opened, ${want.failed ? 'does not look failed' : 'looks failed'}`)
+    }
     for (const [name, line] of Object.entries(row.heads ?? {})) {
       await view.go(view.tabOf(name))
       const said = text(view.container.querySelector('.txn-list-empty')) || text(view.container.querySelector('.txn-list-head [role="status"]') ?? view.container.querySelector('.txn-list-head .txn-trace-count'))
@@ -66,6 +79,11 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       await view.go(view.tabOf('files'))
       const rows = [...view.container.querySelectorAll('.txn-file-cell')].map((cell) => `${text(cell.querySelector('.txn-file-path'))} ${text(cell.querySelector('.txn-file-counts'))}`)
       report.check(same([...rows].sort(), [...row.files].sort()), `${row.name}: the files are ${JSON.stringify(rows)}`)
+    }
+    if (row.found) {
+      await view.go(view.tabOf('annotations'))
+      const found = [...view.container.querySelectorAll('.txn-anno-label')].map(text)
+      report.check(same(found, row.found), `${row.name}: the annotations are ${JSON.stringify(found)}`)
     }
     await view.unmount()
   }
@@ -103,7 +121,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       index: segment.index,
       turns: [
         ...(segment.talk ? [{ role: 'user', content: 'a prompt' }] : []),
-        ...segment.calls.map((name) => ({ role: 'assistant', content: '', toolCalls: [{ id: name, name, group: 'other', filePath: 'src/a.js' }] })),
+        ...segment.calls.map((name) => ({ role: 'assistant', content: '', toolCalls: [{ id: name, name, group: 'other', filePath: 'src/a.js', ...(segment.failed ? { isError: true } : {}) }] })),
         ...(segment.talk ? [{ role: 'assistant', content: 'a reply' }] : []),
       ].map((turn) => ({ index: index++, depth: 0, annotations: [], toolCalls: [], ...turn, ...(segment.loading ? { contentState: 'loading' } : {}) })),
     }))

@@ -22,6 +22,8 @@ requiredComparisonNames:
   - a session below the middle
   - sessions that are all the same
   - sessions with nothing in them
+  - a session whose tokens nobody counted is not fewer than usual
+  - others nobody counted are no usual
   - a figure this session does not know is left out
   - nine others are too few to compare with
   - a session that is not in the list
@@ -41,6 +43,7 @@ requiredPageNames:
 requiredMutationNames:
   - a session is compared with itself
   - an unknown total becomes zero
+  - zero tokens become a comparison
   - a usual session from too few
   - a filter empties its own list
 mutations:
@@ -54,6 +57,11 @@ mutations:
     find: "typeof value !== 'number' ? null : "
     replace: "typeof value !== 'number' ? total : "
     expectedDiagnostic: "a count the host cannot give is absent, not zero"
+  - name: zero tokens become a comparison
+    file: src/ui/analytics/session-metrics.js
+    find: "session.totalTokens || undefined"
+    replace: "session.totalTokens"
+    expectedDiagnostic: "a session whose tokens nobody counted is not fewer than usual"
   - name: a usual session from too few
     file: src/ui/analytics/session-metrics.js
     find: "const USUAL_MIN = 10"

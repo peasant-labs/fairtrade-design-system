@@ -162,7 +162,7 @@ rules:
     src/ui/StepsWaterfall.jsx: 1
     src/ui/Timeline.jsx: 11
     src/ui/ToastHost.jsx: 4
-    src/ui/ToolRenderers.jsx: 13
+    src/ui/ToolRenderers.jsx: 12
     src/ui/TranscriptLibraryTable.jsx: 1
     src/ui/TranscriptMarkers.stories.jsx: 1
     src/ui/VillageObservations.jsx: 4

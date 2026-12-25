@@ -5,6 +5,8 @@ requiredSessionCaseNames:
   - a session with a part still missing
   - a session opened far from its start
   - a session with no edits
+  - commands that ended in every way, and no token count
+  - a prompt nobody answered used no tokens
   - a session with nothing read yet
 requiredClickCaseNames:
   - an edited file opens its diff
@@ -14,6 +16,8 @@ requiredBuildCaseNames:
 requiredRunCaseNames:
   - calls on both sides of a missing part are not a retry
   - the same calls with nothing missing are a retry
+  - calls that worked are not a retry
+  - a message to a helper starts none
   - a middle part has neither the first request nor the final response
   - a turn that is still loading adds nothing
 requiredMutationNames:
@@ -25,6 +29,11 @@ requiredMutationNames:
   - find patterns across a missing part
   - open the diffs without going to the file
   - count a turn that is still loading
+  - give a code to a command that recorded none
+  - let a failed command read exit 0
+  - show a zero nobody counted
+  - hide a zero that is true
+  - call every repeat a retry
 mutations:
   - name: give the reader's empty lists to the tabs
     file: src/ui/transcript/TranscriptViewer.jsx
@@ -66,3 +75,28 @@ mutations:
     find: "region.turns.filter((turn) => turn.contentState !== TurnContentState.Loading)"
     replace: "region.turns"
     expectedDiagnostic: "a turn that is still loading adds nothing: found"
+  - name: give a code to a command that recorded none
+    file: src/ui/transcript/work-summary.js
+    find: "return call.exitCode != null ? `exit ${call.exitCode}` : null"
+    replace: "return `exit ${call.exitCode ?? 0}`"
+    expectedDiagnostic: "pnpm format, opened, says"
+  - name: let a failed command read exit 0
+    file: src/ui/transcript/work-summary.js
+    find: "return call.exitCode ? `exit ${call.exitCode}` : 'error'"
+    replace: "return `exit ${call.exitCode ?? 0}`"
+    expectedDiagnostic: "pnpm lint, opened, says"
+  - name: show a zero nobody counted
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "return session.totalTokens > 0 || (whole && !turns.some((turn) => turn.role === Role.Assistant))"
+    replace: "return true"
+    expectedDiagnostic: "and no token count: the tokens say"
+  - name: hide a zero that is true
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "return session.totalTokens > 0 || (whole"
+    replace: "return session.totalTokens > 0 || (!whole"
+    expectedDiagnostic: "a prompt nobody answered used no tokens: the tokens say"
+  - name: call every repeat a retry
+    file: src/ui/transcript/analytics.js
+    find: "if (failed) failures.push("
+    replace: "failures.push("
+    expectedDiagnostic: "calls that worked are not a retry: found"

@@ -210,8 +210,10 @@ function BashBody({ tool }) {
   const a = tool.args ?? {}
   const command = a.command ?? ''
   const output = a.output ?? ''
-  const exitCode = a.exitCode ?? a.exit_code ?? (tool.status === 'error' ? 1 : 0)
-  const failed = tool.status === 'error' || exitCode !== 0
+  // a code nobody recorded gets no number, and a failed call never shows a zero
+  const recorded = a.exitCode ?? a.exit_code
+  const failed = tool.status === 'error' || (recorded != null && recorded !== 0)
+  const exitCode = failed && recorded === 0 ? null : recorded
 
   return (
     <div className="trx-body">
@@ -229,8 +231,7 @@ function BashBody({ tool }) {
       )}
       <div className={`trx-exit${failed ? ' trx-exit-failed' : ''}`}>
         {failed && <CircleAlert aria-hidden="true" className="trx-exit-icon" />}
-        <span className="trx-eyebrow">exit</span>
-        <span className="trx-exit-num tnum">{exitCode}</span>
+        {exitCode != null && <><span className="trx-eyebrow">exit</span> <span className="trx-exit-num tnum">{exitCode}</span></>}
         <span className="trx-exit-word">{failed ? 'failed' : 'ok'}</span>
       </div>
     </div>

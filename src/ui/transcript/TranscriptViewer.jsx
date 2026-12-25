@@ -230,12 +230,22 @@ const CONTINUATION_STATES = new Set(Object.values(TranscriptContinuationState))
 const PHASE_ICON = { exploration: FileSearch, debugging: AlertTriangle, implementation: Pencil, planning: ListTree, review: ShieldCheck }
 /* highlight kind → glyph. */
 const HIGHLIGHT_ICON = { request: Play, phase: Flag, error: AlertTriangle, checkpoint: GitCommitHorizontal, final: Sparkles }
+/**
+ * Whether the session's token total is a count. A server that has no count for a session can send 0,
+ * and a session with a reply always used some, so 0 counts only once every turn is here and none of
+ * them is a reply.
+ */
+function tokensCounted(session, whole, turns) {
+  if (session.totalTokens == null) return false
+  return session.totalTokens > 0 || (whole && !turns.some((turn) => turn.role === Role.Assistant))
+}
+
 /* annotation kind → label + glyph + tooltip. */
 const ANNOTATION_META = {
   error: { label: 'error', icon: AlertTriangle, chip: 'chip-err', tip: 'a tool returned an error or a non-zero exit code' },
-  retry: { label: 'retry', icon: RefreshCw, chip: 'chip-warn', tip: 'the same tool ran 3+ times within 5 turns' },
-  revert: { label: 'reverted edit', icon: RotateCcw, chip: 'chip-warn', tip: 'a file was edited again after an earlier change' },
-  subagent: { label: 'subagent', icon: CornerDownRight, chip: '', tip: 'a Task spawned a nested subagent at depth > 0' },
+  retry: { label: 'retry', icon: RefreshCw, chip: 'chip-warn', tip: 'a tool ran again after it had just failed twice' },
+  revert: { label: 're-edit', icon: RotateCcw, chip: 'chip-warn', tip: 'a file was edited again after an earlier change' },
+  subagent: { label: 'subagent', icon: CornerDownRight, chip: '', tip: 'a subagent was started here' },
 }
 
 /* the canonical default view-state lives in filters.js so the rail's fallback, this
@@ -2307,7 +2317,13 @@ export default function TranscriptViewer({
           {/* a figure that was not measured is left out, never shown as unknown or as zero */}
           {session.inputSubmissionCount != null && <span className="metaitem"><MessageSquareText size={14} aria-hidden="true" /> <b className="tnum">{session.inputSubmissionCount}</b> {session.inputSubmissionCount === 1 ? 'prompt' : 'prompts'}</span>}
           {session.toolCallCount != null && <span className="metaitem"><Wrench size={14} aria-hidden="true" /> <b className="tnum">{session.toolCallCount}</b> tools</span>}
-          {!vm.usageScopes?.length && session.totalTokens != null && <Term className="metaitem" def={formatCount(session.tokensIn ?? 0) + ' input tokens, ' + formatCount(session.tokensOut ?? 0) + ' output tokens'}><Coins size={14} aria-hidden="true" /> <b className="tnum">{formatCount(session.totalTokens)}</b> tokens</Term>}
+          {!vm.usageScopes?.length && tokensCounted(session, listsWhole, turns) && (() => {
+            const parts = [[session.tokensIn, 'input tokens'], [session.tokensOut, 'output tokens']].filter(([count]) => count)
+            const figure = <><Coins size={14} aria-hidden="true" /> <b className="tnum">{formatCount(session.totalTokens)}</b> tokens</>
+            return parts.length > 0
+              ? <Term className="metaitem" def={parts.map(([count, name]) => `${formatCount(count)} ${name}`).join(', ')}>{figure}</Term>
+              : <span className="metaitem">{figure}</span>
+          })()}
           {commits.length > 0 && <span className="metaitem"><GitCommitHorizontal size={14} aria-hidden="true" /> <b className="tnum">{commits.length}</b> {commits.length === 1 ? 'commit' : 'commits'}</span>}
           {/* the line counts ride with the file count as one unit, so "+11 −4" never wraps onto a
               line of its own */}
@@ -2842,7 +2858,7 @@ export default function TranscriptViewer({
 
           {tab === 'annotations' && annotations.length > 0 && (
             <div className="txn-annotations">
-              <p className="txn-anno-intro">auto-detected friction moments: tool errors and non-zero exits, retry loops, edits that re-touch a file, and subagent spawns. click a row to jump to the turn.</p>
+              <p className="txn-anno-intro">errors, retries, files edited again, and subagents. click a row to go to its turn.</p>
               {annotations.map((a) => {
                 const meta = ANNOTATION_META[a.kind] ?? { label: a.kind, icon: AlertTriangle, chip: '', tip: a.kind }
                 const Icon = meta.icon
