@@ -512,6 +512,7 @@ export const TurnContentState = Object.freeze({
  * @property {import('@peasant-labs/schema').SessionRelationshipKind} kind
  * @property {string} label
  * @property {string} statusLabel
+ * @property {string} [action] the link's words, which say which session it opens; present with `navigation`
  * @property {string} [note]
  * @property {import('@peasant-labs/schema').SessionRelationshipNavigation} [navigation] only usable, authorized targets
  */

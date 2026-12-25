@@ -73,7 +73,9 @@ the main `turn-N` anchors or main active-turn observer.
 
 `vm.relationships` cooks labels and unavailable/conflict states. A durable target is not permission
 to navigate. Only a separately authorized read target is supplied to
-`callbacks.onNavigateRelationship(navigation)`. Without that callback, the viewer displays
+`callbacks.onNavigateRelationship(navigation)`. The link's words come from the row's `action`: `open the
+parent session` for a starter, `open the earlier session` for inherited context, and the parent's words
+when one session is both. Without that callback, the viewer displays
 `navigation unavailable`, never a dummy link. The host builds the current-target route and owns
 authorization, query/scroll/selection restoration and Back. Source/starter labels combine only
 when their known targets and read navigation agree. An exact anchor is passed only when the

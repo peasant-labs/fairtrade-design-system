@@ -1198,8 +1198,10 @@ function parseNavigation(navigation) {
 /** @param {import('@peasant-labs/schema').SessionRelationshipKind} kind */
 const sourceLabel = kind => kind === SessionRelationshipKind.ContextFrom ? 'context inherited from' : 'started by'
 
+const OPEN_PARENT = 'open the parent session'
+
 /** @param {import('./view-model.js').RelationshipVM} row @returns {import('./view-model.js').RelationshipVM} */
-const joinedSource = row => ({ ...row, label: 'context inherited from and started by' })
+const joinedSource = row => ({ ...row, label: 'context inherited from and started by', ...(row.navigation ? { action: OPEN_PARENT } : {}) })
 
 /**
  * Make a row a link to the source the read authorized, at `anchor` when that branch point is verified.
@@ -1209,6 +1211,7 @@ const joinedSource = row => ({ ...row, label: 'context inherited from and starte
  */
 function openSource(row, item, anchor) {
   row.statusLabel = 'current session'
+  row.action = row.kind === SessionRelationshipKind.ContextFrom ? 'open the earlier session' : OPEN_PARENT
   row.navigation = { kind: item.kind, status: anchor ? RelationshipNavigationStatus.Resolved : RelationshipNavigationStatus.GeneralLinkOnly,
     ...(item.localId ? { localId: item.localId } : { transcriptId: item.transcriptId }),
     ...(anchor ? { anchor } : {}) }
