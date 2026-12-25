@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { formatDurationMs } from '../time.js'
 import { stepCells } from '../insight.js'
-import { TopicKind, topicMs, topicTotal } from './topics.js'
+import { TopicKind, fileEffort, topicTotal } from './topics.js'
 import { FlowLinkKind, bandPath, closestPairs, fit, layFlow, layTools, packFolders, pairs, settle, sharedSteps, textWidth, toolLine } from './layout.js'
 import { Mark, Named, counted, isPicked, litOf, stepName } from './marks.jsx'
 import { formatInteger } from '../../format.js'
@@ -35,11 +35,11 @@ const Empty = ({ children }) => <p className="txn-gr-says">{children}</p>
 const EFFORT_FILES = 24
 
 /** The file at the top, if there is one. A prompt's time counts for every file it touched, so it is
-    never said to be the file's own. @param {{ files: Topic[], timed: boolean }} props */
-function EffortAnswer({ files, timed }) {
-  const effort = (file) => (timed ? topicMs(file) : file.steps.length)
-  const most = Math.max(...files.map(effort))
-  const first = files.filter((file) => effort(file) === most)
+    never said to be the file's own. @param {{ files: Topic[], effort: ReturnType<typeof fileEffort> }} props */
+function EffortAnswer({ files, effort }) {
+  const { timed } = effort
+  const most = Math.max(...files.map(effort.of))
+  const first = files.filter((file) => effort.of(file) === most)
   const tied = first.length
   const spent = timed ? `prompts lasting ${formatDurationMs(most)}` : counted(most, 'prompt')
   if (tied > 1) return <>{counted(tied, 'file')} tie: each was touched in {spent}.</>
@@ -47,18 +47,19 @@ function EffortAnswer({ files, timed }) {
 }
 
 export function EffortGraph({ topics, width, picked, onPick }) {
-  const files = useMemo(() => [...topics.files].sort((a, b) => topicMs(b) - topicMs(a)).slice(0, EFFORT_FILES), [topics])
-  const layout = useMemo(() => packFolders(files, width), [files, width])
+  const effort = useMemo(() => fileEffort(topics.files), [topics])
+  const files = useMemo(() => [...topics.files].sort((a, b) => effort.of(b) - effort.of(a)).slice(0, EFFORT_FILES), [topics, effort])
+  const layout = useMemo(() => packFolders(files, width, effort.of), [files, width, effort])
   const links = useMemo(() => pairs(files, 18), [files])
   if (files.length === 0) return <Empty>this session touched no files.</Empty>
   const at = new Map(layout.boxes.flatMap((box) => box.files.map((file) => [file.topic.id, file])))
   const most = Math.max(1, ...links.map((link) => link.shared))
-  const weight = (file) => (layout.timed ? formatDurationMs(topicMs(file)) : '')
+  const weight = (file) => (effort.timed ? formatDurationMs(effort.of(file)) : '')
   return (
     <Frame
       label="files by effort" width={width} height={layout.height}
-      says={<EffortAnswer files={topics.files} timed={layout.timed} />}
-      keys={<><Key>{layout.timed ? 'size: time of the prompts that touched the file' : 'size: prompts that touched the file'}</Key><Key>line: touched in the same prompt</Key>{topics.files.length > files.length && <Key>{files.length} of {counted(topics.files.length, 'file')}</Key>}</>}
+      says={<EffortAnswer files={topics.files} effort={effort} />}
+      keys={<><Key>{effort.timed ? 'size: time of the prompts that touched the file' : 'size: prompts that touched the file'}</Key><Key>line: touched in the same prompt</Key>{topics.files.length > files.length && <Key>{files.length} of {counted(topics.files.length, 'file')}</Key>}</>}
     >
       {layout.boxes.map((box) => (
         <g key={box.folder}>

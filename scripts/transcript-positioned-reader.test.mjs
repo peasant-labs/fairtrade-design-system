@@ -64,6 +64,9 @@ assertExactNames(
   loadFixturePair(READER, READER_MANIFEST, { cases: 'requiredCaseNames' }).manifest.requiredStatusNames,
   `${READER} status rows`,
 )
+/** The time a server sends for a row that has none, and the first row's time in the task cases. */
+const UNKNOWN_TIME = '0001-01-01T00:00:00Z'
+const TASKS_START = '2026-11-12T09:00:00Z'
 /** The transport's request names, as the recording transport logs them. */
 const Operation = Object.freeze({ Header: 'header', Directory: 'directory', Window: 'window', Segment: 'segment', Locate: 'locate', Outline: 'outline' })
 const report = createReport('transcript positioned reader')
@@ -143,9 +146,15 @@ function partitionOf({ segments, rowsPerSegment, partition, offset, usage, trans
       rows.push({ position, recordedIndex: position + offset, recordedIndexState: 'present', displayNumber: row === 0 ? String(segment + 1) : `${segment + 1}${String.fromCharCode(96 + row)}`, turn })
     }
   }
-  const totals = { totalTurns: rows.length, totalSegments: segments, totalConversationTurns: rows.length }
-  const bodies = Array.from({ length: segments }, (_, index) => ({
-    index, partition, rows: rows.slice(index * rowsPerSegment, (index + 1) * rowsPerSegment), byteLength: 100, hasOlder: index > 0, hasNewer: index < segments - 1, context: context(totals, transcript),
+  return servedIn(Array.from({ length: segments }, (_, index) => rows.slice(index * rowsPerSegment, (index + 1) * rowsPerSegment)), { partition, transcript })
+}
+
+/** The served rows, one list per segment, with the bodies and the directory refs they are read through. */
+function servedIn(pieces, { partition = { kind: 'main' }, transcript = DOC.transport } = {}) {
+  const rows = pieces.flat()
+  const totals = { totalTurns: rows.length, totalSegments: pieces.length, totalConversationTurns: rows.length }
+  const bodies = pieces.map((piece, index) => ({
+    index, partition, rows: piece, byteLength: 100, hasOlder: index > 0, hasNewer: index < pieces.length - 1, context: context(totals, transcript),
   }))
   const refs = bodies.map((body) => ({ index: body.index, byteLength: 100, sourceFirstPosition: body.rows[0].position, sourceLastPosition: body.rows.at(-1).position, conversationTurns: { before: body.rows[0].position, count: body.rows.length } }))
   return { rows, totals, bodies, refs, partition }
@@ -155,8 +164,8 @@ function partitionOf({ segments, rowsPerSegment, partition, offset, usage, trans
  * The recording transport. `respond(operation, request)` may return a host response, a promise, or
  * undefined for the document's own answer. Every call is logged with its request and signal.
  */
-function documentTransport({ respond, perPage, usagePresent = 'empty', history, transcript = DOC.transport } = {}) {
-  const main = partitionOf({ segments: DOC.segments, rowsPerSegment: DOC.rowsPerSegment, partition: { kind: 'main' }, offset: DOC.recordedOffset, usage: usagePresent === TranscriptUsagePresence.Present, transcript })
+function documentTransport({ respond, perPage, usagePresent = 'empty', history, transcript = DOC.transport, served } = {}) {
+  const main = served ?? partitionOf({ segments: DOC.segments, rowsPerSegment: DOC.rowsPerSegment, partition: { kind: 'main' }, offset: DOC.recordedOffset, usage: usagePresent === TranscriptUsagePresence.Present, transcript })
   const section = history ? partitionOf({ segments: 1, rowsPerSegment: history.rows, partition: { kind: 'history', sectionIndex: history.index }, offset: 0, transcript }) : null
   const log = []
   const ok = (body) => Promise.resolve({ status: 200, body })
@@ -947,6 +956,46 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       await view.unmount()
     }
   })
+
+  /* ── task times, mounted through the hook ─────────────────────────────────────── */
+  const timedRows = (pieces) => {
+    let position = -1
+    return servedIn(pieces.map((piece) => piece.map(({ at, ...row }) => {
+      const [role] = Object.keys(row)
+      position += 1
+      return {
+        position, recordedIndex: position, recordedIndexState: 'present', displayNumber: String(position + 1),
+        turn: { index: position, role, depth: 0, entryType: 'text', content: row[role], timestamp: at === null ? UNKNOWN_TIME : new Date(Date.parse(TASKS_START) + at * 1000).toISOString() },
+      }
+    })))
+  }
+  for (const { name } of families.reader.cases.filter((row) => row.name.startsWith('task-time-'))) {
+    await run('reader', name, async (row, check) => {
+      for (const presentation of ['ledger', 'classic']) {
+        const { transport } = documentTransport({ served: timedRows(row.segments) })
+        let latest = null
+        const TimedHost = () => {
+          latest = usePositionedTranscript({ transport, target: { transport: DOC.transport }, landing: PositionedLanding.Exact })
+          return React.createElement(TranscriptViewer, { ...latest.viewerProps, capabilities: {}, presentation })
+        }
+        const view = await mount(React.createElement(TimedHost))
+        await view.settle(20)
+        for (const index of row.load) { latest.viewerProps.onLoadSegment(index); await view.settle(20) }
+        const loaded = latest.viewerProps.segments.map((segment) => segment.index)
+        check(JSON.stringify(loaded) === JSON.stringify([0, ...row.load]), `the case has its segments, received ${JSON.stringify(loaded)}`)
+        const times = latest.viewerProps.viewModel.tasks.map((task) => [task.prompt, task.durationMs ?? null])
+        check(JSON.stringify(times) === JSON.stringify(row.tasks), `only a task that is all here has its time, expected ${JSON.stringify(row.tasks)}, received ${JSON.stringify(times)}`)
+        if (presentation === 'ledger') {
+          const shown = [...view.container.querySelectorAll('.txn-rail-turn-top span')].map((node) => node.textContent)
+          check(JSON.stringify(shown) === JSON.stringify(row.rail), `the left rail says ${JSON.stringify(row.rail)}, received ${JSON.stringify(shown)}`)
+        } else {
+          const total = view.container.querySelector('.swf-head-total')?.textContent ?? null
+          check(total === row.total, `the total is ${JSON.stringify(row.total)}, received ${JSON.stringify(total)}`)
+        }
+        await view.unmount()
+      }
+    })
+  }
 
   /* ── usage ───────────────────────────────────────────────────────────────────── */
   const U = families.usage

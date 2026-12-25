@@ -2,7 +2,7 @@
 /* Where the graphs put things. Pure, in CSS pixels, and the same every time for the same session: a
    reader who comes back finds everything where it was. */
 
-import { topicMs } from './topics.js'
+import { fileEffort } from './topics.js'
 
 /** @typedef {import('../insight.js').SessionStep} SessionStep */
 /** @typedef {import('./topics.js').Topic} Topic */
@@ -73,13 +73,12 @@ function sharedParts(folders) {
 
 /**
  * The folders as boxes on shelves, the busiest first; a square's area is the time of its prompts,
- * or their number when no time was recorded.
+ * or their number when a prompt has no time.
  * @param {Topic[]} files @param {number} width
- * @returns {{ boxes: FolderBox[], height: number, timed: boolean }}
+ * @param {(file: Topic) => number} [weigh]
+ * @returns {{ boxes: FolderBox[], height: number }}
  */
-export function packFolders(files, width) {
-  const timed = files.some((file) => topicMs(file) > 0)
-  const weigh = (/** @type {Topic} */ file) => (timed ? topicMs(file) : file.steps.length)
+export function packFolders(files, width, weigh = fileEffort(files).of) {
   const most = Math.max(1, ...files.map(weigh))
   const folders = [...groupBy(files, folderOf)]
     .map(([folder, members]) => ({ folder, members: [...members].sort((a, b) => weigh(b) - weigh(a)) }))
@@ -107,7 +106,7 @@ export function packFolders(files, width) {
     x += box.width + CELL.gap
     shelf = Math.max(shelf, box.height)
   }
-  return { boxes, height: y + shelf, timed }
+  return { boxes, height: y + shelf }
 }
 
 /** @param {Topic} a @param {Topic} b */

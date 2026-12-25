@@ -113,8 +113,9 @@ function LedgerTurnCards({ viewModel, activeTurn, onJump, only, onClearOnly }) {
  * @param {(turnIndex: number) => void} [props.onJump]
  * @param {ReadonlySet<string> | null} [props.only]    the ids of the tasks to list, for a pick in a graph; ledger cards only
  * @param {() => void} [props.onClearOnly]
+ * @param {boolean} [props.partial]   only a part of the session is loaded, so its task times add up to no total
  */
-export default function OutlineRail({ viewModel, tab, onJump = () => {}, presentation = PresentationValue.Classic, activeTurn, only = null, onClearOnly }) {
+export default function OutlineRail({ viewModel, tab, onJump = () => {}, presentation = PresentationValue.Classic, activeTurn, only = null, onClearOnly, partial = false }) {
   const files = viewModel?.files ?? []
   const highlights = viewModel?.highlights ?? []
   /* the cooked friction annotations: prefer the analytics-derived patterns, else the per-turn
@@ -234,6 +235,7 @@ export default function OutlineRail({ viewModel, tab, onJump = () => {}, present
     <StepsWaterfall
       className="txn-ol-waterfall"
       tasks={waterfallTasks}
+      totalMs={partial ? 0 : undefined}
       label="user turns by duration"
       onJump={(id) => onJump(Number(id))}
     />

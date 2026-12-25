@@ -2346,7 +2346,7 @@ export default function TranscriptViewer({
               </button>
             </div>
             <div className="txn-rail-body" id="txn-rail-left-body">
-              <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} tab={tab} presentation={presentation} activeTurn={activeTurn} onJump={(idx) => jumpTo(idx, { switchTab: false })} />
+              <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} partial={segmentMode && !scope?.complete} tab={tab} presentation={presentation} activeTurn={activeTurn} onJump={(idx) => jumpTo(idx, { switchTab: false })} />
             </div>
             </>)}
           </Collapsible>
@@ -2897,7 +2897,7 @@ export default function TranscriptViewer({
           <div className="txn-mobile-drawer-body">
             {mobileDrawer === 'filters' && directory?.complete === false && <p className="txn-scope">in the loaded part of the session</p>}
             {(mobileDrawer || exitingMobileDrawer) === 'outline'
-              ? <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} tab={tab} presentation={presentation} activeTurn={activeTurn} onJump={(idx) => { jumpTo(idx, { switchTab: false }); closeMobileDrawer() }} />
+              ? <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} partial={segmentMode && !scope?.complete} tab={tab} presentation={presentation} activeTurn={activeTurn} onJump={(idx) => { jumpTo(idx, { switchTab: false }); closeMobileDrawer() }} />
               : <FiltersRail tab={tab} filters={filters} onFiltersChange={setFilters} counts={counts} checkpoints={commits} filtersActive={filtersActive}
                 onClear={() => setFilters(DEFAULT_FILTERS)}
                 onJumpStart={() => { jumpTo(navigableTurns[0]?.index ?? 0, { switchTab: false }); closeMobileDrawer() }}

@@ -33,12 +33,14 @@ answers:
       - {user: third, at: 200}
       - {assistant: '', tools: [{tool: Edit, file: src/a.ts}], at: 240}
     effort: a.ts was touched in prompts lasting 1m 40s, the longest of any file.
+    size: 'size: time of the prompts that touched the file'
     overTime: 'a.ts came back 1 time after #1.'
   - name: files of the same prompt tie, and nobody wins
     turns:
       - {user: only, at: 0}
       - {assistant: '', tools: [{tool: Edit, file: src/a.ts}, {tool: Edit, file: src/b.ts}], at: 60}
     effort: '2 files tie: each was touched in prompts lasting 1m.'
+    size: 'size: time of the prompts that touched the file'
     overTime: each file was worked on once and left alone.
   - name: without times the prompts are counted
     turns:
@@ -47,18 +49,32 @@ answers:
       - {user: second, at: 0}
       - {assistant: '', tools: [{tool: Edit, file: src/a.ts}], at: 0}
     effort: a.ts was touched in 2 prompts, the most of any file.
+    size: 'size: prompts that touched the file'
+    overTime: no file was left and picked up again.
+  - name: one prompt without a time and every file is counted in prompts
+    turns:
+      - {user: first, at: 0}
+      - {assistant: '', tools: [{tool: Edit, file: src/a.ts}], at: 600}
+      - {user: second, at: 700}
+      - {assistant: '', tools: [{tool: Edit, file: src/b.ts}], at: 700}
+      - {user: third, at: 800}
+      - {assistant: '', tools: [{tool: Edit, file: src/b.ts}], at: 830}
+    effort: b.ts was touched in 2 prompts, the most of any file.
+    size: 'size: prompts that touched the file'
     overTime: no file was left and picked up again.
   - name: a file alone is ahead of nothing
     turns:
       - {user: only, at: 0}
       - {assistant: '', tools: [{tool: Edit, file: src/a.ts}], at: 0}
     effort: a.ts was touched in 1 prompt.
+    size: 'size: prompts that touched the file'
     overTime: each file was worked on once and left alone.
   - name: commands and no file
     turns:
       - {user: only, at: 0}
       - {assistant: '', tools: [{tool: Bash, command: pnpm test}], at: 60}
     effort: this session touched no files.
+    size: null
     overTime: this session ran commands and touched no files.
 # Everything a graph says about failures: its sentence, its keys, then the names of its marks. A failure
 # that was not recorded can't be told from none, so a graph with no failed call says nothing at all.
