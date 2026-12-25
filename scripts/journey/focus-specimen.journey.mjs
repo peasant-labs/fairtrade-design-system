@@ -18,6 +18,7 @@ import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { PROJECT_THEMES, assertThemeRows, rowRunsInProject } from './theme-rows.mjs'
 import { assertServedBuild } from './served-build.mjs'
 import { ReportMatch, assertMutationReported } from './mutations.mjs'
+import { settled } from './lib/settled.mjs'
 
 const FIXTURE = 'scripts/testdata/focus-specimen.yaml'
 const MANIFEST = 'scripts/testdata/focus-specimen.manifest.yaml'
@@ -51,7 +52,6 @@ for (const mutation of spec.mutations) {
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
 const CAPTURE = process.env.FOCUS_SPECIMEN_CAPTURE_DIR
 const CAPTURE_VIEWPORTS = [{ name: '1440', width: 1440, height: 900 }, { name: '390', width: 390, height: 844 }]
-const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
 /** The one visible control a selector names inside the page, narrowed by its text. */
 const control = (page, selector, text) => {
@@ -66,7 +66,7 @@ async function measure(page, row) {
   await expect(twin, `${row.name}: the twin must match one visible control`).toHaveCount(1)
   await expect(forced, `${row.name}: the forced example must match one visible control`).toHaveCount(1)
   await twin.focus()
-  await page.evaluate(settle)
+  await settled(page)
   const read = (el, properties) => {
     const style = getComputedStyle(el)
     return { focusVisible: el.matches(':focus-visible'), focused: el.matches(':focus'), values: Object.fromEntries(properties.map((p) => [p, style.getPropertyValue(p)])) }
@@ -118,7 +118,7 @@ async function open(page, run, viewport) {
   await page.goto(`${origin}/${spec.page.path}&theme=${run.theme}#${spec.page.hash}`, { waitUntil: 'networkidle' })
   await expect(page.locator(spec.page.within)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
-  await page.evaluate(settle)
+  await settled(page, { theme: run.theme })
   expect(await page.locator('html').getAttribute('data-theme') || 'dark').toBe(run.theme)
   return assertServedBuild(page)
 }
@@ -148,7 +148,7 @@ for (const run of spec.themes) {
     test.skip(!rowRunsInProject(run, info.project.name), 'fixture theme runs in its matching project')
     await open(page, run)
     for (const mutation of spec.mutations) {
-      await assertMutationReported(page, mutation, { measure: () => gateFailures(page), expected: mutation.expect, match: ReportMatch.Prefix, settle: () => page.evaluate(settle), clean: true, shown: 8 })
+      await assertMutationReported(page, mutation, { measure: () => gateFailures(page), expected: mutation.expect, match: ReportMatch.Prefix, clean: true, shown: 8 })
     }
     const after = await gateFailures(page)
     expect(after, `the page must measure clean once the last mutation is undone:\n${after.join('\n')}`).toEqual([])

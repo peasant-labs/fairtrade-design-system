@@ -12,6 +12,7 @@ import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { measureTrail, trailRuleFailures, useTrailFont } from '../transcript-trail-rule.mjs'
 import { assertMutationReported } from './mutations.mjs'
+import { settled } from './lib/settled.mjs'
 
 const FIXTURE = 'scripts/testdata/transcript-trail.yaml'
 const MANIFEST = 'scripts/testdata/transcript-trail.manifest.yaml'
@@ -27,7 +28,6 @@ for (const row of spec.mutations) {
   if (!target || !target.viewports.includes(row.viewport)) throw new Error(`${FIXTURE}: mutation "${row.name}" must name a case and one of its viewports`)
 }
 
-const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
 const failuresFor = (row, viewport, trail) => {
   const label = `${row.name} at ${viewport}`
@@ -47,7 +47,7 @@ const open = async (page, row, theme) => {
   await page.goto(`/iframe.html?id=${row.story}&viewMode=story&globals=theme:${theme}`)
   await expect(page.locator('.txn-crumb').first()).toBeVisible()
   await font.ready()
-  await page.evaluate(settle)
+  await settled(page, { theme })
 }
 
 for (const viewport of spec.viewports) {
@@ -67,7 +67,7 @@ for (const viewport of spec.viewports) {
         const row = spec.cases.find((candidate) => candidate.name === mutation.case)
         await open(page, row, info.project.name)
         const measure = async () => failuresFor(row, viewport.name, await page.evaluate(measureTrail, '.txn-crumb'))
-        await assertMutationReported(page, mutation, { measure, expected: mutation.expect, settle: () => page.evaluate(settle) })
+        await assertMutationReported(page, mutation, { measure, expected: mutation.expect })
       })
     }
   })

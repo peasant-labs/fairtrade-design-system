@@ -17,6 +17,7 @@ import { writeFileSync } from 'node:fs'
 import { test, expect, storyUrl } from './lib/fixtures.mjs'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { assertMutationReported, ReportMatch } from './mutations.mjs'
+import { settled } from './lib/settled.mjs'
 import { assertWebServerServing } from './server-liveness.mjs'
 import {
   scanAxe,
@@ -46,6 +47,7 @@ async function open(page, fixture, theme) {
   if (fixture.width) await page.setViewportSize({ width: fixture.width, height: 720 })
   await page.goto(storyUrl(fixture.story, theme) + (fixture.args ? `&args=${encodeURIComponent(fixture.args).replaceAll('%3A', ':').replaceAll('%3B', ';').replaceAll('%21', '!')}` : ''))
   await expect(page.getByRole('button', { name: fixture.label, exact: true })).toBeVisible()
+  await settled(page, { theme })
 }
 
 /** In the page: failure lines for the compact form. */
@@ -159,7 +161,6 @@ test.describe('session group disclosure', () => {
         measure: () => page.evaluate(measureCompact, fixture),
         expected: mutation.expect,
         match: ReportMatch.Prefix,
-        settle: () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))),
         clean: true,
       })
     })

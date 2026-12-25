@@ -725,6 +725,18 @@
   },
   {
     "project": "dark",
+    "title": "settled.journey.mjs › settled: a story shows its own theme and one colour"
+  },
+  {
+    "project": "dark",
+    "title": "settled.journey.mjs › settled: a theme that arrives late is waited for"
+  },
+  {
+    "project": "dark",
+    "title": "settled.journey.mjs › settled: an inherited colour has reached the innermost element"
+  },
+  {
+    "project": "dark",
     "title": "storybook-smoke.journey.mjs › storybook smoke › a story that cannot be drawn"
   },
   {
@@ -2234,6 +2246,18 @@
   {
     "project": "light",
     "title": "session-group-disclosure.journey.mjs › session group disclosure › mutation: label wraps"
+  },
+  {
+    "project": "light",
+    "title": "settled.journey.mjs › settled: a story shows its own theme and one colour"
+  },
+  {
+    "project": "light",
+    "title": "settled.journey.mjs › settled: a theme that arrives late is waited for"
+  },
+  {
+    "project": "light",
+    "title": "settled.journey.mjs › settled: an inherited colour has reached the innermost element"
   },
   {
     "project": "light",

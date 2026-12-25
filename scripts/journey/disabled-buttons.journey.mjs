@@ -18,6 +18,7 @@ import { ROOT, loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { PROJECT_THEMES, assertThemeRows, rowRunsInProject } from './theme-rows.mjs'
 import { BuildRoot, assertServedBuild } from './served-build.mjs'
 import { ReportMatch, assertMutationReported } from './mutations.mjs'
+import { settled } from './lib/settled.mjs'
 
 const FIXTURE = 'scripts/testdata/disabled-buttons.yaml'
 const MANIFEST = 'scripts/testdata/disabled-buttons.manifest.yaml'
@@ -207,8 +208,6 @@ const failuresFor = (measured, rows) => {
   return failures
 }
 
-const settle = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
-
 /** Where a page is served: the built demo, or for a `story` the built Storybook. */
 const servedFrom = (target, run) => target.story
   ? { root: BuildRoot.Storybook, url: `${storybook}/iframe.html?id=${target.story}&viewMode=story&globals=theme:${run.theme}` }
@@ -224,7 +223,7 @@ const open = async (page, run, target, viewport) => {
   if (target.open) await page.locator(target.open).click()
   await expect(page.locator(target.within).first()).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
-  await page.evaluate(settle)
+  await settled(page, { theme: run.theme })
   expect(await page.locator('html').getAttribute('data-theme') || 'dark').toBe(run.theme)
   return assertServedBuild(page, { root: served.root })
 }
@@ -266,7 +265,7 @@ for (const run of spec.themes) {
         opened = target
       }
       const measure = async () => failuresFor(await page.evaluate(measureRows, measureArgs(target)), rows)
-      await assertMutationReported(page, mutation, { measure, expected: mutation.expect, match: ReportMatch.Prefix, settle: () => page.evaluate(settle), clean: true, shown: 8 })
+      await assertMutationReported(page, mutation, { measure, expected: mutation.expect, match: ReportMatch.Prefix, clean: true, shown: 8 })
     }
   })
 }

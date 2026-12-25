@@ -114,13 +114,19 @@ scan; the copy lines in the fixture are what it is proven to catch.
 A journey proves its gate fails for the intended reason with named fixture
 mutations. `assertMutationReported` in `mutations.mjs` is the step they share:
 it applies one mutation (a `css` style tag, or an `attribute` set or removed on
-every element a selector matches), settles, measures, undoes it, and requires a
+every element a selector matches), measures, undoes it, and requires a
 failure line that carries the mutation's breach (`ReportMatch`: as its start,
 anywhere in it, or as the whole line). With `clean` the page must measure clean
 first; `pollMs` keeps measuring a page that can reflect the change late. Each
 journey keeps its own fixture, measure function and loop. A mutation that is
 neither a stylesheet nor an attribute (transcript-integrity moves a DOM node)
 stays in its journey.
+
+Every measure there waits for `settled` in `lib/settled.mjs`: the page shows its
+theme and no transition or finite animation is running. Call it with `{ theme }`
+after a navigation as well. Do not wait a fixed number of frames instead: reduced
+motion shortens a transition to .01ms and does not remove it, so a slow machine
+still reads the old colour. `settled.journey.mjs` proves it with slowed transitions.
 
 ## Run
 
