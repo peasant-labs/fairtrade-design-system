@@ -115,21 +115,20 @@ for (const row of fixture.mobile) test(`transcript mobile drawers ${row.name}`, 
   await shot('closed')
   await menu.click()
   await expect(menu).toHaveAttribute('aria-expanded', 'true')
-  const copy = footer.getByRole('button', { name: 'copy transcript', exact: true })
   const more = footer.getByRole('button', { name: 'more', exact: true })
   const outline = footer.getByRole('button', { name: 'user turns', exact: true })
   const filters = footer.getByRole('button', { name: 'filters', exact: true })
-  await expect(copy).toBeVisible()
-  const boxes = await Promise.all([copy, more, outline, filters].map(el => el.boundingBox()))
+  await expect(more).toBeVisible()
+  const boxes = await Promise.all([more, outline, filters].map(el => el.boundingBox()))
   for (const box of boxes) { expect(box.width).toBeGreaterThanOrEqual(44); expect(box.height).toBeGreaterThanOrEqual(44) }
-  for (const control of [copy, more, outline, filters]) {
+  for (const control of [more, outline, filters]) {
     const border = await control.evaluate(el => ({ width: parseFloat(getComputedStyle(el).borderTopWidth), style: getComputedStyle(el).borderTopStyle }))
     expect(border.width).toBeGreaterThan(0); expect(border.style).toBe('solid')
   }
   for (let i = 1; i < boxes.length; i++) expect(Math.abs(boxes[i].x - (boxes[i-1].x + boxes[i-1].width))).toBeLessThanOrEqual(1)
   expect((await footer.boundingBox()).height).toBeLessThanOrEqual(closedHeight + 52)
   await shot('expanded')
-  await copy.click()
+  await more.click(); await page.getByRole('menuitem', { name: 'copy as markdown' }).click()
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Reading request 0')
   await expect(page.getByRole('status').filter({ hasText: 'transcript copied' })).toBeVisible()
   await more.click(); await page.getByRole('menuitem', { name: 'copy link' }).click()
