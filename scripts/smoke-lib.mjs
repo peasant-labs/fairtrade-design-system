@@ -478,6 +478,7 @@ const expectedExports = [
   'computeTaskGroups',
   'computeTasks',
   'computeTurnLabels',
+  'cookSourceRows',
   'coverageLevel',
   'createPositionedReader',
   'detectPhases',
