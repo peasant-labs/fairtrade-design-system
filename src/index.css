@@ -4897,7 +4897,9 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-gr-next[data-failed] path { stroke: var(--danger); stroke-dasharray: 4 4; }
 .txn-gr-next[data-failed] text { fill: var(--danger); }
 .txn-gr-next[data-lit="near"]:not([data-failed]) path { stroke: var(--ink); }
-.txn-gr-next[data-lit="far"] { opacity: .35; }
+/* only the line fades: a faded number would let the line under it show through */
+.txn-gr-next[data-lit="far"] path { opacity: .35; }
+.txn-gr-next[data-lit="far"] text { fill: var(--ink-3); }
 .txn-gr-head[data-kind="next"] path { fill: var(--ink-4); }
 .txn-gr-head[data-kind="near"] path { fill: var(--ink); }
 .txn-gr-head[data-kind="failed"] path { fill: var(--danger); }
