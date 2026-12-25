@@ -11,6 +11,7 @@
 /** @typedef {import('./index.js').PositionedTarget} PositionedTarget */
 /** @typedef {import('./index.js').PositionedReadFailure} PositionedReadFailure */
 /** @typedef {import('./index.js').PositionedReaderOptions} PositionedReaderOptions */
+/** @typedef {import('./index.js').PositionedHostOptions} PositionedHostOptions */
 /** @typedef {import('./index.js').PositionedTranscript} PositionedTranscript */
 /** @typedef {import('./index.js').PositionedLandingValue} PositionedLandingValue */
 /** @typedef {import('./index.js').PositionedReadFailureKindValue} PositionedReadFailureKindValue */
@@ -21,7 +22,7 @@
 /** @typedef {import('./index.js').TranscriptScrollEvent} TranscriptScrollEvent */
 /** @typedef {import('./index.js').TranscriptScrollListener} TranscriptScrollListener */
 
-import { TranscriptScrollCause, historySectionId, isTranscriptScrollCause, parseHistorySectionId } from './index.js'
+import { TranscriptScrollCause, cookSourceRows, historySectionId, isTranscriptScrollCause, parseHistorySectionId } from './index.js'
 
 /** @type {string} */
 const sectionId = historySectionId(0)
@@ -56,6 +57,13 @@ const exact = 'exact'
 const options = { transport, target, landing: exact }
 // @ts-expect-error the reader's options take the closed landing set
 /** @type {PositionedReaderOptions} */ const loose = { transport, target, landing: 'nearest' }
+
+/** @type {PositionedHostOptions} */
+const sourced = { ...options, relationshipNavigation: [{ kind: 'started_by', status: 'inaccessible' }] }
+// @ts-expect-error a source's status is the contract's closed set
+/** @type {PositionedHostOptions} */ const unknownSource = { ...options, relationshipNavigation: [{ kind: 'started_by', status: 'hidden' }] }
+/** @type {import('./index.js').RelationshipVM[]} */
+const sourceRows = cookSourceRows(sourced.relationships, sourced.relationshipNavigation)
 
 /** @type {PositionedReadFailure} */
 const failure = { kind: 'busy', operation: 'segment', retryAfterSeconds: 2 }
@@ -109,4 +117,4 @@ function host(read) {
   return { again, snapped, vm, props: propsWithRef, causeCheck, invalidCause }
 }
 
-export { partial, transportWithOutline, badOutlineTransport, nearest, loose, failure, timeout, ready, dataValue, unknownDataValue, options, host, sectionId, badSectionId, parsedSection }
+export { partial, transportWithOutline, badOutlineTransport, nearest, loose, failure, timeout, ready, dataValue, unknownDataValue, options, sourced, unknownSource, sourceRows, host, sectionId, badSectionId, parsedSection }

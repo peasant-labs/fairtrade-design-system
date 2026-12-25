@@ -34,7 +34,7 @@ export { TOOL_GROUPS, TurnContentState } from './view-model.js'
    legacy-git normalisation site — plus the single-session analytics util. The
    analytics helpers keep their canonical wire-shaped signatures so consumers
    import one stable contract. Pure-render derivations live in the adapter. ─────────── */
-export { adaptTranscript, prefilterTurns, diffLines, buildFiles, buildToolGroupCounts } from './adapter.js'
+export { adaptTranscript, cookSourceRows, prefilterTurns, diffLines, buildFiles, buildToolGroupCounts } from './adapter.js'
 export { TranscriptContinuationState, TranscriptContinuationLabels, TranscriptTail } from './continuation-values.js'
 export { default as TranscriptControlRow } from './ControlRow.jsx'
 export { default as TranscriptCompactionBoundary } from './CompactionBoundary.jsx'
@@ -171,6 +171,7 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
 /** @typedef {import('./positioned-read.js').PositionedTarget} PositionedTarget */
 /** @typedef {import('./positioned-read.js').PositionedReadFailure} PositionedReadFailure */
 /** @typedef {import('./positioned-read.js').PositionedReaderOptions} PositionedReaderOptions */
+/** @typedef {import('./positioned-read.js').PositionedHostOptions} PositionedHostOptions */
 /** @typedef {import('./positioned-read.js').PositionedReadControls} PositionedReadControls */
 /** @typedef {import('./positioned-read.js').PositionedTranscript} PositionedTranscript */
 /** @typedef {import('./positioned-read.js').PositionedReadFailureKindValue} PositionedReadFailureKindValue */

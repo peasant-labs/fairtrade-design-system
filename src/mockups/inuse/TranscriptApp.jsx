@@ -763,6 +763,8 @@ function buildMockupVM() {
 import { piPayload } from './pi-fixture.js'
 import { readingPayload } from './reading-fixture.js'
 import { buildLargeRunModel, buildSegmentsModel } from './segments-fixture.js'
+import YAML from 'yaml'
+import sourceRowsText from '../../../scripts/testdata/transcript-source-rows.yaml?raw'
 import { buildPositionedDemo, POSITIONED_DEMO_SCENARIOS } from './positioned-fixture.js'
 import { usePositionedTranscript, PositionedLanding } from '../../ui/transcript/positioned-read.js'
 import nestingSource from '../../../scripts/testdata/transcript-nesting.yaml?raw'
@@ -838,18 +840,27 @@ function SegmentsTranscriptDemo({ theme }) {
   )
 }
 
+/** A host opens the source session's own page here; the demo opens the context example. */
+const SOURCE_CALLBACKS = { onNavigateRelationship: () => window.location.assign('?app=transcript&transcript=context#inuse') }
+
 /* The positioned demo: the real reader and the real segment adapter over a mock transport whose
    every body passes Schema's parsers. `?transcript=positioned&read=<scenario>` picks the state:
    open, far (a deep link far from the opening run), history (the earlier section open), nonumber
    (a row the server sent no number for), and busy, stale, denied, unavailable, failed, malformed
-   and network. The host-owned landing line is drawn the way a host does it, in the prelude. */
+   and network. `&source=<case>` adds a named case of transcript-source-rows.yaml, the rows that say
+   where the session came from, and opens at the top where they are. The host-owned landing line is
+   drawn the way a host does it, in the prelude. */
 function PositionedTranscriptDemo({ theme }) {
   const scenario = useMemo(() => {
     const read = new URLSearchParams(window.location.search).get('read') ?? 'open'
     return POSITIONED_DEMO_SCENARIOS.includes(read) ? read : 'open'
   }, [])
   const demo = useMemo(() => buildPositionedDemo(scenario), [scenario])
-  const { viewerProps, controls } = usePositionedTranscript({ transport: demo.transport, target: demo.target, landing: PositionedLanding.Exact })
+  const source = useMemo(() => {
+    const name = new URLSearchParams(window.location.search).get('source')
+    return name === null ? undefined : YAML.parse(sourceRowsText).cases.find(item => item.name === name)
+  }, [])
+  const { viewerProps, controls } = usePositionedTranscript({ transport: demo.transport, target: demo.target, landing: PositionedLanding.Exact, relationships: source?.relationships, relationshipNavigation: source?.relationshipNavigation })
   const { openSection, landing } = controls
   useEffect(() => { if (demo.openHistory) openSection(0) }, [demo.openHistory]) // eslint-disable-line react-hooks/exhaustive-deps -- open once on mount
   const prelude = landing?.snapped && landing.requestedAnchor !== undefined
@@ -858,6 +869,7 @@ function PositionedTranscriptDemo({ theme }) {
   return (
     <TranscriptViewer
       {...viewerProps}
+      {...(source ? { initialPosition: { kind: 'top' }, callbacks: SOURCE_CALLBACKS } : {})}
       theme={theme}
       capabilities={CAPABILITIES}
       streamPrelude={prelude}

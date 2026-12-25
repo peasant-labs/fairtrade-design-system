@@ -2,12 +2,13 @@
 /* Gate for the positioned (v2) reader: served numbering in segment mode, the reader controller,
    the usage accumulator, history sections and integrity pairs.
 
-   Five fixture families, each a strict YAML file with its required-NAME manifest:
+   Six fixture families, each a strict YAML file with its required-NAME manifest:
      scripts/testdata/transcript-positioned-numbering.yaml
      scripts/testdata/transcript-positioned-reader.yaml   (also carries the production mutations)
      scripts/testdata/transcript-usage-accumulator.yaml
      scripts/testdata/transcript-history-partitions.yaml
      scripts/testdata/transcript-integrity-pairs.yaml
+     scripts/testdata/transcript-source-rows.yaml
    The positioned segment geometry family extends scripts/transcript-segments.test.mjs.
 
    Production source loads through vite's ssrLoadModule, so scripts/parts-mutations.mjs can
@@ -20,6 +21,7 @@
    Mutations: pnpm test:transcript-positioned-reader:mutations */
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { isDeepStrictEqual } from 'node:util'
 import YAML from 'yaml'
 import {
   Harness,
@@ -44,6 +46,8 @@ const HISTORY = 'scripts/testdata/transcript-history-partitions.yaml'
 const HISTORY_MANIFEST = 'scripts/testdata/transcript-history-partitions.manifest.yaml'
 const INTEGRITY = 'scripts/testdata/transcript-integrity-pairs.yaml'
 const INTEGRITY_MANIFEST = 'scripts/testdata/transcript-integrity-pairs.manifest.yaml'
+const SOURCES = 'scripts/testdata/transcript-source-rows.yaml'
+const SOURCES_MANIFEST = 'scripts/testdata/transcript-source-rows.manifest.yaml'
 const numberingPair = loadFixturePair(NUMBERING, NUMBERING_MANIFEST, { cases: 'requiredCaseNames' })
 /** The cases the manifest allows to be skipped; the runner's pending set must equal it. */
 const PENDING_CASE_NAMES = new Set(numberingPair.manifest.pendingCaseNames ?? [])
@@ -53,6 +57,7 @@ const families = {
   usage: loadFixturePair(USAGE, USAGE_MANIFEST, { cases: 'requiredCaseNames' }).fixture,
   history: loadFixturePair(HISTORY, HISTORY_MANIFEST, { cases: 'requiredCaseNames' }).fixture,
   integrity: loadFixturePair(INTEGRITY, INTEGRITY_MANIFEST, { cases: 'requiredCaseNames' }).fixture,
+  sources: loadFixturePair(SOURCES, SOURCES_MANIFEST, { cases: 'requiredCaseNames' }).fixture,
 }
 assertExactNames(
   families.reader.cases.find((row) => row.name === 'controller-status-kind-table').rows.map((row) => row.name),
@@ -1251,6 +1256,36 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       `getScrollTop/setScrollTop reject invalid values and unrendered/disconnected streams, received ${JSON.stringify({ invalidResults, preserved, unrenderedGet, unrenderedSet, disconnectedGet, disconnectedSet, streamScrollTop: stream.scrollTop })}`,
     )
   })
+
+  /* ── where the session came from, mounted through the hook ───────────────────── */
+  for (const { name } of families.sources.cases) {
+    await run('sources', name, async (row, check) => {
+      const { transport } = documentTransport()
+      const opened = []
+      let latest = null
+      const SourceHost = () => {
+        latest = usePositionedTranscript({ transport, target: { transport: DOC.transport }, landing: PositionedLanding.Exact, relationships: row.relationships, relationshipNavigation: row.relationshipNavigation })
+        return React.createElement(TranscriptViewer, { ...latest.viewerProps, capabilities: {}, callbacks: { onNavigateRelationship: (navigation) => opened.push(navigation) } })
+      }
+      const view = await mount(React.createElement(SourceHost))
+      await view.settle(20)
+      const drawn = [...view.container.querySelectorAll('.txn-context-source')]
+      const shown = drawn.map((node) => ({
+        label: node.querySelector('.txn-context-row > span').textContent,
+        text: node.querySelector('.txn-context-link, .txn-context-status').textContent,
+        ...(node.querySelector('.txn-context-note') ? { note: node.querySelector('.txn-context-note').textContent } : {}),
+      }))
+      const expected = row.rows.map(({ label, text, note }) => ({ label, text, ...(note ? { note } : {}) }))
+      check(JSON.stringify(shown) === JSON.stringify(expected), `the page reads ${JSON.stringify(expected)}, received ${JSON.stringify(shown)}`)
+      for (const link of view.container.querySelectorAll('.txn-context-link')) await view.act(() => click(window, link))
+      const targets = row.rows.flatMap(({ opens }) => opens ? [opens] : [])
+      check(isDeepStrictEqual(opened, targets), `the links open ${JSON.stringify(targets)}, received ${JSON.stringify(opened)}`)
+      for (const id of row.hiddenIds ?? []) {
+        check(!view.container.innerHTML.includes(id) && !JSON.stringify(latest.viewerProps.viewModel.relationships).includes(id), `${id} is a source this viewer cannot open, so it is nowhere in the page`)
+      }
+      await view.unmount()
+    })
+  }
 
   /* ── integrity pairs ─────────────────────────────────────────────────────────── */
   const I = families.integrity

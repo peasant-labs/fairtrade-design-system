@@ -1140,16 +1140,7 @@ function hasNormalizedEvidence(payload) {
  * @returns {import('./view-model.js').RelationshipVM[]}
  */
 function cookRelationships(relationships, navigation) {
-  /** @type {import('@peasant-labs/schema').SessionRelationshipNavigation[]} */
-  let nav
-  try {
-    nav = zSessionRelationshipNavigation.array().parse(navigation === undefined ? [] : navigation)
-  } catch (cause) {
-    throw Object.assign(new TypeError(`Fairtrade adaptTranscript refused relationshipNavigation during read-metadata validation: ${cause instanceof Error ? cause.message : 'canonical validation failed'}. No source links were cooked. Return schema-valid authorized read metadata separately from the durable payload and retry.`), { cause })
-  }
-  if (new Set(nav.map(item => item.kind)).size !== nav.length) {
-    throw new TypeError('Fairtrade adaptTranscript refused relationship navigation during cooking: duplicate relationship kinds make the authorized target ambiguous. No links were produced. Return one schema-valid read result per relationship kind and retry.')
-  }
+  const nav = parseNavigation(navigation)
   const context = relationships.find(item => item.kind === SessionRelationshipKind.ContextFrom)
   const starter = relationships.find(item => item.kind === SessionRelationshipKind.StartedBy)
   const rows = [context, starter].filter(item => item !== undefined).filter(item => item.targetState !== RelationshipTargetState.ExplicitNone).map(relation => {
@@ -1161,25 +1152,19 @@ function cookRelationships(relationships, navigation) {
     /** @type {import('./view-model.js').RelationshipVM} */
     const row = {
       kind: relation.kind,
-      label: relation.kind === SessionRelationshipKind.ContextFrom ? 'context inherited from' : 'started by',
+      label: sourceLabel(relation.kind),
       statusLabel: relation.targetState === RelationshipTargetState.ConflictingCurrentNativeEvidence || item?.status === RelationshipNavigationStatus.Conflicting ? 'conflicting source evidence'
         : !known || item?.status === RelationshipNavigationStatus.Unknown ? 'unknown source'
           : item?.status === RelationshipNavigationStatus.Inaccessible ? 'source inaccessible'
             : 'source unavailable',
     }
     if (usable && item) {
-      row.statusLabel = 'current session'
       const saved = relation.anchor
       const verified = item.anchor
       const exact = relation.kind === SessionRelationshipKind.ContextFrom && item.status === RelationshipNavigationStatus.Resolved && saved && verified &&
         saved.kind !== PublicSourceAnchorKind.General && saved.kind === verified.kind &&
         saved.sourceEntryRef === verified.sourceEntryRef && saved.sourceRevisionRef === verified.sourceRevisionRef
-      row.navigation = { kind: item.kind, status: exact ? 'resolved' : 'general_link_only',
-        ...(item.localId ? { localId: item.localId } : { transcriptId: item.transcriptId }),
-        ...(exact ? { anchor: verified } : {}) }
-      if (relation.kind === SessionRelationshipKind.ContextFrom) row.note = exact
-        ? 'opens the current source at the recorded branch point. captured child history stays unchanged.'
-        : 'opens the current source. the earlier source state is not verified; captured child history stays unchanged.'
+      openSource(row, item, exact ? verified : undefined)
     }
     return row
   })
@@ -1187,10 +1172,84 @@ function cookRelationships(relationships, navigation) {
       rows[0].statusLabel === rows[1].statusLabel &&
       rows[0].navigation?.localId === rows[1].navigation?.localId &&
       rows[0].navigation?.transcriptId === rows[1].navigation?.transcriptId) {
-    rows[0].label = 'context inherited from and started by'
-    return [rows[0]]
+    return [joinedSource(rows[0])]
   }
   return rows
+}
+
+/**
+ * @param {import('@peasant-labs/schema').SessionRelationshipNavigation[]} [navigation]
+ * @returns {import('@peasant-labs/schema').SessionRelationshipNavigation[]}
+ */
+function parseNavigation(navigation) {
+  /** @type {import('@peasant-labs/schema').SessionRelationshipNavigation[]} */
+  let nav
+  try {
+    nav = zSessionRelationshipNavigation.array().parse(navigation === undefined ? [] : navigation)
+  } catch (cause) {
+    throw Object.assign(new TypeError(`Fairtrade adaptTranscript refused relationshipNavigation during read-metadata validation: ${cause instanceof Error ? cause.message : 'canonical validation failed'}. No source links were cooked. Return schema-valid authorized read metadata separately from the durable payload and retry.`), { cause })
+  }
+  if (new Set(nav.map(item => item.kind)).size !== nav.length) {
+    throw new TypeError('Fairtrade adaptTranscript refused relationship navigation during cooking: duplicate relationship kinds make the authorized target ambiguous. No links were produced. Return one schema-valid read result per relationship kind and retry.')
+  }
+  return nav
+}
+
+/** @param {import('@peasant-labs/schema').SessionRelationshipKind} kind */
+const sourceLabel = kind => kind === SessionRelationshipKind.ContextFrom ? 'context inherited from' : 'started by'
+
+/** @param {import('./view-model.js').RelationshipVM} row @returns {import('./view-model.js').RelationshipVM} */
+const joinedSource = row => ({ ...row, label: 'context inherited from and started by' })
+
+/**
+ * Make a row a link to the source the read authorized, at `anchor` when that branch point is verified.
+ * @param {import('./view-model.js').RelationshipVM} row
+ * @param {import('@peasant-labs/schema').SessionRelationshipNavigation} item
+ * @param {import('@peasant-labs/schema').PublicSourceAnchor} [anchor]
+ */
+function openSource(row, item, anchor) {
+  row.statusLabel = 'current session'
+  row.navigation = { kind: item.kind, status: anchor ? RelationshipNavigationStatus.Resolved : RelationshipNavigationStatus.GeneralLinkOnly,
+    ...(item.localId ? { localId: item.localId } : { transcriptId: item.transcriptId }),
+    ...(anchor ? { anchor } : {}) }
+  if (row.kind === SessionRelationshipKind.ContextFrom) row.note = anchor
+    ? 'opens the current source at the recorded branch point. captured child history stays unchanged.'
+    : 'opens the current source. the earlier source state is not verified; captured child history stays unchanged.'
+}
+
+/**
+ * The rows that say where a session came from, for a read that serves only turns. With the stored
+ * `relationships` they are the rows `adaptTranscript` cooks. A host that holds none has only what
+ * the read authorized: one entry per source, with an id only for a source this viewer can open.
+ * @param {import('@peasant-labs/schema').SessionRelationship[]} [relationships]
+ * @param {import('@peasant-labs/schema').SessionRelationshipNavigation[]} [navigation]
+ * @returns {import('./view-model.js').RelationshipVM[]}
+ */
+export function cookSourceRows(relationships, navigation) {
+  if (relationships?.length) return cookRelationships(relationships, navigation)
+  const nav = parseNavigation(navigation)
+  const rows = [SessionRelationshipKind.ContextFrom, SessionRelationshipKind.StartedBy].flatMap(kind => {
+    const item = nav.find(candidate => candidate.kind === kind)
+    if (!item) return []
+    /** @type {import('./view-model.js').RelationshipVM} */
+    const row = {
+      kind,
+      label: sourceLabel(kind),
+      statusLabel: item.status === RelationshipNavigationStatus.Conflicting ? 'conflicting source evidence'
+        : item.status === RelationshipNavigationStatus.Unknown ? 'unknown source'
+          : item.status === RelationshipNavigationStatus.Inaccessible ? 'source inaccessible'
+            : 'source unavailable',
+    }
+    const resolved = item.status === RelationshipNavigationStatus.Resolved
+    // an id beside any other status is not permission to open or name the source
+    if ((resolved || item.status === RelationshipNavigationStatus.GeneralLinkOnly) && Number(!!item.localId) + Number(!!item.transcriptId) === 1) {
+      openSource(row, item, resolved && kind === SessionRelationshipKind.ContextFrom && item.anchor?.kind !== PublicSourceAnchorKind.General ? item.anchor : undefined)
+    }
+    return [row]
+  })
+  const [first, second] = rows.map(row => row.navigation)
+  // two sources without an id stay two rows: nothing says they are the same session
+  return first && second && first.localId === second.localId && first.transcriptId === second.transcriptId ? [joinedSource(rows[0])] : rows
 }
 
 /**

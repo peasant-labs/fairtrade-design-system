@@ -80,6 +80,16 @@ when their known targets and read navigation agree. An exact anchor is passed on
 authorized read result confirms the durable entry and public revision; otherwise the callback
 receives a general current-source link and the viewer explains the unverified earlier state.
 
+A positioned read serves only turns, so `usePositionedTranscript` takes the same two lists from the
+host's metadata: `relationships` and `relationshipNavigation`, both optional. With `relationships` the
+rows are the ones above. A host that holds no `relationships` passes `relationshipNavigation` alone and
+gets the same words from it: an entry links only when its status is `resolved` or `general_link_only`
+and it names one id. Any other status is shown without a link, and an id beside it is dropped. Two
+entries become one row only when both link to the same id. Open the page with
+`initialPosition: { kind: 'top' }` when no turn is asked for: the rows are above the first turn.
+`cookSourceRows(relationships, relationshipNavigation)` is the same function for a host that draws the
+rows itself.
+
 `earlierHistoryOpen` and `onEarlierHistoryOpenChange` form a controllable section-ID disclosure
 map for host Back restoration. Default is closed. Hosts scope that saved map to the session.
 Earlier turns deliberately do not invoke legacy numeric main-turn label/copy-link callbacks.
