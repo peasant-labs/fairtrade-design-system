@@ -3,6 +3,7 @@ requiredStoryNames:
   - passes
   - fails long after it is on screen
   - never finishes
+  - opens its popup after its checks are over
   - shows nothing
   - cannot be drawn
   - leaves a promise unhandled

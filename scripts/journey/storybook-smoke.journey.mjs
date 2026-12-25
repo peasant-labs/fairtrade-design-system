@@ -77,6 +77,7 @@ test.describe('storybook smoke', () => {
     const heard = {}
     window.__STORYBOOK_ADDONS_CHANNEL__ = { on: (type, act) => { (heard[type] ??= []).push(act) } }
     for (const { at, type = 'storyRenderPhaseChanged', message, phase } of ${JSON.stringify(row.events)}) setTimeout(() => heard[type]?.forEach((act) => act(type === 'unhandledErrorsWhilePlaying' ? [{ message }] : { message, newPhase: phase })), at)
+    if (${row.popupAt ?? 0}) setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<div class="dlg-overlay"><div role="dialog">popup</div></div>'), ${row.popupAt ?? 0})
     if (${row.logsAt ?? 0}) setTimeout(() => console.error('too late'), ${row.logsAt ?? 0})
   </script>`
   for (const row of spec.stories) test(`a story that ${row.name}`, async ({ page }) => {

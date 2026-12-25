@@ -2,8 +2,10 @@
 /* Waits for a story to finish its own checks, and collects what failed on the way.
  *
  * Storybook says on its preview channel which phase a story is in. It is "completing" once its play()
- * is over; what follows only waits for animations, a tenth of a second or more for each story. A story that is only waited for until it is on screen passes while its checks still fail behind
- * it, so nothing here is a tuned sleep. The limit is for a story that never says it is done.
+ * is over; what follows only waits for animations, a tenth of a second or more for each story. A story that
+ * is only waited for until it is on screen passes while its checks still fail behind it, and one that is
+ * only waited for until its checks are over can still be about to open its popup, so both are waited for.
+ * The limit is for a story that never gets there.
  */
 
 /** Errors a story does not cause: a request the static server cannot answer, and React's own advert. */
@@ -67,18 +69,18 @@ export async function runStory(page, url, { limitMs = 30_000 } = {}) {
       if (checks.errors.length) return true
       const root = document.querySelector('#storybook-root,#root')
       if ((root?.childElementCount ?? 0) > 0 || document.querySelector('.dlg-overlay [role="dialog"]')) checks.mounted ||= performance.now()
-      return checks.finished && performance.now() - (checks.mounted || performance.now() - grace) >= grace
+      return checks.finished && checks.mounted > 0 && performance.now() - checks.mounted >= grace
     }, GRACE_MS, { timeout: limitMs }).then(() => true, (error) => {
       if (error.name !== 'TimeoutError') throw error
       return false
     })
-    const { mounted, found } = await page.evaluate(() => {
+    const { mounted, finished, found } = await page.evaluate(() => {
       /** @type {any} */
       const { storyChecks: checks } = window
-      return { mounted: checks.mounted > 0, found: checks.errors }
+      return { mounted: checks.mounted > 0, finished: checks.finished, found: checks.errors }
     })
     errors.unshift(...found)
-    if (!ended) errors.unshift(`its checks had not finished after ${limitMs / 1000} s`)
+    if (!ended && !finished) errors.unshift(`its checks had not finished after ${limitMs / 1000} s`)
     else if (!mounted && errors.length === 0) errors.push('empty root')
     return errors
   } finally {
