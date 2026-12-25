@@ -765,6 +765,26 @@
   },
   {
     "project": "dark",
+    "title": "session-tabs.journey.mjs › session tabs: a failed command opens at its turn"
+  },
+  {
+    "project": "dark",
+    "title": "session-tabs.journey.mjs › session tabs: a file opens at its diff"
+  },
+  {
+    "project": "dark",
+    "title": "session-tabs.journey.mjs › session tabs: names stay clear of the lines"
+  },
+  {
+    "project": "dark",
+    "title": "session-tabs.journey.mjs › session tabs: the zen switch keeps one place"
+  },
+  {
+    "project": "dark",
+    "title": "session-tabs.journey.mjs › session tabs: the zen switch keeps one place in a long session"
+  },
+  {
+    "project": "dark",
     "title": "settled.journey.mjs › settled: a story shows its own theme and one colour"
   },
   {
@@ -2374,6 +2394,26 @@
   {
     "project": "light",
     "title": "session-group-disclosure.journey.mjs › session group disclosure › mutation: label wraps"
+  },
+  {
+    "project": "light",
+    "title": "session-tabs.journey.mjs › session tabs: a failed command opens at its turn"
+  },
+  {
+    "project": "light",
+    "title": "session-tabs.journey.mjs › session tabs: a file opens at its diff"
+  },
+  {
+    "project": "light",
+    "title": "session-tabs.journey.mjs › session tabs: names stay clear of the lines"
+  },
+  {
+    "project": "light",
+    "title": "session-tabs.journey.mjs › session tabs: the zen switch keeps one place"
+  },
+  {
+    "project": "light",
+    "title": "session-tabs.journey.mjs › session tabs: the zen switch keeps one place in a long session"
   },
   {
     "project": "light",

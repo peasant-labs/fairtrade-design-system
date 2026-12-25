@@ -21,6 +21,8 @@ requiredGateCommands:
   - node scripts/parts-mutations.mjs scripts/transcript-timeline.test.mjs scripts/testdata/transcript-timeline.manifest.yaml
   - node scripts/transcript-continuation.test.mjs
   - node scripts/parts-mutations.mjs scripts/transcript-continuation.test.mjs scripts/testdata/transcript-continuation.manifest.yaml
+  - node scripts/transcript-session-tabs.test.mjs
+  - node scripts/parts-mutations.mjs scripts/transcript-session-tabs.test.mjs scripts/testdata/transcript-session-tabs.manifest.yaml
   - node scripts/transcript-positioned-reader.test.mjs
   - node scripts/parts-mutations.mjs scripts/transcript-positioned-reader.test.mjs scripts/testdata/transcript-positioned-reader.manifest.yaml
   - PI_MOUNTED_TEST=1 node scripts/pi-transcript.test.mjs

@@ -788,6 +788,14 @@ function patternToVM(a, turns) {
 }
 
 /**
+ * The errors, retries, re-edits and subagents in one unbroken run of turns. A cooked turn carries
+ * every field the detection reads, so the same call serves a wire turn and a loaded one.
+ * @param {TurnDetail[]} turns
+ * @returns {AnnotationVM[]}
+ */
+export const buildPatternAnnotations = (turns) => annotateTranscript(turns).map((a) => patternToVM(a, turns))
+
+/**
  * Map a raw `TaskGroup` onto the cooked `TaskGroupVM` (1-based index, wire turn
  * indices, ok/error outcome).
  * @param {TaskGroup} tg
@@ -848,7 +856,7 @@ export function computeTaskGroups(turns) {
  */
 export function computeAnalytics(turns, opts = {}) {
   const phases = detectPhases(turns)
-  const patternAnnotations = annotateTranscript(turns).map((a) => patternToVM(a, turns))
+  const patternAnnotations = buildPatternAnnotations(turns)
   const taskGroups = computeTaskGroups(turns)
   const scorecardBands = assessScorecard(opts.scorecard, opts.medians)
 

@@ -65,7 +65,6 @@ export function EffortGraph({ topics, width, picked, onPick }) {
       {layout.boxes.map((box) => (
         <g key={box.folder}>
           <rect className="txn-gr-box" x={box.x + 0.5} y={box.y + 0.5} width={box.width - 1} height={box.height - 1} />
-          <text className="txn-gr-quiet" x={box.x + 16} y={box.y + 22}>{box.name}</text>
         </g>
       ))}
       {links.map(({ from, to, shared }) => {
@@ -73,14 +72,25 @@ export function EffortGraph({ topics, width, picked, onPick }) {
         const lit = picked && (isPicked(from, picked) || isPicked(to, picked) ? 'near' : 'far')
         return <line key={`${from.id} ${to.id}`} className="txn-gr-line" data-lit={lit || undefined} x1={a.x} y1={a.y} x2={b.x} y2={b.y} strokeWidth={1 + (shared / most) * 2} />
       })}
-      {[...at.values()].map(({ topic, x, y, size }) => (
+      {/* every name is drawn after the lines, on a plate, so a line passes behind it */}
+      {layout.boxes.map((box) => (
+        <g key={box.folder}>
+          <rect className="txn-gr-plate" x={box.x + 12} y={box.y + 8} width={textWidth(box.name) + 8} height={20} />
+          <text className="txn-gr-quiet" data-label="" x={box.x + 16} y={box.y + 22}>{box.name}</text>
+        </g>
+      ))}
+      {[...at.values()].map(({ topic, x, y, size }) => {
+        const names = [fit(topic.label, 136), weight(topic) || counted(topic.steps.length, 'prompt')], plate = Math.max(...names.map(textWidth)) + 8
+        return (
         <Mark key={topic.id} name={`${topic.title}, ${[weight(topic), counted(topic.steps.length, 'prompt')].filter(Boolean).join(', ')}`} picked={isPicked(topic, picked)} lit={litOf(topic, picked)} onPick={() => onPick(topic)}>
+          <rect className="txn-gr-plate" x={x - plate / 2} y={y + 29} width={plate} height={37} />
           <rect className="txn-gr-hit" x={x - 70} y={y - 28} width={140} height={94} />
           <rect className="txn-gr-fill" x={x - size / 2} y={y - size / 2} width={size} height={size} />
-          <text className="txn-gr-halo" x={x} y={y + 42} textAnchor="middle">{fit(topic.label, 136)}</text>
-          <text className="txn-gr-halo txn-gr-quiet" x={x} y={y + 60} textAnchor="middle">{weight(topic) || counted(topic.steps.length, 'prompt')}</text>
+          <text data-label="" x={x} y={y + 42} textAnchor="middle">{names[0]}</text>
+          <text className="txn-gr-quiet" data-label="" x={x} y={y + 60} textAnchor="middle">{names[1]}</text>
         </Mark>
-      ))}
+        )
+      })}
     </Frame>
   )
 }

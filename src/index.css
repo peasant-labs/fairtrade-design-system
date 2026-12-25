@@ -2439,7 +2439,7 @@
      `.iu` wrapper - it never reaches TranscriptViewer when a consuming app (peasant-web, village)
      embeds it WITHOUT that wrapper, which is exactly where the cramped captures came from.
      Neutralise it directly here so every host context gets full-width behaviour. */
-  .txn-center { --txn-zen-bottom: var(--sp-8); --txn-zen-size: var(--target-comfortable); position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-right: var(--bd); max-width: none; margin-inline: 0; padding-inline: 0; }
+  .txn-center { --txn-zen-size: var(--target-comfortable); position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-right: var(--bd); max-width: none; margin-inline: 0; padding-inline: 0; }
 
   /* ---- trace ---- */
   /* The timeline and turns bar are normal-flow rows above the flexible stream. */
@@ -2447,6 +2447,7 @@
   .txn-trace-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: var(--bd); background: var(--surface-2); }
   .txn-trace-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--sp-3); flex-wrap: wrap; }
   .txn-trace-count { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); }
+  .txn-list-empty { margin: 0; padding: var(--sp-5) var(--sp-4); max-inline-size: var(--measure-prose); font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink-2); }
   .txn-trace-loading { flex: 1 1 auto; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); min-width: 0; }
   .txn-trace-loading .pub-track { flex: 0 1 200px; }
   .txn-viewtoggle { height: var(--control-h-sm); }
@@ -2860,9 +2861,6 @@
 
   /* ---- diffs tab ---- */
   .txn-diffs { overflow: auto; padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; }
-  .txn-diffs-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
-  .txn-diffs-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--sp-3); flex-wrap: wrap; }
-  .txn-diffs-count { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); }
   .txn-filegroup { border: var(--bd); }
   .txn-fg-head { display: flex; align-items: center; gap: var(--sp-2); width: 100%; text-align: left; background: var(--surface-2); border: 0; cursor: pointer; padding: var(--sp-2) var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-2); }
   .txn-fg-head:hover { background: var(--surface-hover); }
@@ -2882,8 +2880,6 @@
 
   /* ---- files tab ---- */
   .txn-files { overflow: auto; padding: var(--sp-4); min-height: 0; }
-  .txn-files-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin-bottom: var(--sp-3); }
-  .txn-files-count { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); }
   .txn-filetable { margin-top: 0; }
   .txn-sort { display: inline-flex; align-items: center; gap: var(--sp-1); background: transparent; border: 0; cursor: pointer; font-family: var(--font-mono); font-size: var(--fs-sm); text-transform: lowercase; color: var(--ink-3); padding: 0; }
   .txn-sort:hover { color: var(--ink); }
@@ -3078,6 +3074,7 @@
      it is the only way back to the reading view. */
   .txn-trace-head { display: none; }
   .txn-trace-head-graph { display: flex; }
+  .txn-list-head { display: flex; }
   .txn-sticky-model { display: none; }
   .txn-anno-row { flex-wrap: wrap; }
   .txn-anno-preview { flex-basis: 100%; }
@@ -4654,24 +4651,17 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 .txn-reader-handle:hover::after { background: var(--ink-2); }
 .txn-reader-handle:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
 
-/* zen: the rails and their strips leave, so the body is the center column alone. The
-   control lives INSIDE the center column, so it sits left of the filters rail (and at the
-   center's right edge when the left rail is closed) and never covers a rail control. */
+/* zen: the rails and their strips leave, so the body is the center column alone. The control is
+   the last thing in the head of every tab, so it never covers a rail or the content. */
 .txn-app.txn-ledger.txn-zen .txn-body-grid { grid-template-columns: 0 minmax(0, 1fr) 0; }
 .txn-zen-control {
-  position: absolute;
-  z-index: 4;
-  inset-block-end: var(--txn-zen-bottom);
-  inset-inline-end: var(--sp-4);
-  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1);
-  inline-size: var(--txn-zen-size);
-  min-block-size: var(--target-comfortable);
-  padding-inline: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  min-block-size: var(--control-h-sm);
+  padding-inline: var(--sp-3);
   background: var(--surface-2); border: var(--bd-strong); color: var(--ink-2);
   font-family: var(--font-mono); font-size: var(--fs-label); line-height: var(--lh-mono);
   text-transform: lowercase; cursor: pointer;
 }
-.txn-trace-actions .txn-zen-control { position: static; flex-direction: row; gap: var(--sp-2); inline-size: auto; min-block-size: var(--control-h-sm); padding-inline: var(--sp-3); }
 .txn-zen-control:hover { color: var(--ink); border-color: var(--amber-dim); }
 .txn-zen-control:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
 .txn-zen-control[aria-pressed="true"] { color: var(--amber-bright); border-color: var(--amber-dim); }
@@ -4696,8 +4686,7 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 }
 .txn-zen-control[aria-pressed="true"] .txn-zen-switch { background: var(--amber); border-color: var(--amber-dim); }
 .txn-zen-control[aria-pressed="true"] .txn-zen-switch::after { inset-inline-start: auto; inset-inline-end: calc(var(--stroke-emphasis) / 2); background: var(--surface-2); }
-/* the reader's inline-end gutter holds the zen control and the width handle, so neither ever
-   sits over prose or a table. The reader column is right-aligned inside what remains. */
+/* the reader's inline-end gutter holds the width handle, so it never sits over prose or a table. The reader column is right-aligned inside what remains. */
 /* the reader centres in the space it actually has, so the reserved control lane is mirrored on
    the leading side; otherwise the column sits left of centre by half the lane. */
 .txn-ledger .txn-stream { padding-inline: calc(var(--txn-zen-size) + var(--sp-4)); }

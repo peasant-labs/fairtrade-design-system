@@ -1,0 +1,68 @@
+# Required-NAME manifest for transcript-session-tabs.yaml: deletion protection, plus the production
+# mutations that scripts/transcript-session-tabs.test.mjs must catch.
+requiredSessionCaseNames:
+  - a session that is all here
+  - a session with a part still missing
+  - a session opened far from its start
+  - a session with no edits
+  - a session with nothing read yet
+requiredClickCaseNames:
+  - an edited file opens its diff
+  - a highlight opens its turn
+requiredBuildCaseNames:
+  - scrolling builds no list again
+requiredRunCaseNames:
+  - calls on both sides of a missing part are not a retry
+  - the same calls with nothing missing are a retry
+  - a middle part has neither the first request nor the final response
+  - a turn that is still loading adds nothing
+requiredMutationNames:
+  - give the reader's empty lists to the tabs
+  - say zero while a part is missing
+  - call the last loaded reply final
+  - call the first loaded prompt the first request
+  - list a searched folder as a file
+  - find patterns across a missing part
+  - open the diffs without going to the file
+  - count a turn that is still loading
+mutations:
+  - name: give the reader's empty lists to the tabs
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "const diffs = loaded?.diffs ?? vm?.diffs ?? NONE"
+    replace: "const diffs = vm?.diffs ?? NONE"
+    expectedDiagnostic: "a session that is all here: the diffs tab says"
+  - name: say zero while a part is missing
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "(listsWhole ? count : count > 0 ? `${count}+` : null)"
+    replace: "count"
+    expectedDiagnostic: "a session with nothing read yet: the highlights tab says"
+  - name: call the last loaded reply final
+    file: src/ui/transcript/adapter.js
+    find: "title: reaches.end ? 'final response' : 'latest loaded response'"
+    replace: "title: 'final response'"
+    expectedDiagnostic: "a session with a part still missing: the highlights are"
+  - name: call the first loaded prompt the first request
+    file: src/ui/transcript/adapter.js
+    find: "if (firstUser && reaches.start) {"
+    replace: "if (firstUser) {"
+    expectedDiagnostic: "a middle part has neither the first request nor the final response: the highlights are"
+  - name: list a searched folder as a file
+    file: src/ui/transcript/adapter.js
+    find: "if (!path || tc.group === ToolGroup.Search) continue"
+    replace: "if (!path) continue"
+    expectedDiagnostic: "a session that is all here: the files tab says"
+  - name: find patterns across a missing part
+    file: src/ui/transcript/segments.js
+    find: "annotations: runs.flatMap((run) =>"
+    replace: "annotations: [turns].flatMap((run) =>"
+    expectedDiagnostic: "calls on both sides of a missing part are not a retry: found"
+  - name: open the diffs without going to the file
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "    diffLandingRef.current = file.path\n"
+    replace: ""
+    expectedDiagnostic: "an edited file opens its diff: landed on"
+  - name: count a turn that is still loading
+    file: src/ui/transcript/segments.js
+    find: "region.turns.filter((turn) => turn.contentState !== TurnContentState.Loading)"
+    replace: "region.turns"
+    expectedDiagnostic: "a turn that is still loading adds nothing: found"

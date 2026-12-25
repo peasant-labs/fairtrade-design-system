@@ -110,8 +110,8 @@ mutations:
     expectedDiagnostic: no-clipboard-in-preview
   - name: trace badge ignores complete directory
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: ": id === 'trace' ? traceBadgeCount"
-    replace: ": id === 'trace' ? conversationTurns.length"
+    find: "id === 'trace' ? traceBadgeCount"
+    replace: "id === 'trace' ? conversationTurns.length"
     expectedDiagnostic: trace-tab-count-agrees-with-header-when-complete
   - name: completed directory reports an open range
     file: src/ui/transcript/TranscriptViewer.jsx

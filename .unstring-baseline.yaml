@@ -193,7 +193,7 @@ rules:
     src/ui/transcript/OutlineRail.jsx: 7
     src/ui/transcript/Scorecard.jsx: 2
     src/ui/transcript/TranscriptBoundary.jsx: 2
-    src/ui/transcript/TranscriptViewer.jsx: 67
+    src/ui/transcript/TranscriptViewer.jsx: 65
     src/ui/transcript/TranscriptViewer.stories.jsx: 1
     src/ui/transcript/TurnCard.jsx: 6
     src/ui/transcript/UsageDisclosure.jsx: 3

@@ -36,6 +36,7 @@ import { unwrapUserQuery, userQueryLeadLength, USER_QUERY_OPEN_TAG, USER_QUERY_C
 import { EarlierHistoryState, UnknownEarlierHistoryState, parseEarlierHistoryState } from './earlier-history-state.js'
 import { historySectionId } from './history-section-id.js'
 import { TranscriptTail } from './continuation-values.js'
+import { ToolGroup } from './view-model.js'
 
 /** @typedef {import('./wire-types.js').TranscriptWireInput} TranscriptWireInput */
 /** @typedef {import('./wire-types.js').SessionDetailPayload} SessionDetailPayload */
@@ -53,7 +54,6 @@ import { TranscriptTail } from './continuation-values.js'
 /** @typedef {import('./view-model.js').TurnVM} TurnVM */
 /** @typedef {import('./view-model.js').TaskGroupVM} TaskGroupVM */
 /** @typedef {import('./view-model.js').ToolCallVM} ToolCallVM */
-/** @typedef {import('./view-model.js').ToolGroup} ToolGroup */
 /** @typedef {import('./view-model.js').DiffLineVM} DiffLineVM */
 /** @typedef {import('./view-model.js').DiffHunkVM} DiffHunkVM */
 /** @typedef {import('./view-model.js').DiffEntryVM} DiffEntryVM */
@@ -772,7 +772,6 @@ export function buildDiffs(turnVMs) {
   return out
 }
 
-/** @param {TurnVM[]} turnVMs @returns {FileEntryVM[]} */
 /**
  * Aggregate the per-file read/edit/write counts and churn from cooked turns. Shared
  * by the whole-transcript view model and a segmented viewer's loaded regions, so the
@@ -786,7 +785,8 @@ export function buildFiles(turnVMs) {
   for (const turn of turnVMs) {
     for (const tc of turn.toolCalls ?? []) {
       const path = tc.filePath
-      if (!path) continue
+      // a search names the place it looked in, which is often a folder, and touches no file
+      if (!path || tc.group === ToolGroup.Search) continue
       let e = map.get(path)
       if (!e) {
         e = { path, leaf: basename(path) || path, reads: 0, writes: 0, edits: 0, deletes: 0, adds: 0, dels: 0, edited: false, turn: turn.index }
@@ -812,18 +812,20 @@ export function buildFiles(turnVMs) {
 /**
  * Curated key-moment highlights backing the HIGHLIGHTS tab: initial request,
  * phase transitions, up to three errors, commit checkpoints, and the final
- * response. Every `turn` is a wire index so the tab can jump into the trace.
+ * response. Every `turn` is a wire index so the tab can jump into the trace. The first request and
+ * the final response are named only when the turns reach that end of the session.
  * @param {TurnVM[]} turnVMs
  * @param {PhaseVM[]} phases
  * @param {SessionGitVM | undefined} git
+ * @param {{ start: boolean, end: boolean }} [reaches] the ends of the session these turns include
  * @returns {HighlightVM[]}
  */
-function buildHighlights(turnVMs, phases, git) {
+export function buildHighlights(turnVMs, phases, git, reaches = { start: true, end: true }) {
   /** @type {HighlightVM[]} */
   const out = []
 
-  const firstUser = turnVMs.find((t) => t.role === Role.User && t.content.trim() !== '')
-  if (firstUser) {
+  const firstUser = turnVMs.find((t) => t.role === Role.User && t.content?.trim())
+  if (firstUser && reaches.start) {
     out.push({ id: 'hl-request', kind: 'request', turn: firstUser.index, icon: 'request', title: 'initial request', sub: preview(firstUser.displayContent ?? firstUser.content, 160) })
   }
 
@@ -839,7 +841,7 @@ function buildHighlights(turnVMs, phases, git) {
   let errCount = 0
   for (const t of turnVMs) {
     if (errCount >= 3) break
-    const errCall = t.toolCalls.find((c) => c.isError)
+    const errCall = t.toolCalls?.find((c) => c.isError)
     if (!t.isError && !errCall) continue
     /** @type {HighlightVM} */
     const h = { id: `hl-error-${t.index}`, kind: 'error', turn: t.index, icon: 'error', title: errCall ? `${errCall.name} failed` : 'Error', err: true }
@@ -856,10 +858,10 @@ function buildHighlights(turnVMs, phases, git) {
     out.push({ id: `hl-commit-${c.hash}`, kind: 'checkpoint', turn: anchor, icon: 'commit', title: c.shortHash || c.hash || 'checkpoint', sub: c.message })
   }
 
-  const lastAssistant = [...turnVMs].reverse().find((t) => t.role === Role.Assistant && t.depth === 0 && t.content.trim() !== '')
+  const lastAssistant = [...turnVMs].reverse().find((t) => t.role === Role.Assistant && t.depth === 0 && t.content?.trim())
   if (lastAssistant) {
     /** @type {HighlightVM} */
-    const h = { id: 'hl-final', kind: 'final', turn: lastAssistant.index, icon: 'final', title: 'final response', sub: preview(lastAssistant.content, 200) }
+    const h = { id: 'hl-final', kind: 'final', turn: lastAssistant.index, icon: 'final', title: reaches.end ? 'final response' : 'latest loaded response', sub: preview(lastAssistant.content, 200) }
     if (lastAssistant.tokens) h.tokens = formatTokens(lastAssistant.tokens.in + lastAssistant.tokens.out)
     out.push(h)
   }
@@ -1025,7 +1027,7 @@ export function adaptTranscript(payload, annotations, analytics, options) {
     diffs: buildDiffs(turnVMs),
     files: buildFiles(turnVMs),
     tasks: withDisplayedPrompts(an.taskGroups ?? computeTaskGroups(turns), turnVMs),
-    highlights: buildHighlights(turnVMs, phases, git).map(highlight => incompleteTail && highlight.id === 'hl-final' ? { ...highlight, title: 'latest loaded response' } : highlight),
+    highlights: buildHighlights(turnVMs, phases, git, { start: true, end: !incompleteTail }),
     filterIndex: buildFilterIndex(turnVMs, annotationsByTurn),
     analytics: an,
   }

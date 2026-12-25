@@ -139,6 +139,8 @@
     "test:transcript-segments": "node scripts/transcript-segments.test.mjs && pnpm test:transcript-timeline && pnpm test:transcript-timeline:mutations && pnpm test:transcript-continuation && pnpm test:transcript-continuation:mutations && pnpm test:transcript-positioned-reader && pnpm test:transcript-positioned-reader:mutations",
     "test:transcript-timeline": "node scripts/transcript-timeline.test.mjs",
     "test:transcript-timeline:mutations": "node scripts/parts-mutations.mjs scripts/transcript-timeline.test.mjs scripts/testdata/transcript-timeline.manifest.yaml",
+    "test:transcript-session-tabs": "node scripts/transcript-session-tabs.test.mjs",
+    "test:transcript-session-tabs:mutations": "node scripts/parts-mutations.mjs scripts/transcript-session-tabs.test.mjs scripts/testdata/transcript-session-tabs.manifest.yaml",
     "test:transcript-continuation": "node scripts/transcript-continuation.test.mjs",
     "test:transcript-continuation:mutations": "node scripts/parts-mutations.mjs scripts/transcript-continuation.test.mjs scripts/testdata/transcript-continuation.manifest.yaml",
     "test:transcript-segments:mutations": "node scripts/parts-mutations.mjs scripts/transcript-segments.test.mjs scripts/testdata/transcript-segments.manifest.yaml",
