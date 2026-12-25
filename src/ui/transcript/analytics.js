@@ -683,7 +683,7 @@ export function assessScorecard(sc, medians = {}) {
       medians.retryShare !== undefined && share > medians.retryShare
     ) {
       bands.push('bad')
-      flags.push('Failed outcome with above-median spend')
+      flags.push('failed outcome with more retries than usual')
     }
     const hasData = share !== undefined || present(sc.m5ContextUtilizationPct) || present(sc.m6OutputSurvivalPct)
     if (hasData) {

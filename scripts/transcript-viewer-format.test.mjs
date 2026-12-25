@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* Mounted-source gate for how the transcript viewer formats what it shows: an edit counts the lines
    its diff adds and removes (a same-length rewrite reads +3 −3), a thinking block counts in words,
+   a failed session with more retries than usual says so,
    a model change names the models without their provider prefix and draws an arrow, a breadcrumb
    item with an href stays a link even when it is last, a tab without filters has no filters rail,
    and the stylesheet keeps chrome labels on one line, fades the narrow tab strip, wraps a long diff
@@ -31,6 +32,8 @@ await withMountedSource(async ({ load, mount, React, window }) => {
   const { adaptTranscript } = await load('/src/ui/transcript/adapter.js')
   const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
   const { default: Thinking } = await load('/src/ui/transcript/Thinking.jsx')
+  const { assessScorecard } = await load('/src/ui/transcript/analytics.js')
+  const { default: Scorecard } = await load('/src/ui/transcript/Scorecard.jsx')
   const { UnverifiedPullRequests } = await load('/src/ui/index.js')
   const { normalizeTranscriptInitialPosition, transcriptInitialPositionToken } = await load('/src/ui/transcript/initial-position.js')
   const vm = adaptTranscript(fixture.payload)
@@ -57,6 +60,14 @@ await withMountedSource(async ({ load, mount, React, window }) => {
         await mounted.unmount()
       }
       report.check(same(badges, row.expected), `${name}: the badge must read ${JSON.stringify(row.expected)}, received ${JSON.stringify(badges)}`)
+    } else if (row.kind === 'scorecard-flags') {
+      for (const session of row.sessions) {
+        const mounted = await mount(React.createElement(Scorecard, { bands: assessScorecard(session.scorecard, row.medians) }))
+        const cards = mounted.container.querySelectorAll('.txn-sc-card')
+        const flags = [...mounted.container.querySelectorAll('.txn-sc-flags li')].map(text)
+        report.check(cards.length === 1 && same(flags, session.flags), `${name}: the token card must list ${JSON.stringify(session.flags)}, received ${JSON.stringify(flags)}`)
+        await mounted.unmount()
+      }
     } else if (row.kind === 'model-marker') {
       const mounted = await mount(viewer())
       const markers = [...mounted.container.querySelectorAll('.txn-modelchange')]
@@ -157,4 +168,4 @@ await withMountedSource(async ({ load, mount, React, window }) => {
   }
 })
 
-report.finish(`${fixture.cases.length} cases over diff counts, thinking words, the model change, breadcrumbs, the filters rail and the stylesheet.`)
+report.finish(`${fixture.cases.length} cases over diff counts, thinking words, scorecard flags, the model change, breadcrumbs, the filters rail and the stylesheet.`)
