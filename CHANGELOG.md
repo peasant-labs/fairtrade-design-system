@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.16.0
+
+- count the turns that are loading, label a turn beside its button, and list picked turns beside the graph (#444)
+
 ## 0.15.0
 
 - say which session a source link opens (#442)
