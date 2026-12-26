@@ -16,6 +16,16 @@ async function layoutFailures(page, row) {
   const seen = await page.evaluate(() => {
     const box = (node) => node.getBoundingClientRect().toJSON()
     const scroller = document.querySelector('.tbl-scroll')
+    const lineHeight = (line) => parseFloat(getComputedStyle(line.querySelector('.trow-title')).lineHeight)
+    const linesOf = (line) => Math.round(line.querySelector('.trow-title > a').getBoundingClientRect().height / lineHeight(line))
+    // how many lines the title would take uncut: the fonts differ between systems, so this is measured
+    const linesUncut = (line) => {
+      const title = line.querySelector('.trow-title > a')
+      title.style.setProperty('-webkit-line-clamp', 'none', 'important')
+      const lines = linesOf(line)
+      title.style.removeProperty('-webkit-line-clamp')
+      return lines
+    }
     return {
       page: document.documentElement.scrollWidth, table: box(scroller), sideways: scroller.scrollWidth - scroller.clientWidth,
       search: box(document.querySelector('.cex-discover-search')), button: box(document.querySelector('.vmenu button')),
@@ -23,8 +33,8 @@ async function layoutFailures(page, row) {
       gap: parseFloat(getComputedStyle(document.querySelector('.cex-discover-tools')).columnGap),
       days: [...document.querySelectorAll('.cex-published')].map((node) => node.innerText.trim()),
       rows: [...document.querySelectorAll('.libt-row')].map((line) => ({
-        id: line.dataset.rowKey, title: { ...box(line.querySelector('.trow-title')), lineHeight: parseFloat(getComputedStyle(line.querySelector('.trow-title')).lineHeight) }, more: line.querySelector('.trow-more')?.innerText ?? null,
-        lines: Math.round(line.querySelector('.trow-title > a').getBoundingClientRect().height / parseFloat(getComputedStyle(line.querySelector('.trow-title')).lineHeight)),
+        id: line.dataset.rowKey, title: { ...box(line.querySelector('.trow-title')), lineHeight: lineHeight(line) },
+        more: (line.querySelector('.trow-more')?.getClientRects().length ?? 0) > 0, lines: linesOf(line), uncut: linesUncut(line),
         whoLink: line.querySelector('.cex-who > a') && getComputedStyle(line.querySelector('.cex-who > a')).color,
         facts: [...line.querySelectorAll('.cex-who, .cex-from, .cex-published')].filter((node) => node.textContent && node.getClientRects().length)
           .map((node) => ({ text: node.textContent, box: box(node), lines: Math.round(node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight)) })),
@@ -38,13 +48,13 @@ async function layoutFailures(page, row) {
   const hole = seen.button.left - seen.search.right - seen.gap
   if (Math.abs(seen.search.left - seen.table.left) > 1 || hole > 1) wrong.push(`the search field leaves ${Math.round(hole)}px of its line empty`)
   if (seen.heads.width > 1 || seen.heads.height > 1) wrong.push(`the column names take ${Math.round(seen.heads.height)}px`)
-  const cut = seen.rows.filter(({ more }) => more !== null).map(({ id }) => id)
-  if (cut.join() !== row.cut.join()) wrong.push(`the rows with "show full title" are ${cut.join() || 'none'}`)
+  if (!(seen.rows.find(({ id }) => id === fixture.longTitle)?.uncut > 2)) wrong.push('the long title fits on two lines, so it proves nothing')
   if (seen.button.right > seen.table.right + 1) wrong.push('the filters button runs past the list')
   // the story's first row is from this year and its last from an earlier one
   if (/\d{4}$/.test(seen.days[0]) === row.narrow) wrong.push(`this year's day reads "${seen.days[0]}"`)
   if (!/, \d{4}$/.test(seen.days.at(-1))) wrong.push(`an earlier year's day reads "${seen.days.at(-1)}"`)
-  for (const { id, title, facts, lines, whoLink } of seen.rows) {
+  for (const { id, title, facts, lines, uncut, more, whoLink } of seen.rows) {
+    if (more !== uncut > 2) wrong.push(`the title of ${id} needs ${uncut} lines and ${more ? 'has' : 'lacks'} its button`)
     if (lines > 2) wrong.push(`the title of ${id} takes more than two lines: ${lines}`)
     if (whoLink !== null && whoLink !== seen.quiet) wrong.push(`the name on ${id} is not in the quiet colour: ${whoLink}`)
     if (facts.length === 0) wrong.push('a row says nothing under its title')
@@ -78,7 +88,7 @@ for (const row of fixture.cases) {
     }
     // a screen reader keeps the column names, and the keyboard opens and closes a long title in place
     await expect(page.getByRole('columnheader')).toHaveText(fixture.said.columns)
-    const long = page.locator('.libt-row[data-row-key="5f60c1"]')
+    const long = page.locator(`.libt-row[data-row-key="${fixture.longTitle}"]`)
     const words = await long.locator('.trow-title > a').textContent()
     const height = async () => (await long.locator('.trow-title > a').boundingBox()).height
     const short = await height()

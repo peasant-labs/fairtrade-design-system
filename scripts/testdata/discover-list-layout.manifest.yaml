@@ -14,5 +14,6 @@ requiredMutationNames:
   - the column names are drawn
   - a name is as loud as a title
   - a long title is printed in full
+  - a cut title has no button
   - a long title squeezes the names
   - a long name hangs from its last line
