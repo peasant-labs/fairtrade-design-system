@@ -1,4 +1,4 @@
-/* The overview band scrolls away into the transcript, the search sits beside it and keeps the line being read, the graphs fit
+/* The overview band scrolls away into the transcript (on a phone it is a card at the top of the transcript), the search sits beside it and keeps the line being read, the graphs fit
    the room they have, and a note opens without moving the text. All of it is layout and native scrolling, which JSDOM cannot run. */
 import { test, expect } from '@playwright/test'
 import { loadFixturePair } from '../mounted-parts.mjs'
@@ -18,6 +18,8 @@ async function open(page, theme, viewport, transcript = 'ledger-long') {
 }
 const place = (page) => page.evaluate(() => {
   const band = document.querySelector('.txn-page'), stream = document.querySelector('.txn-stream')
+  // a compact viewer has no band to pass: its overview is a card inside the transcript
+  if (!band.hasAttribute('data-band')) return { left: 0, stream: Math.round(stream.scrollTop), width: stream.clientWidth, past: true }
   return { left: Math.round(band.scrollHeight - band.clientHeight - band.scrollTop), stream: Math.round(stream.scrollTop), width: stream.clientWidth, past: band.hasAttribute('data-past') }
 })
 
@@ -38,7 +40,23 @@ const settled = (page) => page.evaluate(() => new Promise((done) => {
 
 for (const row of fixture.scrolls) test(`transcript overview ${row.name}`, async ({ page }, info) => {
   await open(page, info.project.name, row.viewport)
-  await expect(page.getByRole('region', { name: names.overview, exact: true })).toBeVisible()
+  const overview = page.getByRole('region', { name: names.overview, exact: true })
+  await expect(overview).toBeVisible()
+  if (!row.band) {
+    // the card is the transcript's first item and scrolls with the turns; there is no band to pass
+    expect(await page.locator('.txn-page').getAttribute('data-band')).toBeNull()
+    expect(await overview.evaluate((node) => node.parentElement.matches('.txn-stream') && !node.previousElementSibling)).toBe(true)
+    const over = await page.locator('.txn-stream').boundingBox()
+    await page.mouse.move(over.x + over.width / 2, over.y + 40)
+    await expect.poll(async () => { await page.mouse.wheel(0, 300); return (await place(page)).stream }).toBeGreaterThan(await overview.evaluate((node) => node.offsetHeight))
+    await expect(overview).not.toBeInViewport()
+    await expect.poll(async () => { await page.mouse.wheel(0, -600); return (await place(page)).stream }).toBe(0)
+    await expect(overview).toBeInViewport()
+    await page.locator('.txn-strip-cell').nth(row.cell).click()
+    await expect(page.locator(`#turn-${row.turn}`)).toBeInViewport()
+    await expect(overview).not.toBeInViewport()
+    return
+  }
   const start = await place(page)
   expect(start.left).toBeGreaterThan(0)
   expect(start.past).toBe(false)
@@ -101,7 +119,7 @@ for (const row of fixture.searches) test(`transcript search split ${row.name}`, 
 /** Reads down to a turn and remembers a character of the line at the reading point, 40% down. */
 async function readAt(page, turn) {
   // past the band first: until it has gone, the transcript does not scroll
-  await page.evaluate(() => { const band = document.querySelector('.txn-page'); band.scrollTop = band.scrollHeight })
+  await page.evaluate(() => { const band = document.querySelector('.txn-page'); if (band.hasAttribute('data-band')) band.scrollTop = band.scrollHeight })
   await expect.poll(async () => (await place(page)).past).toBe(true)
   await page.evaluate((at) => {
     const stream = document.querySelector('.txn-stream'), row = document.getElementById(`turn-${at}`)

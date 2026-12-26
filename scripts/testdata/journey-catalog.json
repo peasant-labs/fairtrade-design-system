@@ -1381,6 +1381,42 @@
   },
   {
     "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement collapsed card"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when search opens and closes"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when search opens and closes on the reading line"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the card folds and opens"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the card folds and the reader leaves the full trace"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement mutations"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement partial read"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement phone"
+  },
+  {
+    "project": "dark",
     "title": "transcript-overview.journey.mjs › transcript graphs on a desktop"
   },
   {
@@ -1409,11 +1445,11 @@
   },
   {
     "project": "dark",
-    "title": "transcript-overview.journey.mjs › transcript overview on a desktop"
+    "title": "transcript-overview.journey.mjs › transcript overview as a card on a phone"
   },
   {
     "project": "dark",
-    "title": "transcript-overview.journey.mjs › transcript overview on a phone"
+    "title": "transcript-overview.journey.mjs › transcript overview on a desktop"
   },
   {
     "project": "dark",
@@ -3173,6 +3209,42 @@
   },
   {
     "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement collapsed card"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when search opens and closes"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when search opens and closes on the reading line"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the card folds and opens"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the card folds and the reader leaves the full trace"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement mutations"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement partial read"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement phone"
+  },
+  {
+    "project": "light",
     "title": "transcript-overview.journey.mjs › transcript graphs on a desktop"
   },
   {
@@ -3201,11 +3273,11 @@
   },
   {
     "project": "light",
-    "title": "transcript-overview.journey.mjs › transcript overview on a desktop"
+    "title": "transcript-overview.journey.mjs › transcript overview as a card on a phone"
   },
   {
     "project": "light",
-    "title": "transcript-overview.journey.mjs › transcript overview on a phone"
+    "title": "transcript-overview.journey.mjs › transcript overview on a desktop"
   },
   {
     "project": "light",

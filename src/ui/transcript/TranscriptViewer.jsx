@@ -326,6 +326,22 @@ function NoteRow({ aside, children }) {
   return aside === undefined ? children : <div className="txn-noterow">{children}{aside}</div>
 }
 
+/** Where the turns start in the transcript scroller: after the overview card, or at its first item. */
+function turnsStart(stream) {
+  const card = stream.querySelector(':scope > .txn-overview-card')
+  const first = card ? card.nextElementSibling : stream.firstElementChild
+  return first instanceof HTMLElement ? first.offsetTop : 0
+}
+
+/** The room the overview card takes above the turns in the transcript scroller, its margin included;
+    0 when the card is not there (a wide viewer draws the band outside the scroller). */
+function overviewCardSpace(stream) {
+  const card = stream?.querySelector(':scope > .txn-overview-card')
+  if (!card) return 0
+  const next = card.nextElementSibling
+  return next ? next.offsetTop - card.offsetTop : card.offsetHeight
+}
+
 /**
  * @param {TranscriptViewerProps} props
  */
@@ -804,6 +820,8 @@ export default function TranscriptViewer({
   const actionRefs = useRef(new Map())
   const revealSequence = useRef(0)
   const scrollRef = useRef(null)
+  // the overview card's last space and the scroll it was measured at (see holdCardShift)
+  const cardHoldRef = useRef({ space: 0, top: 0, rel: 0, expected: null })
   const pageRef = useRef(null)
   const leavingOverviewRef = useRef(false)
   // a jump made while the band was not mounted: the reader lands in the body, not back on the band
@@ -1190,6 +1208,8 @@ export default function TranscriptViewer({
     return {
       sessionId: session?.id ?? '',
       scrollTop: sc.scrollTop,
+      // the overview card above the turns, so a restore without it (or with it grown) lands on the same text
+      cardSpace: overviewCardSpace(sc),
       focusOrigin: focusedAnchor && sc.contains(focusedAnchor)
         ? { kind: 'descendant', turnIndex: Number(focusedAnchor.getAttribute('data-turn-control')), control: 'anchor' }
         : activeElement === sc
@@ -1367,7 +1387,9 @@ export default function TranscriptViewer({
     })
     if (result !== 'applied') return result
 
-    sc.scrollTo({ top: target.scrollTop, behavior: 'auto' })
+    const restoredTop = target.scrollTop > 0 ? Math.max(0, target.scrollTop + overviewCardSpace(sc) - (target.cardSpace ?? 0)) : 0
+    sc.scrollTo({ top: restoredTop, behavior: 'auto' })
+    cardHoldRef.current = { space: overviewCardSpace(sc), top: sc.scrollTop, rel: turnsStart(sc) - sc.scrollTop, expected: null }
     if (target.focusOrigin.kind === 'scroller') sc.focus({ preventScroll: true })
     else if (target.focusOrigin.kind === 'descendant') {
       const idx = target.focusOrigin.turnIndex
@@ -1382,7 +1404,8 @@ export default function TranscriptViewer({
       else focusAnchor()
     } else tabRefs.current.trace?.focus({ preventScroll: true })
     latestTraceReadingSnapshotRef.current = {
-      scrollTop: target.scrollTop,
+      scrollTop: sc.scrollTop,
+      cardSpace: overviewCardSpace(sc),
       focusOrigin: target.focusOrigin,
     }
     traceReadingPositionRef.current = null
@@ -1475,12 +1498,70 @@ export default function TranscriptViewer({
   const matchTurn = currentMatch && results.findLast((result) => result.first <= matchAt)?.turn
 
   /* ── the overview band ────────────────────────────────────────────────────────
-     The band and the body share one outer scroller, and the body is exactly as tall as that
+     On a wide viewer the band and the body share one outer scroller, and the body is exactly as tall as that
      scroller. Until the band has left, the transcript's own scroller is held still by CSS, so a
      wheel, a swipe or a key over it moves the page; after it, the transcript scrolls as always.
      `data-past` is written on the element, not through state, so passing the band renders nothing. */
   const bandShown = insightNeeded && !graphsShown && showOverview && !searchOpen && !zenActive && positionedSettled && turns.length > 0
     && (partial ? !!wholeDocument : hasOverview(insight))
+  /* On a compact viewer the overview is a card at the top of the transcript's own scroller, so it
+     scrolls away with the turns and never holds part of a small screen. Only the wide band shares
+     the outer scroller. */
+  const bandPaged = bandShown && !mobile
+  // one element, mounted in exactly one place, so the heading and its ids never repeat
+  const overview = bandShown ? (
+    <SessionOverview
+      insight={partial ? null : insight}
+      partial={partialRead}
+      open={overviewOpen}
+      onOpenChange={setOverviewOpen}
+      onJump={(idx) => jumpTo(idx, { switchTab: false })}
+      usual={usual}
+      heading={PhaseHeading}
+      card={mobile}
+    />
+  ) : null
+  /* The card sits above the turns inside the transcript's own scroller, so it appearing, leaving
+     (search, zen, a positioned read settling) or changing height (hide, show, the rest of a session
+     arriving) would move the text being read. Hold the text still: correct the scroll by the change
+     in the card's space, unless the browser's own scroll anchoring already has. A reader at the top
+     stays at the top and sees the card. */
+  const holdCardShift = useCallback(() => {
+    const sc = scrollRef.current
+    const hold = cardHoldRef.current
+    if (!sc) { hold.space = 0; return }
+    const card = sc.querySelector(':scope > .txn-overview-card')
+    // no card now and none before: nothing to hold, and no layout read on a wide viewer
+    if (!card && hold.space === 0) return
+    const space = card ? overviewCardSpace(sc) : 0
+    // where the turns start, against the scroll: what the reader sees stays put while this does
+    const start = turnsStart(sc)
+    if (space !== hold.space && hold.top > 0) {
+      // a card that has just appeared stands where the turns started
+      const rel = hold.space === 0 ? card.offsetTop - hold.top : hold.rel
+      const wanted = Math.max(0, start - rel)
+      if (Math.abs(sc.scrollTop - wanted) > 1) {
+        sc.scrollTop = wanted
+        const expected = sc.scrollTop
+        hold.expected = expected
+        // a write the browser clamps sends no scroll event; never swallow a later real scroll
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (hold.expected === expected) hold.expected = null }))
+      }
+    }
+    hold.space = space
+    hold.top = sc.scrollTop
+    hold.rel = start - sc.scrollTop
+  }, [])
+  useLayoutEffect(holdCardShift)
+  // observed from layout, so a height the card settles to on the next frame is held too
+  useLayoutEffect(() => {
+    const card = bandShown && mobile ? scrollRef.current?.querySelector(':scope > .txn-overview-card') : null
+    if (!card || typeof ResizeObserver !== 'function') return undefined
+    const observer = new ResizeObserver(holdCardShift)
+    // the border box: a change of padding alone moves the turns too
+    observer.observe(card, { box: 'border-box' })
+    return () => observer.disconnect()
+  }, [bandShown, mobile, overviewOpen, holdCardShift])
   const markOverview = useCallback(() => {
     const page = pageRef.current
     if (!page) return
@@ -1500,7 +1581,7 @@ export default function TranscriptViewer({
   useLayoutEffect(() => {
     const page = pageRef.current
     leavingOverviewRef.current = false
-    if (!page || !bandShown) { page?.removeAttribute('data-past'); return undefined }
+    if (!page || !bandPaged) { page?.removeAttribute('data-past'); return undefined }
     if (landInBodyRef.current || (scrollRef.current?.scrollTop ?? 0) > 0) leaveOverview(false)
     landInBodyRef.current = false
     markOverview()
@@ -1511,7 +1592,7 @@ export default function TranscriptViewer({
     }) : null
     for (const child of page.children) observer?.observe(child)
     return () => observer?.disconnect()
-  }, [bandShown, leaveOverview, markOverview])
+  }, [bandPaged, leaveOverview, markOverview])
 
   const progress = useMemo(() => {
     // a turn drawn inside another card, or folded away, counts as the card it is in
@@ -1768,8 +1849,15 @@ export default function TranscriptViewer({
   function onScroll() {
     const sc = scrollRef.current
     if (!sc) return
+    const hold = cardHoldRef.current
+    // the card's own correction is not the reader scrolling: it keeps every held turn and anchor
+    if (hold.expected != null && Math.abs(sc.scrollTop - hold.expected) < 1) { hold.expected = null; syncScrollChrome(sc); return }
+    hold.expected = null
+    hold.top = sc.scrollTop
+    // a scroll that does not change the card (the reader's own, or the browser's anchoring) moves the held place
+    if (hold.space > 0 && overviewCardSpace(sc) === hold.space) hold.rel = turnsStart(sc) - sc.scrollTop
     // held still under the band, so only a jump, a restore or focus can have moved it
-    if (bandShown && sc.scrollTop > 0) leaveOverview(false)
+    if (bandPaged && sc.scrollTop > 0) leaveOverview(false)
     latestTraceReadingSnapshotRef.current = readTraceReadingSnapshot()
     if (readerAnchor.skipScroll(sc)) return
     syncScrollChrome(sc)
@@ -2378,18 +2466,8 @@ export default function TranscriptViewer({
       {/* only the trace and the highlights have filters; any other tab leaves the right rail out.
           Zen collapses both viewer rails and hides their strips, so its body grid holds the center
           alone and the zen control is the one way back out. */}
-      <div className="txn-page" ref={pageRef} data-band={bandShown ? 'true' : undefined} onScroll={bandShown ? markOverview : undefined}>
-      {bandShown && (
-        <SessionOverview
-          insight={partial ? null : insight}
-          partial={partialRead}
-          open={overviewOpen}
-          onOpenChange={setOverviewOpen}
-          onJump={(idx) => jumpTo(idx, { switchTab: false })}
-          usual={usual}
-          heading={PhaseHeading}
-        />
-      )}
+      <div className="txn-page" ref={pageRef} data-band={bandPaged ? 'true' : undefined} onScroll={bandPaged ? markOverview : undefined}>
+      {bandPaged && overview}
       <div
         className="txn-body-grid"
         ref={bodyGridRef}
@@ -2511,11 +2589,14 @@ export default function TranscriptViewer({
                     data-positioned-read={positionedRead ? positionedRead.failure?.kind ?? positionedRead.status : undefined}
                     data-segment-boundaries={segmentMode ? boundaryPlacement.count : undefined}
                     data-segment-mode={segmentMode ? 'true' : undefined}
-                    onWheel={releaseTurnNavigation} onTouchStart={releaseTurnNavigation} onPointerDown={releaseTurnNavigation}
+                    onWheel={releaseTurnNavigation} onTouchStart={releaseTurnNavigation}
+                    // a press on the overview card's own controls is not a move away from the selected turn
+                    onPointerDown={(e) => { if (!(e.target instanceof Element && e.target.closest('.txn-overview-card'))) releaseTurnNavigation() }}
                     onFocusCapture={() => {
                     const snapshot = readTraceReadingSnapshot()
                     if (snapshot) latestTraceReadingSnapshotRef.current = snapshot
                   }} onScroll={onScroll} tabIndex={0}>
+                    {bandShown && mobile && overview}
                     {streamPrelude != null && (
                       <div className="txn-stream-prelude">{streamPrelude}</div>
                     )}

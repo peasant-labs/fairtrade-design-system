@@ -766,6 +766,7 @@ function buildMockupVM() {
 import { piPayload } from './pi-fixture.js'
 import { readingPayload } from './reading-fixture.js'
 import { buildLargeRunModel, buildSegmentsModel } from './segments-fixture.js'
+import { WholeDocumentStatus } from '../../ui/transcript/whole-document.js'
 import YAML from 'yaml'
 import sourceRowsText from '../../../scripts/testdata/transcript-source-rows.yaml?raw'
 import { buildPositionedDemo, PositionedDemoScenario, POSITIONED_DEMO_SCENARIOS } from './positioned-fixture.js'
@@ -797,13 +798,15 @@ export default function TranscriptApp({ theme = 'dark' }) {
    descriptor when the reader jumps. The viewer itself asks for the adjacent segment
    on load-more, a press on a hollow timeline segment, or a window's covering run. */
 function SegmentsTranscriptDemo({ theme }) {
-  const { large, initialTurn, held } = useMemo(() => {
+  const { large, initialTurn, held, whole } = useMemo(() => {
     const params = new URLSearchParams(window.location.search)
     const raw = params.get('turn')
     return {
       large: params.get('large') === '1',
       initialTurn: raw != null && /^\d+$/.test(raw) ? Number(raw) : null,
       held: params.get('held') === '1',
+      // `whole=1`: the host can read the whole session, so the overview offers "load the rest"
+      whole: params.get('whole') === '1',
     }
   }, [])
   const model = useMemo(() => (large ? buildLargeRunModel({ jump: initialTurn != null }) : buildSegmentsModel()), [large, initialTurn])
@@ -816,6 +819,11 @@ function SegmentsTranscriptDemo({ theme }) {
     return [large ? model.segments[1] : model.segments[0]].filter(Boolean)
   })
   const [windowDescriptor, setWindowDescriptor] = useState(null)
+  const [wholeRead, setWholeRead] = useState(WholeDocumentStatus.Idle)
+  /* the demo holds the whole session already, so the read is ready as soon as it is asked for */
+  const wholeDocument = useMemo(() => (whole
+    ? { status: wholeRead, viewModel: wholeRead === WholeDocumentStatus.Ready ? model.vm : null, load: () => setWholeRead(WholeDocumentStatus.Ready) }
+    : undefined), [whole, wholeRead, model])
   useEffect(() => {
     if (initialTurn != null) setWindowDescriptor(model.windowFor(initialTurn))
   }, [initialTurn, model])
@@ -836,6 +844,8 @@ function SegmentsTranscriptDemo({ theme }) {
       segments={loaded}
       window={windowDescriptor}
       onLoadSegment={loadSegment}
+      wholeDocument={wholeDocument}
+      showOverview={whole}
       onLoadWindow={(anchor) => setWindowDescriptor(model.windowFor(anchor))}
       initialPosition={initialTurn != null ? { kind: 'turn', turnIndex: initialTurn } : undefined}
       showOutcome={false}

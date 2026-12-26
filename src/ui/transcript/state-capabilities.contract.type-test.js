@@ -248,3 +248,13 @@ function _pinFlagsBoolean(c) {
   return c.canEdit && c.canLabel && c.canContribute && c.canChangeVisibility && c.canExport
 }
 void _pinFlagsBoolean
+
+/* The component's own parameter is TranscriptViewerProps. The `@param` block must sit directly on
+   `export default function TranscriptViewer`; a helper placed between them detaches it, and the
+   emitted declaration falls back to an inferred object whose props without defaults turn required. */
+/**
+ * @template A, B
+ * @typedef {(<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false} SameType
+ */
+/** @type {SameType<Parameters<typeof import('./index.js').TranscriptViewer>[0], TranscriptViewerProps>} */
+export const viewerParameterIsTranscriptViewerProps = true

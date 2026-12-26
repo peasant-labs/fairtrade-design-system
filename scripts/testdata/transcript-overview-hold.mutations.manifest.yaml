@@ -1,0 +1,6 @@
+# Required-NAME manifest for transcript-overview-hold.mutations.yaml: deletion protection. The runner
+# asserts the mutation names equal this list exactly, as a set.
+requiredMutationNames:
+  - the card hold is off
+  - the card hold is off while the search opens
+  - the card hold's own scroll counts as the reader's

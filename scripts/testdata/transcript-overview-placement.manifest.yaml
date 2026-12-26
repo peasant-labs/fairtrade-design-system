@@ -1,0 +1,14 @@
+# Required-NAME manifest for transcript-overview-placement.yaml: deletion protection. The journey
+# asserts each list equals the fixture's names exactly, as a set.
+requiredViewportNames:
+  - phone
+  - desktop
+requiredHoldNames:
+  - the card folds and opens
+  - the card folds and the reader leaves the full trace
+  - search opens and closes
+  - search opens and closes on the reading line
+requiredMutationNames:
+  - the card sticks to the top of the scroller
+  - the card is not first in the scroller
+  - the card loses its card class

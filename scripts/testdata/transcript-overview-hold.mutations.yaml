@@ -1,0 +1,21 @@
+# Source mutations of the transcript viewer that the overview card's hold cases must kill
+# (scripts/transcript-overview-hold.mutations.mjs). Each row rebuilds the demo with `find` replaced
+# by `replace` in src/ui/transcript/TranscriptViewer.jsx, runs the hold case named `hold` from
+# scripts/testdata/transcript-overview-placement.yaml on a 390px phone, and requires a failure line
+# that contains `expect`.
+mutations:
+  - name: the card hold is off
+    find: 'if (space !== hold.space && hold.top > 0) {'
+    replace: 'if (false) {'
+    hold: the card folds and opens
+    expect: the turn moved
+  - name: the card hold is off while the search opens
+    find: 'if (space !== hold.space && hold.top > 0) {'
+    replace: 'if (false) {'
+    hold: search opens and closes
+    expect: the turn moved
+  - name: the card hold's own scroll counts as the reader's
+    find: 'if (hold.expected != null && Math.abs(sc.scrollTop - hold.expected) < 1) { hold.expected = null; syncScrollChrome(sc); return }'
+    replace: ''
+    hold: search opens and closes on the reading line
+    expect: the turn moved
