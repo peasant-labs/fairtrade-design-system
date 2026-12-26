@@ -163,7 +163,7 @@ decisions:
     id: 16
     disposition: DEMO
     binding:
-      codeReference: {file: src/index.css, contains: '@media (prefers-reduced-transparency: no-preference) { .txn-sticky'}
+      codeReference: {file: src/index.css, contains: '@media (prefers-reduced-transparency: no-preference) { .scrim'}
       pointerRemoved: '#136/16'
       lineRemoved: '- **#136/16, blur by default**: the nav, the transcript''s sticky header and phase bars, and the'
       restatingFilesAmended:
