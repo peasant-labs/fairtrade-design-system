@@ -33,6 +33,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     report.check(!!label?.querySelector(`.${row.icon}`), `${row.name}: the label must lead with ${row.icon}`)
     const action = mounted.container.querySelector('.pub-bar-action')
     report.check(text(action) === row.action, `${row.name}: the bar's action must be ${JSON.stringify(row.action)}, received ${JSON.stringify(text(action))}`)
+    report.check(!!action?.classList.contains('btn-primary') === row.filled && !!action?.classList.contains('btn-secondary') === !row.filled, `${row.name}: the bar's button must be ${row.filled ? 'filled' : 'outlined'}, received ${JSON.stringify(action?.className)}`)
     report.check((action?.getAttribute('aria-busy') === 'true') === Boolean(row.busy), `${row.name}: the action's busy state must be ${Boolean(row.busy)}`)
     report.check(!!mounted.container.querySelector('.pub-bar [role="status"] .pub-state'), `${row.name}: the label sits in the bar's status region`)
     await mounted.unmount()

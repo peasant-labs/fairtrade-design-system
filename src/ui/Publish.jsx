@@ -60,16 +60,17 @@ const countOf = (count, one, many) => (typeof count === 'number' ? plural(count,
 const visibilityWord = (visibility) => (visibility === 'public' || visibility === 'private' ? visibility : null)
 const isPublic = (visibility) => visibilityWord(visibility) === 'public'
 
+/* `quiet`: nothing is left for the reader to do, so the bar's button is outlined, not filled */
 const STATE_META = {
   'not-published': { icon: CircleDashed, text: () => 'not published', action: 'publish' },
   publishing: { icon: Loader, text: ({ collectives }) => (collectives ? `publishing to ${plural(collectives, 'collective', 'collectives')}` : 'publishing'), action: 'publish' },
   /* up to date is the default, so it goes unsaid. "public" and "private" come only from the host's
      `visibility`, never from a missing count: a transcript no collective reads can still be public. */
-  published: { icon: CircleCheck, text: ({ collectives, visibility }) => isPublic(visibility) ? 'published, public' : collectives ? `published to ${plural(collectives, 'collective', 'collectives')}` : visibilityWord(visibility) === 'private' ? 'published, private' : 'published', action: 'update' },
+  published: { icon: CircleCheck, text: ({ collectives, visibility }) => isPublic(visibility) ? 'published, public' : collectives ? `published to ${plural(collectives, 'collective', 'collectives')}` : visibilityWord(visibility) === 'private' ? 'published, private' : 'published', action: 'update', quiet: true },
   'new-turns': { icon: CircleFadingArrowUp, text: () => 'needs update', action: 'update' },
-  'auto-publish': { icon: Repeat, text: ({ collective }) => (collective ? `automatic publishing on, ${collective}` : 'automatic publishing on'), action: 'update' },
+  'auto-publish': { icon: Repeat, text: ({ collective }) => (collective ? `automatic publishing on, ${collective}` : 'automatic publishing on'), action: 'update', quiet: true },
   /* published, and every collective it was sent to has still to approve it: nobody there reads it yet */
-  'waits-approval': { icon: Clock, text: () => 'waits for approval', action: 'update' },
+  'waits-approval': { icon: Clock, text: () => 'waits for approval', action: 'update', quiet: true },
   'outside-lists': { icon: ListX, text: () => 'not published, outside your saved lists', action: 'publish' },
 }
 
@@ -134,7 +135,7 @@ export function PublishBar({ state, collectives, newTurns, collective, visibilit
       {onAction && (
         <button
           type="button"
-          className={'btn ' + (state === 'published' || state === 'auto-publish' ? 'btn-secondary' : 'btn-primary') + ' pub-bar-action'}
+          className={'btn ' + (meta.quiet ? 'btn-secondary' : 'btn-primary') + ' pub-bar-action'}
           aria-haspopup="dialog"
           aria-busy={busy ? 'true' : undefined}
           aria-disabled={busy ? 'true' : undefined}

@@ -56,6 +56,7 @@ requiredTransitionNames:
   - keyboard focus remains inside during publish and pending approval
 
 requiredMutationNames:
+  - a publish that waits for approval asks for something
   - a check nothing can run again is waited for
   - a fixing action does not count as a way to run the check again
   - a cancel is marked as a warning
@@ -94,6 +95,11 @@ requiredMutationNames:
   - ambiguous recovery remains enabled
   - recovery retains an obsolete callback
 mutations:
+  - name: a publish that waits for approval asks for something
+    file: src/ui/Publish.jsx
+    find: "text: () => 'waits for approval', action: 'update', quiet: true }"
+    replace: "text: () => 'waits for approval', action: 'update' }"
+    expectedDiagnostic: "waiting for a collective: the bar's button must be outlined"
   - name: a check nothing can run again is waited for
     file: src/ui/Publish.jsx
     find: " || (state === 'scan-failed' && !canCheckAgain(scan, onRescan))"
