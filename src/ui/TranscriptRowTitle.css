@@ -17,8 +17,6 @@
 .trow-title > a { color: inherit; text-decoration: none; }
 .trow-title > a:hover { text-decoration: underline; }
 .trow-status { flex: none; }
-/* a label with an icon lines up by its words */
-.trow-status .pub-state-text { align-self: baseline; }
 @container (width < 44rem) {
   .trow-line { flex-wrap: wrap; }
   .trow-title { flex-basis: 100%; }

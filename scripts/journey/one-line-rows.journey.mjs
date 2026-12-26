@@ -19,6 +19,12 @@ async function openStory(browser, info, row) {
   await expect(page.locator('.libt-row').first()).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   await settled(page, { theme })
+  if (row.add) {
+    await page.getByRole('button', { name: fixture.button.name, exact: true }).click()
+    await page.getByRole('checkbox', { name: row.add, exact: true }).check()
+    await page.keyboard.press('Escape')
+    await settled(page)
+  }
   return { context, page, row }
 }
 
@@ -49,7 +55,7 @@ async function rowFailures({ page, row }) {
           more: line.nextElementSibling?.matches('.libt-more') ? (() => { const text = document.createRange(); text.selectNodeContents(line.nextElementSibling.querySelector('td')); return text.getBoundingClientRect().left })() : null,
           slack: figures.map((cell) => cell.querySelector('.tnum') && cell.querySelector('.tnum').getBoundingClientRect().left - cell.getBoundingClientRect().left - parseFloat(getComputedStyle(cell).paddingInlineStart)),
           name: title.textContent, titleLine: baseline(title.querySelector('a')), title: title.getBoundingClientRect().toJSON(),
-          state: state && { line: baseline(state), top: state.getBoundingClientRect().top },
+          state: state && { line: baseline(state), top: state.getBoundingClientRect().top, lines: state.getClientRects().length && Math.round(state.getBoundingClientRect().height / parseFloat(getComputedStyle(state).lineHeight)) },
           figures: figures.map((cell) => ({ text: cell.innerText.trim(), line: baseline(cell.querySelector('.tnum') ?? cell), left: cell.getBoundingClientRect().left, top: cell.getBoundingClientRect().top })),
         }
       }),
@@ -68,6 +74,7 @@ async function rowFailures({ page, row }) {
   for (const line of seen.rows) {
     if (!row.narrow) {
       const others = [...(line.state ? [{ text: 'the state', line: line.state.line }] : []), ...line.figures]
+      if (line.state?.lines > 1) wrong.push(`${line.name}: its state takes more than one line`)
       for (const part of others) if (Math.abs(part.line - line.titleLine) > 1) wrong.push(`${line.name}: "${part.text}" is ${part.line - line.titleLine}px off the title's line`)
       continue
     }
@@ -75,7 +82,7 @@ async function rowFailures({ page, row }) {
     if (line.figures.some((part) => part.top < line.title.bottom - 1)) wrong.push(`${line.name}: a figure is not under the title`)
     if (Math.abs(line.figures[0].left - line.title.left) > 1) wrong.push(`${line.name}: the figures start at ${line.figures[0].left}, the title at ${line.title.left}`)
   }
-  const expected = row.narrow ? ['1 turn', '4h ago'] : ['1', '—', '4h ago']
+  const expected = row.narrow ? ['1 turn', '4h ago'] : ['1', '—', '4h ago', ...(row.last ? [row.last] : [])]
   const read = seen.rows[0].figures.map((part) => part.text)
   if (read.join('|') !== expected.join('|')) wrong.push(`the figures read ${read.join(', ')}`)
   // the heads leave the screen on a phone, never the table

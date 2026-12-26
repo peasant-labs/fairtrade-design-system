@@ -761,6 +761,10 @@
   },
   {
     "project": "dark",
+    "title": "one-line-rows.journey.mjs › one-line rows: a status in its own column"
+  },
+  {
+    "project": "dark",
     "title": "one-line-rows.journey.mjs › one-line rows: a title on two lines"
   },
   {
@@ -2618,6 +2622,10 @@
   {
     "project": "light",
     "title": "one-line-rows.journey.mjs › one-line rows: a row on a small phone"
+  },
+  {
+    "project": "light",
+    "title": "one-line-rows.journey.mjs › one-line rows: a status in its own column"
   },
   {
     "project": "light",

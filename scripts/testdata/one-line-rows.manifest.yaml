@@ -2,6 +2,7 @@
 requiredRowCaseNames:
   - a row is one line on a desktop
   - a title on two lines
+  - a status in its own column
   - a row on a phone
   - a row on a small phone
 requiredMenuCaseNames:
@@ -9,6 +10,8 @@ requiredMenuCaseNames:
   - the view menu on a phone
   - the view menu on a small phone
 requiredMutationNames:
+  - a status in its own column lines up by its icon
+  - a status breaks in two
   - a state lines up by its icon
   - the figures sit in the middle of a tall row
   - the state stays beside a title on a phone

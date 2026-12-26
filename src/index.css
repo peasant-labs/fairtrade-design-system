@@ -1546,6 +1546,8 @@
   .libt-row-has-more > .tbl-td { border-bottom: 0; }
   .libt-one-line .tbl-scroll { container-type: inline-size; }
   .libt-one-line .tbl-td { padding-block: var(--sp-2); vertical-align: baseline; }
+  /* a state lines up by its words, not by its icon, and stays in one piece */
+  .libt-one-line .pub-state-text { align-self: baseline; white-space: nowrap; }
   /* a column of figures is as wide as its figures; the title gets what is left */
   .libt-one-line :is(.tbl-th, .tbl-td).tbl-right { width: 1px; white-space: nowrap; }
   .libt-continues > td {
@@ -3130,6 +3132,7 @@
   .libt-one-line .libt-row > .tbl-td:first-child { flex: 1 0 100%; }
   .libt-one-line .libt-row > [data-unsaid] { display: none; }
   .libt-one-line .libt-unit { display: inline; white-space: pre; }
+  .libt-one-line .pub-state-text { white-space: normal; }
   /* the figures start where the title does, not under its mark */
   .libt-one-line .libt-row:has(> :first-child .trow) { padding-inline-start: calc(var(--sp-3) + var(--libt-in) + var(--ic-md) + var(--sp-3)); }
   .libt-one-line .libt-row > :first-child:has(.trow) { flex-basis: calc(100% + var(--ic-md) + var(--sp-3)); max-width: none; margin-inline-start: calc(-1 * (var(--ic-md) + var(--sp-3))); }

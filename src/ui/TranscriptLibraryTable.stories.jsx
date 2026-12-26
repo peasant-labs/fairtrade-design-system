@@ -176,15 +176,20 @@ const LineColumn = Object.freeze({
   Turns: closed('turns', 'turns'),
   Duration: closed('duration', 'duration'),
   When: closed('when', 'when'),
+  Status: closed('status', 'status'),
 })
+const lineState = (row, state = row.state) => state && <PublishStateLabel state={state} collectives={row.readers.length || undefined} />
 const LINE_COLUMNS = [
-  { id: LineColumn.Session, label: 'session', align: ColumnAlign.Start, render: (row) => <TranscriptRowTitle harness={row.harness} title={<a href={`#${row.id}`}>{row.title}</a>} status={row.state && <PublishStateLabel state={row.state} collectives={row.readers.length || undefined} />} /> },
+  { id: LineColumn.Session, label: 'session', align: ColumnAlign.Start, render: (row) => <TranscriptRowTitle harness={row.harness} title={<a href={`#${row.id}`}>{row.title}</a>} status={lineState(row)} /> },
   { id: LineColumn.Project, label: 'project', align: ColumnAlign.Start, render: (row) => row.project },
   { id: LineColumn.Readers, label: 'who can read', align: ColumnAlign.Start, render: (row) => <OverflowList items={row.readers} limit={1} label="who can read" noun={['collective', 'collectives']} empty="only you" /> },
   { id: LineColumn.Turns, label: 'turns', align: ColumnAlign.End, numeric: true, unit: (row) => (row.turns === 1 ? 'turn' : 'turns'), render: (row) => row.turns },
   { id: LineColumn.Duration, label: 'duration', align: ColumnAlign.End, numeric: true, unit: (row) => (row.duration === null ? null : ''), render: (row) => row.duration ?? '\u2014' },
   { id: LineColumn.When, label: 'when', align: ColumnAlign.End, numeric: true, render: (row) => row.when },
+  { id: LineColumn.Status, label: 'status', align: ColumnAlign.Start, render: (row) => lineState(row, row.state ?? 'not-published') },
 ]
+/* a status in its own column is not said again beside the title */
+const LINE_COLUMNS_WITH_STATUS = LINE_COLUMNS.map((column) => (column.id === LineColumn.Session ? { ...column, render: (row) => <TranscriptRowTitle harness={row.harness} title={<a href={`#${row.id}`}>{row.title}</a>} /> } : column))
 const LINE_ROWS = [
   { id: 'l-01', harness: 'claude-code', title: 'hello?', state: 'published', project: 'orchard', readers: ['Acme Platform'], turns: 1, duration: null, when: '4h ago' },
   { id: 'l-02', harness: 'claude-code', title: 'what does due() do?', state: 'waits-approval', project: 'orchard', readers: [], turns: 2, duration: 'under 1m', when: '4h ago' },
@@ -218,7 +223,7 @@ function OneLineExample(args) {
         oneLine
         tools={false}
         rows={LINE_ROWS.filter((row) => projects.includes(row.project))}
-        columns={LINE_COLUMNS}
+        columns={columns.includes(LineColumn.Status.wire) ? LINE_COLUMNS_WITH_STATUS : LINE_COLUMNS}
         rowDepth={(row) => row.depth ?? 0}
         rowMore={(row) => (row.note ? <span className="mono">{row.note}</span> : null)}
         groupBy={groupBy}

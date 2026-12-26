@@ -2,7 +2,7 @@
 # scripts/journey/one-line-rows.journey.mjs.
 #
 # rowCases: `narrow` is whether the table is too narrow for its columns at this size. Wide, everything in a
-#   row sits on the title's baseline. Narrow, a state and the figures each take a line under the title.
+#   row sits on the title's baseline. `add` is a column to choose in the view menu first. Narrow, a state and the figures each take a line under the title.
 # menuCases: `icon` is whether the button shows only its icon.
 # mutations: CSS that must break the named case for the named reason.
 story: components-transcriptlibrarytable--one-line-per-row
@@ -14,6 +14,7 @@ nested: { under: Skip watering zones, row: Read the rain gauge history }
 rowCases:
   - {name: a row is one line on a desktop, viewport: {width: 1440, height: 900}, narrow: false}
   - {name: a title on two lines, viewport: {width: 1024, height: 768}, narrow: false}
+  - {name: a status in its own column, viewport: {width: 1440, height: 900}, narrow: false, add: status, last: published to 1 collective}
   - {name: a row on a phone, viewport: {width: 390, height: 844}, touch: true, narrow: true}
   - {name: a row on a small phone, viewport: {width: 320, height: 568}, touch: true, narrow: true}
 menuCases:
@@ -21,7 +22,9 @@ menuCases:
   - {name: the view menu on a phone, viewport: {width: 390, height: 844}, touch: true, icon: true}
   - {name: the view menu on a small phone, viewport: {width: 320, height: 568}, touch: true, icon: true}
 mutations:
-  - {name: a state lines up by its icon, case: a row is one line on a desktop, css: '.trow-status .pub-state-text { align-self: center !important; }', expected: "off the title's line"}
+  - {name: a status in its own column lines up by its icon, case: a status in its own column, css: '.libt-one-line .pub-state-text { align-self: center !important; }', expected: "off the title's line"}
+  - {name: a status breaks in two, case: a status in its own column, css: '.libt-one-line .pub-state-text { white-space: normal !important; max-width: 12ch; }', expected: takes more than one line}
+  - {name: a state lines up by its icon, case: a row is one line on a desktop, css: '.libt-one-line .pub-state-text { align-self: center !important; }', expected: "off the title's line"}
   - {name: the figures sit in the middle of a tall row, case: a title on two lines, css: '.libt-one-line .tbl-td { vertical-align: middle !important; }', expected: "off the title's line"}
   - {name: the state stays beside a title on a phone, case: a row on a phone, css: '.trow-line { flex-wrap: nowrap !important; }', expected: the state is not under the title}
   - {name: the figures lose their words, case: a row on a phone, css: '.libt-unit { display: none !important; }', expected: the figures read}
