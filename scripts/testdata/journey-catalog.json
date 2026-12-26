@@ -217,11 +217,23 @@
   },
   {
     "project": "dark",
+    "title": "change-detail-layout.journey.mjs › change page on a desktop in every state"
+  },
+  {
+    "project": "dark",
+    "title": "change-detail-layout.journey.mjs › change page on a desktop with files open"
+  },
+  {
+    "project": "dark",
     "title": "change-detail-layout.journey.mjs › change page on a phone"
   },
   {
     "project": "dark",
-    "title": "change-detail-layout.journey.mjs › change page on a small phone"
+    "title": "change-detail-layout.journey.mjs › change page on a phone with the menu alone"
+  },
+  {
+    "project": "dark",
+    "title": "change-detail-layout.journey.mjs › change page on a small phone in every state"
   },
   {
     "project": "dark",
@@ -2045,11 +2057,23 @@
   },
   {
     "project": "light",
+    "title": "change-detail-layout.journey.mjs › change page on a desktop in every state"
+  },
+  {
+    "project": "light",
+    "title": "change-detail-layout.journey.mjs › change page on a desktop with files open"
+  },
+  {
+    "project": "light",
     "title": "change-detail-layout.journey.mjs › change page on a phone"
   },
   {
     "project": "light",
-    "title": "change-detail-layout.journey.mjs › change page on a small phone"
+    "title": "change-detail-layout.journey.mjs › change page on a phone with the menu alone"
+  },
+  {
+    "project": "light",
+    "title": "change-detail-layout.journey.mjs › change page on a small phone in every state"
   },
   {
     "project": "light",

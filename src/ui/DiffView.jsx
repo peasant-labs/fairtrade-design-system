@@ -138,7 +138,8 @@ function RedactionMatch({ match }) {
  *              an unknown category (a rule name, a display label) shows an alert and no match.
  *
  * @param {object} props
- * @param {string} props.file - the file path shown in the header (mono, not lowercased)
+ * @param {string} props.file - the file path: shown in the header (mono, not lowercased) and names the table
+ * @param {boolean} [props.showHeader=true] - false leaves out the header and the outer frame, for a host whose own row already names the file and its counts
  * @param {Array<{header?:string, lines:Array<{type:'add'|'del'|'ctx', oldNo?:number|string, newNo?:number|string, text:string}>}>} [props.hunks] - structured hunks (default variant)
  * @param {Array<{category:import('@peasant-labs/schema').RedactionCategory, confidence:number, original:string, replacement:string, oldNo?:number|string, newNo?:number|string}>} [props.matches] - redaction matches (redaction variant)
  * @param {'default'|'redaction'} [props.variant='default']
@@ -149,6 +150,7 @@ export default function DiffView({
   hunks = [],
   matches = [],
   variant = 'default',
+  showHeader = true,
   className = '',
   ...rest
 }) {
@@ -156,12 +158,12 @@ export default function DiffView({
   const refused = isRedaction && !hasKnownRedactionCategories(matches)
   const stats = isRedaction ? null : churn(hunks)
 
-  const cls = ['dv', isRedaction && 'dv-redaction', className].filter(Boolean).join(' ')
+  const cls = ['dv', isRedaction && 'dv-redaction', !showHeader && 'dv-bare', className].filter(Boolean).join(' ')
 
   return (
     <figure className={cls} {...rest}>
       {/* file header — the one display-font line; path is content, so it keeps its case. */}
-      <figcaption className="dv-head">
+      {showHeader && <figcaption className="dv-head">
         <span className="dv-file">{file}</span>
         {refused ? null : isRedaction ? (
           <span className="dv-churn">
@@ -174,7 +176,7 @@ export default function DiffView({
             <span className="dv-churn-del tnum">−{stats.dels}</span>
           </span>
         )}
-      </figcaption>
+      </figcaption>}
 
       {refused ? (
         <p className="dv-refused" role="alert">

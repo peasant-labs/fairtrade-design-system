@@ -16,6 +16,11 @@
   overflow: hidden;
 }
 
+/* a host that already names the file draws the hunks alone, flush with its own column */
+.dv-bare { border: 0; background: transparent; }
+.dv-bare .dv-hunk { padding: 0; }
+.dv-bare .dv-hunk + .dv-hunk { padding-top: var(--sp-3); margin-top: var(--sp-3); }
+
 /* ── file header ─────────────────────────────────────────────────────────── */
 /* the one display-font line. the path is content -> keeps its case; only the chrome
    around it (churn label) is lowercased. */
