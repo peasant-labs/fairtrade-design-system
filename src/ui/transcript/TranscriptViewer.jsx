@@ -323,11 +323,6 @@ function NoteRow({ aside, children }) {
   return aside === undefined ? children : <div className="txn-noterow">{children}{aside}</div>
 }
 
-/**
- * @param {TranscriptViewerProps} props
- */
-/** The room the overview card takes above the turns in the transcript scroller, its margin included;
-    0 when the card is not there (a wide viewer draws the band outside the scroller). */
 /** Where the turns start in the transcript scroller: after the overview card, or at its first item. */
 function turnsStart(stream) {
   const card = stream.querySelector(':scope > .txn-overview-card')
@@ -335,6 +330,8 @@ function turnsStart(stream) {
   return first instanceof HTMLElement ? first.offsetTop : 0
 }
 
+/** The room the overview card takes above the turns in the transcript scroller, its margin included;
+    0 when the card is not there (a wide viewer draws the band outside the scroller). */
 function overviewCardSpace(stream) {
   const card = stream?.querySelector(':scope > .txn-overview-card')
   if (!card) return 0
@@ -342,6 +339,9 @@ function overviewCardSpace(stream) {
   return next ? next.offsetTop - card.offsetTop : card.offsetHeight
 }
 
+/**
+ * @param {TranscriptViewerProps} props
+ */
 export default function TranscriptViewer({
   viewModel,
   capabilities,
