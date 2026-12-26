@@ -29,7 +29,7 @@ const START = Date.parse('2026-11-12T09:00:00Z')
 export const PositionedDemoScenario = Object.freeze({
   Open: 'open', Far: 'far', History: 'history', NoNumber: 'nonumber', Busy: 'busy', Stale: 'stale',
   Denied: 'denied', Unavailable: 'unavailable', Failed: 'failed', Malformed: 'malformed', Network: 'network', Loading: 'loading',
-  Waiting: 'waiting', Short: 'short', NoEdits: 'noedits', Outcomes: 'outcomes', NoAnswer: 'noanswer', Files: 'files',
+  Waiting: 'waiting', Short: 'short', NoEdits: 'noedits', Outcomes: 'outcomes', NoAnswer: 'noanswer', Files: 'files', LongLines: 'longlines',
 })
 export const POSITIONED_DEMO_SCENARIOS = Object.freeze(Object.values(PositionedDemoScenario))
 
@@ -116,11 +116,27 @@ function fileTurns() {
   ])
 }
 
+/** Two failures with text that has no place to break, a test runner's ruled line and a long tool name,
+    and an error that no tool made. */
+function longLineTurns() {
+  const at = (index) => new Date(START + index * 47_000).toISOString()
+  const failed = (id, name, result) => [{ id: `call-${id}`, name, arguments: '{}', result, isError: true, exitCode: 1 }]
+  return [
+    { index: 0, role: 'user', depth: 0, entryType: 'text', content: 'Run the tests and open the pull request.', timestamp: at(0) },
+    { index: 1, role: 'assistant', depth: 0, entryType: 'text', content: 'Running the tests.', timestamp: at(1), toolCalls: failed('test', 'Bash', `F.. [100%]\n${'='.repeat(79)}\nFAILURES: one test failed`) },
+    { index: 2, role: 'assistant', depth: 0, entryType: 'text', content: 'Opening the pull request.', timestamp: at(2), toolCalls: failed('pull', 'mcp__github_enterprise__create_pull_request_with_reviewers', 'The branch has no commits.') },
+    { index: 3, role: 'assistant', depth: 0, entryType: 'text', content: 'Neither worked.', timestamp: at(3) },
+    { index: 4, role: 'assistant', depth: 0, entryType: 'error', content: 'The connection was closed.', timestamp: at(4) },
+    { index: 5, role: 'assistant', depth: 0, entryType: 'text', content: 'Back again. Nothing was sent.', timestamp: at(5) },
+  ]
+}
+
 /** The sessions that are written out turn by turn. */
 const RECORDED = {
   [PositionedDemoScenario.Outcomes]: outcomeTurns,
   [PositionedDemoScenario.NoAnswer]: () => outcomeTurns().slice(0, 1),
   [PositionedDemoScenario.Files]: fileTurns,
+  [PositionedDemoScenario.LongLines]: longLineTurns,
 }
 
 /** What each short session's header says about tokens. 0 is what a server sends when nobody counted. */
