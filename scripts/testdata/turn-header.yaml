@@ -42,8 +42,10 @@ mutations:
     width: 390
     css: '.txn-anchor:not(.txn-note-add) { inline-size: 24px !important; block-size: 24px !important; }'
     expect: 'reply: copy link to turn 138a is 24x24px'
+  # at 320, not 360: there the word is too wide by far, so the row breaks whatever the width of the
+  # font's letters. At 360 it was a matter of a few pixels, and on Linux the row kept one line.
   - name: the role word stays on a narrow phone
-    width: 360
+    width: 320
     css: '.txn-turnhead-ledger > .txn-rolelabel { display: inline-flex !important; }'
     expect: 'reply: the header takes 2 lines'
   - name: two buttons share a spot
