@@ -32,7 +32,7 @@ export { groupPageRows, groupKeysFor } from './groupPageRows.js'
  * @property {import('./table/column-align.js').ColumnAlign} align
  * @property {boolean} [numeric] pair counts and durations with tabular figures.
  * @property {(row: Row) => string | null} [unit] with `oneLine`, the word that follows the cell when the table is too narrow for column heads: "turns" after 20. An empty one adds nothing. Null leaves the cell out of that line, for a row that has nothing to say in this column.
- * @property {(row: Row) => import('react').ReactNode} render
+ * @property {(row: Row) => import('react').ReactNode} render the cell's content. In a one-line table, a name in a column of its own, such as a project, goes in a `libt-name` box, so a long title takes no room from it.
  */
 
 /**
@@ -107,6 +107,25 @@ export { groupPageRows, groupKeysFor } from './groupPageRows.js'
  */
 function depthStyle(depth) {
   return depth > 0 ? /** @type {import('react').CSSProperties} */ ({ '--libt-depth': depth }) : undefined
+}
+
+/* What a one-line table needs, in rem: a title that reads well, and each other column by its kind. The
+   phone layout starts under BASE_REM, the width the rules in index.css and TranscriptRowTitle.css name. */
+const BASE_REM = 44
+const TITLE_REM = 12
+const FIGURE_REM = 6.5
+const WORDS_REM = 15
+
+/**
+ * How much wider than usual a one-line table has to be before it draws its columns. The more columns
+ * the reader chose, the sooner the figures go under the title, so they never take the title's room.
+ *
+ * @param {readonly { numeric?: boolean }[]} columns the columns shown, the title first
+ * @returns {import('react').CSSProperties}
+ */
+function roomStyle(columns) {
+  const needed = columns.slice(1).reduce((sum, column) => sum + (column.numeric ? FIGURE_REM : WORDS_REM), TITLE_REM)
+  return /** @type {import('react').CSSProperties} */ ({ '--libt-room': Math.max(1, needed / BASE_REM) })
 }
 
 /** The role a table part states, or nothing where the browser's own is enough. @typedef {(name: string) => string | undefined} TableRole */
@@ -231,7 +250,10 @@ export function TranscriptLibraryTable({
   const role = (name) => (oneLine ? name : undefined)
 
   return (
-    <div className={['libt', oneLine && 'libt-one-line', oneLine && hideHead && 'libt-no-head'].filter(Boolean).join(' ')}>
+    <div
+      className={['libt', oneLine && 'libt-one-line', oneLine && hideHead && 'libt-no-head'].filter(Boolean).join(' ')}
+      style={oneLine ? roomStyle(shownColumns) : undefined}
+    >
       {view && tools && (
         <div className="libt-tools">
           <GroupByPicker

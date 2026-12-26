@@ -3,6 +3,7 @@
 # and a project name longer than their columns, and a row with neither a profile nor a project.
 #
 # cases: `narrow` is whether the table is too narrow for its columns at this size.
+#        928 and 744 give the table the room it has in a window of 1024 beside an app's sidebar.
 # said:  the words of the column names, the button under a long title and the filters button.
 # mutations: CSS that must break the named case for the named reason.
 story: commons-discoverlist--paged
@@ -14,6 +15,8 @@ said: {columns: [transcript, published by, project, published], open: show full 
 cases:
   - {name: on a desktop, viewport: {width: 1440, height: 900}, narrow: false}
   - {name: on a small desktop, viewport: {width: 1024, height: 768}, narrow: false}
+  - {name: beside a closed sidebar, viewport: {width: 928, height: 768}, narrow: false}
+  - {name: beside an open sidebar, viewport: {width: 744, height: 768}, narrow: true}
   - {name: on a phone, viewport: {width: 390, height: 844}, touch: true, narrow: true}
   - {name: on a small phone, viewport: {width: 320, height: 568}, touch: true, narrow: true}
 mutations:

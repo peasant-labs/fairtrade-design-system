@@ -2,6 +2,8 @@
 requiredCaseNames:
   - on a desktop
   - on a small desktop
+  - beside a closed sidebar
+  - beside an open sidebar
   - on a phone
   - on a small phone
 requiredMutationNames:

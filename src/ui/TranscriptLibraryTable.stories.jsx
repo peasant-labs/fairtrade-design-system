@@ -176,26 +176,28 @@ const LineColumn = Object.freeze({
   Turns: closed('turns', 'turns'),
   Duration: closed('duration', 'duration'),
   When: closed('when', 'when'),
+  Tokens: closed('tokens', 'tokens'),
   Status: closed('status', 'status'),
 })
 const lineState = (row, state = row.state) => state && <PublishStateLabel state={state} collectives={row.readers.length || undefined} />
 const LINE_COLUMNS = [
   { id: LineColumn.Session, label: 'session', align: ColumnAlign.Start, render: (row) => <TranscriptRowTitle harness={row.harness} title={<a href={`#${row.id}`}>{row.title}</a>} status={lineState(row)} /> },
-  { id: LineColumn.Project, label: 'project', align: ColumnAlign.Start, render: (row) => row.project },
+  { id: LineColumn.Project, label: 'project', align: ColumnAlign.Start, render: (row) => <span className="libt-name">{row.project}</span> },
   { id: LineColumn.Readers, label: 'who can read', align: ColumnAlign.Start, render: (row) => <OverflowList items={row.readers} limit={1} label="who can read" noun={['collective', 'collectives']} empty="only you" /> },
   { id: LineColumn.Turns, label: 'turns', align: ColumnAlign.End, numeric: true, unit: (row) => (row.turns === 1 ? 'turn' : 'turns'), render: (row) => row.turns },
   { id: LineColumn.Duration, label: 'duration', align: ColumnAlign.End, numeric: true, unit: (row) => (row.duration === null ? null : ''), render: (row) => row.duration ?? '\u2014' },
   { id: LineColumn.When, label: 'when', align: ColumnAlign.End, numeric: true, render: (row) => row.when },
+  { id: LineColumn.Tokens, label: 'tokens', align: ColumnAlign.End, numeric: true, unit: (row) => (row.tokens ? 'tokens' : null), render: (row) => row.tokens ?? '\u2014' },
   { id: LineColumn.Status, label: 'status', align: ColumnAlign.Start, render: (row) => lineState(row, row.state ?? 'not-published') },
 ]
 /* a status in its own column is not said again beside the title */
 const LINE_COLUMNS_WITH_STATUS = LINE_COLUMNS.map((column) => (column.id === LineColumn.Session ? { ...column, render: (row) => <TranscriptRowTitle harness={row.harness} title={<a href={`#${row.id}`}>{row.title}</a>} /> } : column))
 const LINE_ROWS = [
-  { id: 'l-01', harness: 'claude-code', title: 'hello?', state: 'published', project: 'orchard', readers: ['Acme Platform'], turns: 1, duration: null, when: '4h ago' },
+  { id: 'l-01', harness: 'claude-code', title: 'hello?', state: 'published', project: 'orchard', readers: ['Acme Platform'], turns: 1, duration: null, when: '4h ago', tokens: '1,204' },
   { id: 'l-02', harness: 'claude-code', title: 'what does due() do?', state: 'waits-approval', project: 'orchard', readers: [], turns: 2, duration: 'under 1m', when: '4h ago' },
   { id: 'l-03', harness: 'codex', title: 'Skip watering zones that already got rain, and say why in the daily report', project: 'orchard', readers: ['Acme Platform', 'ML Reading Group'], turns: 17, duration: '14m', when: '8h ago', note: '3 helper threads' },
   { id: 'l-06', harness: 'codex', title: 'Read the rain gauge history', project: 'orchard', readers: [], turns: 6, duration: '2m', when: '8h ago', depth: 1, note: 'teammate rain, irrigation' },
-  { id: 'l-04', harness: 'a-harness-from-the-future', title: 'Add a dry run to the scheduler', project: 'Tide-Tables', readers: [], turns: 512, duration: '19h 16m', when: '1d ago' },
+  { id: 'l-04', harness: 'a-harness-from-the-future', title: 'Add a dry run to the scheduler', project: 'Tide-Tables', readers: [], turns: 512, duration: '19h 16m', when: '1d ago', tokens: '78.3k' },
   { id: 'l-05', harness: 'gemini-cli', title: 'Explain how the retry queue decides to give up, and write that down in the operations handbook next to the alert it raises', state: 'new-turns', project: 'Tide-Tables', readers: ['Acme Platform'], turns: 21, duration: '51m', when: '3d ago' },
 ]
 const LINE_PROJECTS = ['orchard', 'Tide-Tables']

@@ -91,16 +91,16 @@ export default function DiscoverList({ transcripts, total, pageSize, filters, on
       id: Column.PublishedBy, label: Column.PublishedBy.label, align: ColumnAlign.Start, unit: NO_UNIT,
       render: (row) => {
         const href = publisherHref(row)
-        return <span className="cex-who">{href ? link(href, `@${row.publisher}`, onNavigate) : row.publisher}</span>
+        return <span className="cex-who libt-name">{href ? link(href, `@${row.publisher}`, onNavigate) : row.publisher}</span>
       },
     },
     // a page on which nobody named a project has no column to leave empty
     ...(transcripts.some((row) => row.project) ? [{
       id: Column.Project, label: Column.Project.label, align: ColumnAlign.Start, unit: (row) => (row.project ? '' : null),
-      render: (row) => <span className="cex-from">{row.project}</span>,
+      render: (row) => <span className="cex-from libt-name">{row.project}</span>,
     }] : []),
     {
-      id: Column.Published, label: Column.Published.label, align: ColumnAlign.End, unit: NO_UNIT,
+      id: Column.Published, label: Column.Published.label, align: ColumnAlign.End, numeric: true, unit: NO_UNIT,
       render: (row) => <time className="cex-published tnum" dateTime={row.publishedAt}><PublishedDay at={row.publishedAt} /></time>,
     },
   ]

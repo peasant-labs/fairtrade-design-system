@@ -1546,12 +1546,19 @@
   .libt-one-line .libt-row > .tbl-td:first-child { padding-inline-start: calc(var(--sp-3) + var(--libt-in)); }
   .libt-one-line .libt-more > td { padding-inline-start: calc(var(--sp-3) + var(--libt-in) + var(--ic-md) + var(--sp-3)); }
   .libt-row-has-more > .tbl-td { border-bottom: 0; }
-  .libt-one-line .tbl-scroll { container-type: inline-size; }
+  /* the phone layout starts at 44em of this box, so its font size is the switch: a table with more
+     columns gets a larger one and changes sooner. the table takes the page's own size back. */
+  .libt-one-line .tbl-scroll { container-type: inline-size; font-size: calc(var(--libt-room, 1) * 1rem); }
+  .libt-one-line .libt-table { font-size: var(--fs-body); }
   .libt-one-line .tbl-td { padding-block: var(--sp-2); vertical-align: baseline; }
   /* a state lines up by its words, not by its icon, and stays in one piece */
   .libt-one-line .pub-state-text { align-self: baseline; white-space: nowrap; }
+  /* beside a title it can break, once it has a line of its own */
+  .libt-one-line .trow-status .pub-state-text { white-space: normal; }
   /* a column of figures is as wide as its figures; the title gets what is left */
   .libt-one-line :is(.tbl-th, .tbl-td).tbl-right { width: 1px; white-space: nowrap; }
+  /* a name in a column of its own: a long title takes no room from it. it keeps its own width up to a cap, and breaks after that */
+  .libt-name { display: block; width: max-content; max-width: 20ch; overflow-wrap: anywhere; }
   .libt-no-head thead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .libt-continues > td {
     padding: var(--sp-1) var(--sp-3);
@@ -3124,7 +3131,7 @@
 }
 /* A one-line library table that is too narrow for columns (its wide rules are with .libt above). It
    comes after the phone rules for .tbl-td, which it takes over. */
-@container (width < 44rem) {
+@container (width < 44em) {
   .libt-one-line :is(.libt-table, .tbl-caption, tbody) { display: block; }
   .libt-one-line thead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .libt-one-line tbody > tr { display: block; }
@@ -3135,7 +3142,7 @@
   .libt-one-line .libt-row > .tbl-td:first-child { flex: 1 0 100%; }
   /* this year goes without saying where a row has little room */
   .cex-this-year { display: none; }
-  .cex-who, .cex-from { max-width: 100%; }
+  .libt-name { max-width: 100%; }
   .libt-one-line .libt-row > [data-unsaid] { display: none; }
   .libt-one-line .libt-unit { display: inline; white-space: pre; }
   .libt-one-line .pub-state-text { white-space: normal; }
@@ -3181,8 +3188,6 @@
   .cex-discover-search .input { width: 100%; min-width: 0; }
   /* the page's title already names the list, so its caption is for screen readers */
   .cex-discover .tbl-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  /* a long title takes no room from the names beside it: a name keeps its own width up to a cap, and breaks after that */
-  .cex-who, .cex-from { display: block; width: max-content; max-width: 20ch; overflow-wrap: anywhere; }
   .cex-who, .cex-from, .cex-published { font-family: var(--font-mono); font-size: var(--fs-label); }
   /* the title is what a reader opens; who published it is a link in its cell's own quiet colour */
   .cex-who > a { color: inherit; text-decoration: none; }
