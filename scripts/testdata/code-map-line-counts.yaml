@@ -3,7 +3,8 @@
 # the payload below and reads each row's meta. A measured count reads "N lines", a measured 0 reads
 # "0 lines", and when the host says the counts were not measured (lineCounts: unknown, the project's
 # languages could not be read) no row states a line count at all, rather than a false 0. An area with
-# no counted files says so, rather than 0% from sessions.
+# no counted files says so, rather than 0% from sessions. A single row with no count (notes) states no
+# lines either, beside rows that have one.
 payload:
   repoFound: true
   structureEdges: []
@@ -12,11 +13,16 @@ payload:
     - {id: internal, name: internal, kind: module, loc: 820, recordedFiles: 5, totalFiles: 8, order: 0}
     - {id: docs, name: docs, kind: module, loc: 0, recordedFiles: 0, totalFiles: 2, order: 1}
     - {id: media, name: media, kind: module, loc: 0, recordedFiles: 0, totalFiles: 0, order: 2}
+    - {id: notes, name: notes, kind: module, recordedFiles: 1, totalFiles: 2, order: 3}
 cases:
   - name: a measured count reads its lines
     component: navigator
     props: {}
     expected: {internal: [820 lines, 63% from sessions], docs: [0 lines, 0% from sessions], media: [0 lines, no files counted]}
+  - name: a row nobody counted states no lines beside rows that were
+    component: navigator
+    props: {}
+    expected: {internal: [820 lines, 63% from sessions], notes: [50% from sessions]}
   - name: unmeasured counts state no lines
     component: navigator
     props: {lineCounts: unknown}

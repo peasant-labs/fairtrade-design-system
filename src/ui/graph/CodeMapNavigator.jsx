@@ -27,6 +27,7 @@ import { createCodeMapState, deriveCodeMapView } from './codeMapState.js'
  * @param {'measured'|'unknown'} [props.lineCounts='measured'] whether the payload's line counts were measured.
  *        'unknown' (the host could not read the project's languages, so every loc is an unmeasured 0) leaves the
  *        "N lines" figure out of every row instead of stating a false 0; a measured 0 still reads "0 lines".
+ *        Leave `loc` out of a single node to do the same for its row only.
  */
 export default function CodeMapNavigator({
   payload,
@@ -290,7 +291,7 @@ function NavigatorRow({ row, hasDisclosure, isExpanded, selected, tabbable, setR
         {row.node.kind === MapNodeKind.File ? <FileCode aria-hidden="true" /> : <Folder aria-hidden="true" />}
         <span className="gmp-navigator-path">{row.node.name || row.node.id}</span>
         <span className="gmp-navigator-meta">
-          {lineCounts === 'unknown' ? null : <span>{formatCount(row.node.loc ?? 0)} lines</span>}
+          {lineCounts === 'unknown' || row.node.loc == null ? null : <span>{formatCount(row.node.loc)} lines</span>}
           <span>{formatCoverage(row.node.recordedFiles, row.node.totalFiles)}</span>
         </span>
       </div>

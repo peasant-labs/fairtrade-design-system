@@ -118,6 +118,7 @@
   .gan-typrow { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: var(--bd); }
   .gan-typrow:last-child { border-bottom: 0; }
   .gan-typlab { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--ink-2); text-transform: lowercase; }
+  .gan-typnote { display: block; color: var(--ink-3); }
   .gan-typvals { display: inline-flex; align-items: baseline; gap: var(--sp-2); }
   .gan-typmed { font-family: var(--font-mono); font-size: var(--fs-md); color: var(--ink-strong); font-variant-numeric: tabular-nums; }
   .gan-typsep { color: var(--ink-3); }
@@ -186,6 +187,7 @@
 .gan-m-own { text-transform: none; }
 .gan-m-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--sp-4); margin: 0; padding: var(--sp-4) 0; border-block: var(--bd); list-style: none; }
 .gan-m-totals b { display: block; font: 700 var(--fs-xl)/var(--lh-tight) var(--font-mono); color: var(--ink-strong); }
+.gan-m-totals .gan-m-note { display: block; }
 .gan-m-totals span, .gan-m-aside, .gan-m-legend { font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
 .gan-m-body { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 7fr); align-items: start; gap: var(--sp-7) var(--sp-7); }
 .gan-m-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); align-items: start; gap: var(--sp-6); min-width: 0; }

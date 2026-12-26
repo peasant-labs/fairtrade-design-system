@@ -219,6 +219,23 @@ cases:
       turnCount: { count: 8, median: 12.5, p90: { approx: 26.5 } }
       toolCallCount: { count: 8, median: 8, p90: { approx: 19.2 } }
 
+  - name: sessionStats — sessions without a token count stay out of the token figures only
+    fn: sessionStats
+    args: [{ sessions: [{ totalTokens: 0 }, { totalTokens: 1000 }, { totalTokens: 0 }, { totalTokens: 0 }, { totalTokens: 3000 }, { totalTokens: 0 }] }]
+    expected:
+      durationMins: { count: 6, median: 30, p90: 30 }
+      totalTokens: { count: 2, median: 2000, p90: { approx: 2800 } }
+      turnCount: { count: 6, median: 12, p90: 12 }
+      toolCallCount: { count: 6, median: 8, p90: 8 }
+  - name: sessionStats — no session with a token count gives no token figures
+    fn: sessionStats
+    args: [{ sessions: [{ totalTokens: 0 }, { totalTokens: 0 }] }]
+    expected:
+      durationMins: { count: 2, median: 30, p90: 30 }
+      totalTokens: { count: 0, median: null, p90: null }
+      turnCount: { count: 2, median: 12, p90: 12 }
+      toolCallCount: { count: 2, median: 8, p90: 8 }
+
   # ── perContributorBreakdown ───────────────────────────────────────────────────
   - name: perContributorBreakdown rolls up per contributor, sessions desc
     fn: perContributorBreakdown

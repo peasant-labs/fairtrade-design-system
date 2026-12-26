@@ -14,13 +14,13 @@ const payload = {
   violations: [],
 }
 
-function ControlledNavigator({ onSelect, onOpenMap, lineCounts }) {
+function ControlledNavigator({ onSelect, onOpenMap, lineCounts, nodes = payload.nodes }) {
   const [selectedId, setSelectedId] = useState(null)
   const [expandedIds, setExpandedIds] = useState(['internal'])
   const [filter, setFilter] = useState('')
   return (
     <CodeMapNavigator
-      payload={payload}
+      payload={{ ...payload, nodes }}
       lineCounts={lineCounts}
       grain="file"
       expandedIds={expandedIds}
@@ -77,5 +77,19 @@ export const LineCountsUnknown = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(canvas.queryAllByText(/\d+ lines/)).toHaveLength(0)
+  },
+}
+
+const UNCOUNTED = { id: 'docs', name: 'docs', kind: 'module', recordedFiles: 1, totalFiles: 3, order: 2 }
+const COUNTED = payload.nodes.find((node) => node.id === 'web')
+const startsWith = (node) => (name) => name.startsWith(node.name)
+// one folder holds files nobody counts lines in, so only its row states none
+export const OneRowWithoutLines = {
+  args: { onSelect: fn(), onOpenMap: fn(), nodes: [...payload.nodes, UNCOUNTED] },
+  render: (args) => <ControlledNavigator {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(canvas.getByRole('treeitem', { name: startsWith(UNCOUNTED) })).not.toHaveTextContent('lines')
+    await expect(canvas.getByRole('treeitem', { name: startsWith(COUNTED) })).toHaveTextContent(`${COUNTED.loc} lines`)
   },
 }

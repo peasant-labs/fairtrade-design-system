@@ -385,7 +385,8 @@
   .input-ico .input { padding-left: calc(var(--sp-3) + var(--ic-sm) + var(--sp-2)); }
   /* a real, keyboard-operable checkbox: the styled box IS the <input> (appearance:none),
      so focus / disabled / :checked are native; the tick is a css mark (no icon dependency) */
-  .check { @apply inline-flex items-center gap-2 font-mono text-label lowercase text-ink-2 cursor-pointer; min-height: var(--target-min); }
+  /* the label keeps the case it is given: it can be a name somebody chose */
+  .check { @apply inline-flex items-center gap-2 font-mono text-label text-ink-2 cursor-pointer; min-height: var(--target-min); }
   .check-box { @apply inline-flex items-center justify-center; box-sizing: border-box; appearance: none; -webkit-appearance: none; width: var(--ic-lg); height: var(--ic-lg); flex: none; margin: 0; padding: 0; border: 1px solid var(--rule-strong); background: var(--canvas); cursor: pointer; }
   .check-box::after { content: ""; width: 5px; height: 9px; border: solid var(--amber-fill-ink); border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-1px); opacity: 0; }
   .check-box:checked { background: var(--amber-fill); border-color: var(--amber-fill); }

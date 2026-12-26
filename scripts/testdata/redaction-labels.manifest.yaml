@@ -3,6 +3,13 @@ requiredCategoryNames:
   - personal information category
   - path category
   - project category
+requiredSummaryNames:
+  - the default unit
+  - one of the default unit
+  - a unit from the host
+  - one of the unit from the host
+  - a shortened list
+  - a complete list with a total
 requiredUnknownNames:
   - unknown category
   - missing category
@@ -44,7 +51,19 @@ requiredMutationNames:
   - the comma floats a badge gap from the label
   - the diff view renders the raw category
   - the diff view trusts an unknown category
+  - a shortened list looks complete
+  - the host's unit is ignored
 mutations:
+  - name: a shortened list looks complete
+    file: src/ui/Redaction.jsx
+    find: "found > matches.length ?"
+    replace: "false ?"
+    expectedDiagnostic: "a shortened list: the summary line"
+  - name: the host's unit is ignored
+    file: src/ui/Redaction.jsx
+    find: "unit.one : unit.many"
+    replace: "MATCH_UNIT.one : MATCH_UNIT.many"
+    expectedDiagnostic: "a unit from the host: the summary line"
   - name: retry bypasses the unknown scan gate
     file: src/ui/Publish.jsx
     find: "disabled={onRecover ? recoveryBlocked : blocked} onClick={onRecover ? runRecover : runRetry}"

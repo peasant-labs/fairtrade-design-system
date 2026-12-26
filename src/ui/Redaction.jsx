@@ -252,6 +252,9 @@ function MatchCard({ match, onToggle, readOnly = false }) {
 
 /** @typedef {{id:string, category: import('@peasant-labs/schema').RedactionCategory, confidence:number, before?:string, secret?:string, after:string, kept?:boolean}} RedactionMatch */
 
+/** What a redaction count counts when the host names nothing else. */
+export const MATCH_UNIT = Object.freeze({ one: 'match', many: 'matches' })
+
 /**
  * RedactionReview — the safe-by-default review surface.
  *
@@ -267,6 +270,10 @@ function MatchCard({ match, onToggle, readOnly = false }) {
  *          redacted form. `kept` (controlled mode) = the user opted OUT, secret leaves as-is.
  * @param {(id: string, kept: boolean) => void} [props.onToggle] - called when a match is toggled;
  *        when given, the component is controlled (read `kept` off each match).
+ * @param {{ one: string, many: string }} [props.unit] - what the summary line counts, for one and for
+ *        many (default match / matches)
+ * @param {number} [props.found] - how many there are in all, when `matches` is a shortened list. the
+ *        summary line then reads "showing 50 of 63 matches".
  * @param {number} [props.scanned] - sessions/files scanned so far (defaults to `total`: done).
  * @param {number} [props.total=0] - total to scan.
  * @param {string|boolean} [props.failure] - honest-failure banner text; truthy shows the banner.
@@ -280,6 +287,8 @@ export function RedactionReview({
   onLevel,
   matches = [],
   onToggle,
+  unit = MATCH_UNIT,
+  found = matches.length,
   scanned,
   total = 0,
   failure,
@@ -334,7 +343,7 @@ export function RedactionReview({
           kept, the count carries the warning treatment so the risk is legible at a glance. */}
       <div className="rdx-summary">
         <span className="rdx-summary-total tnum">
-          {matches.length} {matches.length === 1 ? 'match' : 'matches'}
+          {found > matches.length ? `showing ${matches.length} of ${found}` : matches.length} {Math.max(found, matches.length) === 1 ? unit.one : unit.many}
         </span>
         {keptCount > 0 ? (
           <span className="rdx-summary-kept">

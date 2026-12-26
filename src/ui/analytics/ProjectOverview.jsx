@@ -533,6 +533,8 @@ function TypicalStats({ data }) {
   const [tokensMedian, tokensP90] = formatTokenPair(data.totalTokens.median, data.totalTokens.p90)
   const [turnsMedian, turnsP90] = formatNumberPair(data.turnCount.median, data.turnCount.p90)
   const [toolsMedian, toolsP90] = formatNumberPair(data.toolCallCount.median, data.toolCallCount.p90)
+  const counted = data.totalTokens.count
+  const sessions = data.durationMins.count
   return (
     <div className="gan-typical">
       <StatRow
@@ -540,17 +542,25 @@ function TypicalStats({ data }) {
         median={formatDuration(data.durationMins.median)}
         p90={formatDuration(data.durationMins.p90)}
       />
-      <StatRow label="tokens" median={tokensMedian} p90={tokensP90} />
+      {counted > 0 && (
+        <StatRow
+          label="tokens"
+          note={counted < sessions ? `from ${formatNumber(counted)} of ${formatNumber(sessions)} sessions` : undefined}
+          median={tokensMedian}
+          p90={tokensP90}
+        />
+      )}
       <StatRow label="turns" median={turnsMedian} p90={turnsP90} />
       <StatRow label="tool calls" median={toolsMedian} p90={toolsP90} />
     </div>
   )
 }
 
-function StatRow({ label, median, p90 }) {
+/** `note` says which sessions a figure leaves out. */
+function StatRow({ label, note, median, p90 }) {
   return (
     <div className="gan-typrow">
-      <span className="gan-typlab">{label}</span>
+      <span className="gan-typlab">{label}{note && <> <span className="gan-typnote tnum">{note}</span></>}</span>
       <span className="gan-typvals">
         <span className="gan-typmed tnum">{median}<span className="gan-typsep">,</span></span>
         <span className="gan-typp90 tnum">{p90}</span>

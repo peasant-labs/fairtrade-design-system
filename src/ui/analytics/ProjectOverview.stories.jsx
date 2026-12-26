@@ -25,6 +25,21 @@ export const Overview = {
   },
 }
 
+export const TokensFromSomeSessions = {
+  args: { payload: { sessions: SAMPLE_SESSIONS.map((session, index) => (index < 3 ? { ...session, totalTokens: 0 } : session)) }, title: 'project overview' },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('.gan-typnote')?.textContent).toBe('from 5 of 8 sessions')
+  },
+}
+
+export const NoSessionWithTokens = {
+  args: { payload: { sessions: SAMPLE_SESSIONS.map((session) => ({ ...session, totalTokens: 0 })) }, title: 'project overview' },
+  play: async ({ canvasElement }) => {
+    const labels = [...canvasElement.querySelectorAll('.gan-typlab')].map((label) => label.textContent)
+    await expect(labels).toEqual(['duration', 'turns', 'tool calls'])
+  },
+}
+
 export const SectionToggleHidesAndRestores = {
   args: { payload: PAYLOAD, title: 'project overview' },
   play: async ({ canvasElement }) => {

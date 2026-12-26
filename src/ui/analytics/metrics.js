@@ -364,14 +364,16 @@ export function resolvedRate(outcomes) {
 /**
  * sessionStats — median + p90 of the four core numeric session fields across
  * the input. A convenience wrapper around `medianAndP90` for the "typical vs.
- * tail" card in `ProjectOverview`.
+ * tail" card in `ProjectOverview`. A session nobody counted can arrive with 0
+ * tokens, so it is left out of the token figures: `totalTokens.count` is the
+ * number of sessions that have a count, and no counted session gives nulls.
  * @param {AnalyticsSessionRecord[]} sessions
  * @returns {SessionStats}
  */
 export function sessionStats(sessions) {
   return {
     durationMins: medianAndP90(sessions.map((s) => s.durationMins)),
-    totalTokens: medianAndP90(sessions.map((s) => s.totalTokens)),
+    totalTokens: medianAndP90(sessions.map((s) => s.totalTokens).filter((tokens) => tokens > 0)),
     turnCount: medianAndP90(sessions.map((s) => s.turnCount)),
     toolCallCount: medianAndP90(sessions.map((s) => s.toolCallCount)),
   }

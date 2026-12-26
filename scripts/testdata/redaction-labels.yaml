@@ -4,6 +4,14 @@ categories:
   - {name: personal information category, member: PII, labelMember: PII, category: pii, label: PII}
   - {name: path category, member: Paths, labelMember: Path, category: paths, label: PATH}
   - {name: project category, member: Project, labelMember: Internal, category: project, label: INTERNAL}
+# The summary line: the unit comes from the host, and a shortened list says so.
+summaries:
+  - {name: the default unit, listed: 2, text: 2 matches}
+  - {name: one of the default unit, listed: 1, text: 1 match}
+  - {name: a unit from the host, listed: 2, unit: {one: detail, many: details}, text: 2 details}
+  - {name: one of the unit from the host, listed: 1, unit: {one: detail, many: details}, text: 1 detail}
+  - {name: a shortened list, listed: 2, found: 5, unit: {one: detail, many: details}, text: showing 2 of 5 details}
+  - {name: a complete list with a total, listed: 2, found: 2, text: 2 matches}
 confidence: 0.99
 confidenceText: confidence 0.99
 confidenceHelp: how sure the scanner is that this is a real match

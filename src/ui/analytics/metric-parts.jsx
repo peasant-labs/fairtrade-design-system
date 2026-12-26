@@ -35,9 +35,9 @@ function PartHead({ title, id, children }) {
   return <header className="gan-m-parthead"><h2 id={id}>{title}</h2>{children}</header>
 }
 
-/** @param {{ items: { label: string, value: string }[], label?: string }} props */
+/** `note` says what a total leaves out. @param {{ items: { label: string, value: string, note?: string }[], label?: string }} props */
 export function MetricTotals({ items, label = 'totals' }) {
-  return <ul className="gan-m-totals" aria-label={label}>{items.map((item) => <li key={item.label}><b className="tnum">{item.value}</b> <span>{item.label}</span></li>)}</ul>
+  return <ul className="gan-m-totals" aria-label={label}>{items.map((item) => <li key={item.label}><b className="tnum">{item.value}</b> <span>{item.label}</span>{item.note && <> <span className="gan-m-note tnum">{item.note}</span></>}</li>)}</ul>
 }
 
 /**

@@ -17,6 +17,7 @@ const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'satur
 const sessionsOf = (row) => fixture.sessions
   .filter((session) => !row.only || row.only.includes(session.id))
   .map((session) => Object.fromEntries(Object.entries(session).filter(([key]) => !(row.drop ?? []).includes(key) && !(row.dropFrom?.[session.id] ?? []).includes(key))))
+  .map((session) => ({ ...session, ...row.set?.[session.id] }))
 
 await withMountedSource(async ({ load, mount, window, React }) => {
   const { MetricsRange, metricsRangeOf, compareWithUsual, summarizeSessions } = await load('/src/ui/analytics/session-metrics.js')
