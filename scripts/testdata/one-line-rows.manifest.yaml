@@ -20,6 +20,7 @@ requiredMutationNames:
   - the figures spread across the row
   - a nested row loses its place
   - what belongs to a nested row stays behind
+  - what belongs to a row sits closer to one side
   - the figures start under the mark
   - the menu runs past the window
   - a project's name loses its case

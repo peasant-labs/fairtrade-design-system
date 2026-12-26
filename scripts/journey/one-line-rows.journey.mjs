@@ -53,6 +53,10 @@ async function rowFailures({ page, row }) {
         return {
           mark: line.querySelector('.trow-mark').getBoundingClientRect().left,
           more: line.nextElementSibling?.matches('.libt-more') ? (() => { const text = document.createRange(); text.selectNodeContents(line.nextElementSibling.querySelector('td')); return text.getBoundingClientRect().left })() : null,
+          room: line.nextElementSibling?.matches('.libt-more') ? {
+            above: parseFloat(getComputedStyle(line).paddingBottom) + parseFloat(getComputedStyle(line.querySelector('.tbl-td')).paddingBottom),
+            under: parseFloat(getComputedStyle(line.nextElementSibling.querySelector('td')).paddingBottom),
+          } : null,
           slack: figures.map((cell) => cell.querySelector('.tnum') && cell.querySelector('.tnum').getBoundingClientRect().left - cell.getBoundingClientRect().left - parseFloat(getComputedStyle(cell).paddingInlineStart)),
           name: title.textContent, titleLine: baseline(title.querySelector('a')), title: title.getBoundingClientRect().toJSON(),
           state: state && { line: baseline(state), top: state.getBoundingClientRect().top, lines: state.getClientRects().length && Math.round(state.getBoundingClientRect().height / parseFloat(getComputedStyle(state).lineHeight)) },
@@ -67,6 +71,7 @@ async function rowFailures({ page, row }) {
   const nested = seen.rows.find((line) => line.name.startsWith(fixture.nested.row)), under = seen.rows.find((line) => line.name.startsWith(fixture.nested.under))
   if (Math.abs(nested.mark - under.title.left) > 1) wrong.push(`a nested row's mark is at ${nested.mark}, the title above it at ${under.title.left}`)
   for (const line of seen.rows) if (line.more !== null && Math.abs(line.more - line.title.left) > 1) wrong.push(`${line.name}: what belongs to it starts at ${line.more}, its title at ${line.title.left}`)
+  for (const line of seen.rows) if (line.room && line.room.above !== line.room.under) wrong.push(`${line.name}: what belongs to it has ${line.room.above}px above and ${line.room.under}px under`)
   if (!row.narrow) for (const [index, head] of seen.heads.entries()) {
     const spare = Math.min(head.slack, ...seen.rows.map((line) => line.slack[index]))
     if (spare > 1) wrong.push(`the ${head.text} column is ${spare}px wider than what it holds`)

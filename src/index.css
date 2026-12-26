@@ -3127,7 +3127,7 @@
   .libt-one-line tbody > tr { display: block; }
   .libt-one-line tbody > tr > :is(th, td) { display: block; position: static; }
   .libt-one-line tbody > .libt-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-4); padding: var(--sp-3); padding-inline-start: calc(var(--sp-3) + var(--libt-in)); border-bottom: var(--bd); }
-  .libt-one-line tbody > .libt-row-has-more { padding-bottom: var(--sp-1); border-bottom: 0; }
+  .libt-one-line tbody > .libt-row-has-more { padding-bottom: var(--sp-2); border-bottom: 0; }
   .libt-one-line .libt-row > .tbl-td { flex: none; width: auto; height: auto; max-width: 100%; padding: 0; border: 0; color: var(--ink-3); font-size: var(--fs-label); }
   .libt-one-line .libt-row > .tbl-td:first-child { flex: 1 0 100%; }
   .libt-one-line .libt-row > [data-unsaid] { display: none; }

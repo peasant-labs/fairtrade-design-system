@@ -32,6 +32,7 @@ mutations:
   - {name: the figures spread across the row, case: a row is one line on a desktop, css: '.libt-one-line .tbl-right { width: auto !important; }', expected: wider than what it holds}
   - {name: a nested row loses its place, case: a row is one line on a desktop, css: '.libt-one-line .libt-row { --libt-in: 0px !important; }', expected: a nested row's mark is at}
   - {name: what belongs to a nested row stays behind, case: a row on a phone, css: '.libt-one-line .libt-more { --libt-in: 0px !important; }', expected: what belongs to it starts at}
+  - {name: what belongs to a row sits closer to one side, case: a row on a phone, css: '.libt-one-line .libt-row-has-more { padding-bottom: 4px !important; }', expected: px above and}
   - {name: the figures start under the mark, case: a row on a phone, css: '.libt-row > :first-child { margin-inline-start: 0 !important; }', expected: the figures start at}
   - {name: the menu runs past the window, case: the view menu on a phone, css: '.libt-pick-panel { max-block-size: none !important; min-height: 1000px; }', expected: the panel ends at}
   - {name: a project's name loses its case, case: the view menu on a desktop, css: '.vmenu-own { text-transform: lowercase !important; }', expected: "a project's name is drawn"}
