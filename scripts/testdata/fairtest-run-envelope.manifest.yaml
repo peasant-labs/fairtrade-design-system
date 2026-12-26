@@ -239,8 +239,8 @@ workflowMutations:
     replace: '        project: [dark, dark]'
     expectedField: matrix.project
   - name: workflow-journey-skips-timeline
-    find: "        if: matrix.project == 'dark'\n"
-    replace: "        if: false\n"
+    find: "      - name: Timeline route gate (production build + source mutation)\n        if: matrix.project == 'dark'\n"
+    replace: "      - name: Timeline route gate (production build + source mutation)\n        if: false\n"
     expectedField: matrix.project
   - name: workflow-journey-limits-parallelism
     find: "      fail-fast: false\n      matrix:\n"
