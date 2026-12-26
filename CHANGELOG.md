@@ -4,6 +4,15 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.17.0
+
+- keep the reading-width handle beside the text and phone menus on screen (#451)
+- fill the session tabs and state only what was recorded (#457)
+- start every turn at the same edge when notes are open (#460)
+- make the change page and flow graph easy to read on a phone, and the edited-transcript label calm (#463)
+- say only what was counted, and let the host name what a review counts (#459)
+- let a host leave out the line count of a map node (#468)
+
 ## 0.16.0
 
 - count the turns that are loading, label a turn beside its button, and list picked turns beside the graph (#444)
