@@ -4,6 +4,11 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.17.2
+
+- keep long lines inside their card in the highlights tab (#479)
+- show the overview as a card at the top of the transcript on a narrow viewer (#474)
+
 ## 0.17.1
 
 - keep the table pickers inside the window, with empty marks that look empty (#470)
