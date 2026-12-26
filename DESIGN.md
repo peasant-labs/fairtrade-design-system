@@ -708,7 +708,7 @@ render the same system.
   in one order that every app gets, enforced by the component so no app can drift: (1) the brand
   row, the mark with the collapse control; (2) the app's own pages (`groups`; settings is never
   one of them); (3) the shortcuts, pushed toward the footer with a hairline above them: search
-  first (`search`, with a quiet mono key hint), the docs, then the app's links that leave it
+  first (`search`, with a quiet mono key hint that a touch screen leaves out), the docs, then the app's links that leave it
   (`elsewhere`, or any `external` item, which the component lifts out of the groups);
   (4) the footer, one compact row
   pinned under the nav with a hairline above it: the account on the left (avatar or initial and

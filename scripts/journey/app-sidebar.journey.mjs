@@ -9,7 +9,7 @@ import { loadFixturePair } from '../mounted-parts.mjs'
    the sidebar inside a landmark. region is a page-level rule, so axe scans the whole page and only
    the findings inside the sidebar count (the story's placeholder page is not a product surface).
    Cases: scripts/testdata/app-sidebar-motion.yaml (+ .manifest.yaml). */
-const { fixture } = loadFixturePair('scripts/testdata/app-sidebar-motion.yaml', 'scripts/testdata/app-sidebar-motion.manifest.yaml', { cases: 'requiredCaseNames', motions: 'requiredMotionNames', viewportCases: 'requiredViewportCaseNames', pagePadCases: 'requiredPagePadCaseNames' })
+const { fixture } = loadFixturePair('scripts/testdata/app-sidebar-motion.yaml', 'scripts/testdata/app-sidebar-motion.manifest.yaml', { cases: 'requiredCaseNames', motions: 'requiredMotionNames', viewportCases: 'requiredViewportCaseNames', pagePadCases: 'requiredPagePadCaseNames', keyHintCases: 'requiredKeyHintCaseNames' })
 
 const settle = (page) => page.evaluate(async () => {
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
@@ -141,6 +141,26 @@ for (const row of fixture.viewportCases) {
     await expect(footer).toBeVisible()
     expect(await stream.evaluate((node) => Math.abs(node.scrollHeight - node.clientHeight - node.scrollTop))).toBeLessThanOrEqual(1)
     expect(await footer.evaluate((node) => { const r = node.getBoundingClientRect(); return node.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) })).toBe(true)
+  })
+}
+
+/* The key hint is drawn only where a keyboard is likely. The search button keeps its name and its
+   declared shortcut everywhere. */
+for (const row of fixture.keyHintCases) {
+  test(row.name, async ({ browser }, info) => {
+    const { baseURL } = info.project.use
+    const context = await browser.newContext({ baseURL, viewport: row.viewport, hasTouch: row.touch, isMobile: row.touch, colorScheme: info.project.name })
+    const page = await context.newPage()
+    await page.goto(`/iframe.html?id=${row.story}&viewMode=story&globals=theme:${info.project.name}`)
+    const menu = page.locator('.asb-menu')
+    await expect(page.locator('.asb-main')).toBeVisible()
+    if (await menu.isVisible()) await menu.click()
+    const search = page.locator('button.asb-search')
+    await expect(search).toBeVisible()
+    await expect(search).toHaveAccessibleName(row.search)
+    await expect(search).toHaveAttribute('aria-keyshortcuts', 'Meta+K')
+    await expect(search.locator('.asb-kbd')).toBeVisible({ visible: row.hint })
+    await context.close()
   })
 }
 
