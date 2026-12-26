@@ -1527,12 +1527,23 @@ export default function TranscriptViewer({
     const sc = scrollRef.current
     const hold = cardHoldRef.current
     if (!sc) { hold.space = 0; return }
-    const space = overviewCardSpace(sc)
+    const card = sc.querySelector(':scope > .txn-overview-card')
+    // no card now and none before: nothing to hold, and no layout read on a wide viewer
+    if (!card && hold.space === 0) return
+    const space = card ? overviewCardSpace(sc) : 0
     // where the turns start, against the scroll: what the reader sees stays put while this does
     const start = turnsStart(sc)
     if (space !== hold.space && hold.top > 0) {
-      const wanted = Math.max(0, start - hold.rel)
-      if (Math.abs(sc.scrollTop - wanted) > 1) { sc.scrollTop = wanted; hold.expected = sc.scrollTop }
+      // a card that has just appeared stands where the turns started
+      const rel = hold.space === 0 ? card.offsetTop - hold.top : hold.rel
+      const wanted = Math.max(0, start - rel)
+      if (Math.abs(sc.scrollTop - wanted) > 1) {
+        sc.scrollTop = wanted
+        const expected = sc.scrollTop
+        hold.expected = expected
+        // a write the browser clamps sends no scroll event; never swallow a later real scroll
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (hold.expected === expected) hold.expected = null }))
+      }
     }
     hold.space = space
     hold.top = sc.scrollTop
@@ -1837,10 +1848,11 @@ export default function TranscriptViewer({
     if (!sc) return
     const hold = cardHoldRef.current
     // the card's own correction is not the reader scrolling: it keeps every held turn and anchor
-    if (hold.expected != null && Math.abs(sc.scrollTop - hold.expected) < 1) { hold.expected = null; return }
+    if (hold.expected != null && Math.abs(sc.scrollTop - hold.expected) < 1) { hold.expected = null; syncScrollChrome(sc); return }
     hold.expected = null
+    hold.top = sc.scrollTop
     // a scroll that does not change the card (the reader's own, or the browser's anchoring) moves the held place
-    if (overviewCardSpace(sc) === hold.space) { hold.top = sc.scrollTop; hold.rel = turnsStart(sc) - sc.scrollTop }
+    if (hold.space > 0 && overviewCardSpace(sc) === hold.space) hold.rel = turnsStart(sc) - sc.scrollTop
     // held still under the band, so only a jump, a restore or focus can have moved it
     if (bandPaged && sc.scrollTop > 0) leaveOverview(false)
     latestTraceReadingSnapshotRef.current = readTraceReadingSnapshot()
