@@ -1,0 +1,20 @@
+# Cases for the overview placement gate (scripts/journey/transcript-overview-placement.journey.mjs).
+# The journey opens the built demo's transcript at each viewport in both themes and checks where the
+# session overview is mounted.
+#   card  a compact viewer: the overview is the first child of the transcript's scroller
+#         (`.txn-stream`), so the fixed chrome above the stream is the header alone, and a scroll down
+#         takes the card out of view.
+#   band  a wide viewer: the overview stays the band above the body (a child of `.txn-page`), outside
+#         the scroller.
+# `path` is the demo query string.
+screen: {path: '?app=transcript'}
+viewports:
+  - {name: phone, width: 390, height: 800, touch: true, placement: card}
+  - {name: desktop, width: 1400, height: 900, touch: false, placement: band}
+# Mutations run at `mutationViewport`. Each injects CSS into the measured page and must make the gate
+# report `expect`, proving it fails for the intended reason.
+mutationViewport: phone
+mutations:
+  - name: the card sticks to the top of the scroller
+    css: '#inuse .txn-overview-card { position: sticky; inset-block-start: 0; z-index: 5; }'
+    expect: stays in view after a scroll

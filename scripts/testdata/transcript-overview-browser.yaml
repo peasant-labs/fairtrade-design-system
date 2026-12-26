@@ -1,9 +1,11 @@
 # The demo's 28-prompt session in a real browser. cell is a cell of the strip, turn the turn it opens;
 # pick is a row of the results.
 names: {overview: overview, search: search transcript, results: search results, tools: transcript tools, graphs: graphs, note: note, notes: notes, notesCount: notes 2, save: save, edit: edit note, zen: zen mode}
+# band: the overview is the band above the body that scrolls away first (wide), or a card at the top
+# of the transcript that scrolls with the turns (a compact viewer).
 scrolls:
-  - {name: on a desktop, viewport: {width: 1440, height: 900}, cell: 17, turn: 42}
-  - {name: on a phone, viewport: {width: 390, height: 844}, cell: 17, turn: 42}
+  - {name: on a desktop, viewport: {width: 1440, height: 900}, band: true, cell: 17, turn: 42}
+  - {name: as a card on a phone, viewport: {width: 390, height: 844}, band: false, cell: 17, turn: 42}
 searches:
   - {name: on a desktop, viewport: {width: 1440, height: 900}, query: cursor, pick: 3, sideBySide: true, turn: 11}
   - {name: on a phone, viewport: {width: 390, height: 844}, query: cursor, pick: 3, sideBySide: false, turn: 11}

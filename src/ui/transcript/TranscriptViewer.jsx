@@ -1478,6 +1478,23 @@ export default function TranscriptViewer({
      `data-past` is written on the element, not through state, so passing the band renders nothing. */
   const bandShown = insightNeeded && !graphsShown && showOverview && !searchOpen && !zenActive && positionedSettled && turns.length > 0
     && (partial ? !!wholeDocument : hasOverview(insight))
+  /* On a compact viewer the overview is a card at the top of the transcript's own scroller, so it
+     scrolls away with the turns and never holds part of a small screen. Only the wide band shares
+     the outer scroller. */
+  const bandPaged = bandShown && !mobile
+  // one element, mounted in exactly one place, so the heading and its ids never repeat
+  const overview = bandShown ? (
+    <SessionOverview
+      insight={partial ? null : insight}
+      partial={partialRead}
+      open={overviewOpen}
+      onOpenChange={setOverviewOpen}
+      onJump={(idx) => jumpTo(idx, { switchTab: false })}
+      usual={usual}
+      heading={PhaseHeading}
+      card={mobile}
+    />
+  ) : null
   const markOverview = useCallback(() => {
     const page = pageRef.current
     if (!page) return
@@ -1497,7 +1514,7 @@ export default function TranscriptViewer({
   useLayoutEffect(() => {
     const page = pageRef.current
     leavingOverviewRef.current = false
-    if (!page || !bandShown) { page?.removeAttribute('data-past'); return undefined }
+    if (!page || !bandPaged) { page?.removeAttribute('data-past'); return undefined }
     if (landInBodyRef.current || (scrollRef.current?.scrollTop ?? 0) > 0) leaveOverview(false)
     landInBodyRef.current = false
     markOverview()
@@ -1508,7 +1525,7 @@ export default function TranscriptViewer({
     }) : null
     for (const child of page.children) observer?.observe(child)
     return () => observer?.disconnect()
-  }, [bandShown, leaveOverview, markOverview])
+  }, [bandPaged, leaveOverview, markOverview])
 
   const progress = useMemo(() => {
     // a turn drawn inside another card, or folded away, counts as the card it is in
@@ -1766,7 +1783,7 @@ export default function TranscriptViewer({
     const sc = scrollRef.current
     if (!sc) return
     // held still under the band, so only a jump, a restore or focus can have moved it
-    if (bandShown && sc.scrollTop > 0) leaveOverview(false)
+    if (bandPaged && sc.scrollTop > 0) leaveOverview(false)
     latestTraceReadingSnapshotRef.current = readTraceReadingSnapshot()
     if (readerAnchor.skipScroll(sc)) return
     syncScrollChrome(sc)
@@ -2375,18 +2392,8 @@ export default function TranscriptViewer({
       {/* only the trace and the highlights have filters; any other tab leaves the right rail out.
           Zen collapses both viewer rails and hides their strips, so its body grid holds the center
           alone and the zen control is the one way back out. */}
-      <div className="txn-page" ref={pageRef} data-band={bandShown ? 'true' : undefined} onScroll={bandShown ? markOverview : undefined}>
-      {bandShown && (
-        <SessionOverview
-          insight={partial ? null : insight}
-          partial={partialRead}
-          open={overviewOpen}
-          onOpenChange={setOverviewOpen}
-          onJump={(idx) => jumpTo(idx, { switchTab: false })}
-          usual={usual}
-          heading={PhaseHeading}
-        />
-      )}
+      <div className="txn-page" ref={pageRef} data-band={bandPaged ? 'true' : undefined} onScroll={bandPaged ? markOverview : undefined}>
+      {bandPaged && overview}
       <div
         className="txn-body-grid"
         ref={bodyGridRef}
@@ -2513,6 +2520,7 @@ export default function TranscriptViewer({
                     const snapshot = readTraceReadingSnapshot()
                     if (snapshot) latestTraceReadingSnapshotRef.current = snapshot
                   }} onScroll={onScroll} tabIndex={0}>
+                    {bandShown && mobile && overview}
                     {streamPrelude != null && (
                       <div className="txn-stream-prelude">{streamPrelude}</div>
                     )}

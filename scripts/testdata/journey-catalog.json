@@ -1261,6 +1261,18 @@
   },
   {
     "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement mutations"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement phone"
+  },
+  {
+    "project": "dark",
     "title": "transcript-overview.journey.mjs › transcript graphs on a desktop"
   },
   {
@@ -1289,11 +1301,11 @@
   },
   {
     "project": "dark",
-    "title": "transcript-overview.journey.mjs › transcript overview on a desktop"
+    "title": "transcript-overview.journey.mjs › transcript overview as a card on a phone"
   },
   {
     "project": "dark",
-    "title": "transcript-overview.journey.mjs › transcript overview on a phone"
+    "title": "transcript-overview.journey.mjs › transcript overview on a desktop"
   },
   {
     "project": "dark",
@@ -2933,6 +2945,18 @@
   },
   {
     "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement mutations"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement phone"
+  },
+  {
+    "project": "light",
     "title": "transcript-overview.journey.mjs › transcript graphs on a desktop"
   },
   {
@@ -2961,11 +2985,11 @@
   },
   {
     "project": "light",
-    "title": "transcript-overview.journey.mjs › transcript overview on a desktop"
+    "title": "transcript-overview.journey.mjs › transcript overview as a card on a phone"
   },
   {
     "project": "light",
-    "title": "transcript-overview.journey.mjs › transcript overview on a phone"
+    "title": "transcript-overview.journey.mjs › transcript overview on a desktop"
   },
   {
     "project": "light",

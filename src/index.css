@@ -4994,6 +4994,11 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 /* ---- the overview ---- */
 .txn-overview { flex: none; position: relative; display: grid; gap: var(--sp-5); padding: var(--sp-5) var(--sp-4); border-block-end: var(--bd-strong); container: txn-overview / inline-size; }
 .txn-overview-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); padding-block: var(--sp-2); }
+/* a compact viewer: the overview is the first card in the transcript's scroller, so it scrolls past
+   with the turns. A card's edge and inset, not a band's rule across the page. */
+.txn-overview-card { padding: var(--card-pad); border: var(--bd-strong); background: var(--surface); margin-block-end: var(--sp-4); }
+.txn-overview-card.txn-overview-line { padding-block: var(--sp-2); }
+.txn-stream > .txn-overview-card + div .txn-phase { margin-top: 0; }
 .txn-ov-label { display: flex; align-items: center; gap: var(--sp-3); margin: 0; font: var(--fs-label)/var(--lh-mono) var(--font-mono); letter-spacing: 0; color: var(--ink-3); }
 .txn-ov-lead, .txn-ov-tables { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-5) var(--sp-7); align-items: start; }
 .txn-ov-lead { padding-inline-end: var(--sp-8); }

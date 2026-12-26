@@ -89,8 +89,11 @@ function NextToUsual({ rows }) {
  * @param {(turn: number) => void} props.onJump
  * @param {readonly UsualComparison[] | null} [props.usual]  this session next to the reader's others
  * @param {'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'h1'} props.heading
+ * @param {boolean} [props.card]  drawn as a card at the top of the transcript, scrolled past with the
+ *   turns (a compact viewer), instead of the band above the body
  */
-export default function SessionOverview({ insight, partial, open, onOpenChange, onJump, usual, heading: Heading }) {
+export default function SessionOverview({ insight, partial, open, onOpenChange, onJump, usual, heading: Heading, card = false }) {
+  const placed = card ? ' txn-overview-card' : ''
   const toggle = (
     <button type="button" className="txn-textlink txn-ov-toggle" aria-expanded={open} aria-label={open ? 'hide overview' : 'show overview'} onClick={() => onOpenChange(!open)}>
       {open ? 'hide' : 'show'} {open ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
@@ -98,7 +101,7 @@ export default function SessionOverview({ insight, partial, open, onOpenChange, 
   )
   if (!open || !insight) {
     return (
-      <section className="txn-overview txn-overview-line" aria-label="overview">
+      <section className={'txn-overview txn-overview-line' + placed} aria-label="overview">
         <Heading className="txn-ov-label">overview</Heading>
         {open && partial && <WholeDocumentNote {...partial} />}
         {toggle}
@@ -120,7 +123,7 @@ export default function SessionOverview({ insight, partial, open, onOpenChange, 
     compared && <div key="usual"><Heading className="txn-ov-label">next to your other sessions <span className="txn-ov-key">your usual</span></Heading><NextToUsual rows={usual} /></div>,
   ].filter(Boolean)
   return (
-    <section className="txn-overview" aria-label="overview">
+    <section className={'txn-overview' + placed} aria-label="overview">
       <div className="txn-ov-lead">
         {ending && (
           <div className="txn-ov-ending">
