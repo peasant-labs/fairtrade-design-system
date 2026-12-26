@@ -444,60 +444,77 @@
     .gmp-merged-chip { position: static !important; margin-top: var(--sp-2); }
   }
 
-  /* ── ChangeDetail view (caption / signals / totals / lazy diffs / annotation) ── */
-  /* positioned: the caption jumps measure from this scroller */
-  .gmp-detail-root { position: relative; overflow: auto; padding: var(--sp-5); gap: 0; }
-  .gmp-detail-head { margin-bottom: var(--sp-5); }
-  .gmp-detail-title { font-family: var(--font-display); font-weight: 700; color: var(--ink-strong); font-size: var(--fs-lg); margin-top: var(--sp-2); }
-  .gmp-caption { margin-top: var(--sp-4); color: var(--ink-2); font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); max-width: var(--measure-prose); }
-  .gmp-frag { display: inline; padding: 0; text-align: start; background: transparent; border: 0; border-bottom: var(--stroke-hairline) dotted var(--amber-dim); color: var(--amber); font-family: var(--font-mono); font-size: var(--fs-body); cursor: pointer; }
-  .gmp-frag:hover { color: var(--amber-bright); border-bottom-style: solid; }
-  .gmp-frag-on { color: var(--amber-bright); border-bottom-style: solid; background: color-mix(in srgb, var(--amber) 12%, transparent); }
+  /* ── ChangeDetail: the page of one change ── */
+  /* the app page frame's insets (.asb-page), on the page's own scroller */
+  .gmp-detail-root { overflow: auto; gap: var(--sp-6); padding: var(--sp-5) var(--sp-4) var(--sp-7); }
+  @media (width >= 768px) { .gmp-detail-root { padding: var(--sp-6) var(--sp-6) var(--sp-7); } }
+  /* the page owns its inset, so the in-use view around it adds none */
+  .iu-view:has(> .gmp-detail-root) { padding: 0; }
+  .gmp-detail-root > * { flex: none; min-width: 0; }
+  .gmp-detail-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); }
+  /* the menu alone is small enough to stay beside the title on a phone too */
+  .gmp-detail-head:not(:has(.gmp-head-actions > :not(.menu-anchor))) { flex-wrap: nowrap; }
+  .gmp-detail-head > .gmp-head-actions { flex: none; max-width: 100%; }
+  /* a long branch name wraps beside the button; on a phone the button goes under it */
+  .gmp-detail-heading { flex: 1 1 calc(var(--sp-8) * 6); min-width: 0; }
+  .gmp-detail-back { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--target-min); margin-bottom: var(--sp-4); font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-2); text-decoration: none; }
+  .gmp-detail-back:hover { color: var(--ink); text-decoration: underline; }
+  .gmp-detail-back .lucide { width: var(--ic-sm); height: var(--ic-sm); flex: none; color: var(--ink-3); }
+  .gmp-detail-facts, .gmp-detail-note { margin: 0; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink-2); }
+  .gmp-detail-facts { margin-top: var(--sp-2); }
+  .gmp-detail-base { overflow-wrap: anywhere; }
+  .gmp-detail-note { max-width: var(--measure-prose); }
 
-  /* signals band */
-  .gmp-signals { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-bottom: var(--sp-4); }
-  .gmp-signal { display: inline-flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--surface); border: var(--bd); font-family: var(--font-mono); font-size: var(--fs-label); text-transform: lowercase; color: var(--ink-3); }
-  .gmp-signal .lucide { color: var(--ink-4); width: var(--ic-sm); height: var(--ic-sm); }
-  .gmp-signal b { color: var(--ink); font-weight: 600; }
-  .gmp-signal .mono { text-transform: none; color: var(--ink-2); }
-  .gmp-signal-warn { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--rule)); }
+  /* repeated attempts and rule breaks */
+  .gmp-signals { display: flex; flex-direction: column; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink-2); }
+  .gmp-signal { display: flex; align-items: flex-start; gap: var(--sp-3); }
+  .gmp-signal .lucide { flex: none; width: var(--ic-sm); height: var(--ic-sm); margin-top: calc((1lh - var(--ic-sm)) / 2); color: var(--ink-3); }
   .gmp-signal-warn .lucide { color: var(--danger); }
-  .gmp-signal-warn b { color: var(--danger); }
+  .gmp-signal-file { font-family: var(--font-mono); font-size: var(--fs-label); overflow-wrap: anywhere; }
 
-  /* totals footnotes */
-  .gmp-totals { display: flex; flex-wrap: wrap; gap: var(--sp-4); padding: var(--sp-3) 0; border-top: var(--bd); border-bottom: var(--bd); margin-bottom: var(--sp-5); }
-
-  .gmp-detail-sec { margin-bottom: var(--sp-5); }
-  .gmp-detail-sechead { border: 0; padding: 0 0 var(--sp-3); }
+  /* a section here groups the page; it is not the presentation site's capped, centred column */
+  .gmp-detail-sec { width: 100%; max-width: none; margin: 0; padding: 0; }
+  .gmp-detail-sechead { margin: 0 0 var(--sp-3); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); line-height: var(--lh-body); color: var(--ink-strong); text-transform: lowercase; }
 
   /* the shared mono label chip (the annotation chip extends it) */
   .gmp-label-chip { display: inline-flex; align-items: center; gap: var(--sp-1); padding: 0 var(--sp-2); border: var(--bd-strong); font-family: var(--font-mono); font-size: var(--fs-label); text-transform: lowercase; color: var(--ink-2); }
   .gmp-label-chip .lucide { color: var(--amber); width: var(--ic-sm); height: var(--ic-sm); }
 
-  /* files-changed list + lazy diff */
-  .gmp-files { display: flex; flex-direction: column; }
-  .gmp-file { border: var(--bd); }
-  .gmp-file + .gmp-file { border-top: 0; }
-  .gmp-file-head { display: flex; align-items: center; gap: var(--sp-2); width: 100%; padding: var(--sp-2) var(--sp-3); background: var(--surface); border: 0; text-align: left; cursor: pointer; }
-  .gmp-file-head:hover { background: var(--surface-hover); }
-  .gmp-file-head:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
-  .gmp-file-head .lucide:first-child { color: var(--ink-4); flex: none; }
-  .gmp-file-path { font-size: var(--fs-sm); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
-  .gmp-file-status { height: 22px; padding: 0 var(--sp-2); flex: none; }
-  .gmp-file-convos { color: var(--ink-4); flex: none; }
-  .gmp-file-convos .lucide { color: var(--ink-4); }
-  .gmp-file-body { border-top: var(--bd); background: var(--canvas); }
-  .gmp-diff-state { overflow-wrap: anywhere; padding: var(--sp-2) var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-4); }
+  /* the page's rows, for files and sessions alike: a mark, the name, and its facts at the end. every
+     text of a row stands on the first line's baseline, and the row is centred in a full target. */
+  .gmp-rows { container-type: inline-size; margin: 0; padding: 0; list-style: none; border-top: var(--bd); }
+  .gmp-rows > li { border-bottom: var(--bd); }
+  .gmp-row { box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; align-content: center; column-gap: var(--sp-3); width: 100%; min-height: var(--target-comfortable); padding: var(--sp-2) 0; background: none; border: 0; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); text-align: start; color: var(--ink); }
+  button.gmp-row { cursor: pointer; }
+  /* the fill reaches past the text on both sides, the text stays on the page's edge */
+  button.gmp-row:hover { background: var(--surface-hover); box-shadow: calc(var(--sp-2) * -1) 0 0 var(--surface-hover), var(--sp-2) 0 0 var(--surface-hover); }
+  button.gmp-row:focus-visible, .gmp-possible-toggle:focus-visible, .gmp-detail-back:focus-visible, .gmp-hunk-link:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
+  .gmp-row-mark { align-self: start; display: inline-flex; align-items: center; justify-content: center; width: var(--ic-md); height: 1lh; }
+  .gmp-row-mark > .lucide { width: var(--ic-sm); height: var(--ic-sm); color: var(--ink-3); }
+
+  /* a file: when the path and its facts do not fit side by side, the facts go under the path */
+  .gmp-file > .gmp-row { grid-template-columns: auto minmax(0, 1fr); font-family: var(--font-mono); font-size: var(--fs-label); }
+  .gmp-file-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: var(--sp-4); min-width: 0; }
+  .gmp-file-path { min-width: 0; overflow-wrap: anywhere; }
+  .gmp-file-facts { flex: none; display: inline-flex; align-items: baseline; gap: var(--sp-3); }
+  .gmp-file-added { color: var(--add-text); }
+  .gmp-file-removed { color: var(--del-text); }
+  /* the longest word sets the column, so the counts of all rows end at one edge */
+  .gmp-file-status { min-width: 8ch; text-align: end; color: var(--ink-3); }
+  @container (width < 560px) {
+    .gmp-file-line { column-gap: var(--sp-3); }
+    .gmp-file-facts { gap: var(--sp-2); }
+    .gmp-file-status { min-width: 0; }
+  }
+  .gmp-file-body { min-width: 0; padding: var(--sp-2) 0 var(--sp-4); }
+  .gmp-diff-state { margin: 0; overflow-wrap: anywhere; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink-2); }
   .gmp-diff-error { color: var(--danger); }
-  .gmp-hunk { border-bottom: var(--bd); }
-  .gmp-hunk:last-child { border-bottom: 0; }
-  .gmp-hunk-attrib { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); background: var(--surface-2); font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); }
-  .gmp-hunk-attrib .lucide { color: var(--ink-5); flex: none; }
-  .gmp-hunk-from { color: var(--ink-4); text-transform: lowercase; flex: none; }
-  .gmp-hunk-link { background: transparent; border: 0; padding: 0; color: var(--amber); font: inherit; cursor: pointer; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .gmp-hunk-link:hover { color: var(--amber-bright); text-decoration: underline dotted; text-underline-offset: 2px; }
-  .gmp-hunk-hash { color: var(--ink-4); margin-left: auto; flex: none; }
-  .gmp-hunk-diff { border: 0; }
+  .gmp-hunk + .gmp-hunk, .gmp-hunk + .gmp-diff-state { margin-top: var(--sp-4); }
+  .gmp-hunk-source { display: flex; align-items: baseline; gap: var(--sp-2); margin: 0 0 var(--sp-2); font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink-2); overflow-wrap: anywhere; }
+  .gmp-hunk-source > :first-child { flex: none; }
+  .gmp-hunk-link { min-width: 0; min-height: var(--target-min); padding: 0; background: none; border: 0; font: inherit; text-align: start; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .gmp-hunk-link:hover { color: var(--ink-strong); text-decoration-thickness: 2px; }
+  .gmp-hunk-title { min-width: 0; color: var(--ink); }
 
   /* annotation chip + popover */
   .gmp-annot { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
@@ -511,30 +528,18 @@
   .gmp-annot-pop .input { height: var(--control-h-sm); }
   .gmp-annot-pop-foot { display: flex; justify-content: flex-end; gap: var(--sp-2); }
 
-  /* the sessions behind the change: harness mark, title, day */
-  .gmp-change-sessions { container-type: inline-size; margin: 0; padding: 0; list-style: none; border: var(--bd); }
-  .gmp-change-session { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--control-h); padding: var(--sp-2) var(--sp-3); background: var(--surface); }
-  .gmp-change-session + .gmp-change-session { border-top: var(--bd); }
-  .gmp-change-session-name { flex: 1; min-width: 0; padding: 0; background: none; border: 0; font-family: var(--font-body); font-size: var(--fs-sm); text-align: left; color: var(--ink); overflow-wrap: anywhere; }
-  button.gmp-change-session-name { min-height: var(--target-min); cursor: pointer; }
-  button.gmp-change-session-name:hover { text-decoration: underline; }
-  button.gmp-change-session-name:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-  .gmp-change-session-meta { flex: none; display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); }
-  /* in a narrow list the title takes the row's full width and the doubt and the day sit under it */
-  @container (width < 560px) {
-    .gmp-change-session { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); padding-block: var(--sp-3); }
-    .gmp-change-session-meta { grid-column: 2; }
-  }
-  .gmp-change-sessions + .btn { margin-top: var(--sp-2); }
+  /* the sessions: linked ones in the open, possible ones behind their own closed count */
+  .gmp-change-session-name { min-width: 0; overflow-wrap: anywhere; }
+  .gmp-change-session-when { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); white-space: nowrap; }
+  .gmp-sessions-all { margin-top: var(--sp-2); }
+  .gmp-possible { margin-top: var(--sp-4); }
+  .gmp-possible-toggle { display: inline-flex; align-items: center; gap: var(--sp-3); min-height: var(--target-comfortable); padding: 0; background: none; border: 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-2); cursor: pointer; }
+  .gmp-possible-toggle:hover { color: var(--ink); }
+  .gmp-possible-toggle .lucide { flex: none; width: var(--ic-md); height: var(--ic-sm); color: var(--ink-3); }
+  .gmp-possible .gmp-detail-note { margin-bottom: var(--sp-3); }
 
-  /* exits */
-  /* a long label takes a second line on a phone, so the button grows with it */
-  .gmp-exits .btn { height: auto; min-height: var(--control-h-sm); padding-block: var(--sp-1); line-height: var(--lh-body); text-align: start; }
-  .gmp-exits .btn .lucide { flex: none; }
-  .gmp-exits .btn-primary { min-height: var(--control-h); }
-  .gmp-exits { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); padding-top: var(--sp-4); border-top: var(--bd); }
-  .gmp-gitdiff { box-sizing: border-box; max-width: 100%; padding: var(--sp-1) var(--sp-3); min-height: var(--control-h); overflow-wrap: anywhere; display: inline-flex; align-items: center; background: var(--canvas); border: var(--bd); font-size: var(--fs-label); color: var(--ink-2); }
-  .gmp-boundary { margin-top: var(--sp-4); font-size: var(--fs-label); text-transform: lowercase; color: var(--ink-4); border-left: var(--stroke-emphasis) solid var(--rule-strong); padding-left: var(--sp-3); line-height: var(--lh-mono); }
+  /* the end of the page */
+  .gmp-detail-last > p { margin: 0; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); font-variant-numeric: tabular-nums; color: var(--ink-3); }
 }
 
 /* The trajectory graph: the @xyflow engine surface exported from `./graph`.

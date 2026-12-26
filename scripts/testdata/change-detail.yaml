@@ -1,202 +1,231 @@
-# Cases for one change's page (scripts/change-detail.test.mjs). The gate mounts the REAL ChangeDetail
-# with `payload` plus the case's `work`, and reads the exits, the sessions behind the change and the
-# words. `sessions` is [harness mark's name, title, day, doubt] per row; a proven binding outranks a possible one; `published` is what the publish
-# press hands the host: the proven sessions only (every generated one when absent). `more` presses the disclosure.
-# `change` replaces payload fields. `totals` is the whole strip under the sentence, and [] means the strip is not drawn.
+# Cases for the page of one change (scripts/change-detail.test.mjs). The gate mounts the REAL ChangeDetail
+# with `payload` plus the case's `change` and `work` (or `generate`d sessions), then reads and presses it.
+#   host      the callbacks the host passes; `backHref` is the address of the list of changes.
+#   diffs     what the host answers for a file; a file without one is still loading.
+#   facts     the line under the title.
+#   files     per file: `label` is what the row says aloud, `facts` its counts and its word, `opened` the
+#             whole text under the opened row, `source` the session its "from" opens.
+#   linked    [harness, title, time] per linked session (the first three), or null when there is no list.
+#   possible  the closed count, the reason it opens to, and its rows. It starts closed in every case.
+#   publish   the button and the ids its press hands over: the linked sessions only (every generated one when absent).
+#   more      the toggle of a long list: its words, the count when open, its words then.
+#   menu      the menu beside the title: each entry's words and the call its press makes; none when absent.
+#   last      the end of the page, when it is not the shared one.
+#   open      the session the first row opens, or null when no row opens.
+nowMs: 1766404800000
+last: "linked sessions: 12.4k tokens written, estimated cost $4.81. shows what changed, not whether it's correct or secure."
+headings: [what changed, linked sessions]
 payload:
   baseRef: base
-  branch: feature
+  branch: feat/Skip-After-Rain
   defaultBranch: develop
   files: []
   slice: {nodes: [], structureEdges: [], activityEdges: []}
-  newEdges: []
+  newEdges: [{from: a0, to: b0, count: 1}]
   removedEdges: []
   newNodes: []
   removedNodes: []
   violations: []
   unrecordedCommits: []
   unusual: []
-  frictions: [{kind: retryLoop, label: retry loop, file: pipeline.go, count: 4, sessions: 2}]
+  frictions: []
   filesChanged: 3
   linesAdded: 0
   linesRemoved: 0
   outputTokens: 12400
   costUsd: 4.81
 cases:
-  - name: publishing leads and the sessions are listed once each
+  - name: linked and possible sessions stand apart
     host: [onShare, onOpenSession]
+    backHref: /review/garden
     work:
-      - {sessionId: s1, title: Read the whole ledger archive., harness: claude-code, startMs: 1766361600000, binding: bound, tasks: []}
-      - {sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}
-      - {sessionId: s1, title: Read the whole ledger archive., harness: claude-code, startMs: 1766361600000, binding: candidate, tasks: []}
+      - {sessionId: s1, title: Read the whole ledger archive., harness: claude-code, startMs: 1766376000000, binding: bound, tasks: []}
+      - {sessionId: s2, title: Fix the rounding., harness: codex, startMs: 1763812800000, binding: candidate, tasks: []}
+      - {sessionId: s3, title: Add a dry run., harness: codex, binding: bound, tasks: []}
+      - {sessionId: s4, title: Read the ledger., harness: codex, binding: candidate, tasks: []}
     expect:
-      exits: [publish 1 session, see this work on the code map, copy recap]
-      primary: [publish 1 session]
-      published: [s1]
-      sentence: '3 files changed. 1 session worked on this, 1 more may be related.'
-      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
-      sessions: [[claude-code, Read the whole ledger archive., 'dec 22, 2025', null], [codex, Fix the rounding., null, possibly related]]
+      facts: 3 files changed, compared with develop
+      linked: [[claude-code, Read the whole ledger archive., 8h ago], [codex, Add a dry run., null]]
+      possible:
+        label: 2 possibly related
+        reason: each shares a Git branch, a file or a commit with this change. that is not enough to link it.
+        rows: [[codex, Fix the rounding., nov 22], [codex, Read the ledger., null]]
+      publish: {label: publish 2 sessions, ids: [s1, s3]}
+      empty: [there is no file to show.]
       open: s1
-      lines: [across 2 sessions, the sessions behind it]
-      absent: [≈, conversation, recorded work, spend]
+      absent: [connection, worked on, git diff, behind it]
+  - name: a session with two bindings is linked once
+    host: [onShare]
+    work:
+      - {sessionId: s1, title: Read the whole ledger archive., harness: claude-code, binding: candidate, tasks: []}
+      - {sessionId: s1, title: Read the whole ledger archive., harness: claude-code, binding: bound, tasks: []}
+      - {sessionId: s1, title: Read the whole ledger archive., harness: claude-code, binding: candidate, tasks: []}
+    expect:
+      facts: 3 files changed, compared with develop
+      linked: [[claude-code, Read the whole ledger archive., null]]
+      publish: {label: publish 1 session, ids: [s1]}
+      empty: [there is no file to show.]
+      open: null
+      absent: [possibly related]
   - name: a host that cannot publish shows no publish button
     host: []
     work: [{sessionId: s1, title: '', harness: claude-code, binding: bound, tasks: []}]
     expect:
-      exits: [see this work on the code map, copy recap]
-      primary: []
-      sentence: 3 files changed. 1 session worked on this.
-      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
-      sessions: [[claude-code, s1, null, null]]
+      facts: 3 files changed, compared with develop
+      linked: [[claude-code, s1, null]]
+      empty: [there is no file to show.]
       open: null
-      lines: []
-      absent: [1 sessions]
-  - name: a change with only possible sessions offers nothing to publish
+      absent: [publish, copy recap, code map]
+  - name: only possible sessions, so nothing is linked or published
     host: [onShare]
     work: [{sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}]
     expect:
-      exits: [see this work on the code map, copy recap]
-      primary: []
-      sentence: 3 files changed. 1 session may be related.
-      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
-      sessions: [[codex, Fix the rounding., null, possibly related]]
+      facts: 3 files changed, compared with develop
+      linked: null
+      possible:
+        label: 1 possibly related
+        reason: it shares a Git branch, a file or a commit with this change. that is not enough to link it.
+        rows: [[codex, Fix the rounding., null]]
+      empty: [there is no file to show., no session is linked to this change.]
       open: null
-      lines: [sessions behind it]
       absent: [publish, 0 sessions]
-  - name: a change without sessions offers nothing to publish
+  - name: no session at all
     host: [onShare]
+    change: {filesChanged: 1}
     work: []
     expect:
-      exits: [see this work on the code map, copy recap]
-      primary: []
-      sentence: 3 files changed.
-      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
-      sessions: []
+      facts: 1 file changed, compared with develop
+      linked: null
+      empty: [there is no file to show., no session is linked to this change.]
       open: null
-      lines: []
-      absent: []
-  - name: a long branch opens with the first sessions
+      absent: [publish, possibly related, 1 files]
+  - name: long lists open with the first page
     host: [onShare]
-    generate: 30
+    generate: {bound: 30, candidate: 40}
     expect:
-      exits: [publish 30 sessions, see this work on the code map, copy recap]
-      primary: [publish 30 sessions]
-      sentence: 3 files changed. 30 sessions worked on this.
-      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
-      shown: 25
+      facts: 3 files changed, compared with develop
+      linked: [[codex, Session 0, null], [codex, Session 1, null], [codex, Session 2, null]]
+      possible:
+        label: 40 possibly related
+        reason: each shares a Git branch, a file or a commit with this change. that is not enough to link it.
+      publish: {label: publish 30 sessions}
       more: [show all 30 sessions, 30, show fewer]
+      empty: [there is no file to show.]
       open: null
-      lines: []
-      absent: []
-  - name: several possible sessions make no claim about the files
-    host: []
-    work:
-      - {sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}
-      - {sessionId: s3, title: Read the ledger., harness: codex, binding: candidate, tasks: []}
-    expect:
-      exits: [see this work on the code map, copy recap]
-      primary: []
-      sentence: 3 files changed. 2 sessions may be related.
-      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
-      open: null
-      lines: []
-      absent: [worked on this, possibly related sessions]
-  - name: nobody counted anything
-    host: []
-    change: {costUsd: null, outputTokens: 0}
-    work: [{sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}]
-    expect:
-      exits: [see this work on the code map, copy recap]
-      primary: []
-      sentence: 3 files changed. 1 session may be related.
-      totals: []
-      open: null
-      lines: []
-      absent: [token, connection, cost, click any number]
-  - name: one file changed
-    host: []
-    change: {costUsd: null, outputTokens: 0, filesChanged: 1}
-    work: [{sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}]
-    expect:
-      exits: [see this work on the code map, copy recap]
-      primary: []
-      sentence: 1 file changed. 1 session may be related.
-      totals: []
-      open: null
-      lines: []
-      absent: [1 files]
-  - name: connections were added and removed
-    host: []
-    change: {costUsd: null, outputTokens: 0, newEdges: [{from: a0, to: b0, count: 1}, {from: a1, to: b1, count: 1}], removedEdges: [{from: a0, to: b0, count: 1}]}
-    work: [{sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}]
-    expect:
-      exits: [see this work on the code map, copy recap]
-      primary: []
-      sentence: 3 files changed. 1 session may be related.
-      totals: ['2 connections added, 1 removed']
-      open: null
-      lines: []
-      absent: [token]
-  - name: one connection was added
-    host: []
-    change: {costUsd: null, outputTokens: 0, newEdges: [{from: a0, to: b0, count: 1}]}
-    work: [{sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}]
-    expect:
-      exits: [see this work on the code map, copy recap]
-      primary: []
-      sentence: 3 files changed. 1 session may be related.
-      totals: [1 connection added]
-      open: null
-      lines: []
-      absent: [0 removed]
-  - name: connections were only removed
-    host: []
-    change: {costUsd: null, outputTokens: 0, removedEdges: [{from: a0, to: b0, count: 1}, {from: a1, to: b1, count: 1}]}
-    work: [{sessionId: s2, title: Fix the rounding., harness: codex, binding: candidate, tasks: []}]
-    expect:
-      exits: [see this work on the code map, copy recap]
-      primary: []
-      sentence: 3 files changed. 1 session may be related.
-      totals: [2 connections removed]
-      open: null
-      lines: []
-      absent: [0 connections, added]
-  - name: one rule break
-    host: []
-    change: {frictions: [], violations: [{kind: cycle, from: a0, to: b0}]}
+  - name: every kind of file, with its counts and its diff
+    host: [onOpenSession]
+    change:
+      filesChanged: 7
+      files:
+        - {path: src/Cli.py, status: A, linesAdded: 1, linesRemoved: 0}
+        - {path: src/Report.py, status: M, linesAdded: 12431, linesRemoved: 2}
+        - {path: src/old.py, status: D, linesAdded: 0, linesRemoved: 26}
+        - {path: src/moved.py, status: R, oldPath: moved.py, linesAdded: 0, linesRemoved: 0}
+        - {path: docs/garden.png, status: M, linesAdded: 0, linesRemoved: 0}
+        - {path: src/broken.py, status: M, linesAdded: 2, linesRemoved: 1}
+        - {path: src/slow.py, status: M, linesAdded: 2, linesRemoved: 1}
+    diffs:
+      src/Cli.py: {branch: b, file: src/Cli.py, status: A, binary: false, truncated: false, hunks: [{oldStart: 0, oldLines: 0, newStart: 1, newLines: 1, sessionId: s9, sessionTitle: Add a dry run, lines: [{kind: add, text: 'Main()'}]}]}
+      src/Report.py: {branch: b, file: src/Report.py, status: M, binary: false, truncated: true, hunks: [{oldStart: 7, oldLines: 2, newStart: 7, newLines: 1, lines: [{kind: context, text: keep}, {kind: del, text: drop}]}]}
+      src/old.py: {branch: b, file: src/old.py, status: D, binary: false, truncated: false, hunks: []}
+      src/moved.py: {branch: b, file: src/moved.py, status: R, binary: false, truncated: false, hunks: []}
+      docs/garden.png: {branch: b, file: docs/garden.png, status: M, binary: true, truncated: false, hunks: []}
+      src/broken.py: {branch: b, file: src/broken.py, status: M, binary: false, truncated: false, hunks: [], error: this diff could not be read.}
     work: []
     expect:
-      exits: [see this work on the code map, copy recap]
-      primary: []
-      sentence: 3 files changed.
-      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
-      signals: [1 rule break]
+      facts: 7 files changed, compared with develop
+      files:
+        - {label: 'src/Cli.py, new, 1 line added, show diff', facts: ['+1', new], opened: 'from Add a dry run@@-0,0 +1,1@@1added: Main()', source: s9}
+        - {label: 'src/Report.py, changed, 12,431 lines added, 2 lines removed, show diff', facts: ['+12,431', '−2', changed], opened: '@@-7,2 +7,1@@77keep8removed: dropthe file is large, so only the first part is shown.'}
+        - {label: 'src/old.py, deleted, 26 lines removed, show diff', facts: ['−26', deleted], opened: no line changed.}
+        - {label: 'src/moved.py, renamed, show diff', facts: [renamed], opened: no line changed.}
+        - {label: 'docs/garden.png, changed, show diff', facts: [changed], opened: 'this file is binary, so there are no lines to show.'}
+        - {label: 'src/broken.py, changed, 2 lines added, 1 line removed, show diff', facts: ['+2', '−1', changed], opened: this diff could not be read.}
+        - {label: 'src/slow.py, changed, 2 lines added, 1 line removed, show diff', facts: ['+2', '−1', changed], opened: loading the diff…}
+      linked: null
+      empty: [no session is linked to this change.]
       open: null
-      lines: [files changed]
-      absent: [click a path]
+      absent: ['+0', '−0']
+  - name: repeated attempts and one rule break
+    host: []
+    change:
+      frictions: [{kind: retryLoop, label: retry loop, file: Pipeline.go, count: 4, sessions: 2}, {kind: retryLoop, label: retry loop, file: main.go, count: 1, sessions: 1}]
+      violations: [{kind: cycle, from: a0, to: b0}]
+    work: []
+    expect:
+      facts: 3 files changed, compared with develop
+      signals: ['retry loop in Pipeline.go, 4 times in 2 sessions', 'retry loop in main.go, 1 time in 1 session', 1 rule break]
+      linked: null
+      empty: [there is no file to show., no session is linked to this change.]
+      open: null
   - name: several rule breaks
     host: []
-    change: {frictions: [], violations: [{kind: cycle, from: a0, to: b0}, {kind: cycle, from: a1, to: b1}]}
+    change: {violations: [{kind: cycle, from: a0, to: b0}, {kind: cycle, from: a1, to: b1}]}
     work: []
     expect:
-      exits: [see this work on the code map, copy recap]
-      primary: []
-      sentence: 3 files changed.
-      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
+      facts: 3 files changed, compared with develop
       signals: [2 rule breaks]
+      linked: null
+      empty: [there is no file to show., no session is linked to this change.]
       open: null
-      lines: [files changed]
-      absent: [click a path]
-  - name: a file row says that it opens a diff
-    host: []
-    change: {files: [{path: src/Report.py, status: M, linesAdded: 1, linesRemoved: 0}]}
+  - name: a host fills the menu
+    host: [onOpenMap, onCopyRecap, onCopyDiffCommand]
     work: []
     expect:
-      exits: [see this work on the code map, copy recap]
-      primary: []
-      sentence: 3 files changed.
-      totals: [sessions wrote 12.4k tokens, estimated cost $4.81]
-      files: [['false', 'src/Report.py changed, show diff']]
+      facts: 3 files changed, compared with develop
+      menu:
+        - {label: see on the code map, calls: [onOpenMap]}
+        - {label: copy recap, calls: [onCopyRecap]}
+        - {label: copy git diff command, calls: [onCopyDiffCommand, git diff develop...feat/Skip-After-Rain]}
+      linked: null
+      empty: [there is no file to show., no session is linked to this change.]
       open: null
-      lines: [files changed]
-      absent: [click a path]
+  - name: a branch name a shell would act on is quoted in the command
+    host: [onCopyDiffCommand]
+    change: {defaultBranch: "it's;main"}
+    work: []
+    expect:
+      facts: 3 files changed, compared with it's;main
+      menu: [{label: copy git diff command, calls: [onCopyDiffCommand, "git diff 'it'\\''s;main...feat/Skip-After-Rain'"]}]
+      linked: null
+      empty: [there is no file to show., no session is linked to this change.]
+      open: null
+  - name: a host asks for one entry
+    host: [onCopyRecap]
+    work: []
+    expect:
+      facts: 3 files changed, compared with develop
+      menu: [{label: copy recap, calls: [onCopyRecap]}]
+      linked: null
+      empty: [there is no file to show., no session is linked to this change.]
+      open: null
+  - name: no cost is known
+    host: []
+    change: {outputTokens: 950, costUsd: null}
+    work: []
+    expect:
+      facts: 3 files changed, compared with develop
+      last: "linked sessions: 950 tokens written. shows what changed, not whether it's correct or secure."
+      linked: null
+      empty: [there is no file to show., no session is linked to this change.]
+      open: null
+  - name: no token was counted
+    host: []
+    change: {outputTokens: 0, costUsd: 0.004}
+    work: []
+    expect:
+      facts: 3 files changed, compared with develop
+      last: "linked sessions: estimated cost <$0.01. shows what changed, not whether it's correct or secure."
+      linked: null
+      empty: [there is no file to show., no session is linked to this change.]
+      open: null
+  - name: nothing the sessions used is known
+    host: []
+    change: {outputTokens: 0, costUsd: 0}
+    work: []
+    expect:
+      facts: 3 files changed, compared with develop
+      last: shows what changed, not whether it's correct or secure.
+      linked: null
+      empty: [there is no file to show., no session is linked to this change.]
+      open: null

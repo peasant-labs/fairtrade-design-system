@@ -1,101 +1,132 @@
 requiredCaseNames:
-  - publishing leads and the sessions are listed once each
+  - linked and possible sessions stand apart
+  - a session with two bindings is linked once
   - a host that cannot publish shows no publish button
-  - a change with only possible sessions offers nothing to publish
-  - a change without sessions offers nothing to publish
-  - a long branch opens with the first sessions
-  - several possible sessions make no claim about the files
-  - nobody counted anything
-  - one file changed
-  - connections were added and removed
-  - one connection was added
-  - connections were only removed
-  - one rule break
+  - only possible sessions, so nothing is linked or published
+  - no session at all
+  - long lists open with the first page
+  - every kind of file, with its counts and its diff
+  - repeated attempts and one rule break
   - several rule breaks
-  - a file row says that it opens a diff
+  - a host fills the menu
+  - a branch name a shell would act on is quoted in the command
+  - a host asks for one entry
+  - no cost is known
+  - no token was counted
+  - nothing the sessions used is known
 requiredMutationNames:
-  - publishing is one more quiet button
-  - a session with two bindings counts twice
-  - the marks lose their colour
-  - a possible binding outranks a proven one
   - a possibly related session is published
-  - an unknown token count is shown as zero
-  - no change in connections is said anyway
-  - one connection is counted as several
-  - the strip is drawn with nothing in it
+  - possible sessions stand among the linked ones
+  - possible sessions are open from the start
+  - a possible binding outranks a proven one
+  - a session with two bindings is listed twice
+  - the marks lose their colour
   - one file is counted as several
-  - a change without sessions counts them
-  - possible sessions are said to have worked on the change
-  - one rule break is counted as several
+  - a count of zero is drawn
+  - "the counts leave the row's label"
   - a file row does not say that it opens
+  - every diff is fetched at once
+  - "a second bar repeats the file's counts"
+  - a cut diff looks complete
+  - one rule break is counted as several
+  - an entry nobody asked for is listed
+  - an empty menu is drawn
+  - a branch name reaches the shell unquoted
+  - a count of zero tokens is written
+  - a cost nobody knows is written
 mutations:
-  - name: publishing is one more quiet button
+  - name: a possibly related session is published
     file: src/ui/graph/ChangeDetail.jsx
-    find: 'className="btn btn-primary btn-sm" onClick={() => onShare(boundIds)}'
-    replace: 'className="btn btn-secondary btn-sm" onClick={() => onShare(boundIds)}'
-    expectedDiagnostic: "the amber exits must be"
-  - name: a session with two bindings counts twice
+    find: "onShare(linked.map("
+    replace: "onShare(sessions.map("
+    expectedDiagnostic: "the publish press must be"
+  - name: possible sessions stand among the linked ones
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "const linked = sessions.filter((session) => session.binding === ChangeBinding.Bound)"
+    replace: "const linked = sessions"
+    expectedDiagnostic: "the linked sessions must be"
+  - name: possible sessions are open from the start
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "function PossibleSessions({ sessions, now, onOpenSession }) {\n  const [open, setOpen] = useState(false)"
+    replace: "function PossibleSessions({ sessions, now, onOpenSession }) {\n  const [open, setOpen] = useState(true)"
+    expectedDiagnostic: "the possible sessions, closed must be"
+  - name: a possible binding outranks a proven one
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "!byId.has(session.sessionId) || session.binding === ChangeBinding.Bound"
+    replace: "true"
+    expectedDiagnostic: "the linked sessions must be"
+  - name: a session with two bindings is listed twice
     file: src/ui/graph/ChangeDetail.jsx
     find: "distinctSessions(payload.work)"
     replace: "payload.work"
-    expectedDiagnostic: "the sessions must be"
+    expectedDiagnostic: "the possible sessions, closed must be"
   - name: the marks lose their colour
     file: src/ui/graph/ChangeDetail.jsx
     find: "<ProviderIcon harness={session.harness} accent label />"
     replace: "<ProviderIcon harness={session.harness} label />"
     expectedDiagnostic: "every harness mark must carry its colour"
-  - name: a possible binding outranks a proven one
-    file: src/ui/graph/ChangeDetail.jsx
-    find: "!byId.has(session.sessionId) || session.binding === ChangeBinding.Bound"
-    replace: "true"
-    expectedDiagnostic: "the sessions must be"
-  - name: a possibly related session is published
-    file: src/ui/graph/ChangeDetail.jsx
-    find: "sessions.filter((session) => session.binding === ChangeBinding.Bound).map("
-    replace: "sessions.map("
-    expectedDiagnostic: "the publish press must be"
-  - name: an unknown token count is shown as zero
-    file: src/ui/graph/ChangeDetail.jsx
-    find: "{outputTokens > 0 && ("
-    replace: "{("
-    expectedDiagnostic: "the totals must be"
-  - name: no change in connections is said anyway
-    file: src/ui/graph/ChangeDetail.jsx
-    find: "  if (added === 0 && removed === 0) return null\n"
-    replace: ""
-    expectedDiagnostic: "the totals must be"
-  - name: one connection is counted as several
-    file: src/ui/graph/ChangeDetail.jsx
-    find: "(added || removed) === 1 ? 'connection'"
-    replace: "added + removed === -1 ? 'connection'"
-    expectedDiagnostic: "the totals must be"
-  - name: the strip is drawn with nothing in it
-    file: src/ui/graph/ChangeDetail.jsx
-    find: "{(connections || outputTokens > 0 || payload.costUsd != null) && <div"
-    replace: "{<div"
-    expectedDiagnostic: "a strip with no totals must not be drawn"
   - name: one file is counted as several
     file: src/ui/graph/ChangeDetail.jsx
-    find: "${n === 1 ? 'file' : 'files'}"
-    replace: "files"
-    expectedDiagnostic: "the sentence must be"
-  - name: a change without sessions counts them
+    find: "counted(n, 'file', 'files')"
+    replace: "counted(n, 'files', 'files')"
+    expectedDiagnostic: "the facts must be"
+  - name: a count of zero is drawn
     file: src/ui/graph/ChangeDetail.jsx
-    find: "{sessions.length > 0 && <>{' '}<button"
-    replace: "{<>{' '}<button"
-    expectedDiagnostic: "the sentence must be"
-  - name: possible sessions are said to have worked on the change
+    find: "{file.linesRemoved > 0 && <span"
+    replace: "{<span"
+    expectedDiagnostic: "the file facts must be"
+  - name: "the counts leave the row's label"
     file: src/ui/graph/ChangeDetail.jsx
-    find: "  if (proven === 0) return 'may be related.'\n"
-    replace: ""
-    expectedDiagnostic: "the sentence must be"
-  - name: one rule break is counted as several
-    file: src/ui/graph/ChangeDetail.jsx
-    find: "payload.violations.length === 1 ? 'rule break' : 'rule breaks'"
-    replace: "'rule breaks'"
-    expectedDiagnostic: "the signals must be"
+    find: "if (linesRemoved > 0) facts.push("
+    replace: "if (false) facts.push("
+    expectedDiagnostic: "the file rows must be"
   - name: a file row does not say that it opens
     file: src/ui/graph/ChangeDetail.jsx
-    find: ", show diff`}"
-    replace: "`}"
-    expectedDiagnostic: "the file buttons must be"
+    find: "${facts.join(', ')}, show diff"
+    replace: "${facts.join(', ')}"
+    expectedDiagnostic: "the file rows must be"
+  - name: every diff is fetched at once
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "diff={openFiles[file.path] ? getDiff?.(file) : undefined}"
+    replace: "diff={getDiff?.(file)}"
+    expectedDiagnostic: "the diffs asked for before a row opens must be"
+  - name: "a second bar repeats the file's counts"
+    file: src/ui/graph/ChangeDetail.jsx
+    find: " showHeader={false}"
+    replace: ""
+    expectedDiagnostic: "the opened row"
+  - name: a cut diff looks complete
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "diff.truncated && "
+    replace: "false && "
+    expectedDiagnostic: "the opened row"
+  - name: one rule break is counted as several
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "counted(payload.violations.length, 'rule break', 'rule breaks')"
+    replace: "counted(payload.violations.length, 'rule breaks', 'rule breaks')"
+    expectedDiagnostic: "the signals must be"
+  - name: an entry nobody asked for is listed
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "onOpenMap && { label"
+    replace: "{ label"
+    expectedDiagnostic: "the menu must be"
+  - name: an empty menu is drawn
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "{actions.length > 0 && <Menu"
+    replace: "{<Menu"
+    expectedDiagnostic: "the menu must be"
+  - name: a branch name reaches the shell unquoted
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "git diff ${shellWord(`${defaultBranch}...${branch}`)}"
+    replace: "git diff ${defaultBranch}...${branch}"
+    expectedDiagnostic: "the press on copy git diff command must be"
+  - name: a count of zero tokens is written
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "if (Number(payload.outputTokens) > 0) "
+    replace: ""
+    expectedDiagnostic: "the end of the page must be"
+  - name: a cost nobody knows is written
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "if (Number(payload.costUsd) > 0) "
+    replace: ""
+    expectedDiagnostic: "the end of the page must be"
