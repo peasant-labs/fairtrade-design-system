@@ -3,5 +3,10 @@
 requiredViewportNames:
   - phone
   - desktop
+requiredHoldNames:
+  - search opens and closes
+  - the card folds and opens
 requiredMutationNames:
   - the card sticks to the top of the scroller
+  - the card is not first in the scroller
+  - the card loses its card class

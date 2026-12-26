@@ -1261,11 +1261,27 @@
   },
   {
     "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement collapsed card"
+  },
+  {
+    "project": "dark",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement desktop"
   },
   {
     "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when search opens and closes"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the card folds and opens"
+  },
+  {
+    "project": "dark",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement mutations"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement partial read"
   },
   {
     "project": "dark",
@@ -2945,11 +2961,27 @@
   },
   {
     "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement collapsed card"
+  },
+  {
+    "project": "light",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement desktop"
   },
   {
     "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when search opens and closes"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the card folds and opens"
+  },
+  {
+    "project": "light",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement mutations"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement partial read"
   },
   {
     "project": "light",

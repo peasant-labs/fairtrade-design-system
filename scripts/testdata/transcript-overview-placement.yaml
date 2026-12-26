@@ -11,10 +11,36 @@ screen: {path: '?app=transcript'}
 viewports:
   - {name: phone, width: 390, height: 800, touch: true, placement: card}
   - {name: desktop, width: 1400, height: 900, touch: false, placement: band}
-# Mutations run at `mutationViewport`. Each injects CSS into the measured page and must make the gate
-# report `expect`, proving it fails for the intended reason.
+# The partial read: the segmented demo with a host that can read the whole session (`whole=1`), so
+# the card is the collapsed line "N of M turns are loaded. load the rest". At `viewport` the card has
+# one note, does not scroll sideways, is the stream's first child, the load button is reached by Tab
+# from the stream within `tabs` presses, and a press on it turns the line into the full overview.
+partial: {path: '?app=transcript&transcript=segments&whole=1', viewport: phone, tabs: 4, load: load the rest}
+# The collapsed card: "hide" folds the open card to its line at `viewport`; the line is still the
+# stream's first child and does not scroll sideways, and the folded state survives each width in
+# `through` and back.
+collapsed: {viewport: phone, hide: hide overview, through: [desktop, phone]}
+# Holds: the reader is scrolled `scroll` px into the stream on the phone; each `action` changes the
+# card's space above the turns, and the turn at the top of the stream must keep its place within
+# `tolerance` px. The journey turns the browser's scroll anchoring off (Safari has none), so the
+# viewer's own correction is what holds the turn. Zen has no control on a phone, so it is not an
+# action here.
+#   search  open the search with its trigger, then close it (the card leaves and comes back)
+#   fold    with the card scrolled out of view (`past`: the card's height and half the stream),
+#           hide it, then show it again from the keyboard (the card shrinks and grows)
+holds:
+  - {name: search opens and closes, action: search, scroll: 900, tolerance: 2}
+  - {name: the card folds and opens, action: fold, scroll: past, tolerance: 2}
+# Mutations run at `mutationViewport`. Each changes the measured page and must make the gate report
+# `expect`, proving it fails for the intended reason.
 mutationViewport: phone
 mutations:
   - name: the card sticks to the top of the scroller
     css: '#inuse .txn-overview-card { position: sticky; inset-block-start: 0; z-index: 5; }'
     expect: stays in view after a scroll
+  - name: the card is not first in the scroller
+    css: '#inuse .txn-stream { display: flex; flex-direction: column; } #inuse .txn-overview-card { order: 2; }'
+    expect: is not the first item of the transcript scroller
+  - name: the card loses its card class
+    attribute: {selector: '#inuse .txn-overview', name: class, value: 'txn-overview'}
+    expect: is not drawn as a card
