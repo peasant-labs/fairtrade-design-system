@@ -4,6 +4,11 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.18.0
+
+- show a change on one page (#484)
+- one-line transcript rows and one view menu (#486)
+
 ## 0.17.2
 
 - keep long lines inside their card in the highlights tab (#479)
