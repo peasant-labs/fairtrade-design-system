@@ -1,14 +1,15 @@
 /* The overview card's hold check, shared by the placement journey and the source-mutation runner
  * (scripts/transcript-overview-hold.mutations.mjs), so both measure the same thing.
  *
- * The page is a phone viewer on the demo transcript. Scroll anchoring is turned off (Safari has
+ * The page is a phone viewer on the demo transcript, with the card opened. Scroll anchoring is turned off (Safari has
  * none), the stream is scrolled past the card, and each step of the action must leave the turn at
  * the top of the stream where it was. Returns the failure lines; an empty list is a pass.
  */
 import { settled } from './lib/settled.mjs'
+import { openPlace } from './places.mjs'
 
 /** What a hold case does to the card. */
-export const HoldAction = Object.freeze({ Search: 'search', SearchAnchored: 'search-anchored', Fold: 'fold', TabReturn: 'tab-return' })
+export const HoldAction = Object.freeze({ Search: 'search', SearchAnchored: 'search-anchored', Fold: 'fold', TabReturn: 'tab-return', OpenScroll: 'open-scroll' })
 
 /** Where a hold case starts: past the card (its height and half the stream), or with the first turn
     past the card on the reading line. */
@@ -52,12 +53,38 @@ const STEPS = {
   [HoldAction.TabReturn]: (page, hold) => [
     async () => { await press(page, '#inuse .txn-ov-toggle'); await folded(page, true) },
     async () => {
-      await page.locator('#inuse .txn-tab', { hasText: hold.away }).click()
+      await openPlace(page.locator('#inuse'), hold.away)
       await page.locator('#inuse .txn-stream').waitFor({ state: 'detached' })
-      await page.locator('#inuse .txn-tab', { hasText: hold.back }).click()
+      await openPlace(page.locator('#inuse'), hold.back)
       await overview(page).waitFor({ state: 'attached' })
     },
   ],
+}
+
+/** From the top, open the card and scroll past it 0 to 3 frames later: the card still grows then, and
+    the turn the reader landed on must stay where it is. */
+const openScrollFailures = async (page, hold) => {
+  const found = await page.evaluate(async ({ tolerance }) => {
+    const stream = document.querySelector('#inuse .txn-stream'), out = []
+    const seen = (turn) => turn.getBoundingClientRect().top - stream.getBoundingClientRect().top
+    const frames = async (count) => { for (let n = 0; n < count; n++) await new Promise((done) => requestAnimationFrame(done)) }
+    const closed = () => stream.querySelector('.txn-overview').classList.contains('txn-overview-line')
+    const toggle = () => stream.querySelector('.txn-ov-toggle').click()
+    for (const wait of [0, 1, 2, 3]) {
+      if (!closed()) { toggle(); await frames(20) }
+      stream.scrollTop = 0
+      await frames(20)
+      if (stream.scrollTop !== 0) out.push(`the stream did not go back to its top: ${stream.scrollTop}`)
+      toggle()
+      await frames(wait)
+      stream.scrollTop = stream.querySelector('.txn-overview-card').offsetHeight + stream.clientHeight / 2
+      const turn = [...stream.querySelectorAll('[id^="turn-"]')].find((node) => seen(node) >= 0), before = seen(turn)
+      await frames(20)
+      if (Math.abs(seen(turn) - before) > tolerance) out.push(`${wait} frames after the card opens, the scroll was undone: ${turn.id} from ${before} to ${seen(turn)}`)
+    }
+    return out
+  }, hold)
+  return found.map((line) => `${hold.name}: ${line}`)
 }
 
 /**
@@ -67,8 +94,11 @@ const STEPS = {
  * @returns {Promise<string[]>}
  */
 export async function holdFailures(page, hold, { theme } = {}) {
-  if (!Object.hasOwn(STEPS, hold.action)) return [`${hold.name}: unknown action ${hold.action}; use one of ${Object.values(HoldAction).join(', ')}`]
+  if (!Object.values(HoldAction).includes(hold.action)) return [`${hold.name}: unknown action ${hold.action}; use one of ${Object.values(HoldAction).join(', ')}`]
   if (!Object.values(HoldScroll).includes(hold.scroll)) return [`${hold.name}: scroll must be one of ${Object.values(HoldScroll).join(', ')}`]
+  if (hold.action === HoldAction.OpenScroll) return openScrollFailures(page, hold)
+  await press(page, '#inuse .txn-ov-toggle')
+  await folded(page, false)
   await page.addStyleTag({ content: '#inuse .txn-stream, #inuse .txn-stream * { overflow-anchor: none !important; }' })
   await page.evaluate(([scroll, reading]) => {
     const stream = document.querySelector('#inuse .txn-stream'), card = stream.querySelector('.txn-overview-card')

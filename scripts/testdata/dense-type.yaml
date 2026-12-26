@@ -82,6 +82,8 @@ measurements:
     desktopOnly: true
   - name: filter rail
     query: app=transcript
+    # the rail starts closed on a computer
+    filters: true
     selector: .txn-filters
     minimumPx: 14
     mutation: filter rail overflows

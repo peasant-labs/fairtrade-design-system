@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { loadAccessibilityMountedFixtures } from '../accessibility-mounted-fixtures.mjs'
 import { scanAxe, seriousViolations } from './lib/assertions.mjs'
 import { PRODUCT_A11Y_BASELINE } from '../fairtest/fairtrade-targets.mjs'
+import { openFilters } from './places.mjs'
 import { AssetKind, assertServedBuild } from './served-build.mjs'
 
 const spec = loadAccessibilityMountedFixtures()
@@ -174,6 +175,8 @@ for (const width of spec.widths) for (const theme of spec.themes) {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(`${origin}/?fb=off&${target.query}&theme=${theme}#inuse`, { waitUntil: 'networkidle' })
       await assertPinnedTheme(page, theme)
+      // the filters rail starts closed on a computer
+      if (target.filters) await openFilters(page, page.locator('#inuse'))
       const control = page.locator(target.selector).first()
       await expect(control, target.name).toBeVisible()
       await assertMinimumTarget(control, target.name)

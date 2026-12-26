@@ -210,7 +210,7 @@ export default function TurnCard({
               time, and the copy anchor. The well is not aria-hidden so a provider mark keeps its
               accessible name; the role word beside it names the role either way. */}
           <span className="txn-roleico" style={roleStyle}>{roleGlyph}</span>
-          <span className="txn-rolelabel" style={roleStyle}>{roleLabel}</span>
+          <span className="txn-rolelabel">{roleLabel}</span>
           {numbered && <span className="txn-turnnum tnum">#{turn.label}</span>}
           {flagMark}
           {timeLabel && (

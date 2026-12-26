@@ -126,46 +126,62 @@ graphs:
   - name: a host that does not ask for them keeps its own graph
     props: {showGraphs: false}
     hostGraph: true
-    toggle: graph
+    place: graph
     steps:
       - {tabs: [], drawn: false}
-  - name: every view is a tab, and the host's graph is the last one
+  - name: the overview is the first of them, and the rest wait behind more graphs
     hostGraph: true
+    props: {showOverview: true}
     steps:
-      - {tabs: [effort, over time, words, tools, network, turns ↔ topics, matrix, flow], ask: 'where did this session spend its effort?', says: 'export.ts was touched in prompts lasting 10m 20s, the longest of any file.'}
-      - {tab: over time, ask: 'when was each file worked on?', says: 'export.ts came back 5 times after #1.'}
-      - {tab: words, ask: 'what did the prompts keep asking about?', says: test is in 6 of 28 prompts.}
-      - {tab: tools, ask: 'what ran after what?', says: pnpm test failed 1 of the 3 times it ran.}
-      - {tab: network, ask: 'how do the turns, files and words connect?', says: export.ts was worked on in 3 of 4 phases of the session.}
-      - {tab: turns ↔ topics, ask: 'which turns share a topic?', says: 'export.ts joins 6 turns, from #1 to #22.'}
-      - {tab: matrix, ask: 'which topics come back across turns?', says: export.ts comes up in 6 turns.}
-      - {tab: flow, drawn: false, host: true}
-  - name: without a host graph there is no flow tab
+      - {tabs: [overview, over time], ask: 'how did this session go?', drawn: false, shows: [how it ended, '#28b', '15', from start to end, files edited most, export.ts, 5 edits, commands run, pnpm test, 3 runs, also recorded, 28 prompts]}
+      - {more: effort, behind: [effort, words, tools, network, turns ↔ topics, matrix, flow], tabs: [overview, effort, over time], ask: 'where did this session spend its effort?', says: 'export.ts was touched in prompts lasting 10m 20s, the longest of any file.'}
+      - {tab: over time, tabs: [overview, over time], ask: 'when was each file worked on?', says: 'export.ts came back 5 times after #1.'}
+      - {more: words, ask: 'what did the prompts keep asking about?', says: test is in 6 of 28 prompts.}
+      - {more: tools, ask: 'what ran after what?', says: pnpm test failed 1 of the 3 times it ran.}
+      - {more: network, ask: 'how do the turns, files and words connect?', says: export.ts was worked on in 3 of 4 phases of the session.}
+      - {more: turns ↔ topics, ask: 'which turns share a topic?', says: 'export.ts joins 6 turns, from #1 to #22.'}
+      - {more: matrix, ask: 'which topics come back across turns?', says: export.ts comes up in 6 turns.}
+      - {more: flow, drawn: false, host: true}
+      - {tab: overview, shows: [how it ended]}
+  - name: next to the reader's other sessions the commands stay too
+    props: {showOverview: true, usual: [{key: time, label: time, at: 0.9, usualAt: 0.25, note: longer than 9 in 10}, {key: tokens, label: tokens, at: 0.7, usualAt: 0.35, note: 2× your usual}]}
     steps:
-      - {tabs: [effort, over time, words, tools, network, turns ↔ topics, matrix]}
+      - {shows: [files edited most, commands run, compared with your usual session, longer than 9 in 10, 2× your usual]}
+  - name: with nothing to compare it says nothing of it
+    props: {showOverview: true, usual: null}
+    steps:
+      - {shows: [files edited most, commands run], absent: [your usual]}
+  - name: without a host graph there is no flow, and without the overview over time is first
+    steps:
+      - {tabs: [over time]}
+      - {more: matrix, behind: [effort, words, tools, network, turns ↔ topics, matrix], tabs: [over time, matrix]}
   - name: a pick lists its turns, narrows the rail and opens the transcript
     steps:
+      - {more: effort}
       - {pick: src/activity/repository.ts, facts: 'repository.ts 8m 20s, 3 edits, 1 read', turns: ['#1', '#7', '#12', '#19'], rail: 4 of 28 match, railTurns: ['#1', '#7', '#12', '#19']}
-      - {tab: matrix, facts: 'repository.ts 8m 20s, 3 edits, 1 read', rail: 4 of 28 match}
+      - {more: matrix, facts: 'repository.ts 8m 20s, 3 edits, 1 read', rail: 4 of 28 match}
       - {press: read 4 turns, list: true, reading: 0, rail: 4 of 28 match}
   - name: a wide window lists the pick beside the drawing
     width: 920
     steps:
-      - {beside: false, drawnWidth: 920}
+      - {more: effort, beside: false, drawnWidth: 920}
       - {pick: src/activity/repository.ts, beside: true, drawnWidth: 624, turns: ['#1', '#7', '#12', '#19']}
-      - {tab: flow, beside: false}
+      - {more: flow, beside: false}
     hostGraph: true
   - name: a window too narrow for both lists it under
     width: 915
     steps:
+      - {more: effort}
       - {pick: src/activity/repository.ts, beside: false, drawnWidth: 915, turns: ['#1', '#7', '#12', '#19']}
   - name: picking the same mark again lets it go
     steps:
+      - {more: effort}
       - {pick: src/activity/repository.ts, rail: 4 of 28 match}
       - {pick: src/activity/repository.ts, facts: null, rail: null}
   - name: a turn of the pick opens there
     steps:
-      - {tab: tools, pick: pnpm test, facts: 'pnpm test ran 3 times, 1 failed', turns: ['#18', '#20', '#23']}
+      - {more: tools}
+      - {pick: pnpm test, facts: 'pnpm test ran 3 times, 1 failed', turns: ['#18', '#20', '#23']}
       - {turn: '#20', list: true, reading: 46}
   - name: opening them on a part of a session reads the rest first
     loaded: true
@@ -185,4 +201,5 @@ graphs:
     loaded: true
     whole: ready
     steps:
-      - {drawn: true, note: null, says: 'export.ts was touched in prompts lasting 10m 20s, the longest of any file.', pick: src/activity/repository.ts, rail: 4 of 28 match}
+      - {more: effort, drawn: true, note: null, says: 'export.ts was touched in prompts lasting 10m 20s, the longest of any file.'}
+      - {pick: src/activity/repository.ts, rail: 4 of 28 match}

@@ -21,9 +21,11 @@ requiredCaseNames:
   - source on a user turn opens its command
   - source on a system turn opens its command
   - a tab without filters has no filters rail
+  - the closed filters rail says when a filter is on
   - the stylesheet keeps labels whole and lines unclipped
 
 requiredMutationNames:
+  - the closed filters rail hides its count
   - an edit counts its net change
   - a task counts its net change
   - thinking abbreviates words
@@ -34,6 +36,11 @@ requiredMutationNames:
   - a long diff line is clipped
   - touch screens keep the key hints
 mutations:
+  - name: the closed filters rail hides its count
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "<span className=\"txn-rail-strip-label\">filters{filtersActive > 0 ?"
+    replace: "<span className=\"txn-rail-strip-label\">filters{false ?"
+    expectedDiagnostic: "the closed filters rail says when a filter is on"
   - name: an edit counts its net change
     file: src/ui/transcript/adapter.parse.js
     find: "result = { spans, adds, dels }"
@@ -66,7 +73,7 @@ mutations:
     expectedDiagnostic: "a last crumb with an href is a link: crumbs"
   - name: every tab keeps the filters rail
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "  const tabHasFilters = (tab === 'trace' && !graphsShown) || tab === 'highlights'"
+    find: "  const tabHasFilters = (tab === TranscriptTab.Trace && !graphsShown) || tab === TranscriptTab.Highlights"
     replace: "  const tabHasFilters = true"
     expectedDiagnostic: "a tab without filters has no filters rail: diffs"
   - name: a long diff line is clipped

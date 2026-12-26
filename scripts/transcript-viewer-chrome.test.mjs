@@ -23,7 +23,7 @@ const CONTROLS = {
   'host-actions': (root) => root.querySelector('.txn-actions [data-host-action]'),
   'share-menu': (root) => [...root.querySelectorAll('.txn-actions .menu-trigger')].find((node) => node.textContent.trim().startsWith('share')),
   'more-menu': (root) => root.querySelector('.txn-actions .menu-trigger[aria-label="more actions"]'),
-  'outcome-chip': (root) => root.querySelector('.txn-meta .chip.chip-ok, .txn-meta .chip.chip-warn, .txn-meta .chip.chip-err'),
+  'outcome-chip': (root) => root.querySelector('.txn-facts .chip.chip-ok, .txn-facts .chip.chip-warn, .txn-facts .chip.chip-err'),
   'search-trigger': (root) => root.querySelector('.txn-search-trigger'),
   'pull-request-slot': (root) => root.querySelector('.txn-header .txn-prs [data-host-prs]'),
 }
@@ -142,10 +142,10 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   for (const row of fixture.promptLabels) {
     const extra = row.absent ? { inputSubmissionCount: undefined } : { inputSubmissionCount: row.value }
     const mounted = await mount(viewer({}, extra))
-    const items = [...mounted.container.querySelectorAll('.txn-meta .metaitem')].map((node) => node.textContent.replace(/\s+/g, ' ').trim())
+    const items = [...mounted.container.querySelectorAll('.txn-facts .txn-fact')].map((node) => node.textContent.replace(/\s+/g, ' ').trim())
     if (row.expected === null) report.check(!items.some((text) => /prompt/.test(text)), `${row.name}: no prompt figure may show, received ${JSON.stringify(items)}`)
-    else report.check(items.includes(row.expected), `${row.name}: expected a meta item ${JSON.stringify(row.expected)}, received ${JSON.stringify(items)}`)
-    report.check(!items.some((text) => text.includes('input submission')), `${row.name}: the meta row must not say input submissions`)
+    else report.check(items.includes(row.expected), `${row.name}: expected a fact ${JSON.stringify(row.expected)}, received ${JSON.stringify(items)}`)
+    report.check(!items.some((text) => text.includes('input submission')), `${row.name}: the facts must not say input submissions`)
     await mounted.unmount()
   }
 })

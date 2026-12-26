@@ -47,9 +47,11 @@ export function DiffHunks({ hunks }) {
  * @param {object} props
  * @param {DiffEntryVM} [props.entry]
  * @param {boolean} [props.byTurn]      label by turn index instead of file path
- * @param {() => void} [props.onJump]
+ * @param {import('react').ReactNode} [props.label] what the row says in place of the path or the turn, when the heading above already says that one
+ * @param {boolean} [props.bare]        only the lines: the row above already names the file and its churn
+ * @param {() => void} [props.onJump]  omit it and there is no jump
  */
-export default function DiffEntryCard({ entry, byTurn = false, onJump }) {
+export default function DiffEntryCard({ entry, byTurn = false, label, bare = false, onJump }) {
   if (!entry) return null
   // A write (pure additions, no deletions) reads as a new file; otherwise an edit. The cooked
   // DiffEntryVM carries no tool name/kind, so classify off the diff shape itself.
@@ -58,16 +60,16 @@ export default function DiffEntryCard({ entry, byTurn = false, onJump }) {
   const Icon = isWrite ? FilePlus2 : Pencil
   return (
     <div className="txn-diffentry">
-      <div className="txn-de-head">
+      {!bare && <div className="txn-de-head">
         <Icon size={14} aria-hidden="true" />
-        <span className="mono txn-de-label">{byTurn ? `turn ${entry.turn}` : entry.path}</span>
+        <span className="mono txn-de-label">{label ?? (byTurn ? `turn ${entry.turn}` : entry.path)}</span>
         <span className="txn-churn tnum">
           <span className="txn-churn-add">+{entry.adds}</span> <span className="txn-churn-del">−{entry.dels}</span>
         </span>
-        <button type="button" className="txn-jump" onClick={onJump}>
+        {onJump && <button type="button" className="txn-jump" onClick={onJump}>
           jump to turn <ArrowRight size={14} aria-hidden="true" />
-        </button>
-      </div>
+        </button>}
+      </div>}
       <DiffHunks hunks={entry.hunks} />
     </div>
   )

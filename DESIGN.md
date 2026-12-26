@@ -780,9 +780,16 @@ row mounts no children, so its connector is not drawn.
   the host's: the tree never counts children itself.
 
 ### Transcript viewer (signature component)
-The reading view both apps embed (`TranscriptViewer`, fed only by `adaptTranscript`). A header whose
-title and meta chips leave once the trace scrolls while its breadcrumb and actions row stays pinned,
-with the tab strip, the condensed timeline header (provider and model in classic, then the timeline) and the turns bar.
+The reading view both apps embed (`TranscriptViewer`, fed only by `adaptTranscript`). The
+conversation comes first: above it stand only the title with one quiet line of facts, and the turns
+bar. The title and the facts leave once the trace scrolls; the breadcrumb and actions row stays
+pinned, and the timeline takes its place in the turns bar (the harness mark and model lead it in
+classic). The session's places are in the bottom bar: the transcript, its graphs, highlights and
+diffs, with files and annotations behind "more". Analytics never stand above the conversation. The
+overview is the first of the graphs, and a compact viewer also has it at the top of the transcript
+as one closed line that opens into a card and scrolls away. When only part of a session is loaded,
+that first line says how much is here, at every width, without a press. The filters rail starts
+closed, and its strip says how many filters are on.
 Role-accented turns, each led by an icon: user in teal, assistant in its provider's accent,
 sub-agents in mauve, system in `--ink-3`. Collapsible tool-call rows with tool icons, thinking blocks, unified diffs (rail, gutter,
 sign) and code blocks. Syntax highlighting renders structured output only

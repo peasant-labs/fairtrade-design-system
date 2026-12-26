@@ -1,28 +1,42 @@
-# The overview band and the search split, mounted through the real viewer over the demo's 28-prompt
-# session. `loaded` splits it into two pieces and hands the viewer the first; `whole` is the state of
-# the host's read of the rest.
+# The overview card, the line that says how much is loaded, and the search split, mounted through the
+# real viewer over the demo's 28-prompt session. `compact` is a phone-sized viewer: the transcript
+# starts with the overview as one closed line. A wide viewer has it only among the graphs
+# (transcript-graphs.yaml). `loaded` splits the session into two pieces and hands the viewer the first;
+# `whole` is the state of the host's read of the rest.
 overview:
-  - {name: a host that does not ask for it gets none, props: {}, text: null}
-  - name: a whole session shows its ending and its counts
-    props: {showOverview: true}
-    text: [how it ended, '#28b', Implemented bounded CSV streaming, '15', '7', '8', '2', 'planning #1–6', export.ts, 5 edits, pnpm test, 3 runs, '#18 failed', 3 others]
-  - name: next to the reader's other sessions it leaves out the commands
-    props: {showOverview: true, usual: [{key: time, label: time, at: 0.9, usualAt: 0.25, note: longer than 9 in 10}, {key: tokens, label: tokens, at: 0.7, usualAt: 0.35, note: 2× your usual}]}
-    text: [files edited most, export.ts, next to your other sessions, your usual, time, longer than 9 in 10, tokens, 2× your usual]
-    absent: [commands run, pnpm test]
-  - {name: with nothing to compare the commands stay, props: {showOverview: true, usual: null}, text: [files edited most, commands run], absent: [next to your other sessions]}
-  - {name: hidden it is one line, props: {showOverview: true, overviewOpen: false}, text: [overview, show], absent: [how it ended]}
-  - {name: zen is for reading only, props: {showOverview: true, zen: true}, text: null}
+  - {name: a host that does not ask for it gets none, compact: true, props: {}, text: null}
+  - {name: on a wide viewer the conversation comes first, props: {showOverview: true}, text: null}
+  - {name: on a phone it starts as one line, compact: true, props: {showOverview: true}, text: [overview, show], absent: [how it ended, files edited most]}
+  - name: opened it shows the ending and the counts
+    compact: true
+    props: {showOverview: true, overviewOpen: true}
+    text: [overview, hide, how it ended, '#28b', Implemented bounded CSV streaming, '15', '7', '8', '2', 'planning #1–6', export.ts, 5 edits, pnpm test, 3 runs, '#18 failed', 3 others, also recorded]
+  - {name: zen is for reading only, compact: true, props: {showOverview: true, zen: true}, text: null}
   - name: a part of a session states its size and no counts
     props: {showOverview: true}
     loaded: true
     whole: idle
     text: [30 of 69 turns are loaded., load the rest]
     absent: [how it ended, failed, export.ts]
+  - name: on a phone the size of the part needs no press
+    compact: true
+    props: {showOverview: true}
+    loaded: true
+    whole: idle
+    text: [30 of 69 turns are loaded., load the rest]
+    absent: [show, how it ended, export.ts]
   - {name: a read in progress says so, props: {showOverview: true}, loaded: true, whole: loading, text: [loading the rest…], absent: [how it ended]}
   - {name: a failed read can be tried again, props: {showOverview: true}, loaded: true, whole: failed, text: [could not load the rest., try again], absent: [how it ended]}
-  - {name: the whole copy fills it in, props: {showOverview: true}, loaded: true, whole: ready, text: [how it ended, '#28b', '15'], absent: [are loaded]}
+  - {name: with the rest here the line goes, props: {showOverview: true}, loaded: true, whole: ready, text: null}
+  - {name: on a phone the whole copy fills it in, compact: true, props: {showOverview: true, overviewOpen: true}, loaded: true, whole: ready, text: [how it ended, '#28b', '15'], absent: [are loaded]}
   - {name: a part with no way to the rest shows nothing, props: {showOverview: true}, loaded: true, text: null}
+
+# The card on a phone starts closed. After `presses` on it the reader goes through the views in `away`
+# and back: it is as they left it.
+keeps:
+  - {name: a card nobody opened stays closed, presses: 0, away: [highlights], open: false}
+  - {name: an opened card stays open in other tabs, presses: 1, away: [highlights, diffs, graph], open: true}
+  - {name: a card that was closed again stays closed, presses: 2, away: [files], open: false}
 
 # Each step presses or types, then states what the reader sees. count is the figure beside the field.
 search:

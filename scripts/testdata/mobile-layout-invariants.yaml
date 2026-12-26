@@ -53,15 +53,13 @@ invariants:
       - "-webkit-box-orient: vertical;"
       - "-webkit-line-clamp: 2;"
       - "overflow-wrap: anywhere;"
-  - id: txn-meta-scrolls-on-mobile
+  - id: txn-facts-wrap-on-mobile
     file: src/index.css
     description: >-
-      Metadata stays on one sideways-scrolling line below the md breakpoint (width < 768px), each
-      item whole. Wrapped, the chips stacked into a block that nearly doubled the header height.
+      The facts under the title wrap below the md breakpoint (width < 768px) instead of scrolling
+      sideways, so none of them starts past the edge. There are only three; the rest are in the overview.
     mustContainAll:
-      - ".txn-meta {\n    flex-wrap: nowrap;"
-      - "overflow-x: auto;"
-      - ".txn-meta > * { white-space: nowrap; }"
+      - ".txn-facts-line { display: flex; flex-wrap: wrap;"
   - id: txn-derived-crumb-leaves-the-phone
     file: src/index.css
     description: >-
@@ -69,19 +67,18 @@ invariants:
       h1 and leaves. A host's own trail stays: it carries routes the title cannot.
     mustContainAll:
       - ".txn-crumb-derived { display: none; }"
-  - id: txn-meta-keyboard-scroll-region
+  - id: txn-facts-are-named
     file: src/ui/transcript/TranscriptViewer.jsx
-    description: The metadata row is focusable and named for keyboard and screen-reader users.
+    description: The facts are a named group for screen-reader users.
     mustContainAll:
-      - '<div className="txn-meta chips"'
-      - 'tabIndex={0} role="region" aria-label="session metadata"'
+      - "<div className={'txn-facts' + (factsInBar ? ' txn-facts-bar' : '')} role=\"group\" aria-label=\"about this session\">"
   - id: txn-tabs-scroll-on-mobile
     file: src/index.css
     description: >-
       Session tabs remain a single sideways-scrollable row below the md breakpoint (width < 768px),
       and the row fades at its end so a cut tab reads as more to scroll to.
     mustContainAll:
-      - ".txn-tabs { gap: var(--sp-4); flex-wrap: nowrap; overflow-x: auto; padding-right: var(--sp-6); mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--sp-6)), transparent); }"
+      - ".txn-tabs { gap: var(--sp-3); flex-wrap: nowrap; overflow-x: auto; padding-right: var(--sp-2); mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--sp-2)), transparent); }"
   - id: txn-tabs-keyboard-navigation
     file: src/ui/transcript/TranscriptViewer.jsx
     description: Session views keep a named tablist and keyboard tab navigation.
@@ -90,7 +87,7 @@ invariants:
       - 'role="tablist" aria-label="session views" onKeyDown={onTabKey}'
   - id: txn-trace-head-hidden-on-mobile
     file: src/index.css
-    description: the "N turns / list·graph toggle" bar leaves below the md breakpoint (width < 768px), so the reading stream gets the row instead.
+    description: the turns bar leaves below the md breakpoint (width < 768px), so the reading stream gets the row instead.
     mustContainAll:
       - ".txn-trace-head { display: none; }"
   - id: dialog-wide-sheet-on-mobile

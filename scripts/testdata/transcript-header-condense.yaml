@@ -3,12 +3,15 @@
 # reproduce the release guard: the header hides only while the stream keeps more than
 # threshold + slack of overflow after the header's own height is released to it.
 # condensedHeaderHeight is the breadcrumb + actions row the condensed header keeps.
-# steps: scroll:<offset> | tab:<id> | view:<list|graph> | focus:header | blur
+# viewer: wide keeps the timeline in the turns bar, so pinning it costs no height; phone pins it in a
+# line of its own above the stream, whose height the release guard has to count.
+# steps: scroll:<offset> | open:<trace|files|diffs|highlights|annotations|graph> | focus:header | blur
 # expectedCondensedTrail / expectedStickyTrail record the root state after EVERY step;
 # the sticky trail is the rendered pinned scrubber, so it is false whenever the trace
 # list itself is not mounted (another tab, graph view).
 cases:
   - name: scrolling the trace past the threshold hides the session header
+    viewer: wide
     turns: 6
     scrollHeight: 3000
     clientHeight: 600
@@ -18,6 +21,7 @@ cases:
     expectedCondensedTrail: [true]
     expectedStickyTrail: [true]
   - name: scrolling under the threshold keeps the session header
+    viewer: wide
     turns: 6
     scrollHeight: 3000
     clientHeight: 600
@@ -27,6 +31,7 @@ cases:
     expectedCondensedTrail: [false]
     expectedStickyTrail: [false]
   - name: exactly the threshold keeps the session header
+    viewer: wide
     turns: 6
     scrollHeight: 3000
     clientHeight: 600
@@ -36,6 +41,7 @@ cases:
     expectedCondensedTrail: [false]
     expectedStickyTrail: [false]
   - name: short overflow pins the scrubber but keeps the session header
+    viewer: wide
     turns: 6
     scrollHeight: 800
     clientHeight: 600
@@ -45,6 +51,7 @@ cases:
     expectedCondensedTrail: [false, false, false, false]
     expectedStickyTrail: [true, true, true, false]
   - name: overflow just past the release slack hides the session header
+    viewer: wide
     turns: 6
     scrollHeight: 811
     clientHeight: 600
@@ -54,6 +61,7 @@ cases:
     expectedCondensedTrail: [true]
     expectedStickyTrail: [true]
   - name: overflow exactly at the release slack keeps the session header
+    viewer: wide
     turns: 6
     scrollHeight: 810
     clientHeight: 600
@@ -63,6 +71,7 @@ cases:
     expectedCondensedTrail: [false]
     expectedStickyTrail: [true]
   - name: scrolling back to the top restores the session header
+    viewer: wide
     turns: 6
     scrollHeight: 3000
     clientHeight: 600
@@ -72,6 +81,7 @@ cases:
     expectedCondensedTrail: [true, false]
     expectedStickyTrail: [true, false]
   - name: focus inside the session header keeps it visible while scrolling
+    viewer: wide
     turns: 6
     scrollHeight: 3000
     clientHeight: 600
@@ -81,42 +91,47 @@ cases:
     expectedCondensedTrail: [false, false, false, true]
     expectedStickyTrail: [false, true, true, true]
   - name: leaving the full trace tab restores the session header
+    viewer: wide
     turns: 6
     scrollHeight: 3000
     clientHeight: 600
     headerHeight: 130
     condensedHeaderHeight: 45
-    steps: [scroll:120, tab:files]
+    steps: [scroll:120, open:files]
     expectedCondensedTrail: [true, false]
     expectedStickyTrail: [true, false]
   - name: returning to the full trace re-derives the header from the fresh scroller
+    viewer: wide
     turns: 6
     scrollHeight: 3000
     clientHeight: 600
     headerHeight: 130
     condensedHeaderHeight: 45
-    steps: [scroll:120, tab:files, tab:trace, scroll:130]
+    steps: [scroll:120, open:files, open:trace, scroll:130]
     expectedCondensedTrail: [true, false, true, true]
     expectedStickyTrail: [true, false, true, true]
   - name: graph view restores the session header
+    viewer: wide
     turns: 6
     scrollHeight: 3000
     clientHeight: 600
     headerHeight: 130
     condensedHeaderHeight: 45
-    steps: [scroll:120, view:graph]
+    steps: [scroll:120, open:graph]
     expectedCondensedTrail: [true, false]
     expectedStickyTrail: [true, false]
   - name: returning to list view from graph restores the reading position and the condensed header
+    viewer: wide
     turns: 6
     scrollHeight: 3000
     clientHeight: 600
     headerHeight: 130
     condensedHeaderHeight: 45
-    steps: [scroll:120, view:graph, view:list]
+    steps: [scroll:120, open:graph, open:trace]
     expectedCondensedTrail: [true, false, true]
     expectedStickyTrail: [true, false, true]
   - name: short overflow past release slack stays condensed across subsequent scrolls
+    viewer: wide
     turns: 2
     scrollHeight: 811
     clientHeight: 600
@@ -125,3 +140,13 @@ cases:
     steps: [scroll:120, scroll:130, scroll:140, scroll:72, scroll:0]
     expectedCondensedTrail: [true, true, true, true, false]
     expectedStickyTrail: [true, true, true, true, false]
+  - name: a phone's own timeline line does not hide the header of a short session
+    viewer: phone
+    turns: 6
+    scrollHeight: 800
+    clientHeight: 600
+    headerHeight: 130
+    condensedHeaderHeight: 45
+    steps: [scroll:120, scroll:130, scroll:140, scroll:0]
+    expectedCondensedTrail: [false, false, false, false]
+    expectedStickyTrail: [true, true, true, false]

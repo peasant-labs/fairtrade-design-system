@@ -1,15 +1,20 @@
 requiredOverviewNames:
   - a host that does not ask for it gets none
-  - a whole session shows its ending and its counts
-  - next to the reader's other sessions it leaves out the commands
-  - with nothing to compare the commands stay
-  - hidden it is one line
+  - on a wide viewer the conversation comes first
+  - on a phone it starts as one line
+  - opened it shows the ending and the counts
   - zen is for reading only
   - a part of a session states its size and no counts
+  - on a phone the size of the part needs no press
   - a read in progress says so
   - a failed read can be tried again
-  - the whole copy fills it in
+  - with the rest here the line goes
+  - on a phone the whole copy fills it in
   - a part with no way to the rest shows nothing
+requiredKeepNames:
+  - a card nobody opened stays closed
+  - an opened card stays open in other tabs
+  - a card that was closed again stays closed
 requiredSearchNames:
   - a positioned part finds each turn once, at its own place
   - a host that cannot bring turns in says what is searched
@@ -29,6 +34,7 @@ requiredSearchNames:
   - a loaded part says it is a part
   - a match past the loaded part asks for its turns
 requiredMutationNames:
+  - the card starts open
   - the whole copy keeps its own indexes
   - a part is shown as the whole
   - the list ignores the kind
@@ -41,6 +47,11 @@ requiredMutationNames:
   - Shift and Enter goes forward
   - the page takes a key of an input method
 mutations:
+  - name: the card starts open
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "useControllable(overviewOpenProp, onOverviewOpenChange, false)"
+    replace: "useControllable(overviewOpenProp, onOverviewOpenChange, true)"
+    expectedDiagnostic: "on a phone it starts as one line"
   - name: Shift and Enter goes forward
     file: src/ui/transcript/SearchPanel.jsx
     find: "onMove(event.shiftKey ? -1 : 1)"
@@ -80,7 +91,7 @@ mutations:
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "insight={partial ? null : insight}"
     replace: "insight={insight}"
-    expectedDiagnostic: "a part of a session states its size and no counts"
+    expectedDiagnostic: "on a phone the size of the part needs no press"
   - name: the list ignores the kind
     file: src/ui/transcript/TranscriptViewer.jsx
     find: "matchesOfKind(allMatches, activeKind)"

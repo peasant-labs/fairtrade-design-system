@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadDenseTypeFixtures } from '../dense-type-fixtures.mjs'
+import { openFilters } from './places.mjs'
 import { AssetKind, assertServedBuild } from './served-build.mjs'
 
 const spec = loadDenseTypeFixtures()
@@ -135,6 +136,7 @@ test('dense text, reflow and disclosure on the built product', async ({ page }, 
       expect(await page.locator('html').getAttribute('data-theme')).toBe(theme)
       await assertServedBuild(page, { markers: { [AssetKind.Stylesheet]: ['txn-turn-disclosure'] } })
       for (const row of rows) {
+        if (row.filters) await openFilters(page, page.locator('#inuse'))
         expect(await page.evaluate(inspect, { row }), `${row.name} at ${width}/${theme}`).toEqual([])
         expect((await page.evaluate(inspect, { row, mutation: true })).length, row.mutation).toBeGreaterThan(0)
         if (row.name === 'adjacent transcript paragraphs') {

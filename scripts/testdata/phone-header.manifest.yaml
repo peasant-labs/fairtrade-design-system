@@ -4,4 +4,5 @@ requiredCaseNames:
   - the search trigger keeps beside the tab strip
   - the derived trail leaves the phone header
   - the ledger phone drops its rails chrome
+  - the menu button says a filter is on
   - the analytics sections are one strip

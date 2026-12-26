@@ -33,7 +33,7 @@ import {
   zPositionedWindow,
   zTranscriptContentHeader,
 } from '@peasant-labs/schema'
-import { assertExactNames, loadFixturePair, withMountedSource, click, createReport } from './mounted-parts.mjs'
+import { assertExactNames, loadFixturePair, withMountedSource, click, createReport, openView } from './mounted-parts.mjs'
 
 const NUMBERING = 'scripts/testdata/transcript-positioned-numbering.yaml'
 const NUMBERING_MANIFEST = 'scripts/testdata/transcript-positioned-numbering.manifest.yaml'
@@ -447,7 +447,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         const okLinks = links.includes('copy link to turn 9a') && links.includes('copy link to turn 10')
         const okRail = JSON.stringify(railLabels()) === JSON.stringify(['#9a', '#10'])
         const okBoundary = presentation === Presentation.Ledger ? boundaryChip === null : boundaryChip === 'user turn 10'
-        await view.act(() => click(window, view.container.querySelector('[role="tab"][id$="-annotations"]')))
+        await openView(window, view, 'annotations')
         const annoTurn = view.container.querySelector('.txn-anno-turn')?.textContent ?? ''
         // the rail beside every tab is the user turns
         const okAnnos = annoTurn.startsWith('turn 9a') && JSON.stringify(railLabels()) === JSON.stringify(['#9a', '#10'])

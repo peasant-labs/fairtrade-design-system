@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { JSDOM } from 'jsdom'
 import react from '@vitejs/plugin-react'
 import { createServer } from 'vite'
+import { findView } from './mounted-parts.mjs'
 import { FAIRTRADE_VITE_CACHE_DIR } from './vite-cache-dir.mjs'
 import YAML from 'yaml'
 
@@ -78,7 +79,7 @@ function loadRenderFixtures(manifestText = manifestSource, casesText = casesSour
   const returnCases = root.returnCases.map((row, index) => {
     if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error(`source render return case ${index} must be an object`)
     exactFields(row, returnCaseFields, `source render return case ${index}`)
-    const actions = ['files-edited-diffs-trace-tab', 'files-readonly-active-trace-tab', 'files-readonly-highlights-active-trace-tab', 'diffs-trace-tab', 'highlights-trace-tab', 'initial-alternate-trace-tab', 'keyboard-highlights-trace-tab', 'search-trace-tab', 'external-controlled-rerender', 'session-change-discard']
+    const actions = ['files-edited-diffs-trace-tab', 'files-readonly-active-trace-tab', 'files-readonly-highlights-active-trace-tab', 'diffs-trace-tab', 'highlights-trace-tab', 'initial-alternate-trace-tab', 'keyboard-diffs-trace-tab', 'search-trace-tab', 'external-controlled-rerender', 'session-change-discard']
     const readOnlyAction = row.action === 'files-readonly-active-trace-tab' || row.action === 'files-readonly-highlights-active-trace-tab'
     if (typeof row.name !== 'string' || row.name.length === 0 || !['top', 'turn'].includes(row.initialKind) || !Number.isSafeInteger(row.initialTurn) || !['trace', 'files', 'diffs'].includes(row.initialTab) || !['unmanaged', 'internal-controlled', 'external-controlled'].includes(row.controlMode) || !Number.isSafeInteger(row.sourceOffset) || row.sourceOffset < 0 || !['scroller', 'tab', 'turn-anchor'].includes(row.focusOrigin) || !actions.includes(row.action) || !['pointer', 'keyboard-enter', 'keyboard-space'].includes(row.fileActivation) || !Number.isSafeInteger(row.destinationTurn) || row.destinationTurn < -1 || (readOnlyAction ? row.destinationTurn < 0 : row.destinationTurn !== -1) || !Number.isSafeInteger(row.expectedScrollTop) || row.expectedScrollTop < 0 || !['scroller', 'tab', 'turn-anchor', 'search', 'none'].includes(row.expectedFocus) || typeof row.expectedContains !== 'string' || row.expectedContains.length === 0) throw new Error(`source render return case ${index} scalars are invalid`)
     if ((row.initialKind === 'turn') !== (row.initialTurn >= 0)) throw new Error(`source render return case ${index} has an invalid turn sentinel`)
@@ -192,7 +193,17 @@ try {
   }
 
   const tabButton = (container, tab) => [...container.querySelectorAll('[role="tab"]')].find((button) => button.textContent.trim().startsWith(tab === 'trace' ? 'full trace' : tab))
+  /* a view the bar has no room for is a row of the menu beside it */
+  const placeOf = async (container, tab) => {
+    if (tabButton(container, tab)) return tabButton(container, tab)
+    await act(async () => { container.querySelector('.txn-foot-more .menu-trigger').dispatchEvent(new dom.window.MouseEvent('mousedown', { button: 0, bubbles: true })) })
+    // the menu needs a frame to move the focus; the jumps in these cases are measured without one
+    globalThis.requestAnimationFrame = (run) => setTimeout(run, 0)
+    try { return await findView(dom.window, { container, act }, tab) } finally { delete globalThis.requestAnimationFrame }
+  }
   const activeTab = (container) => {
+    const inMenu = container.querySelector('.txn-foot-more-here .menu-trigger')
+    if (inMenu) return inMenu.textContent.trim()
     const label = [...container.querySelectorAll('[role="tab"]')].find((button) => button.getAttribute('aria-selected') === 'true')?.textContent.trim().split(/\s+/)[0]
     return label === 'full' ? 'trace' : label
   }
@@ -324,7 +335,7 @@ try {
       assertNoDedicatedReturn()
 
       if (fixture.action === 'files-edited-diffs-trace-tab') {
-        await click(tabButton(container, 'files'), 'files tab', assertNoPrematureRestore)
+        await click(await placeOf(container, 'files'), 'files tab', assertNoPrematureRestore)
         observedTabs.push(activeTab(container))
         assertNoDedicatedReturn()
         await activate([...container.querySelectorAll('.txn-file-cell')].find((control) => control.textContent.includes('edited.ts')), fixture.fileActivation, 'edited file control')
@@ -333,7 +344,7 @@ try {
         await click(tabButton(container, 'trace'), 'full trace tab')
         observedTabs.push(activeTab(container))
       } else if (fixture.action === 'files-readonly-active-trace-tab' || fixture.action === 'files-readonly-highlights-active-trace-tab') {
-        await click(tabButton(container, 'files'), 'files tab', assertNoPrematureRestore)
+        await click(await placeOf(container, 'files'), 'files tab', assertNoPrematureRestore)
         observedTabs.push(activeTab(container))
         assertNoDedicatedReturn()
         const callbacksBeforeDestination = callbacks.length
@@ -351,7 +362,7 @@ try {
         await click(tabButton(container, 'trace'), 'active full trace tab')
         observedTabs.push(activeTab(container))
       } else if (fixture.action === 'diffs-trace-tab') {
-        await click(tabButton(container, 'diffs'), 'diffs tab', assertNoPrematureRestore)
+        await click(await placeOf(container, 'diffs'), 'diffs tab', assertNoPrematureRestore)
         observedTabs.push(activeTab(container))
         assertNoDedicatedReturn()
         // The trace tab persists while the panel is unmounted. Remove its
@@ -368,14 +379,14 @@ try {
       } else if (fixture.action === 'initial-alternate-trace-tab') {
         await click(tabButton(container, 'trace'), 'full trace tab')
         observedTabs.push(activeTab(container))
-      } else if (fixture.action === 'keyboard-highlights-trace-tab') {
+      } else if (fixture.action === 'keyboard-diffs-trace-tab') {
         await keyDown(tabButton(container, 'trace'), 'ArrowLeft', 'full trace tab')
         observedTabs.push(activeTab(container))
         assertNoDedicatedReturn()
-        await keyDown(tabButton(container, 'highlights'), 'ArrowRight', 'highlights tab')
+        await keyDown(tabButton(container, 'diffs'), 'ArrowRight', 'diffs tab')
         observedTabs.push(activeTab(container))
       } else if (fixture.action === 'search-trace-tab') {
-        await click(tabButton(container, 'files'), 'files tab', assertNoPrematureRestore)
+        await click(await placeOf(container, 'files'), 'files tab', assertNoPrematureRestore)
         observedTabs.push(activeTab(container))
         assertNoDedicatedReturn()
         await act(async () => {

@@ -34,8 +34,10 @@ requiredLabelNames:
   - four digit prompts
 requiredGraphNames:
   - a host that does not ask for them keeps its own graph
-  - every view is a tab, and the host's graph is the last one
-  - without a host graph there is no flow tab
+  - the overview is the first of them, and the rest wait behind more graphs
+  - next to the reader's other sessions the commands stay too
+  - with nothing to compare it says nothing of it
+  - without a host graph there is no flow, and without the overview over time is first
   - a pick lists its turns, narrows the rail and opens the transcript
   - a wide window lists the pick beside the drawing
   - a window too narrow for both lists it under

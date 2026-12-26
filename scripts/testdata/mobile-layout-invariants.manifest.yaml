@@ -3,9 +3,9 @@ requiredNames:
   - cg-older-fills-container
   - pgn-edge-contains-its-hidden-label
   - txn-title-clamps-on-mobile
-  - txn-meta-scrolls-on-mobile
+  - txn-facts-wrap-on-mobile
   - txn-derived-crumb-leaves-the-phone
-  - txn-meta-keyboard-scroll-region
+  - txn-facts-are-named
   - srow-text-stacks-on-mobile
   - srow-action-drops-on-mobile
   - gmp-navigator-disclosure-on-the-name-line

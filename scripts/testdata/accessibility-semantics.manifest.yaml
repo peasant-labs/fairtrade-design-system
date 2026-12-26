@@ -30,9 +30,8 @@ requiredCaseNames:
   - relationship actions have distinct names
   - usage scope is a label not a heading
   - phase is a navigable heading
-  - metadata is keyboard reachable
+  - the facts are a named group
   - tab names its panel
-  - author help has a tap trigger
   - settings share one save announcement
   - settings announce the edited row
 requiredMutationNames:
@@ -59,9 +58,8 @@ requiredMutationNames:
   - relationships regain identical names
   - usage label regains heading
   - phase loses heading
-  - metadata loses keyboard access
+  - the facts lose their name
   - tab loses panel link
-  - author loses help trigger
   - settings regain per-row regions
   - settings lose save announcement
 mutations:
@@ -88,8 +86,7 @@ mutations:
   - {name: relationships regain identical names, file: src/ui/transcript/TranscriptContext.jsx, find: '{relation.action}', replace: 'open current session', expectedDiagnostic: relationship actions have distinct names}
   - {name: usage label regains heading, file: src/ui/transcript/UsageDisclosure.jsx, find: '<p className="txn-usage-scope-label">{scope.scope} <span className="tnum">{scope.ownerCount}</span> {scope.ownerCount === 1 ? ''owner'' : ''owners''}</p>', replace: '<h3>{scope.scope}</h3>', expectedDiagnostic: usage scope is a label not a heading}
   - {name: phase loses heading, file: src/ui/transcript/TranscriptViewer.jsx, find: '<Heading className="lbl"><Icon size={14} aria-hidden="true" /> {phase.label}</Heading>', replace: '<span className="lbl">{phase.label}</span>', expectedDiagnostic: phase is a navigable heading}
-  - {name: metadata loses keyboard access, file: src/ui/transcript/TranscriptViewer.jsx, find: 'className="txn-meta chips" tabIndex={0}', replace: 'className="txn-meta chips" tabIndex={-1}', expectedDiagnostic: metadata is keyboard reachable}
+  - {name: the facts lose their name, file: src/ui/transcript/TranscriptViewer.jsx, find: ' role="group" aria-label="about this session"', replace: ' role="group"', expectedDiagnostic: the facts are a named group}
   - {name: tab loses panel link, file: src/ui/transcript/TranscriptViewer.jsx, find: 'aria-controls={`${tabsId}-panel`}', replace: '', expectedDiagnostic: tab names its panel}
-  - {name: author loses help trigger, file: src/ui/transcript/TranscriptViewer.jsx, find: '<Term className="metaitem" def="git author"><User size={14} aria-hidden="true" /> {session.git.author}</Term>', replace: '<span className="metaitem">{session.git.author}</span>', expectedDiagnostic: author help has a tap trigger}
   - {name: settings regain per-row regions, file: src/ui/Settings.jsx, find: 'aria-live={announce ? undefined : ''polite''}', replace: 'aria-live="polite"', expectedDiagnostic: settings share one save announcement}
   - {name: settings lose save announcement, file: src/ui/Settings.jsx, find: "status === 'pending' || status === 'settled'", replace: "status === 'pending'", expectedDiagnostic: settings announce the edited row}

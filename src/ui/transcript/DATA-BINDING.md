@@ -96,8 +96,8 @@ rows itself.
 map for host Back restoration. Default is closed. Hosts scope that saved map to the session.
 Earlier turns deliberately do not invoke legacy numeric main-turn label/copy-link callbacks.
 
-`session.inputSubmissionCount` preserves optional presence exactly. The header meta row labels it
-`prompts` (`prompt` for exactly one); omitted displays `unknown`, present zero displays `0`.
+`session.inputSubmissionCount` preserves optional presence exactly. The overview labels it (the facts line does when there is no overview)
+`prompts` (`prompt` for exactly one); omitted shows nothing, present zero shows `0`.
 Helper-group rows keep their own `input submissions` wording. Filtering, expanding and navigation
 never recount it. `session.turnCount` remains the producer's main-record count,
 and helper-thread counts remain the independent saved-identity metric. Normalized evidence also
@@ -125,9 +125,9 @@ the rest; each default keeps the long-standing header.
 | `showOutcome` | `true` | renders the outcome chip when `session.outcome` is present. `false` hides it without touching the cooked outcome. |
 | `showSearchTrigger` | `false` | renders a `search transcript` button with its `⌘F` hint at the end of the session views in the bottom bar. It opens the search bar exactly as the shortcut does, and it stays when `showTail` is `false`. |
 | `footer` | omitted | `{ hints, progress }`, both off by default. `hints` renders the `⌘f search, j/k step turns` line, without its search half when `showSearchTrigger` puts that key on a button, and `progress` the visible-turn position counter, in the bottom bar beside the session views. A host opts in per part. The hint leaves a coarse pointer below the phone breakpoint, since it names keys a touch screen does not have; the counter exists only on the trace view in list mode. |
-| `pullRequests` | omitted | a host node rendered under the meta row. The host owns the list, its data and any "show all" control; the composite renders nothing when it is omitted and hides it with the title while the header is condensed. |
-| `showOverview` | `false` | a full-width band above the rails: how the session ended, its counts, its steps and its files. It scrolls away before the transcript moves. `overviewOpen` and `onOverviewOpenChange` control its hide and show. |
-| `showGraphs` | `false` | the graph view becomes `graphs`: seven drawings of the session, each worked out in the page. The host's `graphSlot` stays as the last tab. |
+| `pullRequests` | omitted | a host node rendered on the facts line. The host owns the list, its data and any "show all" control; the composite renders nothing when it is omitted and hides it with the title while the header is condensed. |
+| `showOverview` | `false` | how the session ended, its counts, its steps, its files and what was recorded about it. With `showGraphs` it is the first of the graphs, at every width. A compact viewer also has it as the first item of the transcript, a card that starts as one closed line and scrolls away with the turns; `overviewOpen` and `onOverviewOpenChange` control that card. While a host has loaded part of the session (`wholeDocument`), the first item at every width is instead the line that says how much is here, with its way to the rest. The model, the tokens and the counts then live in the overview; without `showOverview` they stay on the facts line under the title. |
+| `showGraphs` | `false` | the graph view becomes `graphs`, a place in the bottom bar: the overview (with `showOverview`) and `over time` as tabs, and the other drawings of the session behind `more graphs`, each worked out in the page. The host's `graphSlot` stays as the last of them, `flow`. |
 | `wholeDocument` | omitted | `{ status, viewModel, load }` for a host that loads a session in parts. The graphs call `load` when they open; until it is ready, search, the overview and the graphs state what they cover. |
 | `notes` | omitted | the notes margin, below. |
 

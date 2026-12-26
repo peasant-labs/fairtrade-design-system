@@ -220,14 +220,21 @@ const app = async (i) => {
   await pause(500)
 }
 
-/* transcript top tab strip: select a tab by its visible label (highlights / full trace / diffs /
-   files / annotations). matches on a label substring so the count badge text is tolerated. */
+/* the session views in the bottom bar: select one by its visible label (full trace / graphs /
+   highlights / diffs), or from the menu beside them (files / annotations). matches on a label
+   substring so the count beside it is tolerated. */
 const txnTab = async (label) => {
-  const found = await page.evaluate((label) => {
-    const b = [...document.querySelectorAll('.txn-tab')].find((x) => x.textContent.toLowerCase().includes(label))
+  const pick = (selector) => page.evaluate((selector, label) => {
+    const b = [...document.querySelectorAll(selector)].find((x) => x.textContent.toLowerCase().includes(label))
     if (!b) return false
     b.click(); return true
-  }, label)
+  }, selector, label)
+  let found = await pick('.txn-tab')
+  if (!found) {
+    await page.evaluate(() => document.querySelector('.txn-foot-more .menu-trigger')?.click())
+    await pause(100)
+    found = await pick('.txn-foot-more [role="menuitem"]')
+  }
   if (!found) {
     await browser.close()
     throw new Error(
@@ -255,27 +262,6 @@ const txnTab = async (label) => {
   if (!settled) await pause(450) // fallback if aria-selected never flips (shouldn't happen)
 }
 
-/* the trace-view list/graph segmented control (.txn-viewtoggle .bs-seg-opt) */
-const txnViewMode = async (mode) => {
-  const found = await page.evaluate((mode) => {
-    const b = [...document.querySelectorAll('.txn-viewtoggle .bs-seg-opt')].find((x) => x.textContent.toLowerCase().includes(mode))
-    if (!b) return false
-    b.click(); return true
-  }, mode)
-  if (!found) {
-    await browser.close()
-    throw new Error(
-      `ERROR [shootdemo.mjs] View-mode button not found.\n` +
-      `  What failed: no .txn-viewtoggle .bs-seg-opt button matching "${mode}" was found.\n` +
-      `  Why: the view-mode toggle only renders on the "full trace" tab in list context.\n` +
-      `  Where: shootdemo.mjs, txnViewMode("${mode}").\n` +
-      `  Means: the subsequent shot would capture the wrong view.\n` +
-      `  Fix: ensure txnTab("full trace") runs successfully before txnViewMode().`
-    )
-  }
-  await pause(450)
-}
-
 /* scroll the transcript stream past the sticky threshold so the condensed timeline header reveals.
    HARD-FAILS if the timeline does not mount — post-lift absence would corrupt the gate. */
 const revealTimeline = async () => {
@@ -292,22 +278,22 @@ const revealTimeline = async () => {
     throw new Error(
       `ERROR [shootdemo.mjs] .txn-stream not found — cannot reveal timeline.\n` +
       `  What failed: the trace stream container is absent from the DOM.\n` +
-      `  Why: the "full trace" tab may not be active, or the list view-mode is not selected.\n` +
+      `  Why: the "full trace" tab may not be active.\n` +
       `  Where: shootdemo.mjs, revealTimeline().\n` +
       `  Means: the txn-timeline surface cannot be captured.\n` +
-      `  Fix: ensure txnTab("full trace") + txnViewMode("list") run before revealTimeline().`
+      `  Fix: ensure txnTab("full trace") runs before revealTimeline().`
     )
   }
-  /* poll until React state update renders .txn-sticky .txn-minimap (onScroll -> setSticky -> re-render) */
-  const timelineEl = await waitFor('.txn-sticky .txn-minimap', 'txn-timeline', 2000).catch(() => null)
+  /* poll until React state update renders .txn-trace .txn-minimap (onScroll -> setSticky -> re-render) */
+  const timelineEl = await waitFor('.txn-trace .txn-minimap', 'txn-timeline', 2000).catch(() => null)
   if (!timelineEl) {
     await browser.close()
     throw new Error(
-      `ERROR [shootdemo.mjs] .txn-sticky .txn-minimap did not mount after scrolling the stream.\n` +
+      `ERROR [shootdemo.mjs] .txn-trace .txn-minimap did not mount after scrolling the stream.\n` +
       `  What failed: React's sticky/timeline state did not activate within 2 s.\n` +
       `  Why: the stream may be too short to scroll past the 56px sticky threshold, or\n` +
       `       reduce-motion prevented the scroll from registering.\n` +
-      `  Where: shootdemo.mjs, revealTimeline() — .txn-sticky .txn-minimap poll.\n` +
+      `  Where: shootdemo.mjs, revealTimeline() — .txn-trace .txn-minimap poll.\n` +
       `  Means: the txn-timeline baseline would be missing, so the post-refactor pre/post diff\n` +
       `       would vacuously pass (no baseline to diff against).\n` +
       `  Fix: confirm the fixture has enough turns to fill the scroll container, or increase\n` +
@@ -329,7 +315,7 @@ const resetScroll = async () => {
     return new Promise((resolve) => {
       let n = 0
       const check = () => {
-        if (!document.querySelector('.txn-sticky')) { resolve(true); return }
+        if (!document.querySelector('.txn-trace-pinned')) { resolve(true); return }
         if (++n > 40) { resolve(false); return }
         setTimeout(check, 25)
       }
@@ -356,7 +342,7 @@ const openLabelPopover = async () => {
       `  Why: the "full trace" tab may not be active, or a turn with a label button is not visible.\n` +
       `  Where: shootdemo.mjs, openLabelPopover().\n` +
       `  Means: the txn-label-popover surface cannot be captured.\n` +
-      `  Fix: ensure txnTab("full trace") + txnViewMode("list") run before openLabelPopover().`
+      `  Fix: ensure txnTab("full trace") runs before openLabelPopover().`
     )
   }
   const popEl = await waitFor('.txn-label-pop', 'txn-label-popover', 2000).catch(() => null)
@@ -381,6 +367,9 @@ const closeLabelPopover = async () => {
 /* flip the "expand all tool calls" view switch (right filters rail) so every tool body — and thus
    every per-kind tool renderer present in the fixtures — paints in the trace canvas. */
 const expandAllTools = async () => {
+  // the filters rail starts closed on a computer
+  await page.evaluate(() => document.querySelector('.txn-rail-strip-right .txn-rail-reopen')?.click())
+  await pause(450)
   const found = await page.evaluate(() => {
     const sw = [...document.querySelectorAll('.txn-viewsw')].find((x) => x.textContent.toLowerCase().includes('expand all'))
     if (!sw) return false
@@ -420,14 +409,13 @@ await shot('txn-scorecard', '.txn-scorecard')  // just the scorecard sub-region
    expand all tool calls first so every tool body renders, then capture the WHOLE stream (shotTall grows
    the viewport so every turn — including the nested subagent turn and each tool renderer — is in frame). */
 await txnTab('full trace')
-await txnViewMode('list')
 await expandAllTools()
 await shotTall('txn-trace-canvas')
 
-/* timeline: clip the .txn-sticky .txn-minimap element directly so it's distinct from the rails whole-app shot.
+/* timeline: clip the .txn-trace .txn-minimap element directly so it's distinct from the rails whole-app shot.
    then reset scroll to stable top before the rails capture. */
 await revealTimeline()
-await shot('txn-timeline', '.txn-sticky .txn-minimap')
+await shot('txn-timeline', '.txn-trace .txn-minimap')
 
 await resetScroll()
 await shot('txn-rails') // full .txn-app: left outline rail + right filters rail at scroll-top
@@ -437,9 +425,9 @@ await openLabelPopover()
 await shot('txn-label-popover')
 await closeLabelPopover()
 
-/* trajectory graph view-mode */
-await txnViewMode('graph'); await shot('txn-graph')
-await txnViewMode('list')
+/* the graphs */
+await txnTab('graph'); await shot('txn-graph')
+await txnTab('full trace')
 
 /* remaining tabs */
 await txnTab('diffs'); await shot('txn-diffs')

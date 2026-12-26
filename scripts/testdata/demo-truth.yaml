@@ -29,6 +29,8 @@ cases:
   - name: transcript counts use lowercase k
     module: /src/mockups/inuse/TranscriptApp.jsx
     component: default
+    # the classic reading has no overview, so its facts line holds the tokens
+    query: ?transcript=classic
     probes:
       - {selector: '.txn-app', text: 18.4k tokens}
   - name: village counts use lowercase k

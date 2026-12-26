@@ -31,12 +31,15 @@
 /* ── primitive view-state value types ────────────────────────────────────────── */
 
 /**
- * The five session views. `highlights` is backed by `vm.highlights`; the rest
- * read their cooked slices off the same `TranscriptViewModel`.
- * @typedef {'highlights' | 'trace' | 'diffs' | 'files' | 'annotations'} TranscriptTab
+ * The five session views, in the order the bottom bar shows them. `highlights` is backed by
+ * `vm.highlights`; the rest read their cooked slices off the same `TranscriptViewModel`.
  */
+export const TranscriptTab = Object.freeze({ Trace: 'trace', Highlights: 'highlights', Diffs: 'diffs', Files: 'files', Annotations: 'annotations' })
+/** @typedef {(typeof TranscriptTab)[keyof typeof TranscriptTab]} TranscriptTab */
 
-/** The trace canvas render mode: the lifted turn-card list, or the graph slot. @typedef {'list' | 'graph'} ViewMode */
+/** The trace canvas render mode: the lifted turn-card list, or the graph slot. */
+export const ViewMode = Object.freeze({ List: 'list', Graph: 'graph' })
+/** @typedef {(typeof ViewMode)[keyof typeof ViewMode]} ViewMode */
 
 /** The optional theme; defaults to `dark` when unset. @typedef {'dark' | 'light'} Theme */
 
@@ -205,10 +208,10 @@ export const Presentation = Object.freeze({ Classic: 'classic', Ledger: 'ledger'
  * @property {boolean} [showTail]                                      default false: hosts opt in with true to retain the legacy share/contribute and more menus after `headerActions`
  * @property {boolean} [showOutcome]                                   default true: render the session outcome chip in the meta row when the session carries an outcome
  * @property {boolean} [showSearchTrigger]                             default false: render a `search transcript` button at the end of the session views in the bottom bar that opens search exactly as ⌘F does; independent of `showTail`
- * @property {boolean} [showOverview]                                  default false: a full-width band above the rails says how the session ended, its counts, its steps and its files, and scrolls away into the transcript
- * @property {boolean} [overviewOpen]                                  controlled half of the band's hide and show; defaults open
+ * @property {boolean} [showOverview]                                  default false: the first of the graphs is an overview that says how the session ended, its counts, its steps and its files. On a compact viewer the transcript also starts with it, closed, and scrolls past it. While a part of the session is loaded, the transcript starts with that and an offer to load the rest
+ * @property {boolean} [overviewOpen]                                  controlled half of the show and hide of the overview at the top of a compact viewer's transcript; defaults closed
  * @property {(open: boolean) => void} [onOverviewOpenChange]
- * @property {readonly import('../analytics/session-metrics.js').UsualComparison[] | null} [usual]  this session next to the reader's own others, from `compareWithUsual`. The overview then shows it beside the files, where the commands are otherwise
+ * @property {readonly import('../analytics/session-metrics.js').UsualComparison[] | null} [usual]  this session next to the reader's own others, from `compareWithUsual`. The overview then shows it after the files and the commands
  * @property {boolean} [showGraphs]                                    default false: the graph view becomes `graphs`, seven drawings of this session worked out in the page. Every pick leads back to its turns
  * @property {import('./whole-document.js').WholeDocument} [wholeDocument]  for a host that loads a session in parts: how to read all of it. Search, the overview and the graphs say what they cover until it is ready, and the graphs ask for it when they open
  * @property {import('./transcript-notes.js').TranscriptNotes} [notes]            notes in the margin beside the turns. The host reads and saves them; omitted renders no control

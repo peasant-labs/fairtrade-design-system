@@ -1,11 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { ArrowRight, X } from 'lucide-react'
+import Menu from '../../Menu.jsx'
 import Tabs from '../../Tabs.jsx'
 import { formatDurationMs } from '../time.js'
 import { formatInteger } from '../../format.js'
 import { GRAPH_VIEWS, GraphView, graphViewOf } from './views.js'
 import { TopicKind, findTopic, sessionTopics, topicMs, topicTotal } from './topics.js'
 import { EffortGraph, MatrixGraph, NetworkGraph, OverTimeGraph, ToolsGraph, TopicsGraph, WordsGraph } from './drawings.jsx'
+import SessionOverview from '../SessionOverview.jsx'
 import { Named, counted, stepName } from './marks.jsx'
 
 /* One session, drawn seven ways, and the host's own flow graph beside them. A pick in any drawing
@@ -26,6 +28,12 @@ const DRAWINGS = {
   [GraphView.Topics.wire]: TopicsGraph,
   [GraphView.Matrix.wire]: MatrixGraph,
 }
+
+/** The views a reader meets first; the rest wait behind one door. */
+const IN_VIEW = [GraphView.Overview, GraphView.OverTime]
+
+/** The heading one level under another. @param {string} heading */
+const headingUnder = (heading) => /** @type {'h3' | 'h4' | 'h5' | 'h6'} */ (`h${Math.min(6, Number(heading[1]) + 1)}`)
 
 /** The inner width of a node, kept up to date. */
 function useWidth() {
@@ -95,18 +103,21 @@ function PickedTurns({ topic, onRead, onClear }) {
  * @param {(turn: number) => void} props.onRead        opens the transcript at a turn
  * @param {import('react').ReactNode} [props.flow]      the host's own graph; its tab is left out without one
  * @param {import('react').ReactNode} [props.note]      says what part of the session is drawn
+ * @param {Pick<import('react').ComponentProps<typeof SessionOverview>, 'session' | 'usual' | 'tokens'>} [props.overview]  what the overview needs beside the insight; its tab is left out without it
  * @param {boolean} [props.waiting]                    the whole session is on its way, so nothing is drawn yet
  * @param {'h2' | 'h3' | 'h4' | 'h5' | 'h6'} [props.heading]
  */
-export default function SessionGraphs({ insight, view, onViewChange, picked, onPick, onRead, flow, note, waiting = false, heading: Heading = 'h3' }) {
+export default function SessionGraphs({ insight, view, onViewChange, picked, onPick, onRead, flow, note, overview, waiting = false, heading: Heading = 'h3' }) {
   const id = useId()
   const [ref, width] = useWidth()
   const drawingRef = useRef(null)
   const topics = useMemo(() => sessionTopics(insight), [insight])
   const pick = findTopic(topics, picked)
-  const views = GRAPH_VIEWS.filter((entry) => entry !== GraphView.Flow || flow != null)
-  const asked = graphViewOf(view)
-  const current = views.includes(asked) ? asked : GraphView.Effort
+  const offered = GRAPH_VIEWS.filter((entry) => (entry !== GraphView.Flow || flow != null) && (entry !== GraphView.Overview || overview !== undefined))
+  const current = offered.find((entry) => entry === graphViewOf(view)) ?? (offered.includes(GraphView.Overview) ? GraphView.Overview : GraphView.OverTime)
+  // a view taken from behind the door gets a tab for as long as it is open
+  const views = offered.filter((entry) => IN_VIEW.includes(entry) || entry === current)
+  const behind = offered.filter((entry) => !views.includes(entry))
 
   // one mark is in the tab order: the picked one, or the first
   useEffect(() => {
@@ -126,7 +137,7 @@ export default function SessionGraphs({ insight, view, onViewChange, picked, onP
     marks[Math.min(marks.length - 1, Math.max(0, next))].focus()
   }
 
-  const listed = pick && !waiting && current !== GraphView.Flow
+  const listed = pick && !waiting && current !== GraphView.Flow && current !== GraphView.Overview
   const beside = listed && width >= BESIDE
   // the drawing is laid out again for the room it has left, so what was picked is brought back into view
   useEffect(() => {
@@ -134,7 +145,12 @@ export default function SessionGraphs({ insight, view, onViewChange, picked, onP
   }, [beside])
 
   const Drawing = DRAWINGS[current.wire]
-  const content = current === GraphView.Flow ? flow : (
+  const content = current === GraphView.Flow ? flow : current === GraphView.Overview ? (
+    <div className="txn-gr-body">
+      <Heading className="txn-gr-ask">{current.question}</Heading>
+      {!waiting && <div className="txn-overview"><SessionOverview insight={insight} onJump={onRead} heading={headingUnder(Heading)} {...overview} /></div>}
+    </div>
+  ) : (
     <div className="txn-gr-body">
       <Heading className="txn-gr-ask">{current.question}</Heading>
       {!waiting && width > 0 && (
@@ -148,6 +164,7 @@ export default function SessionGraphs({ insight, view, onViewChange, picked, onP
   return (
     <div className="txn-graphs" data-beside={beside || undefined} style={beside ? { '--txn-gr-side': `${SIDE.width}px` } : undefined}>
       {note}
+      <div className="txn-gr-door"><Menu label="more graphs" align="end" size="sm" items={behind.map((entry) => ({ label: entry.label, onSelect: () => onViewChange(entry.wire) }))} /></div>
       <div className="txn-gr-measure" ref={ref} aria-hidden="true" />
       <Tabs aria-label="graphs" value={current.wire} onChange={onViewChange} tabs={views.map((entry) => ({ id: entry.wire, label: entry.label, content: entry === current ? content : null }))} />
       {listed && <PickedTurns topic={pick} onRead={onRead} onClear={() => onPick(null, [])} />}

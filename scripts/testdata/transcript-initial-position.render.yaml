@@ -152,10 +152,10 @@ returnCases:
     turns: [0, 1, 2]
     sourceOffset: 144
     focusOrigin: tab
-    action: keyboard-highlights-trace-tab
+    action: keyboard-diffs-trace-tab
     fileActivation: keyboard-enter
     destinationTurn: -1
-    expectedTabs: [trace, highlights, trace]
+    expectedTabs: [trace, diffs, trace]
     expectedTabChanges: []
     expectedScrollCalls: [top:0, top:144]
     expectedScrollTop: 144

@@ -3,17 +3,17 @@ import { headingTag } from '../heading.js'
 import { Fragment, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
-  ChevronRight, ChevronDown, ChevronUp, Clock, Coins, ShieldCheck, FileText,
+  ArrowRight, ChevronRight, ChevronDown, ChevronUp, Clock, Coins, ShieldCheck, FileText,
   Search, Pencil, ListTree, LayoutList, SlidersHorizontal, Share2, Users, User, Wrench,
   Link as LinkIcon, MoreHorizontal, Download, MessageSquareText, AlertTriangle,
-  GitCommitHorizontal, List, Network, Eye,
+  GitCommitHorizontal, Network, Eye,
   Filter as FilterIcon, FileSearch, Sparkles, Flag, Play, RefreshCw, RotateCcw,
   CornerDownRight, Check, X, PanelLeftClose, PanelLeftOpen,
   PanelRightClose, PanelRightOpen, Menu as MenuIcon, StickyNote,
 } from 'lucide-react'
 import { isConversationTurn, Role } from '@peasant-labs/schema'
 import { TranscriptContinuationState, TranscriptContinuationLabels } from './continuation-values.js'
-import { Presentation } from './state-capabilities.js'
+import { Presentation, TranscriptTab, ViewMode } from './state-capabilities.js'
 import ProviderIcon from '../ProviderIcon.jsx'
 import { transcriptHeadingLevel } from './heading.js'
 import { MarkdownContext } from './markdown-context.js'
@@ -54,6 +54,7 @@ import TranscriptContext from './TranscriptContext.jsx'
 import { PositionedReadFailureKind, PositionedReadStatus, POSITIONED_READ_COPY, positionedFailureSentence } from './positioned-read.js'
 import { UsageScopes } from './UsageDisclosure.jsx'
 import DiffEntryCard from './DiffEntryCard.jsx'
+import FilePath from './FilePath.jsx'
 import OutlineRail from './OutlineRail.jsx'
 import FiltersRail from './FiltersRail.jsx'
 import TranscriptSystemGroup from './SystemGroup.jsx'
@@ -68,7 +69,7 @@ import LoadingTurns from './LoadingTurns.jsx'
 import TranscriptOutcomeChip from './OutcomeChip.jsx'
 import useTranscriptInitialPosition from './useTranscriptInitialPosition.jsx'
 import { transcriptInitialPositionReadiness } from './initial-position.js'
-import { transcriptTitle } from './title.js'
+import { onlyRecordsTitle, transcriptTitle } from './title.js'
 import { Term } from '../Explainer.jsx'
 import Tooltip from '../Tooltip.jsx'
 import { toolStateKey } from './tool-state-key.js'
@@ -78,7 +79,11 @@ import { SearchKind, matchCounts, matchesOfKind, searchMatches, searchResults } 
 import { isComposing } from './composing.js'
 import { SearchPlace, SearchResults, SearchTop } from './SearchPanel.jsx'
 import { sessionInsight } from './insight.js'
-import SessionOverview, { hasOverview } from './SessionOverview.jsx'
+import { shortNames } from './file-names.js'
+import Menu from '../Menu.jsx'
+import SessionRecords from './SessionRecords.jsx'
+import { hasOverview } from './SessionOverview.jsx'
+import OverviewCard from './OverviewCard.jsx'
 import WholeDocumentNote from './WholeDocumentNote.jsx'
 import useTurnNotes from './useTurnNotes.jsx'
 import SessionGraphs from './graphs/SessionGraphs.jsx'
@@ -162,7 +167,7 @@ export const READER_FULL = 'full'
 const READER_MIN = 600
 const READER_STEP = 40
 const DEFAULT_READER_WIDTH = 840
-const DEFAULT_SIDEBAR_LAYOUT = Object.freeze({ outline: true, filters: true, host: true })
+const DEFAULT_SIDEBAR_LAYOUT = Object.freeze({ outline: true, filters: false, host: true })
 
 /** the widest the column can be: the measured full width, or the default before layout. */
 function readerMaxPx(fullPx) {
@@ -217,8 +222,13 @@ function measureReaderFull(stream) {
 }
 
 /* the five session views (count badges come off the cooked VM). */
-const TAB_ORDER = /** @type {const} */ (['highlights', 'trace', 'diffs', 'files', 'annotations'])
-const TAB_LABEL = { highlights: 'highlights', trace: 'full trace', diffs: 'diffs', files: 'files', annotations: 'annotations' }
+const TAB_ORDER = Object.values(TranscriptTab)
+/** The tabs a reader meets first; the rest wait behind `more`. */
+const TABS_IN_VIEW = [TranscriptTab.Trace, TranscriptTab.Highlights, TranscriptTab.Diffs]
+/* The graphs are the trace drawn another way, so a host still sees `trace` with the graph view mode.
+   In the bottom bar they are a place of their own, right after the full trace. */
+const GRAPHS_PLACE = 'graphs'
+const TAB_LABEL = { [TranscriptTab.Trace]: 'full trace', [TranscriptTab.Highlights]: 'highlights', [TranscriptTab.Diffs]: 'diffs', [TranscriptTab.Files]: 'files', [TranscriptTab.Annotations]: 'annotations' }
 /* what an empty tab says it has none of */
 const TAB_EMPTY = { highlights: 'no highlights', diffs: 'no edits', files: 'no files read or changed', annotations: 'no errors, retries, re-edits or subagents' }
 /** The same for a session where nothing says whether its calls worked: it says nothing about failures. */
@@ -334,7 +344,7 @@ function turnsStart(stream) {
 }
 
 /** The room the overview card takes above the turns in the transcript scroller, its margin included;
-    0 when the card is not there (a wide viewer draws the band outside the scroller). */
+    0 when the card is not there. */
 function overviewCardSpace(stream) {
   const card = stream?.querySelector(':scope > .txn-overview-card')
   if (!card) return 0
@@ -507,8 +517,8 @@ export default function TranscriptViewer({
 
   /* ── controllable view state (each works unmanaged via its default) ─────────── */
   const [theme] = useControllable(themeProp, onThemeChange, 'dark')
-  const [tab, setTab] = useControllable(activeTabProp, onTabChange, 'trace')
-  const [viewMode, setViewMode] = useControllable(viewModeProp, onViewModeChange, 'list')
+  const [tab, setTab] = useControllable(activeTabProp, onTabChange, TranscriptTab.Trace)
+  const [viewMode, setViewMode] = useControllable(viewModeProp, onViewModeChange, ViewMode.List)
   const [zen, setZen] = useControllable(zenProp, onZenChange, false)
   /* zen is a ledger reading mode; a host that passes the prop to classic changes nothing. */
   const zenActive = ledger && zen
@@ -525,7 +535,7 @@ export default function TranscriptViewer({
   const [earlierHistoryOpen, setEarlierHistoryOpen] = useControllable(earlierHistoryOpenProp, onEarlierHistoryOpenChange, {})
   const [activeTurn, setActiveTurn] = useControllable(activeTurnProp, onActiveTurnChange, vm?.turns?.[0]?.index ?? 0)
   const [query, setQuery] = useControllable(searchProp, onSearchChange, '')
-  const [overviewOpen, setOverviewOpen] = useControllable(overviewOpenProp, onOverviewOpenChange, true)
+  const [overviewOpen, setOverviewOpen] = useControllable(overviewOpenProp, onOverviewOpenChange, false)
   const [filters, setFilters] = useControllable(filtersProp, onFiltersChange, DEFAULT_FILTERS)
   const [savedLabels, setSavedLabels] = useControllable(savedLabelsProp, onSavedLabelsChange, {})
   // the action-menu disclosures are view-state too (controllable; default CLOSED).
@@ -535,6 +545,12 @@ export default function TranscriptViewer({
   // wide screen. They never update the persisted desktop rail layout.
   const viewerRef = useRef(null)
   const [mobile, setMobile] = useState(false)
+  // a phone has room for the conversation and one other tab
+  const shownTabs = TAB_ORDER.filter((id) => (mobile ? id === TranscriptTab.Trace : TABS_IN_VIEW.includes(id)) || id === tab)
+  /* On a phone a place from `more` gives the menu its name, so the bar never scrolls and never cuts one. */
+  const placeInMore = mobile && tab !== TranscriptTab.Trace ? tab : null
+  const places = shownTabs.flatMap((id) => (id === TranscriptTab.Trace ? [id, GRAPHS_PLACE] : id === placeInMore ? [] : [id]))
+  const place = tab === TranscriptTab.Trace && viewMode === ViewMode.Graph ? GRAPHS_PLACE : tab
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false)
   const [mobileDrawer, setMobileDrawer] = useState(null)
   const [exitingMobileDrawer, setExitingMobileDrawer] = useState(null)
@@ -618,8 +634,8 @@ export default function TranscriptViewer({
     return () => window.removeEventListener('keydown', onKey)
   }, [mobileToolsOpen])
   useEffect(() => {
-    revealTab(tabRefs.current[tab])
-  }, [mobile, tab])
+    revealTab(tabRefs.current[place])
+  }, [mobile, place])
 
   /* ── the sidebar layout view model ──────────────────────────────────────────
      Openness is USER STATE, never a function of the reading width. `sidebarLayout`
@@ -695,8 +711,9 @@ export default function TranscriptViewer({
   const [heroHidden, setHeroHidden] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   // An open search folds the header at once, so stepping through matches never changes the layout.
-  const onList = tab === 'trace' && viewMode === 'list'
-  const heroCondensed = (heroHidden || searchOpen) && onList
+  const onList = tab === TranscriptTab.Trace && viewMode === ViewMode.List
+  // on a phone the graphs need the height more than the title does
+  const heroCondensed = ((heroHidden || searchOpen) && onList) || (mobile && tab === TranscriptTab.Trace && viewMode === ViewMode.Graph)
   const [matchIdx, setMatchIdx] = useState(0)
   const [searchKind, setSearchKind] = useState(SearchKind.All)
   // a narrow viewer shows the results or the transcript, never both
@@ -822,11 +839,7 @@ export default function TranscriptViewer({
   const scrollRef = useRef(null)
   // the overview card's last space and the scroll it was measured at (see holdCardShift)
   const cardHoldRef = useRef({ space: 0, top: 0, rel: 0, expected: null })
-  const pageRef = useRef(null)
-  const leavingOverviewRef = useRef(false)
-  // a jump made while the band was not mounted: the reader lands in the body, not back on the band
-  const landInBodyRef = useRef(false)
-  const [graphView, setGraphView] = useState(GraphView.Effort.wire)
+  const [graphView, setGraphView] = useState(/** @type {string | null} */ (null))
   const [graphPick, setGraphPick] = useState(null)
   const pendingSearchRef = useRef(null)
   const headerRef = useRef(null)
@@ -837,7 +850,7 @@ export default function TranscriptViewer({
   const [readerRoom, setReaderRoom] = useState(false)
   useLayoutEffect(() => {
     const grid = bodyGridRef.current
-    if (!ledger || tab !== 'trace' || viewMode !== 'list' || !grid || readerStored === READER_FULL) { setReaderRoom(false); return undefined }
+    if (!ledger || tab !== TranscriptTab.Trace || viewMode !== ViewMode.List || !grid || readerStored === READER_FULL) { setReaderRoom(false); return undefined }
     const update = () => {
       const style = getComputedStyle(grid)
       const measure = name => {
@@ -873,7 +886,7 @@ export default function TranscriptViewer({
   /* keep the `full` snap's width current: the stream's content width changes with the window
      and with every rail opening or closing, and a reader resting at full must follow it. */
   useEffect(() => {
-    if (!ledger || tab !== 'trace' || viewMode !== 'list') return undefined
+    if (!ledger || tab !== TranscriptTab.Trace || viewMode !== ViewMode.List) return undefined
     const stream = scrollRef.current
     if (!stream) return undefined
     const update = () => setReaderFullPx((prev) => measureReaderFull(stream) ?? prev)
@@ -895,8 +908,10 @@ export default function TranscriptViewer({
     const strip = item?.parentElement
     if (!item || !strip) return
     const view = strip.getBoundingClientRect(), box = item.getBoundingClientRect()
+    // the strip fades over its end padding, so a tab is in view only once it clears that too
+    const end = view.right - (parseFloat(getComputedStyle(strip).paddingRight) || 0)
     if (box.left < view.left) strip.scrollLeft -= view.left - box.left
-    else if (box.right > view.right) strip.scrollLeft += box.right - view.right
+    else if (box.right > end) strip.scrollLeft += box.right - end
   }
   const traceReadingPositionIdRef = useRef(0)
   /** @type {import('react').MutableRefObject<TraceReadingSnapshot | null>} */
@@ -1231,12 +1246,29 @@ export default function TranscriptViewer({
   }, [session?.id])
 
   const captureTraceReadingPosition = useCallback(() => {
-    if (tab !== 'trace' || viewMode !== 'list') return
+    if (tab !== TranscriptTab.Trace || viewMode !== ViewMode.List) return
     // A deliberate turn jump may temporarily remount the trace at another
     // location. Keep the original reading position until the user explicitly
     // selects full trace; an intermediate tab departure must not replace it.
     armTraceReadingPosition(readTraceReadingSnapshot())
   }, [armTraceReadingPosition, readTraceReadingSnapshot, tab, viewMode])
+
+  /* Opening the menu beside the tabs moves the focus into it, so where the reader was is noted
+     first. Nothing is kept for them until they choose a place: they may close the menu and read on. */
+  const moreRef = useRef(null)
+  const moreFocusRef = useRef(null)
+  const selectFromMore = (next) => {
+    const snapshot = tab === TranscriptTab.Trace && viewMode === ViewMode.List ? readTraceReadingSnapshot() : null
+    if (snapshot && moreFocusRef.current) armTraceReadingPosition({ ...snapshot, focusOrigin: moreFocusRef.current })
+    moreFocusRef.current = null
+    selectTab(next)
+  }
+
+  // A turn opened from a graph is where the reader now is, so an older place must not come back.
+  const forgetTraceReadingPosition = () => {
+    traceReadingPositionRef.current = null
+    setTraceReadingPosition(null)
+  }
 
   const requestTraceReadingPosition = useCallback(() => {
     const savedPosition = traceReadingPositionRef.current
@@ -1244,7 +1276,7 @@ export default function TranscriptViewer({
     const requestedPosition = { ...savedPosition, restoreRequested: true }
     traceReadingPositionRef.current = requestedPosition
     setTraceReadingPosition(requestedPosition)
-    setViewMode('list')
+    setViewMode(ViewMode.List)
   }, [session?.id, setViewMode])
 
   // Reading position is ephemeral to one transcript. Clear every mutable copy
@@ -1264,7 +1296,7 @@ export default function TranscriptViewer({
   // Keep a last-known trace snapshot so a controlled parent can change tabs
   // without giving this component a pointer or keyboard event to intercept.
   useLayoutEffect(() => {
-    if (tab !== 'trace' || viewMode !== 'list') return
+    if (tab !== TranscriptTab.Trace || viewMode !== ViewMode.List) return
     const snapshot = readTraceReadingSnapshot()
     if (snapshot) latestTraceReadingSnapshotRef.current = snapshot
   }, [readTraceReadingSnapshot, tab, viewMode, visibleTurns])
@@ -1273,9 +1305,9 @@ export default function TranscriptViewer({
   // layout fallback covers the public controlled-tab path, where a parent can
   // replace activeTab without an event originating inside this component.
   useLayoutEffect(() => {
-    if (previousTabRef.current === 'trace' && tab !== 'trace') {
+    if (previousTabRef.current === TranscriptTab.Trace && tab !== TranscriptTab.Trace) {
       armTraceReadingPosition(latestTraceReadingSnapshotRef.current)
-    } else if (previousTabRef.current !== 'trace' && tab === 'trace' && activeTabProp !== undefined) {
+    } else if (previousTabRef.current !== TranscriptTab.Trace && tab === TranscriptTab.Trace && activeTabProp !== undefined) {
       if (skipTraceRestoreRef.current) skipTraceRestoreRef.current = false
       else requestTraceReadingPosition()
     }
@@ -1283,13 +1315,28 @@ export default function TranscriptViewer({
   }, [activeTabProp, armTraceReadingPosition, requestTraceReadingPosition, tab])
 
   const selectTab = useCallback((nextTab) => {
-    if (nextTab === 'trace') {
+    if (nextTab === TranscriptTab.Trace) {
       requestTraceReadingPosition()
     } else {
       captureTraceReadingPosition()
     }
     setTab(nextTab)
   }, [captureTraceReadingPosition, requestTraceReadingPosition, setTab])
+
+  const selectPlace = (next) => {
+    if (next === GRAPHS_PLACE) {
+      captureTraceReadingPosition()
+      if (tab !== TranscriptTab.Trace) {
+        // a host that holds the tab sees it turn to `trace`; that is not a return to the reading place
+        if (activeTabProp !== undefined) skipTraceRestoreRef.current = true
+        setTab(TranscriptTab.Trace)
+      }
+      setViewMode(ViewMode.Graph)
+      return
+    }
+    if (next === TranscriptTab.Trace) setViewMode(ViewMode.List)
+    selectTab(next)
+  }
 
   const applyInitialPosition = useCallback((position) => {
     if (position.kind === 'tool-call') {
@@ -1299,8 +1346,8 @@ export default function TranscriptViewer({
       if (owners.length !== 1 || !owner.sourceIndexUnique || !tool || !tool.sourceIdUnique || (position.toolCallId !== undefined && position.toolCallId !== tool.id)) return 'discarded'
       const key = toolStateKey(owner.index, tool)
       if (!tool.id && turns.some(turn => turn.toolCalls?.some(call => call.id === key))) return 'discarded'
-      if (tab !== 'trace') { skipTraceRestoreRef.current = true; setTab('trace'); return 'pending' }
-      if (viewMode !== 'list') { setViewMode('list'); return 'pending' }
+      if (tab !== TranscriptTab.Trace) { skipTraceRestoreRef.current = true; setTab(TranscriptTab.Trace); return 'pending' }
+      if (viewMode !== ViewMode.List) { setViewMode(ViewMode.List); return 'pending' }
       if (!scrollRef.current) return 'pending'
       selectTurn(owner.index)
       setOpenTools(previous => ({ ...previous, [key]: true }))
@@ -1326,7 +1373,7 @@ export default function TranscriptViewer({
     const result = transcriptInitialPositionReadiness(position, {
       authoritativeTurnIndices: turns.map((turn) => turn.index),
       renderedTurnIndices: visibleTurns.map((turn) => turn.index),
-      viewReady: tab === 'trace' && viewMode === 'list',
+      viewReady: tab === TranscriptTab.Trace && viewMode === ViewMode.List,
       scrollerReady: sc != null,
       targetReady: position.kind === 'top' || el != null,
     })
@@ -1381,7 +1428,7 @@ export default function TranscriptViewer({
     const result = transcriptInitialPositionReadiness(position, {
       authoritativeTurnIndices: turns.map((turn) => turn.index),
       renderedTurnIndices: visibleTurns.map((turn) => turn.index),
-      viewReady: tab === 'trace' && viewMode === 'list',
+      viewReady: tab === TranscriptTab.Trace && viewMode === ViewMode.List,
       scrollerReady: sc != null,
       targetReady: true,
     })
@@ -1448,9 +1495,9 @@ export default function TranscriptViewer({
   const positionedRows = turns.some((turn) => turn.position !== undefined)
   const wholeRead = useMemo(() => (storedCopy && positionedRows ? atServedPositions(storedCopy) : storedCopy), [storedCopy, positionedRows])
   const partial = segmentMode && !scope?.complete && !wholeRead
-  const graphOpen = tab === 'trace' && viewMode === 'graph' && !searchOpen
+  const graphOpen = tab === TranscriptTab.Trace && viewMode === ViewMode.Graph && !searchOpen
   const graphsShown = showGraphs && graphOpen
-  const insightNeeded = graphsShown || (onList && (showOverview || searchOpen))
+  const insightNeeded = graphsShown || (onList && (searchOpen || (mobile && showOverview)))
   const insight = useMemo(
     () => (insightNeeded ? sessionInsight(wholeRead ?? railViewModel) : null),
     [insightNeeded, wholeRead, railViewModel],
@@ -1497,30 +1544,13 @@ export default function TranscriptViewer({
   const matchStep = currentMatch && insight?.steps.find((step) => step.turns.some((turn) => turn.index === currentMatch.turn))
   const matchTurn = currentMatch && results.findLast((result) => result.first <= matchAt)?.turn
 
-  /* ── the overview band ────────────────────────────────────────────────────────
-     On a wide viewer the band and the body share one outer scroller, and the body is exactly as tall as that
-     scroller. Until the band has left, the transcript's own scroller is held still by CSS, so a
-     wheel, a swipe or a key over it moves the page; after it, the transcript scrolls as always.
-     `data-past` is written on the element, not through state, so passing the band renders nothing. */
-  const bandShown = insightNeeded && !graphsShown && showOverview && !searchOpen && !zenActive && positionedSettled && turns.length > 0
-    && (partial ? !!wholeDocument : hasOverview(insight))
-  /* On a compact viewer the overview is a card at the top of the transcript's own scroller, so it
-     scrolls away with the turns and never holds part of a small screen. Only the wide band shares
-     the outer scroller. */
-  const bandPaged = bandShown && !mobile
-  // one element, mounted in exactly one place, so the heading and its ids never repeat
-  const overview = bandShown ? (
-    <SessionOverview
-      insight={partial ? null : insight}
-      partial={partialRead}
-      open={overviewOpen}
-      onOpenChange={setOverviewOpen}
-      onJump={(idx) => jumpTo(idx, { switchTab: false })}
-      usual={usual}
-      heading={PhaseHeading}
-      card={mobile}
-    />
-  ) : null
+  /* ── the overview card ─────────────────────────────────────────────────────────
+     The conversation comes first, so on a wide viewer the overview is only among the graphs. On a
+     compact one it is also the first thing in the transcript's own scroller: one closed line that
+     opens in place and scrolls away with the turns. At every width that line is where a session that
+     is loaded in part says so, and offers the rest. */
+  const cardShown = onList && showOverview && !searchOpen && !zenActive && positionedSettled && turns.length > 0
+    && (partial ? !!wholeDocument : mobile && hasOverview(insight))
   /* The card sits above the turns inside the transcript's own scroller, so it appearing, leaving
      (search, zen, a positioned read settling) or changing height (hide, show, the rest of a session
      arriving) would move the text being read. Hold the text still: correct the scroll by the change
@@ -1531,7 +1561,7 @@ export default function TranscriptViewer({
     const hold = cardHoldRef.current
     if (!sc) { hold.space = 0; return }
     const card = sc.querySelector(':scope > .txn-overview-card')
-    // no card now and none before: nothing to hold, and no layout read on a wide viewer
+    // no card now and none before: nothing to hold, and no layout read
     if (!card && hold.space === 0) return
     const space = card ? overviewCardSpace(sc) : 0
     // where the turns start, against the scroll: what the reader sees stays put while this does
@@ -1555,45 +1585,13 @@ export default function TranscriptViewer({
   useLayoutEffect(holdCardShift)
   // observed from layout, so a height the card settles to on the next frame is held too
   useLayoutEffect(() => {
-    const card = bandShown && mobile ? scrollRef.current?.querySelector(':scope > .txn-overview-card') : null
+    const card = cardShown ? scrollRef.current?.querySelector(':scope > .txn-overview-card') : null
     if (!card || typeof ResizeObserver !== 'function') return undefined
     const observer = new ResizeObserver(holdCardShift)
     // the border box: a change of padding alone moves the turns too
     observer.observe(card, { box: 'border-box' })
     return () => observer.disconnect()
-  }, [bandShown, mobile, overviewOpen, holdCardShift])
-  const markOverview = useCallback(() => {
-    const page = pageRef.current
-    if (!page) return
-    const past = page.scrollTop + page.clientHeight >= page.scrollHeight - 1
-    page.toggleAttribute('data-past', past)
-    if (past) leavingOverviewRef.current = false
-  }, [])
-  const leaveOverview = useCallback((smooth) => {
-    const page = pageRef.current
-    if (!page?.hasAttribute('data-band') || page.hasAttribute('data-past') || leavingOverviewRef.current) return
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    leavingOverviewRef.current = smooth && !reduce
-    // a scroll the reader interrupts has ended, so the next jump can leave the band again
-    if (leavingOverviewRef.current) for (const end of ['scrollend', 'wheel', 'touchstart']) page.addEventListener(end, () => { leavingOverviewRef.current = false }, { once: true, passive: true })
-    page.scrollTo?.({ top: page.scrollHeight, behavior: leavingOverviewRef.current ? 'smooth' : 'auto' })
-  }, [])
-  useLayoutEffect(() => {
-    const page = pageRef.current
-    leavingOverviewRef.current = false
-    if (!page || !bandPaged) { page?.removeAttribute('data-past'); return undefined }
-    if (landInBodyRef.current || (scrollRef.current?.scrollTop ?? 0) > 0) leaveOverview(false)
-    landInBodyRef.current = false
-    markOverview()
-    // the band can grow after the reader has passed it (the rest of a session arriving): stay in the body
-    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => {
-      if (page.hasAttribute('data-past')) page.scrollTop = page.scrollHeight
-      markOverview()
-    }) : null
-    for (const child of page.children) observer?.observe(child)
-    return () => observer?.disconnect()
-  }, [bandPaged, leaveOverview, markOverview])
-
+  }, [cardShown, overviewOpen, holdCardShift])
   const progress = useMemo(() => {
     // a turn drawn inside another card, or folded away, counts as the card it is in
     const idx = navigableTurns.findLastIndex((t) => t.index <= activeTurn)
@@ -1602,7 +1600,7 @@ export default function TranscriptViewer({
   /* The bottom bar's quiet row is host opt-in: a host that wants the shortcut hint or the position
      counter passes `footer` with that flag; both stay out of the surface by default. */
   const footerHints = footer?.hints === true
-  const footerProgress = footer?.progress === true && tab === 'trace' && viewMode === 'list' && navigableTurns.length > 0
+  const footerProgress = footer?.progress === true && tab === TranscriptTab.Trace && viewMode === ViewMode.List && navigableTurns.length > 0
 
   /* ── navigation + interactions (effects/handlers only; safe under static render) ── */
   function selectTurn(idx, { report = true } = {}) {
@@ -1631,13 +1629,11 @@ export default function TranscriptViewer({
     return group
   }
   function jumpTo(idx, { switchTab = true } = {}) {
-    if (switchTab && tab !== 'trace') {
+    if (switchTab && tab !== TranscriptTab.Trace) {
       skipTraceRestoreRef.current = true
-      setTab('trace')
+      setTab(TranscriptTab.Trace)
     }
-    landInBodyRef.current = !onList
-    setViewMode('list')
-    leaveOverview(true)
+    setViewMode(ViewMode.List)
     /* A jump to a turn the viewer has not loaded asks the host for that turn's window
        descriptor. The window's covering segments arrive through onLoadSegment; the
        pending effect below lands the reader once they are mounted. */
@@ -1685,7 +1681,7 @@ export default function TranscriptViewer({
     if (!pending) return
     ackScrollRef.current = null
     const sc = scrollRef.current
-    if (!sc || tab !== 'trace' || viewMode !== 'list') return
+    if (!sc || tab !== TranscriptTab.Trace || viewMode !== ViewMode.List) return
     const el = turnRefs.current[pending.turnIndex]
     if (!el) return
     sc.scrollTop = el.offsetTop - pending.offset
@@ -1853,11 +1849,11 @@ export default function TranscriptViewer({
     // the card's own correction is not the reader scrolling: it keeps every held turn and anchor
     if (hold.expected != null && Math.abs(sc.scrollTop - hold.expected) < 1) { hold.expected = null; syncScrollChrome(sc); return }
     hold.expected = null
+    const fromTop = hold.top === 0
     hold.top = sc.scrollTop
-    // a scroll that does not change the card (the reader's own, or the browser's anchoring) moves the held place
-    if (hold.space > 0 && overviewCardSpace(sc) === hold.space) hold.rel = turnsStart(sc) - sc.scrollTop
-    // held still under the band, so only a jump, a restore or focus can have moved it
-    if (bandPaged && sc.scrollTop > 0) leaveOverview(false)
+    // a scroll that does not change the card (the reader's own, or the browser's anchoring) moves the held place;
+    // from the top there was no place to hold, so a scroll in the frame the card opens in is the reader's
+    if (hold.space > 0 && (fromTop || overviewCardSpace(sc) === hold.space)) hold.rel = turnsStart(sc) - sc.scrollTop
     latestTraceReadingSnapshotRef.current = readTraceReadingSnapshot()
     if (readerAnchor.skipScroll(sc)) return
     syncScrollChrome(sc)
@@ -1875,6 +1871,12 @@ export default function TranscriptViewer({
     for (const d of diffs) { if (!m.has(d.path)) m.set(d.path, []); m.get(d.path).push(d) }
     return m
   }, [diffs])
+  const diffsByTurn = useMemo(() => {
+    const m = new Map()
+    for (const d of diffs) { if (!m.has(d.turn)) m.set(d.turn, []); m.get(d.turn).push(d) }
+    return m
+  }, [diffs])
+  const fileNames = useMemo(() => shortNames([...files, ...diffs].map((file) => file.path)), [files, diffs])
   const diffGroupRefs = useRef(new Map())
   const diffLandingRef = useRef(null)
   function openFile(file) {
@@ -1882,12 +1884,12 @@ export default function TranscriptViewer({
     setDiffMode('file')
     setDiffGroupsOpen((groups) => ({ ...groups, [file.path]: true }))
     diffLandingRef.current = file.path
-    selectTab('diffs')
+    selectTab(TranscriptTab.Diffs)
   }
   /* the diffs open at the file the reader picked */
   useLayoutEffect(() => {
     const path = diffLandingRef.current
-    if (tab !== 'diffs' || path === null) return
+    if (tab !== TranscriptTab.Diffs || path === null) return
     diffLandingRef.current = null
     const head = diffGroupRefs.current.get(path)
     const list = head?.closest('.txn-diffs')
@@ -1976,18 +1978,17 @@ export default function TranscriptViewer({
     readerAnchor.finish()
   }
   const onTabKey = (e) => {
-    const i = TAB_ORDER.indexOf(tab)
-    if (i < 0) return
+    const i = Math.max(0, places.indexOf(place))
     let j = i
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % TAB_ORDER.length
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + TAB_ORDER.length) % TAB_ORDER.length
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % places.length
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + places.length) % places.length
     else if (e.key === 'Home') j = 0
-    else if (e.key === 'End') j = TAB_ORDER.length - 1
+    else if (e.key === 'End') j = places.length - 1
     else return
     e.preventDefault()
     captureTraceReadingPosition()
-    selectTab(TAB_ORDER[j])
-    tabRefs.current[TAB_ORDER[j]]?.focus({ preventScroll: true })
+    selectPlace(places[j])
+    tabRefs.current[places[j]]?.focus({ preventScroll: true })
   }
 
   /* the one way search opens: the ⌘F shortcut and the optional header trigger share it, so the
@@ -1997,7 +1998,7 @@ export default function TranscriptViewer({
     readerAnchor.begin()
     // drawn at once, so the key pressed right after the shortcut is already typed into the box
     flushSync(() => {
-      setSearchOpen(true); setSearchReading(false); selectTab('trace'); setViewMode('list')
+      setSearchOpen(true); setSearchReading(false); selectTab(TranscriptTab.Trace); setViewMode(ViewMode.List)
       setSearchNavigation(sequence => sequence + 1)
     })
     readerAnchor.finish()
@@ -2053,7 +2054,7 @@ export default function TranscriptViewer({
       if (e.key === 'Escape' && searchOpen) { closeSearch(); return }
       const typing = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '')
       if (searchOpen || typing || e.metaKey || e.ctrlKey || e.altKey) return
-      if (tab !== 'trace' || viewMode !== 'list') return
+      if (tab !== TranscriptTab.Trace || viewMode !== ViewMode.List) return
       if (['PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) releaseTurnNavigation()
       if (e.key === 'j' || e.key === 'ArrowDown') { e.preventDefault(); stepTurn(1) }
       else if (e.key === 'k' || e.key === 'ArrowUp') { e.preventDefault(); stepTurn(-1) }
@@ -2189,8 +2190,15 @@ export default function TranscriptViewer({
     { label: title },
   ])
 
+  /* The title is on the page once: big at the top, and on the trail only after the big one has
+     scrolled away. A crumb with somewhere to go, or one that names another place, always stays. */
+  const crumbs = !heroCondensed && trail.length > 1 && trail.at(-1).href == null && trail.at(-1).label === title ? trail.slice(0, -1) : trail
+  const tokensShown = !vm.usageScopes?.length && tokensCounted(session, listsWhole, turns)
+  // what the facts line leaves out is in the overview, where there is one
+  const summarised = showOverview && showGraphs
+
   // the graphs count the whole session, so no filter would change them
-  const tabHasFilters = (tab === 'trace' && !graphsShown) || tab === 'highlights'
+  const tabHasFilters = (tab === TranscriptTab.Trace && !graphsShown) || tab === TranscriptTab.Highlights
   /* ledger only: classic gains no control and no mode class. The switch is the last thing in the
      head of every tab, the one place it never covers content. A compact viewer has no rails to
      hide, so it shows the switch only to leave a zen it kept, in the footer. The word "zen" never
@@ -2212,6 +2220,63 @@ export default function TranscriptViewer({
       <span className="txn-zen-switch" aria-hidden="true" />
     </button>
   )
+  /* On a wide viewer the timeline takes the place of the count in the turns bar, so scrolling adds
+     no bar and moves no text. A phone has no turns bar, so there it still opens above the turns. */
+  const timelineInHead = !mobile && sticky && viewMode === ViewMode.List
+  const timeline = (<>
+    {/* classic leads the timeline with the harness and the model of the turn being read */}
+    {!ledger && session.harness && <ProviderIcon harness={session.harness} accent />}
+    {!ledger && activeModel && <span className="txn-sticky-model mono">{activeModel}</span>}
+    <TranscriptMinimap
+      turns={navigableTurns}
+      barTurns={timelineBarTurns}
+      activeTurn={activeTurn}
+      sourceBytes={previewBytes}
+      spans={spans}
+      totalTurns={scope?.totalTurns ?? null}
+      totalConversationTurns={scope?.totalConversationTurns ?? null}
+      openDirectory={segmentMode && directory?.complete === false}
+      onJump={(idx) => jumpTo(idx, { switchTab: false })}
+      onSeekSegment={seekSegment}
+    />
+  </>)
+  // the first line of the transcript says how much of a session is loaded; the bar adds a count only when a filter makes it another one
+  const lineSaysCount = cardShown && partialRead?.total != null && directory?.complete !== false && visibleConversationCount === partialRead.loaded
+  // the facts line already says how many turns there are; the bar speaks when part of them is out of view
+  const countSaysMore = viewMode === ViewMode.List && !lineSaysCount && traceCountText !== `${formatInteger(session.conversationTurnCount ?? session.turnCount ?? -1)} ${turnUnit(session.conversationTurnCount ?? session.turnCount ?? -1)}`
+  /* Turns keep their recorded numbers, so a session whose first turn is a hidden system message
+     opens at #2. One quiet line says where #1 went, and brings it back. A message that only holds
+     the session's title needs no line: the title is at the top, and the filters still show it. */
+  const opening = (() => {
+    const [next] = visibleTurns.filter(isConversationTurn)
+    const hidden = next ? systemHiddenTurns.filter((turn) => turn.index < next.index && !turn.numberAbsent) : []
+    if (hidden.every((turn) => onlyRecordsTitle(turn, title))) return []
+    // a session loaded from its middle has more before these than one line can say
+    return hidden[0]?.label === '1' ? hidden : []
+  })()
+  const showOpening = () => {
+    if (opening.length === 1) setSystemReveal({ turn: opening[0].index, sessionId: session.id, filterFingerprint: filterFingerprint(filters), sequence: ++revealSequence.current })
+    else setFilters({ ...filters, categories: { ...filters.categories, system: true } })
+  }
+  /* One quiet line of facts. On a wide viewer it is the start of the turns bar, where the timeline
+     takes over once the reader scrolls; a phone has no turns bar, so there it is under the title.
+     The model, the tokens and the rest are in the overview, at every width. A viewer without one
+     keeps them here. */
+  const factsInBar = summarised && !mobile
+  const turnTotal = session.conversationTurnCount ?? session.turnCount
+  const facts = (
+    <div className={'txn-facts' + (factsInBar ? ' txn-facts-bar' : '')} role="group" aria-label="about this session">
+      <div className="txn-facts-line">
+        {showOutcome && session.outcome && <TranscriptOutcomeChip outcome={session.outcome} />}
+        {session.harness && <span className="txn-fact"><ProviderIcon harness={session.harness} accent /> <span className="txn-fact-word">{String(session.harness).replace(/-/g, ' ')}</span></span>}
+        {formatDurationMins(session.durationMins) && <span className="txn-fact txn-fact-time tnum">{formatDurationMins(session.durationMins)}</span>}
+        {factsInBar && countSaysMore ? <span className="txn-fact tnum">{traceCountText}</span>
+          : turnTotal != null && <span className="txn-fact tnum">{formatInteger(turnTotal)} {turnUnit(turnTotal)}</span>}
+        {!summarised && <SessionRecords session={session} tokens={tokensShown} />}
+      </div>
+      {pullRequests != null && <div className="txn-prs">{pullRequests}</div>}
+    </div>
+  )
   const listScope = listsWhole ? '' : ' in the loaded part of the session'
   /** The head of a tab beside the trace, and its sentence when it has nothing to list. */
   const lists = {
@@ -2229,6 +2294,11 @@ export default function TranscriptViewer({
     files: { count: files.length, says: countOf(files.length, 'file') },
     annotations: { count: annotations.length, says: countOf(annotations.length, 'annotation'), ...(endingsKnown ? {} : { unsure: true, empty: NO_REEDITS }) },
   }
+  /** The turn an edit was made in, named as the transcript names it. */
+  const editTurnName = (index) => {
+    const turn = turns.find((t) => t.index === index)
+    return turn?.label && !turn.numberAbsent ? `#${turn.label}` : 'this turn'
+  }
   const listCount = ({ count, unsure }) => (count === 0 && unsure ? null : listsWhole ? count : count > 0 ? `${count}+` : null)
   const listHead = ({ count, says, actions, empty = TAB_EMPTY[tab] }) => (<>
     <div className="txn-trace-head txn-list-head">
@@ -2239,9 +2309,10 @@ export default function TranscriptViewer({
   </>)
   const tabStrip = (
     <div className="tabs txn-tabs" role="tablist" aria-label="session views" onKeyDown={onTabKey} onFocusCapture={event => revealTab(event.target)}>
-      {TAB_ORDER.map((id) => {
-        const on = tab === id
-        const count = id === 'trace' ? traceBadgeCount : listCount(lists[id])
+      {places.map((id, at) => {
+        const on = place === id
+        // a phone has room for short names only; the facts line and each list say how many
+        const count = mobile || id === GRAPHS_PLACE ? null : id === TranscriptTab.Trace ? traceBadgeCount : listCount(lists[id])
         return (
           <button
             key={id}
@@ -2251,17 +2322,18 @@ export default function TranscriptViewer({
             id={`${tabsId}-${id}`}
             aria-controls={`${tabsId}-panel`}
             aria-selected={on}
-            tabIndex={on ? 0 : -1}
+            // the bar keeps one tab stop, also while the open place is in the menu beside it
+            tabIndex={on || (placeInMore && at === 0) ? 0 : -1}
             className={'tab txn-tab' + (on ? ' active' : '')}
             onMouseDown={(event) => {
               // Capture before the browser moves focus from the stream to a
               // clicked alternate tab. The click handler remains the
               // fallback for programmatic activation and keyboard clicks.
-              if (event.button === 0 && id !== 'trace') captureTraceReadingPosition()
+              if (event.button === 0 && id !== TranscriptTab.Trace) captureTraceReadingPosition()
             }}
-            onClick={() => selectTab(id)}
+            onClick={() => selectPlace(id)}
           >
-            {TAB_LABEL[id]}{count !== null && <>{' '}<span className="cnt tnum">{count}</span></>}
+            {id === GRAPHS_PLACE ? (showGraphs ? 'graphs' : 'graph') : mobile && id === TranscriptTab.Trace ? 'trace' : TAB_LABEL[id]}{count !== null && <>{' '}<span className="cnt tnum">{count}</span></>}
           </button>
         )
       })}
@@ -2317,7 +2389,7 @@ export default function TranscriptViewer({
       <button
         type="button"
         className="txn-skip"
-        onClick={() => { const target = tabRefs.current[tab]; if (target) target.focus() }}
+        onClick={() => { (tabRefs.current[place] ?? moreRef.current?.querySelector('.menu-trigger'))?.focus() }}
       >
         skip to session views
       </button>
@@ -2329,7 +2401,7 @@ export default function TranscriptViewer({
               replace the demo's static sessions/{project}/{title} crumb — hosts have
               real routes and origin-aware trails (map, node > project > id). */}
           <nav className={'crumb txn-crumb' + (derivedTrail ? ' txn-crumb-derived' : '')} aria-label="breadcrumb">
-            {trail.map((item, i, items) => {
+            {crumbs.map((item, i, items) => {
               const CrumbLink = LinkComponent ?? 'a'
               const last = i === items.length - 1
               return (
@@ -2404,39 +2476,7 @@ export default function TranscriptViewer({
             paragraph: the prop takes a node, and a composed deck may hold block content. */}
         {subtitle != null && <div className="txn-sub">{subtitle}</div>}
 
-        <div className="txn-meta chips" tabIndex={0} role="region" aria-label="session metadata">
-          {showOutcome && session.outcome && <TranscriptOutcomeChip outcome={session.outcome} />}
-          {session.harness && <span className="chip"><ProviderIcon harness={session.harness} accent /> {String(session.harness).replace(/-/g, ' ')}</span>}
-          {session.model && <span className="chip mono">{session.model}</span>}
-          {session.git?.author && <Term className="metaitem" def="git author"><User size={14} aria-hidden="true" /> {session.git.author}</Term>}
-          {formatDurationMins(session.durationMins) && <span className="metaitem"><Clock size={14} aria-hidden="true" /> <b className="tnum">{formatDurationMins(session.durationMins)}</b></span>}
-          {(session.conversationTurnCount ?? session.turnCount) != null && <span className="metaitem"><ListTree size={14} aria-hidden="true" /> <b className="tnum">{session.conversationTurnCount ?? session.turnCount}</b> turns</span>}
-          {/* a figure that was not measured is left out, never shown as unknown or as zero */}
-          {session.inputSubmissionCount != null && <span className="metaitem"><MessageSquareText size={14} aria-hidden="true" /> <b className="tnum">{session.inputSubmissionCount}</b> {session.inputSubmissionCount === 1 ? 'prompt' : 'prompts'}</span>}
-          {session.toolCallCount != null && <span className="metaitem"><Wrench size={14} aria-hidden="true" /> <b className="tnum">{session.toolCallCount}</b> tools</span>}
-          {!vm.usageScopes?.length && tokensCounted(session, listsWhole, turns) && (() => {
-            const parts = [[session.tokensIn, 'input tokens'], [session.tokensOut, 'output tokens']].filter(([count]) => count)
-            const figure = <><Coins size={14} aria-hidden="true" /> <b className="tnum">{formatCount(session.totalTokens)}</b> tokens</>
-            return parts.length > 0
-              ? <Term className="metaitem" def={parts.map(([count, name]) => `${formatCount(count)} ${name}`).join(', ')}>{figure}</Term>
-              : <span className="metaitem">{figure}</span>
-          })()}
-          {commits.length > 0 && <span className="metaitem"><GitCommitHorizontal size={14} aria-hidden="true" /> <b className="tnum">{commits.length}</b> {commits.length === 1 ? 'commit' : 'commits'}</span>}
-          {/* the line counts ride with the file count as one unit, so "+11 −4" never wraps onto a
-              line of its own */}
-          {(() => {
-            const churn = session.git && (session.git.insertions != null || session.git.deletions != null)
-              ? <span className="txn-churn-meta tnum"><span className="txn-churn-add">+{session.git.insertions ?? 0}</span> <span className="txn-churn-del">−{session.git.deletions ?? 0}</span></span>
-              : null
-            if (session.git?.filesChanged != null) {
-              return <span className="metaitem txn-files-meta"><FileText size={14} aria-hidden="true" /> <b className="tnum">{session.git.filesChanged}</b> {session.git.filesChanged === 1 ? 'file' : 'files'}{churn ? <> {churn}</> : null}</span>
-            }
-            return churn ? <span className="metaitem">{churn}</span> : null
-          })()}
-        </div>
-        {/* host-owned pull request list: the host supplies the rows and any "show all" control;
-            the composite only gives it a place under the meta row. */}
-        {pullRequests != null && <div className="txn-prs">{pullRequests}</div>}
+        {!factsInBar && facts}
         </Collapsible>
         <UsageScopes scopes={vm.usageScopes} />
       </header>
@@ -2466,8 +2506,7 @@ export default function TranscriptViewer({
       {/* only the trace and the highlights have filters; any other tab leaves the right rail out.
           Zen collapses both viewer rails and hides their strips, so its body grid holds the center
           alone and the zen control is the one way back out. */}
-      <div className="txn-page" ref={pageRef} data-band={bandPaged ? 'true' : undefined} onScroll={bandPaged ? markOverview : undefined}>
-      {bandPaged && overview}
+      <div className="txn-page">
       <div
         className="txn-body-grid"
         ref={bodyGridRef}
@@ -2513,27 +2552,12 @@ export default function TranscriptViewer({
           </Collapsible>
 
         {/* CENTER */}
-        <section className="txn-center" role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${tab}`} onClickCapture={() => { if (mobileToolsOpen) setMobileToolsOpen(false) }}>
-          {tab === 'trace' && (
-            <div className={'txn-trace' + (sticky && viewMode === 'list' ? ' txn-trace-pinned' : '')}>
-              <Collapsible open={sticky && viewMode === 'list' && !searchOpen} className="txn-sticky-disclosure">
+        <section className="txn-center" role="tabpanel" id={`${tabsId}-panel`} aria-labelledby={`${tabsId}-${place}`} onClickCapture={() => { if (mobileToolsOpen) setMobileToolsOpen(false) }}>
+          {tab === TranscriptTab.Trace && (
+            <div className={'txn-trace' + (sticky && viewMode === ViewMode.List ? ' txn-trace-pinned' : '')}>
+              <Collapsible open={mobile && sticky && viewMode === ViewMode.List && !searchOpen} className="txn-sticky-disclosure">
                 <div className="txn-sticky">
-                  {/* the pinned bar is the timeline; classic leads it with the provider and
-                      model. The title already sits in the breadcrumb and the page header. */}
-                  {!ledger && session.harness && <ProviderIcon harness={session.harness} accent />}
-                  {!ledger && activeModel && <span className="txn-sticky-model mono">{activeModel}</span>}
-                  <TranscriptMinimap
-                    turns={navigableTurns}
-                    barTurns={timelineBarTurns}
-                    activeTurn={activeTurn}
-                    sourceBytes={previewBytes}
-                    spans={spans}
-                    totalTurns={scope?.totalTurns ?? null}
-                    totalConversationTurns={scope?.totalConversationTurns ?? null}
-                    openDirectory={segmentMode && directory?.complete === false}
-                    onJump={(idx) => jumpTo(idx, { switchTab: false })}
-                    onSeekSegment={seekSegment}
-                  />
+                  {timeline}
                 </div>
               </Collapsible>
               {searching && matchTurn && (
@@ -2544,23 +2568,23 @@ export default function TranscriptViewer({
                   onBack={mobile ? () => setSearchReading(false) : undefined}
                 />
               )}
-              {!searchOpen && <div className={"txn-trace-head" + (viewMode === 'graph' ? ' txn-trace-head-graph' : '')}>
+              {!searchOpen && <div className="txn-trace-head">
+                {/* a step on the timeline can load turns, so the timeline stays while they load */}
+                {timelineInHead && timeline}
                 {turnsLoading
                   ? <LoadingTurns loaded={heldConversationCount} total={totalConversationCount} />
-                  : <span className="txn-trace-count tnum">{traceCountText}</span>}
+                  : timelineInHead ? null
+                  : factsInBar ? facts
+                  : <span className="txn-trace-count tnum">{countSaysMore ? traceCountText : ''}</span>}
                 <div className="txn-trace-actions">
-                  {notes && viewMode === 'list' && (
+                  {notes && viewMode === ViewMode.List && (
                     <button type="button" className="txn-notes-toggle tnum" aria-pressed={turnNotes.open} title={turnNotes.missing > 0 ? 'the others are on turns that are not loaded yet' : undefined} onClick={() => turnNotes.show(!turnNotes.open)}><StickyNote size={14} aria-hidden="true" /> notes {turnNotes.count}</button>
                   )}
-                  <div className="bs-seg txn-viewtoggle" role="group" aria-label="view mode">
-                    <button type="button" className="bs-seg-opt" aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}><List size={14} aria-hidden="true" /> list</button>
-                    <button type="button" className="bs-seg-opt" aria-pressed={viewMode === 'graph'} onClick={() => setViewMode('graph')}><Network size={14} aria-hidden="true" /> {showGraphs ? 'graphs' : 'graph'}</button>
-                  </div>
                   {!mobile && zenControl}
                 </div>
               </div>}
 
-              {viewMode === 'graph' ? (
+              {viewMode === ViewMode.Graph ? (
                 <div className="txn-graphslot">
                   {showGraphs
                     ? insight && (
@@ -2570,9 +2594,10 @@ export default function TranscriptViewer({
                         onViewChange={setGraphView}
                         picked={picked?.id ?? null}
                         onPick={(id, steps) => setGraphPick(id === null ? null : { session: session.id, id, steps })}
-                        onRead={(turn) => jumpTo(turn, { switchTab: false })}
+                        onRead={(turn) => { forgetTraceReadingPosition(); jumpTo(turn, { switchTab: false }) }}
                         flow={graphSlot?.({ viewModel: wholeRead ?? vm, activeTurn, onSelectTurn: (idx) => setActiveTurn(idx) })}
                         waiting={graphsWait}
+                        overview={showOverview ? { session, usual, tokens: tokensShown } : undefined}
                         note={partialRead && <WholeDocumentNote lead={graphsWait ? 'the graphs draw the whole session.' : 'this draws the loaded turns only.'} {...partialRead} />}
                         heading={PhaseHeading}
                       />
@@ -2596,7 +2621,16 @@ export default function TranscriptViewer({
                     const snapshot = readTraceReadingSnapshot()
                     if (snapshot) latestTraceReadingSnapshotRef.current = snapshot
                   }} onScroll={onScroll} tabIndex={0}>
-                    {bandShown && mobile && overview}
+                    {cardShown && (
+                      <OverviewCard
+                        insight={partial ? null : insight}
+                        partial={partialRead}
+                        open={overviewOpen}
+                        onOpenChange={setOverviewOpen}
+                        overview={{ session, usual, tokens: tokensShown, onJump: (idx) => jumpTo(idx, { switchTab: false }) }}
+                        heading={PhaseHeading}
+                      />
+                    )}
                     {streamPrelude != null && (
                       <div className="txn-stream-prelude">{streamPrelude}</div>
                     )}
@@ -2621,6 +2655,12 @@ export default function TranscriptViewer({
                       </div>
                     )}
                     {positionedNotice}
+                    {opening.length > 0 && (
+                      <p className="txn-opening tnum">
+                        {opening.length === 1 ? `#${opening[0].label} is a system message.` : `#${opening[0].label} to #${opening.at(-1).label} are system messages.`}{' '}
+                        <button type="button" className="txn-textlink" onClick={showOpening}>show</button>
+                      </p>
+                    )}
                     {segmentMode && positionedSettled && directory?.complete !== false && (directory?.totalSegments ?? 0) === 0 && (
                       <div className="empty txn-not-indexed" data-not-indexed="true">
                         <div className="ring"><FileText size={20} aria-hidden="true" /></div>
@@ -2827,7 +2867,7 @@ export default function TranscriptViewer({
               {/* the reader's trailing edge: the one width control. It lives inside the trace
                   (not the header) so it tracks the column, and only ever writes the width.
                   A viewport-bound column has no adjustable range, so it has no handle. */}
-              {ledger && viewMode === 'list' && readerFullPx != null && readerFullPx > READER_MIN && (
+              {ledger && viewMode === ViewMode.List && readerFullPx != null && readerFullPx > READER_MIN && (
                 <div
                   className="txn-reader-handle"
                   role="separator"
@@ -2851,7 +2891,7 @@ export default function TranscriptViewer({
           )}
 
           {lists[tab] && listHead(lists[tab])}
-          {tab === 'highlights' && (highlights.length > 0 || scorecardBands.length > 0) && (
+          {tab === TranscriptTab.Highlights && (highlights.length > 0 || scorecardBands.length > 0) && (
             <div className="txn-highlights">
               <Scorecard bands={scorecardBands} />
               <div className="txn-hl-cards">
@@ -2864,7 +2904,7 @@ export default function TranscriptViewer({
                         {h.kind === 'final' && session.harness ? <ProviderIcon harness={session.harness} accent /> : <Icon size={15} aria-hidden="true" />}
                       </span>
                       <span className="txn-hl-text">
-                        <span className="txn-hl-title">{h.title}{h.tag && <span className="txn-hl-tag">{h.tag}</span>}</span>
+                        <span className="txn-hl-title">{h.title}{h.tag && !h.title.toLowerCase().includes(h.tag.toLowerCase()) && <span className="txn-hl-tag">{h.tag}</span>}</span>
                         {h.sub && <span className="txn-hl-sub">{h.sub}</span>}
                         {h.stat && <span className="txn-hl-stat tnum">{h.stat}</span>}
                       </span>
@@ -2881,7 +2921,7 @@ export default function TranscriptViewer({
             </div>
           )}
 
-          {tab === 'diffs' && diffs.length > 0 && (
+          {tab === TranscriptTab.Diffs && diffs.length > 0 && (
             <div className="txn-diffs">
               {diffMode === 'file' ? (
                 [...diffsByPath].map(([path, entries]) => {
@@ -2890,26 +2930,38 @@ export default function TranscriptViewer({
                   const open = diffGroupsOpen[path] ?? true // file groups default open
                   return (
                     <div className="txn-filegroup" key={path}>
+                      <div className="txn-fg-bar">
                       <button type="button" className="txn-fg-head" ref={(el) => { if (el) diffGroupRefs.current.set(path, el); else diffGroupRefs.current.delete(path) }} aria-expanded={open} onClick={() => setDiffGroupsOpen((m) => ({ ...m, [path]: !(m[path] ?? true) }))}>
                         {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
                         <Pencil size={14} aria-hidden="true" />
-                        <span className="mono txn-fg-path">{path}</span>
-                        <span className="chipx-count">{entries.length} {entries.length === 1 ? 'edit' : 'edits'}</span>
+                        <span className="txn-fg-path"><FilePath path={path} short={mobile ? fileNames.get(path) : undefined} /></span>
+                        {/* on a phone the rows below already count the edits, and the file's name needs the room */}
+                        {entries.length > 1 && !(mobile && open) && <span className="txn-fg-count tnum">{countOf(entries.length, 'edit')}</span>}
                         <span className="txn-churn tnum"><span className="txn-churn-add">+{adds}</span> <span className="txn-churn-del">−{dels}</span></span>
                       </button>
-                      {open && entries.map((d, i) => <DiffEntryCard key={i} entry={d} onJump={() => d.turn != null && jumpTo(d.turn)} />)}
+                      {/* one edit says everything the file's row says, so it has no row of its own */}
+                      {entries.length === 1 && entries[0].turn != null && <button type="button" className="txn-jump" aria-label={`jump to ${editTurnName(entries[0].turn)}`} onClick={() => jumpTo(entries[0].turn)}>{editTurnName(entries[0].turn)} <ArrowRight size={14} aria-hidden="true" /></button>}
+                      </div>
+                      {open && entries.map((d, i) => <DiffEntryCard key={i} entry={d} label={editTurnName(d.turn)} bare={entries.length === 1} onJump={d.turn != null ? () => jumpTo(d.turn) : undefined} />)}
                     </div>
                   )
                 })
               ) : (
-                <div className="txn-difflist">
-                  {diffs.map((d, i) => <DiffEntryCard key={i} entry={d} byTurn onJump={() => d.turn != null && jumpTo(d.turn)} />)}
-                </div>
+                [...diffsByTurn].map(([turn, entries]) => (
+                  <div className="txn-filegroup" key={turn ?? 'none'}>
+                    <div className="txn-fg-bar txn-fg-turn">
+                      <span className="tnum">{editTurnName(turn)}</span>
+                      {entries.length > 1 && <span className="txn-fg-count tnum">{countOf(entries.length, 'edit')}</span>}
+                      {turn != null && <button type="button" className="txn-jump" onClick={() => jumpTo(turn)}>jump to turn <ArrowRight size={14} aria-hidden="true" /></button>}
+                    </div>
+                    {entries.map((d, i) => <DiffEntryCard key={i} entry={d} label={<FilePath path={d.path} short={mobile ? fileNames.get(d.path) : undefined} />} />)}
+                  </div>
+                ))
               )}
             </div>
           )}
 
-          {tab === 'files' && files.length > 0 && (
+          {tab === TranscriptTab.Files && files.length > 0 && (
             <div className="txn-files">
               <table className="dtable txn-filetable">
                 <thead>
@@ -2930,7 +2982,7 @@ export default function TranscriptViewer({
                           title={diffsByPath.has(f.path) ? 'jump to diffs' : 'jump to last read'}
                         >
                           {f.edited ? <Pencil size={14} aria-hidden="true" /> : <FileText size={14} aria-hidden="true" />}
-                          <span className="mono txn-file-path">…/{f.leaf}</span>
+                          <span className="txn-file-path"><FilePath path={f.path} short={fileNames.get(f.path) ?? f.leaf} /></span>
                           <span className="txn-file-counts tnum">{fileUses(f)}</span>
                         </button>
                       </td>
@@ -2946,9 +2998,8 @@ export default function TranscriptViewer({
             </div>
           )}
 
-          {tab === 'annotations' && annotations.length > 0 && (
+          {tab === TranscriptTab.Annotations && annotations.length > 0 && (
             <div className="txn-annotations">
-              <p className="txn-anno-intro">errors, retries, files edited again, and subagents. click a row to go to its turn.</p>
               {annotations.map((a) => {
                 const meta = ANNOTATION_META[a.kind] ?? { label: a.kind, icon: AlertTriangle, chip: '', tip: a.kind }
                 const Icon = meta.icon
@@ -2960,7 +3011,8 @@ export default function TranscriptViewer({
                   <Tooltip key={a.id} content={meta.tip}><button type="button" className="txn-anno-row" onClick={() => jumpTo(a.turn)}>
                     <span className="txn-anno-turn tnum">turn {annoLabel}{annoRole ? ', ' + annoRole : ''}</span>
                     <span className={'chip txn-pill ' + meta.chip}><Icon size={14} aria-hidden="true" /> {meta.label}</span>
-                    <span className="txn-anno-label">{a.label}</span>
+                    {/* the chip already says what kind it is; only a failure has more to add before its command */}
+                    {(a.kind === 'error' || !a.preview) && <span className="txn-anno-label">{a.label}</span>}
                     {a.preview && <span className="txn-anno-preview mono">{a.preview}</span>}
                     <ChevronRight size={14} aria-hidden="true" />
                   </button></Tooltip>
@@ -2998,7 +3050,7 @@ export default function TranscriptViewer({
           </Collapsible>
           <Collapsible className="txn-rail-strip txn-rail-strip-right"
             open={!searchOpen && !zenActive && tabHasFilters && !rightRailOpen} keepMounted animateSize={false}>
-            <button type="button" className="txn-rail-reopen" aria-label="expand filters" title="expand filters" onClick={() => { railFocusRef.current = 'right'; commitSidebarLayout({ filters: true }) }}>
+            <button type="button" className="txn-rail-reopen" aria-label={filtersActive > 0 ? `expand filters, ${filtersActive} on` : 'expand filters'} title="expand filters" onClick={() => { railFocusRef.current = 'right'; commitSidebarLayout({ filters: true }) }}>
               <PanelRightOpen size={14} aria-hidden="true" />
               <span className="txn-rail-strip-label">filters{filtersActive > 0 ? <span className="chipx-count unread tnum">{filtersActive}</span> : null}</span>
             </button>
@@ -3057,12 +3109,18 @@ export default function TranscriptViewer({
           {mobile && showTail && moreActions}
           <button className="txn-mobile-rail-button" ref={mobileOutlineRef} type="button" aria-label="user turns" title="user turns" aria-controls={mobileDrawerId} aria-expanded={mobileDrawer === 'outline'} onClick={() => { mobileOpenerRef.current = mobileToolsRef.current; setMobileToolsOpen(false); setMobileDrawer('outline') }}><LayoutList size={14} aria-hidden="true" /></button>
           {notes && onList && !searchOpen && <button className="txn-mobile-rail-button" type="button" aria-label="notes" title="notes" aria-pressed={turnNotes.open} onClick={() => { setMobileToolsOpen(false); turnNotes.show(!turnNotes.open) }}><StickyNote size={14} aria-hidden="true" /></button>}
-          {showGraphs && !graphsShown && <button className="txn-mobile-rail-button" type="button" aria-label="graphs" title="graphs" onClick={() => { setMobileToolsOpen(false); selectTab('trace'); setViewMode('graph') }}><Network size={14} aria-hidden="true" /></button>}
           {tabHasFilters && <button className="txn-mobile-rail-button" ref={mobileFiltersRef} type="button" aria-label="filters" title="filters" aria-controls={mobileDrawerId} aria-expanded={mobileDrawer === 'filters'} onClick={() => { mobileOpenerRef.current = mobileToolsRef.current; setMobileToolsOpen(false); setMobileDrawer('filters') }}><SlidersHorizontal size={14} aria-hidden="true" /></button>}
         </div>
         </Collapsible>
         <div className="txn-foot-tabs">
           {tabStrip}
+          <div
+            ref={moreRef}
+            className={'txn-foot-more' + (placeInMore ? ' txn-foot-more-here' : '')}
+            onMouseDownCapture={(event) => { if (event.target.closest('.menu-trigger')) moreFocusRef.current = readTraceReadingSnapshot()?.focusOrigin ?? null }}
+          >
+            <Menu label={placeInMore ? <span id={`${tabsId}-${placeInMore}`} aria-current="true">{TAB_LABEL[placeInMore]}</span> : 'more'} ariaLabel={placeInMore ? `${TAB_LABEL[placeInMore]}, more views` : 'more views'} size="sm" side="top" align="start" items={TAB_ORDER.filter((id) => !shownTabs.includes(id)).map((id) => ({ label: `${TAB_LABEL[id]} ${listCount(lists[id]) ?? ''}`.trim(), onSelect: () => selectFromMore(id) }))} />
+          </div>
           {mobile && zenActive && zenControl}
           {showSearchTrigger && (
             <button
@@ -3076,7 +3134,7 @@ export default function TranscriptViewer({
               <kbd className="kbd-key txn-search-key">⌘F</kbd>
             </button>
           )}
-          {mobile && <button ref={mobileToolsRef} type="button" className="txn-mobile-tools-toggle" aria-label="transcript tools" title="transcript tools" aria-expanded={mobileToolsOpen} onClick={() => setMobileToolsOpen(open => !open)}><MenuIcon size={14} aria-hidden="true" /></button>}
+          {mobile && <button ref={mobileToolsRef} type="button" className="txn-mobile-tools-toggle" aria-label={filtersActive > 0 ? `transcript tools, filters: ${formatInteger(filtersActive)} on` : 'transcript tools'} title="transcript tools" aria-expanded={mobileToolsOpen} onClick={() => setMobileToolsOpen(open => !open)}><MenuIcon size={14} aria-hidden="true" />{filtersActive > 0 && <span className="txn-tools-count tnum" aria-hidden="true">{formatInteger(filtersActive)}</span>}</button>}
         </div>
         {(footerHints || footerProgress) && (
           <div className="txn-foot-meta">

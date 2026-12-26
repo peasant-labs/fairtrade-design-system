@@ -6,6 +6,18 @@ cases:
   - { name: container rail fit, viewport: 1440, hostWidth: 1080, compact: false, minimumProse: 350 }
   - { name: tablet utilities, viewport: 1024, hostWidth: 960, compact: true, minimumProse: 600 }
   - { name: phone utilities, viewport: 390, hostWidth: 358, compact: true, minimumProse: 260 }
+# The viewer beside an app's open sidebar: `hostWidth` is what the sidebar leaves of `viewport`, and
+# `rails` opens both rails first. The menu of the other views opens whole inside the viewer. Of the
+# trail, every stop on screen has room for `trail` px or reads whole, and after a scroll its last stop
+# is the title. A compact viewer has no bar over the turns, and its tools hold the notes switch; a
+# viewer with rails shows every fact in that bar. With notes open, none of these is wide enough for a
+# column of them, so a turn keeps `prose` of the room and its note opens under it. A phase label never breaks inside its range.
+hostCases:
+  - { name: beside a sidebar at 1024, viewport: 1024, hostWidth: 776, compact: true, trail: 60, title: 200, prose: 0.85, query: '' }
+  - { name: beside a wide sidebar at 1024, viewport: 1024, hostWidth: 708, compact: true, trail: 60, title: 200, prose: 0.85, query: '&bar=published' }
+  - { name: beside a sidebar at 768, viewport: 768, hostWidth: 520, compact: true, trail: 60, title: 200, prose: 0.85, query: '' }
+  - { name: beside a wide sidebar at 768, viewport: 768, hostWidth: 452, compact: true, trail: 60, title: 200, prose: 0.85, query: '&bar=published' }
+  - { name: beside a sidebar with both rails open, viewport: 1360, hostWidth: 1112, compact: false, rails: true, trail: 60, title: 200, prose: 0.85, query: '' }
 themes: [dark, light]
 motion: [reduce, no-preference]
 zenCases:

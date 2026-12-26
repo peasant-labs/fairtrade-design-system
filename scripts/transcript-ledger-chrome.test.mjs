@@ -33,15 +33,17 @@ function assertKindMap(rows, required, label) {
 assertKindMap([fixture.defaultsCase, ...fixture.cases], manifest.requiredCaseKinds, FIXTURE)
 assertKindMap(fixture.interactions, manifest.requiredInteractionKinds, FIXTURE)
 
+/* the bar the timeline is in once the reader scrolls: the turns bar, or the pinned one on a phone. */
+const pinnedBar = (root) => root.querySelector('.txn-trace-pinned .txn-minimap')?.closest('.txn-trace-head, .txn-sticky')
 /* the closed chrome set: name -> how a reader finds it in the mounted viewer. */
 const CONTROLS = {
   'ledger-root': (root) => root.querySelector('.txn-app.txn-ledger'),
   'subtitle': (root) => root.querySelector('.txn-header .txn-sub'),
-  'sticky-bar': (root) => root.querySelector('.txn-trace .txn-sticky'),
-  'sticky-title': (root) => root.querySelector('.txn-sticky .txn-sticky-title'),
-  'minimap': (root) => root.querySelector('.txn-sticky .txn-minimap'),
-  'sticky-provider': (root) => root.querySelector('.txn-sticky .pv-icon'),
-  'sticky-model': (root) => root.querySelector('.txn-sticky .txn-sticky-model'),
+  'sticky-bar': (root) => pinnedBar(root),
+  'sticky-title': (root) => pinnedBar(root)?.querySelector('.txn-sticky-title'),
+  'minimap': (root) => root.querySelector('.txn-trace .txn-minimap'),
+  'sticky-provider': (root) => pinnedBar(root)?.querySelector('.pv-icon'),
+  'sticky-model': (root) => pinnedBar(root)?.querySelector('.txn-sticky-model'),
   'rail-turns': (root) => root.querySelector('.txn-rail-left .txn-rail-turns'),
   'rail-waterfall': (root) => root.querySelector('.txn-rail-left .txn-ol-waterfall'),
   'rail-outline': (root) => root.querySelector('.txn-rail-left .txn-ol-row'),
@@ -163,7 +165,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     activeTab: row.props?.activeTab,
   })
 
-  const sliderOf = (container) => container.querySelector('.txn-sticky .txn-minimap')
+  const sliderOf = (container) => container.querySelector('.txn-trace .txn-minimap')
   const nowOf = (container) => sliderOf(container)?.getAttribute('aria-valuenow')
 
   {

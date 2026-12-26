@@ -9,6 +9,7 @@ import { DEFAULT_TRANSCRIPT_FILTERS, setToolCalls, toggleToolGroup, toolGroupsSt
 import FilterSection from './FilterSection.jsx'
 import CheckRow from './CheckRow.jsx'
 import ViewSwitch from './ViewSwitch.jsx'
+import { TranscriptTab } from './state-capabilities.js'
 
 /* FiltersRail — the right rail's filter surface, lifted verbatim from the canonical mockup
    (src/mockups/inuse/TranscriptApp.jsx:1801). DUMB: it renders the cooked filter STATE
@@ -91,9 +92,9 @@ export default function FiltersRail({
   const setCheckpoint = (cp) => onFiltersChange({ ...filters, checkpoint: cp })
 
   // only the trace and the highlights have filters; the viewer leaves this rail out elsewhere
-  if (tab !== 'trace' && tab !== 'highlights') return null
+  if (tab !== TranscriptTab.Trace && tab !== TranscriptTab.Highlights) return null
 
-  if (tab === 'highlights') {
+  if (tab === TranscriptTab.Highlights) {
     return (
       <div className="txn-filters">
         <FilterSection title="outcome">

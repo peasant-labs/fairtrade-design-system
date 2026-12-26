@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadDemoTruthMountedFixtures } from '../demo-truth-mounted-fixtures.mjs'
 import { AssetKind, assertServedBuild } from './served-build.mjs'
+import { openFilters } from './places.mjs'
 
 const spec = loadDemoTruthMountedFixtures()
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || '5180'}`
@@ -45,7 +46,9 @@ for (const row of spec.cases) for (const theme of spec.themes) {
       const action = page.locator(row.action).first()
       await action.click()
       if (row.actionStatus) await expect(root.getByRole('status')).toContainText(row.actionStatus)
+      else if (await action.getAttribute('aria-expanded') !== null) await expect(action).toHaveAttribute('aria-expanded', 'true')
       else await expect(action.locator('..')).toHaveAttribute('open', '')
+      for (const text of row.actionText ?? []) await expect(root).toContainText(text)
     }
     /* A staged probe list proves a state change the initial text cannot: load, reveal, open.
        The action vocabulary is closed here so a fixture cannot name a step nothing runs. */
@@ -55,6 +58,7 @@ for (const row of spec.cases) for (const theme of spec.themes) {
         await expect(root.locator('.txn-systemrow'), reason).toHaveCount(0)
         await expect(root.locator('.txn-systemgroup'), reason).toHaveCount(0)
       } else if (step.action === 'tick system') {
+        await openFilters(page, root)
         const row = root.locator('.txn-catlist .txn-checkrow').filter({ has: page.locator('.txn-cr-label', { hasText: /^system$/ }) })
         await row.locator('input[type="checkbox"]').check()
         await expect(root.locator('.txn-systemgroup'), reason).toHaveCount(1)

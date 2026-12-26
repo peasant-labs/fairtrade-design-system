@@ -94,6 +94,18 @@ export function transcriptTitle({ title, hasNormalizedEvidence, firstTaskPrompt,
 }
 
 /**
+ * Whether a turn holds nothing but the session's title, as the harness records it when it names a
+ * session ("session title: …"), so the page already says it all at the top. The text is compared
+ * exactly: a cut or reworded title is not the same, and the turn then counts as saying more.
+ * @param {{ controlKind?: string, content?: string }} turn
+ * @param {string} title  the title the page shows
+ * @returns {boolean}
+ */
+export function onlyRecordsTitle(turn, title) {
+  return turn.controlKind === 'ai-title' && (turn.content ?? '').trim() === `session title: ${title.trim()}`
+}
+
+/**
  * Produce a short, human-readable summary of a raw prompt. Heuristic, in order:
  *   0. Drop a harness's <user_query> wrapper (cleanSessionTitle's rule).
  *   1. Strip leading <system-reminder> blocks and leading fenced code blocks.

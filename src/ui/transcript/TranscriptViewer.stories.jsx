@@ -134,7 +134,7 @@ const pinPreview = async (canvasElement) => {
   const stream = canvasElement.querySelector('.txn-stream')
   stream.scrollTop = 300
   fireEvent.scroll(stream)
-  await waitFor(() => expect(canvasElement.querySelector('.txn-sticky .txn-minimap')).toBeVisible())
+  await waitFor(() => expect(canvasElement.querySelector('.txn-trace .txn-minimap')).toBeVisible())
 }
 
 export const PreviewMore = {
@@ -151,8 +151,8 @@ export const PreviewMore = {
 export const PreviewLoading = { decorators: [previewFrame], args: { ...previewArgs, continuation: { state: 'loading' } }, play: async ({ canvasElement }) => pinPreview(canvasElement) }
 const finishedDirectory = { ...previewArgs.directory, complete: true, totalSegments: 1, totalTurns: 5, totalConversationTurns: 4 }
 const finishedPlay = async ({ canvasElement }) => {
+  await expect(canvasElement.querySelector('.txn-facts')).toHaveTextContent('4 turns')
   await pinPreview(canvasElement)
-  await expect(canvasElement.querySelector('.txn-trace-count')).toHaveTextContent('4 turns')
   await expect(canvasElement.textContent).not.toContain('loaded so far')
 }
 export const PreviewEnd = { decorators: [previewFrame], args: { ...previewArgs, directory: finishedDirectory, continuation: { state: 'end', notice: 'this session has grown since the preview opened.' } }, play: finishedPlay }
@@ -410,7 +410,7 @@ export const Ledger = {
     expect(within(slider).queryAllByRole('button')).toHaveLength(0)
     expect(slider).toHaveAttribute('aria-valuemax', String(ledgerTurns.length - 1))
     expect(slider.getAttribute('aria-valuetext')).toMatch(new RegExp(`^turn .+ of ${ledgerTurns.length}$`))
-    expect(canvasElement.querySelectorAll('.txn-sticky .txn-minimap')).toHaveLength(1)
+    expect(canvasElement.querySelectorAll('.txn-trace .txn-minimap')).toHaveLength(1)
   },
 }
 
@@ -554,14 +554,36 @@ async function readingLayoutPlay({ canvasElement }) {
   await waitFor(() => {
     expect(canvasElement.querySelector('.txn-rail-left:not([hidden])')).toBeNull()
     expect(canvasElement.querySelector('.txn-rail-strip-left:not([hidden])')).not.toBeNull()
-    expect(canvasElement.querySelector('.txn-rail-right:not([hidden])')).not.toBeNull()
+    expect(canvasElement.querySelector('.txn-rail-right:not([hidden])')).toBeNull()
+    expect(canvasElement.querySelector('.txn-rail-strip-right:not([hidden])')).not.toBeNull()
   })
 }
 
-/* the parts a host opts into: the overview band, the graphs, and notes beside the turns */
+/* files and annotations wait in the menu beside the views */
+const openFiles = async (canvas) => {
+  await userEvent.click(canvas.getByRole('button', { name: 'more views' }))
+  await userEvent.click(await canvas.findByRole('menuitem', { name: /files/ }))
+}
+
+/* the parts a host opts into: the overview (the first of the graphs, and on a phone a line that opens at the
+   top of the transcript), the graphs, and notes beside the turns */
 const readingArgs = { viewModel: longSessionViewModel, capabilities: fullCaps, showOverview: true, showGraphs: true, showSearchTrigger: true, notes: { items: longSessionNotes, readers: Object.values(NoteReader).map((reader) => ({ reader })), save: async () => {}, remove: async () => {} } }
 export const OverviewAndNotes = { decorators: [ledgerFrame], args: readingArgs }
 export const Graphs = { decorators: [ledgerFrame], args: { ...readingArgs, viewMode: 'graph' } }
+export const OverviewOnAPhone = {
+  decorators: [readingFrame],
+  parameters: { viewport: { defaultViewport: 'phone' } },
+  args: readingArgs,
+  play: async ({ canvasElement }) => {
+    // a wide window has no card; there the overview is among the graphs
+    const toggle = canvasElement.querySelector('.txn-ov-toggle')
+    if (!canvasElement.querySelector('.txn-app').classList.contains('txn-compact')) { expect(toggle).toBeNull(); return }
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(toggle)
+    expect(canvasElement.querySelector('.txn-ov-toggle')).toHaveAttribute('aria-expanded', 'true')
+    await expect(canvasElement.querySelector('.txn-strip-cell')).toBeVisible()
+  },
+}
 
 export const LedgerReadingLayout = {
   name: 'ledger reading layout',
@@ -571,7 +593,7 @@ export const LedgerReadingLayout = {
 }
 
 /* The phone header: the derived trail leaves (its last crumb is the title, so it repeats the h1),
-   the title clamps to two lines at the reading size, the chips share one scrollable line, and the
+   the title clamps to two lines at the reading size, the facts wrap instead of scrolling, and the
    keybind hint row leaves a touch surface. The session views stay: they are the bottom bar's first
    row, with the search trigger reduced to its icon.
    Storybook's viewport is a manager control that resizes the preview iframe; the headless smoke
@@ -591,7 +613,9 @@ export const PhoneHeader = {
     expect(title).not.toBeNull()
     expect(crumb).not.toBeNull()
     expect(tabs).not.toBeNull()
-    expect(canvasElement.querySelectorAll('.txn-footer [role="tab"]').length).toBe(5)
+    // a phone has room for the transcript and its graphs; the other views are in the menu beside them
+    const compact = canvasElement.querySelector('.txn-app').classList.contains('txn-compact')
+    expect(canvasElement.querySelectorAll('.txn-footer [role="tab"]').length).toBe(compact ? 2 : 4)
     if (window.innerWidth < 768) {
       const titleStyle = getComputedStyle(title)
       expect(titleStyle.webkitLineClamp).toBe('2')
@@ -707,7 +731,7 @@ export const ReadingPositionTraceTab = {
   args: { viewModel, capabilities: fullCaps },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('tab', { name: /files/ }))
+    await openFiles(canvas)
     await expect(canvas.queryByRole('button', { name: /return to trace/i })).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: /tasks\.ts, jump to diffs/ }))
     await expect(canvas.getByRole('tab', { name: /diffs/ })).toHaveAttribute('aria-selected', 'true')
@@ -720,7 +744,7 @@ export const ReadOnlyFileTraceTab = {
   args: { viewModel, capabilities: fullCaps },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('tab', { name: /files/ }))
+    await openFiles(canvas)
     await userEvent.click(canvas.getByRole('button', { name: /TurnRow\.tsx, jump to last read/ }))
     const fullTrace = canvas.getByRole('tab', { name: /full trace/ })
     await expect(fullTrace).toHaveAttribute('aria-selected', 'true')

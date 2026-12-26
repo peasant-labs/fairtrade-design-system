@@ -54,9 +54,9 @@ await withMountedSource(async ({ load, mount, React }) => {
       report.check(same(times, row.expected), `${name}: session times must be ${JSON.stringify(row.expected)}, received ${JSON.stringify(times)}`)
     } else if (row.kind === 'meta-duration') {
       const mounted = await mount(viewer(vm))
-      const items = [...mounted.container.querySelectorAll('.txn-meta .metaitem')].map(text)
-      report.check(items.includes(row.expected), `${name}: meta duration must read ${JSON.stringify(row.expected)}, received ${JSON.stringify(items)}`)
-      report.check(!items.some((item) => /\d\.\d{3,}/.test(item)), `${name}: meta duration must never show raw fractional minutes, received ${JSON.stringify(items)}`)
+      const items = [...mounted.container.querySelectorAll('.txn-facts .txn-fact')].map(text)
+      report.check(items.includes(row.expected), `${name}: the duration must read ${JSON.stringify(row.expected)}, received ${JSON.stringify(items)}`)
+      report.check(!items.some((item) => /\d\.\d{3,}/.test(item)), `${name}: the duration must never show raw fractional minutes, received ${JSON.stringify(items)}`)
       await mounted.unmount()
     } else if (row.kind === 'turn-time') {
       const mounted = await mount(viewer(vm))

@@ -39,7 +39,9 @@ cases:
     query: app=transcript
     width: 390
     root: .txn-app
-    text: [8 turns, 18.4k tokens, 3 turns, fairtrade-design-system]
+    text: [8 turns, 3 turns, fairtrade-design-system]
+    action: .txn-ov-toggle
+    actionText: [18.4k tokens]
     absent: [9 turns, turns 0–2, transcript-browser]
     tabular: .txn-app .rng
     marks: ['#turn-1 .txn-roleico [data-brand="claude"]']

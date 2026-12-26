@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-/* The overview band and the search split, mounted through the real viewer. Layout and scrolling are
+/* The overview card, the line that says how much is loaded, and the search split, mounted through the real viewer. Layout and scrolling are
    the browser's; scripts/journey/transcript-overview.journey.mjs proves those.
    Cases: scripts/testdata/transcript-overview-search.yaml (+ .manifest.yaml).
    Run: pnpm test:transcript-overview-search; mutations: pnpm test:transcript-overview-search:mutations. */
-import { loadFixturePair, withMountedSource, createReport, click, keydown } from './mounted-parts.mjs'
+import { loadFixturePair, withMountedSource, createReport, click, keydown, openView } from './mounted-parts.mjs'
 
 const CASES = 'scripts/testdata/transcript-overview-search.yaml'
 const REQUIRED = 'scripts/testdata/transcript-overview-search.manifest.yaml'
-const { fixture } = loadFixturePair(CASES, REQUIRED, { overview: 'requiredOverviewNames', search: 'requiredSearchNames' })
+const { fixture } = loadFixturePair(CASES, REQUIRED, { overview: 'requiredOverviewNames', keeps: 'requiredKeepNames', search: 'requiredSearchNames' })
 const report = createReport('transcript overview and search')
 const CAPABILITIES = { canLabel: false, canContribute: false, canEdit: false, canExport: false, canChangeVisibility: false }
 const SPLIT = 30
@@ -15,6 +15,13 @@ const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim() ?? null
 const same = (label, actual, expected) => report.check(JSON.stringify(actual) === JSON.stringify(expected), `${label}: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`)
 
 await withMountedSource(async ({ load, mount, window, React }) => {
+  /* The page has no layout here, so a compact viewer is told its width, and the width that is compact. */
+  const COMPACT_WIDTH = 390
+  let viewerWidth = 0
+  Object.defineProperty(window.HTMLElement.prototype, 'clientWidth', { configurable: true, get() { return this.matches('.txn-app') ? viewerWidth : 0 } })
+  const sizes = window.document.createElement('style')
+  sizes.textContent = '.txn-app { --bp-lg: 1024px; --sp-8: 56px; }'
+  window.document.head.append(sizes)
   const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
   const { WholeDocumentStatus } = await load('/src/ui/transcript/whole-document.js')
   const { longSessionViewModel: viewModel } = await load('/src/mockups/inuse/longSession.js')
@@ -46,9 +53,11 @@ await withMountedSource(async ({ load, mount, window, React }) => {
 
   for (const row of fixture.overview) {
     const asked = []
+    viewerWidth = row.compact ? COMPACT_WIDTH : 0
     const mounted = await mount(viewer(row, asked))
+    await mounted.settle()
     const band = mounted.container.querySelector('.txn-overview')
-    if (row.text === null) report.check(!band, `${row.name}: no band is drawn`)
+    if (row.text === null) report.check(!band, `${row.name}: nothing is drawn, got ${JSON.stringify(text(band))}`)
     else {
       for (const part of row.text) report.check(text(band)?.includes(part), `${row.name}: ${JSON.stringify(part)} must show, got ${JSON.stringify(text(band))}`)
       for (const part of row.absent ?? []) report.check(!text(band)?.includes(part), `${row.name}: ${JSON.stringify(part)} must not show`)
@@ -60,6 +69,20 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     }
     await mounted.unmount()
   }
+
+  for (const row of fixture.keeps) {
+    viewerWidth = COMPACT_WIDTH
+    const mounted = await mount(viewer({ props: { showOverview: true } }, []))
+    await mounted.settle()
+    const toggle = () => mounted.container.querySelector('.txn-overview-card .txn-ov-toggle')
+    const state = () => toggle()?.getAttribute('aria-expanded') ?? 'no card'
+    same(`${row.name}: at first`, state(), 'false')
+    for (let press = 0; press < row.presses; press++) await mounted.act(() => click(window, toggle()))
+    for (const name of [...row.away, 'trace']) { await openView(window, mounted, name); await mounted.settle() }
+    same(`${row.name}: back in the transcript`, state(), String(row.open))
+    await mounted.unmount()
+  }
+  viewerWidth = 0
 
   for (const row of fixture.search) {
     const asked = []
@@ -106,4 +129,4 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   }
 })
 
-report.finish('the band states only what is whole, and the search list, kinds, strip and transcript move together.')
+report.finish('the overview states only what is whole and starts closed, and the search list, kinds, strip and transcript move together.')

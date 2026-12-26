@@ -92,11 +92,13 @@ cases:
         repo: project
         number: 42
         url: https://github.com/example/project/pull/42
+        linked: true
         source: {turnIndex: 42, toolCallIndex: 1}
       - owner: example
         repo: project
         number: 43
         url: https://github.com.invalid/example/project/pull/43
+        linked: false
         source: {turnIndex: 70, toolCallIndex: 0, toolCallId: call-70}
   - name: sparse source opens the second empty-id call
     kind: source-jump
@@ -153,18 +155,25 @@ cases:
     kind: filters-rail
     tabs:
       diffs: {rail: false, grid: none}
-      trace: {rail: true, grid: open}
+      trace: {rail: false, grid: closed}
+  # a closed rail says on its strip how many filters are on, so nobody wonders where turns went
+  - name: the closed filters rail says when a filter is on
+    kind: filters-strip
+    steps:
+      - {off: [], says: filters, named: expand filters}
+      - {off: [prompts], says: filters1, named: 'expand filters, 1 on'}
+      - {off: [prompts, toolcalls], says: filters2, named: 'expand filters, 2 on'}
   - name: the stylesheet keeps labels whole and lines unclipped
     kind: stylesheet
     # context is the at-rule chain around the rule, outermost first, joined with " > "
     rules:
       - {selector: .txn-tab, context: '@layer components', prop: white-space, value: nowrap}
-      - {selector: '.txn-list-head .bs-seg-opt, .txn-viewtoggle .bs-seg-opt', context: '@layer components', prop: white-space, value: nowrap}
+      - {selector: .txn-list-head .bs-seg-opt, context: '@layer components', prop: white-space, value: nowrap}
       - {selector: .txn-tb-chip, context: '@layer components', prop: white-space, value: nowrap}
       - {selector: .txn-diff .dl .t, context: '@layer components', prop: white-space, value: pre-wrap}
       - {selector: .txn-diff .dl .t, context: '@layer components', prop: overflow-wrap, value: anywhere}
       - {selector: .txn-diff .dl .t, context: '@layer components', prop: overflow, value: visible}
       - {selector: .txn-tabs, context: '@media (width < 768px)', prop: overflow-x, value: auto}
-      - {selector: .txn-tabs, context: '@media (width < 768px)', prop: mask-image, value: 'linear-gradient(to right, var(--ink) calc(100% - var(--sp-6)), transparent)'}
+      - {selector: .txn-tabs, context: '@media (width < 768px)', prop: mask-image, value: 'linear-gradient(to right, var(--ink) calc(100% - var(--sp-2)), transparent)'}
       - {selector: '.txn-tabs:focus-within', context: '@media (width < 768px)', prop: mask-image, value: none}
       - {selector: .txn-hint, context: '@layer components > @media (pointer: coarse), (width < 768px)', prop: display, value: none}

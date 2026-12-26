@@ -1,6 +1,7 @@
 /* The built in-use app is the subject, including its real rails and width control. */
 import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
+import { openFilters } from './places.mjs'
 
 const fixture = loadStrictYaml('scripts/testdata/transcript-adaptive-layout.yaml')
 const manifest = loadStrictYaml('scripts/testdata/transcript-adaptive-layout.manifest.yaml')
@@ -28,10 +29,12 @@ for (const row of fixture.cases) for (const motion of fixture.motion) {
       await expect(page.getByRole('dialog', { name: 'filters' })).toBeVisible()
       return
     }
+    const boundary = row.behavior === 'boundary'
+    if (!boundary || row.rails) await openFilters(page, page.locator('.txn-app'))
     const grid = page.locator('.txn-body-grid')
     const reader = page.locator('.txn-turnwrap-ledger').first()
     const rect = async () => { const r = await reader.boundingBox(); return { x: r.x, width: r.width } }
-    if (row.behavior === 'boundary') {
+    if (boundary) {
       const left = page.locator('.txn-rail-left')
       const right = page.locator('.txn-rail-right')
       if (row.rails) {
@@ -142,6 +145,7 @@ for (const motion of fixture.motion) test(`adaptive transcript preserves reading
   await page.goto(`${origin}/?app=transcript&transcript=ledger-reading&fb=off&theme=${info.project.name}#inuse`)
   await expect(page.locator('.txn-app')).toHaveAttribute('data-theme', info.project.name)
   await page.evaluate(async () => { await document.fonts.ready; document.getElementById('inuse').scrollIntoView({ block: 'start', behavior: 'instant' }) })
+  await openFilters(page, page.locator('.txn-app'))
   const paragraph = page.locator('#turn-50 .txn-body p').first()
   await paragraph.click()
   await paragraph.evaluate(el => { const stream = el.closest('.txn-stream'); stream.scrollTop += el.getBoundingClientRect().top - stream.getBoundingClientRect().top - stream.clientHeight * 0.4 })

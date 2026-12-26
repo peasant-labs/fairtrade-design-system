@@ -1,11 +1,11 @@
 // @ts-check
-import { AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 import { formatInteger } from '../format.js'
-import TurnStrip from './TurnStrip.jsx'
-import WholeDocumentNote from './WholeDocumentNote.jsx'
+import SessionRecords from './SessionRecords.jsx'
+import TurnStrip, { MAX_CELLS, MIN_STEPS } from './TurnStrip.jsx'
 
-/* The band above the transcript: how the session ended and what it did, read before the body and
-   scrolled past into it. Every number is counted from the recorded turns. */
+/* The first of the graphs: how the session ended, what it did, and what else was recorded about it.
+   Every number is counted from the recorded turns. */
 
 /** @typedef {import('./insight.js').SessionInsight} SessionInsight */
 /** @typedef {import('../analytics/session-metrics.js').UsualComparison} UsualComparison */
@@ -82,32 +82,14 @@ function NextToUsual({ rows }) {
 
 /**
  * @param {object} props
- * @param {SessionInsight | null} props.insight  null while only a part of the session is loaded
- * @param {{ loaded: number, total: number | null, wholeDocument?: import('./whole-document.js').WholeDocument }} [props.partial]
- * @param {boolean} props.open
- * @param {(open: boolean) => void} props.onOpenChange
+ * @param {SessionInsight} props.insight
+ * @param {import('./view-model.js').SessionVM} props.session
+ * @param {boolean} props.tokens             the session's tokens were counted
  * @param {(turn: number) => void} props.onJump
  * @param {readonly UsualComparison[] | null} [props.usual]  this session next to the reader's others
  * @param {'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'h1'} props.heading
- * @param {boolean} [props.card]  drawn as a card at the top of the transcript, scrolled past with the
- *   turns (a compact viewer), instead of the band above the body
  */
-export default function SessionOverview({ insight, partial, open, onOpenChange, onJump, usual, heading: Heading, card = false }) {
-  const placed = card ? ' txn-overview-card' : ''
-  const toggle = (
-    <button type="button" className="txn-textlink txn-ov-toggle" aria-expanded={open} aria-label={open ? 'hide overview' : 'show overview'} onClick={() => onOpenChange(!open)}>
-      {open ? 'hide' : 'show'} {open ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
-    </button>
-  )
-  if (!open || !insight) {
-    return (
-      <section className={'txn-overview txn-overview-line' + placed} aria-label="overview">
-        <Heading className="txn-ov-label">overview</Heading>
-        {open && partial && <WholeDocumentNote {...partial} />}
-        {toggle}
-      </section>
-    )
-  }
+export default function SessionOverview({ insight, session, tokens, onJump, usual, heading: Heading }) {
   const { counts, ending } = insight
   const tallies = [
     { key: 'edits', n: counts.edits, unit: counts.edits === 1 ? 'edit' : 'edits' },
@@ -115,15 +97,14 @@ export default function SessionOverview({ insight, partial, open, onOpenChange, 
     { key: 'commands', n: counts.commands, unit: counts.commands === 1 ? 'command' : 'commands' },
     { key: 'failed', n: counts.failed, unit: 'failed' },
   ].filter((tally) => tally.n > 0)
-  const compared = !!usual && usual.length > 0, edited = insight.files.length > 0
-  // the band has room for two tables, and the commands are the one to leave out
   const tables = [
-    edited && <div key="files"><Heading className="txn-ov-label">files edited most</Heading><Files insight={insight} /></div>,
-    insight.commands.length > 0 && !(compared && edited) && <div key="commands"><Heading className="txn-ov-label">commands run</Heading><Commands insight={insight} onJump={onJump} /></div>,
-    compared && <div key="usual"><Heading className="txn-ov-label">next to your other sessions <span className="txn-ov-key">your usual</span></Heading><NextToUsual rows={usual} /></div>,
+    insight.files.length > 0 && <div key="files"><Heading className="txn-ov-label">files edited most</Heading><Files insight={insight} /></div>,
+    insight.commands.length > 0 && <div key="commands"><Heading className="txn-ov-label">commands run</Heading><Commands insight={insight} onJump={onJump} /></div>,
+    !!usual && usual.length > 0 && <div key="usual"><Heading className="txn-ov-label">compared with your usual session</Heading><p className="txn-ov-says">the <span className="txn-ov-key" aria-hidden="true" /> mark is your usual.</p><NextToUsual rows={usual} /></div>,
+    <div key="records"><Heading className="txn-ov-label">also recorded</Heading><div className="txn-ov-records"><SessionRecords session={session} tokens={tokens} /></div></div>,
   ].filter(Boolean)
   return (
-    <section className={'txn-overview' + placed} aria-label="overview">
+    <>
       <div className="txn-ov-lead">
         {ending && (
           <div className="txn-ov-ending">
@@ -144,10 +125,15 @@ export default function SessionOverview({ insight, partial, open, onOpenChange, 
             ))}
           </dl>
         )}
-        {toggle}
       </div>
-      <TurnStrip groups={insight.groups} onJump={onJump} />
+      {insight.steps.length >= MIN_STEPS && (
+        <div>
+          <Heading className="txn-ov-label">from start to end</Heading>
+          <p className="txn-ov-says">{insight.steps.length > MAX_CELLS ? 'each block is a few user turns in a row.' : 'each block is one user turn.'}{counts.failed > 0 && ' a tall one had a failure.'}</p>
+          <TurnStrip groups={insight.groups} onJump={onJump} />
+        </div>
+      )}
       {tables.length > 0 && <div className="txn-ov-tables">{tables}</div>}
-    </section>
+    </>
   )
 }

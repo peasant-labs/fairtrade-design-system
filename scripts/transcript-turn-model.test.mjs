@@ -115,7 +115,11 @@ async function assertMountedContract(TranscriptApp, caseName, expected) {
     await act(async () => { root.render(React.createElement(TranscriptApp, { theme: 'dark' })) })
     const document = dom.window.document
     assert.ok(document.querySelector('.txn-app.txn-ledger'), `${caseName}: default ledger presentation`)
-    assert.ok(document.querySelector('.txn-meta')?.textContent.includes(expected.startingModel), `${caseName}: ledger starting model`)
+    // the overview, the first of the graphs, says which model the session started with
+    const press = async (name) => { const place = [...document.querySelectorAll('.txn-foot-tabs [role="tab"]')].find((node) => node.textContent.trim().startsWith(name)); await act(async () => { place.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })); await new Promise((resolve) => setTimeout(resolve, 0)) }) }
+    await press('graphs')
+    assert.ok(document.querySelector('.txn-overview')?.textContent.includes(expected.startingModel), `${caseName}: ledger starting model`)
+    await press('full trace')
     const ledgerAssistants = [...document.querySelectorAll('.txn-turn.asst .txn-turnhead')]
     assert.equal(ledgerAssistants.length, expected.topLevelAssistantCount, `${caseName}: ledger assistant inventory`)
     assert.ok(ledgerAssistants.every((head) => head.querySelector('.txn-rolelabel')?.textContent.trim() === expected.speaker), `${caseName}: ledger assistant speaker`)
@@ -154,7 +158,10 @@ async function assertMountedContract(TranscriptApp, caseName, expected) {
     assert.equal(document.querySelectorAll(`.txn-turn.${expected.unattributedRole} .txn-turnmodel`).length, 0, `${caseName}: absent attribution has no model node`)
     assert.equal(document.querySelectorAll('.txn-modelchange').length, expected.markerCount, `${caseName}: exact marker inventory`)
     assert.equal(document.querySelector('.txn-modelchange')?.textContent.trim(), expected.markerText, `${caseName}: exact marker text`)
-    assert.ok(document.querySelector('.txn-meta')?.textContent.includes(expected.harnessText), `${caseName}: session harness text retained`)
+    // the timeline has the facts' place in the bar until the reader is back at the top
+    stream.scrollTop = 0
+    await act(async () => { stream.dispatchEvent(new dom.window.Event('scroll', { bubbles: true })) })
+    assert.ok(document.querySelector('.txn-facts')?.textContent.includes(expected.harnessText), `${caseName}: session harness text retained`)
     for (const sentinel of expected.forbiddenModelSentinels) assert.ok(!document.body.textContent.includes(sentinel), `${caseName}: forbidden model sentinel ${sentinel}`)
   } finally {
     await act(async () => { root.unmount() })

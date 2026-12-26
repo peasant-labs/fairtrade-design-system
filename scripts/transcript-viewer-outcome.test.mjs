@@ -79,7 +79,7 @@ try {
 
     const markup = renderToStaticMarkup(React.createElement(TranscriptViewer, { viewModel, capabilities }))
     const document = new JSDOM(markup).window.document
-    const chip = document.querySelector('.txn-meta.chips > .chip')
+    const chip = document.querySelector('.txn-facts-line > .chip')
     check(!!chip, `${testCase.name}: expected a mounted header outcome chip`)
     check(chip?.getAttribute('class') === testCase.expectedClass, `${testCase.name}: class expected ${JSON.stringify(testCase.expectedClass)}, received ${JSON.stringify(chip?.getAttribute('class'))}`)
     check(chip?.textContent?.trim() === testCase.expectedLabel, `${testCase.name}: label expected ${JSON.stringify(testCase.expectedLabel)}, received ${JSON.stringify(chip?.textContent?.trim())}`)

@@ -26,9 +26,8 @@ cases:
   - {name: relationship actions have distinct names, component: context, selector: .txn-context-link, distinct: true}
   - {name: usage scope is a label not a heading, component: usage, selector: h3, absent: true}
   - {name: phase is a navigable heading, component: viewer, selector: h3.lbl, text: exploration}
-  - {name: metadata is keyboard reachable, component: viewer, selector: .txn-meta, attribute: tabindex, expected: '0'}
+  - {name: the facts are a named group, component: viewer, selector: '.txn-facts[role="group"]', attribute: aria-label, expected: about this session}
   - {name: tab names its panel, component: viewer, selector: '[role="tab"][aria-selected="true"]', attribute: aria-controls, documentReference: '[role="tabpanel"]'}
-  - {name: author help has a tap trigger, component: viewer, selector: '.txn-meta .term', attribute: aria-describedby, documentReference: '.txn-meta [role="tooltip"]'}
   - {name: settings share one save announcement, component: settings, selector: '[aria-live="polite"]', count: 1}
   - {name: settings announce the edited row, component: settings, click: .sw, selector: .srow-announcement, text: 'first: saved'}
   - {name: facet captions are not headings, component: facets, selector: 'h3.fr-heading', absent: true}

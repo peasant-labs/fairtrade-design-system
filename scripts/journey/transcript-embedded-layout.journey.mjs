@@ -2,10 +2,13 @@
  * painted widths, native modal focus, or the clipping boundary around a tab. */
 import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
+import { openFilters, openPlace } from './places.mjs'
+import { settled } from './lib/settled.mjs'
 
 const fixture = loadStrictYaml('scripts/testdata/transcript-embedded-layout.yaml')
 const manifest = loadStrictYaml('scripts/testdata/transcript-embedded-layout.manifest.yaml')
 assertExactNames(fixture.cases.map(row => row.name), manifest.requiredCases, 'embedded cases')
+assertExactNames(fixture.hostCases.map(row => row.name), manifest.requiredHostCases, 'host cases')
 assertExactNames(fixture.themes, manifest.requiredThemes, 'embedded themes')
 assertExactNames(fixture.motion, manifest.requiredMotion, 'embedded motion')
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
@@ -19,6 +22,8 @@ for (const row of fixture.cases) for (const motion of fixture.motion) {
     const viewer = page.locator('.txn-app')
     await expect(viewer).toHaveAttribute('data-theme', info.project.name)
     await page.evaluate(() => document.fonts.ready)
+    // the filters start closed; this journey reads both rails
+    await openFilters(page, viewer)
     // The owning app supplies the embed's width; canonical viewer styles stay untouched.
     await viewer.evaluate((element, width) => { element.parentElement.style.maxWidth = `${width}px` }, row.hostWidth)
     await expect.poll(() => viewer.evaluate(element => element.clientWidth)).toBe(row.hostWidth)
@@ -31,7 +36,8 @@ for (const row of fixture.cases) for (const motion of fixture.motion) {
     const storedLayout = await grid.evaluate(element => ({ left: element.dataset.leftRail, right: element.dataset.rightRail }))
     const beforeWidth = await proseWidth()
     if (row.compact) {
-      const tools = viewer.getByRole('button', { name: 'transcript tools', exact: true })
+      // with a filter on, its name goes on to say so
+      const tools = viewer.getByRole('button', { name: /^transcript tools/ })
       await expect(tools).toBeVisible()
       await tools.click()
       await viewer.locator('.txn-mobile-controls').getByRole('button', { name: 'filters', exact: true }).click()
@@ -67,7 +73,7 @@ for (const row of fixture.cases) for (const motion of fixture.motion) {
     await tabs.getByRole('tab').first().evaluate(element => element.focus({ preventScroll: true }))
     const pagePosition = await page.evaluate(() => ({ x: scrollX, y: scrollY }))
     await page.keyboard.press('End')
-    await expect(tabs.getByRole('tab', { name: /^annotations/ })).toBeFocused()
+    await expect(tabs.getByRole('tab', { name: row.compact ? /^graphs?/ : /^diffs/ })).toBeFocused()
     await expect.poll(() => tabs.evaluate(strip => {
       const tab = document.activeElement, box = tab.getBoundingClientRect(), clip = strip.getBoundingClientRect()
       const style = getComputedStyle(tab), extent = Math.max(0, parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth))
@@ -75,11 +81,11 @@ for (const row of fixture.cases) for (const motion of fixture.motion) {
     }), 'the focused tab and its ring are inside the scrolling strip').toBe(true)
     expect(await page.evaluate(() => ({ x: scrollX, y: scrollY })), 'tab navigation does not scroll the host page').toEqual(pagePosition)
     await page.keyboard.press('Home')
-    await expect(tabs.getByRole('tab', { name: /^highlights/ })).toBeFocused()
+    await expect(tabs.getByRole('tab', { name: row.compact ? /^trace/ : /^full trace/ })).toBeFocused()
     await expect.poll(() => tabs.evaluate(strip => document.activeElement.getBoundingClientRect().left >= strip.getBoundingClientRect().left - 1)).toBe(true)
     expect(await viewer.evaluate(element => element.scrollWidth - element.clientWidth), 'the viewer does not overflow horizontally').toBe(0)
     if (row.resizeHostWidth) {
-      await tabs.getByRole('tab', { name: /^full trace/ }).click()
+      await tabs.getByRole('tab', { name: /^trace/ }).click()
       await viewer.getByRole('button', { name: 'transcript tools', exact: true }).click()
       await viewer.locator('.txn-mobile-controls').getByRole('button', { name: 'filters', exact: true }).click()
       await expect(page.getByRole('dialog', { name: 'filters', exact: true })).toBeVisible()
@@ -104,6 +110,7 @@ for (const row of fixture.zenCases) for (const motion of fixture.motion) {
     const viewer = page.locator('.txn-app'), grid = viewer.locator('.txn-body-grid')
     await expect(viewer).toHaveAttribute('data-theme', info.project.name)
     await page.evaluate(() => document.fonts.ready)
+    await openFilters(page, viewer)
     for (const name of row.collapse) await viewer.getByRole('button', { name, exact: true }).click()
     const layout = () => viewer.evaluate(element => ({
       left: element.querySelector('.txn-body-grid').dataset.leftRail,
@@ -148,3 +155,68 @@ for (const row of fixture.zenCases) for (const motion of fixture.motion) {
     await expect(zen).toHaveAttribute('aria-pressed', 'false')
   })
 }
+
+for (const row of fixture.hostCases) test(`embedded transcript ${row.name}`, async ({ page }, info) => {
+  await page.setViewportSize({ width: row.viewport, height: 800 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(`${origin}/?app=transcript&transcript=ledger-long${row.query}&fb=off&theme=${info.project.name}#inuse`)
+  const viewer = page.locator('#inuse .txn-app')
+  await viewer.evaluate((element, width) => { Object.assign(element.parentElement.style, { width: `${width}px`, maxWidth: 'none', flex: 'none' }) }, row.hostWidth)
+  await expect.poll(() => viewer.evaluate(element => element.clientWidth)).toBe(row.hostWidth)
+  await expect.poll(() => viewer.evaluate(element => element.classList.contains('txn-compact'))).toBe(row.compact)
+  await page.evaluate(() => document.fonts.ready)
+  if (row.rails) await openFilters(page, viewer)
+  await settled(page)
+  const cutStops = () => viewer.locator('.txn-crumb > :not(svg)').evaluateAll((stops, room) => stops
+    .filter(stop => stop.checkVisibility({ visibilityProperty: true }) && stop.scrollWidth > stop.clientWidth + 1 && stop.clientWidth < room).map(stop => `${stop.textContent}: ${stop.clientWidth}px`), row.trail)
+  expect(await cutStops(), 'a stop of the trail is not cut to a few letters').toEqual([])
+
+  await viewer.locator('.txn-foot-more .menu-trigger').click()
+  const menu = viewer.locator('.txn-foot-more .menu-pop')
+  await expect(menu).toBeVisible()
+  const [pop, frame] = [await menu.boundingBox(), await viewer.boundingBox()]
+  expect(pop.x >= frame.x && pop.x + pop.width <= frame.x + frame.width, `the menu is whole inside the viewer ${JSON.stringify({ pop, frame })}`).toBe(true)
+  await page.keyboard.press('Escape')
+
+  const bar = viewer.locator('.txn-trace-head').first()
+  if (row.compact) {
+    await expect(bar, 'no bar stands empty over the turns').toBeHidden()
+    await viewer.locator('.txn-mobile-tools-toggle').click()
+    await expect(viewer.locator('.txn-mobile-controls [aria-label="notes"]'), 'the tools hold the notes switch').toBeVisible()
+    await viewer.locator('.txn-mobile-tools-toggle').click()
+  } else {
+    const hidden = await viewer.locator('.txn-facts-bar > .txn-facts-line').evaluate(line => {
+      const box = line.getBoundingClientRect()
+      return [...line.querySelectorAll('.txn-fact')].filter(fact => { const at = fact.getBoundingClientRect(); return at.top >= box.bottom - 1 || at.right > box.right + 1 }).map(fact => fact.textContent)
+    })
+    expect(hidden, 'every fact is in view between the open rails').toEqual([])
+  }
+  const notesOpen = viewer.locator('.txn-stream[data-notes]')
+  await expect(notesOpen, 'the notes start open').toHaveCount(1)
+  const noted = await notesOpen.evaluate(stream => {
+    const style = getComputedStyle(stream), room = stream.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+    return [...stream.querySelectorAll('.txn-noterow')].filter(row => row.querySelector('.txn-note')).map(row => {
+      const turn = row.querySelector('.txn-turn').getBoundingClientRect(), note = row.querySelector('.txn-note').getBoundingClientRect()
+      return { share: turn.width / room, under: note.top >= turn.bottom - 1 }
+    })
+  })
+  expect(noted.length, 'there are turns with a note').toBeGreaterThan(0)
+  for (const turn of noted) { expect(turn.share, 'no column is kept free beside the turns').toBeGreaterThan(row.prose); expect(turn.under, 'the note is under its turn').toBe(true) }
+
+  await viewer.locator('.txn-stream').evaluate(stream => { stream.scrollTop = 1500 })
+  await expect(viewer).toHaveClass(/txn-app-condensed/)
+  await settled(page)
+  if (row.compact) {
+    const [strip, surface] = await viewer.evaluate(element => [element.querySelector('.txn-sticky'), element].map(node => getComputedStyle(node).backgroundColor))
+    expect(strip, "the timeline is on the page's own surface").toBe(surface)
+  }
+  const last = viewer.locator('.txn-crumb [aria-current=page]')
+  await expect(last).toBeVisible()
+  expect((await last.boundingBox()).width, 'the scrolled header still names the session').toBeGreaterThanOrEqual(row.title)
+  expect(await cutStops(), 'nor after a scroll').toEqual([])
+
+  await openPlace(viewer, 'graphs')
+  await settled(page)
+  const broken = await viewer.locator('.txn-strip-range').evaluateAll(ranges => ranges.filter(range => range.checkVisibility() && range.getClientRects().length > 1).map(range => range.textContent))
+  expect(broken, 'a range of turns stays in one piece').toEqual([])
+})

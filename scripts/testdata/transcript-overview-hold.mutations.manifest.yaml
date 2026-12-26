@@ -2,5 +2,6 @@
 # asserts the mutation names equal this list exactly, as a set.
 requiredMutationNames:
   - the card hold is off
-  - the card hold is off while the search opens
+  - the card hold corrects the wrong way while the search opens
+  - a scroll while the card opens is undone
   - the card hold's own scroll counts as the reader's

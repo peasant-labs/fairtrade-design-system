@@ -1,4 +1,4 @@
-expectedCaseCount: 13
+expectedCaseCount: 14
 requiredNames:
   - scrolling the trace past the threshold hides the session header
   - scrolling under the threshold keeps the session header
@@ -13,6 +13,7 @@ requiredNames:
   - graph view restores the session header
   - returning to list view from graph restores the reading position and the condensed header
   - short overflow past release slack stays condensed across subsequent scrolls
+  - a phone's own timeline line does not hide the header of a short session
 expectedStylesheetRules:
   - ".txn-app-condensed > .txn-header { padding-block: var(--sp-2); }"
   - ".txn-disclosure[hidden] { display: none; }"
@@ -25,7 +26,7 @@ requiredLoaderMutationNames:
   - condense trail length mismatch is rejected
   - condense multiple YAML documents are rejected
 loaderMutations:
-  - {name: condense manifest count drift is rejected, target: manifest, find: "expectedCaseCount: 13\n", replace: "expectedCaseCount: 14\n", expectedError: do not match}
+  - {name: condense manifest count drift is rejected, target: manifest, find: "expectedCaseCount: 14\n", replace: "expectedCaseCount: 15\n", expectedError: do not match}
   - {name: condense manifest required name deletion is rejected, target: manifest, find: "  - graph view restores the session header\n", replace: "", expectedError: do not match}
   - {name: condense case unknown fields are rejected, target: cases, find: "    steps: [scroll:40]\n", replace: "    steps: [scroll:40]\n    extra: 1\n", expectedError: fields are invalid}
   - {name: condense trail length mismatch is rejected, target: cases, find: "    steps: [scroll:120, scroll:0]\n    expectedCondensedTrail: [true, false]\n", replace: "    steps: [scroll:120, scroll:0]\n    expectedCondensedTrail: [true]\n", expectedError: trail length}
@@ -45,7 +46,7 @@ mutations:
   - {name: release slack guard is dropped, file: viewer, find: "overflowAfterRelease > STICKY_SCROLL_THRESHOLD + HERO_RELEASE_SLACK", replace: "true", expectedError: condensed invariant failed}
   - {name: threshold comparison is loosened, file: viewer, find: "const pinned = sc.scrollTop > STICKY_SCROLL_THRESHOLD", replace: "const pinned = sc.scrollTop >= STICKY_SCROLL_THRESHOLD", expectedError: condensed invariant failed}
   - {name: header focus guard is dropped, file: viewer, find: "pinned && !focusInHeader && overflowAfterRelease", replace: "pinned && overflowAfterRelease", expectedError: condensed invariant failed}
-  - {name: condensed state ignores the active tab, file: viewer, find: "const heroCondensed = (heroHidden || searchOpen) && onList", replace: "const heroCondensed = (heroHidden || searchOpen) && viewMode === 'list'", expectedError: condensed invariant failed}
-  - {name: condensed state ignores the view mode, file: viewer, find: "const heroCondensed = (heroHidden || searchOpen) && onList", replace: "const heroCondensed = (heroHidden || searchOpen) && tab === 'trace'", expectedError: condensed invariant failed}
+  - {name: condensed state ignores the active tab, file: viewer, find: "const heroCondensed = ((heroHidden || searchOpen) && onList)", replace: "const heroCondensed = ((heroHidden || searchOpen) && viewMode === 'list')", expectedError: condensed invariant failed}
+  - {name: condensed state ignores the view mode, file: viewer, find: "const heroCondensed = ((heroHidden || searchOpen) && onList)", replace: "const heroCondensed = ((heroHidden || searchOpen) && tab === 'trace')", expectedError: condensed invariant failed}
   - {name: released header height is double subtracted, file: viewer, find: "const expandedClientHeight = sc.clientHeight - releasedByHeader + stickyConsumed", replace: "const expandedClientHeight = sc.clientHeight", expectedError: condensed invariant failed}
   - {name: sticky disclosure height is omitted, file: viewer, find: "const expandedClientHeight = sc.clientHeight - releasedByHeader + stickyConsumed", replace: "const expandedClientHeight = sc.clientHeight - releasedByHeader", expectedError: condensed invariant failed}

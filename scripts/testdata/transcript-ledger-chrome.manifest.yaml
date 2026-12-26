@@ -91,8 +91,8 @@ mutations:
     expectedDiagnostic: "ledger pins the timeline alone: task-boundary must be absent"
   - name: the rail ignores the presentation
     file: src/ui/transcript/OutlineRail.jsx
-    find: "if (tab === 'trace' && presentation === PresentationValue.Ledger) {"
-    replace: "if (tab === 'trace') {"
+    find: "if (tab === TranscriptTab.Trace && presentation === PresentationValue.Ledger) {"
+    replace: "if (tab === TranscriptTab.Trace) {"
     expectedDiagnostic: "an explicit classic presentation keeps the classic chrome: rail-waterfall must be present"
   - name: the minimap loses its slider role
     file: src/ui/transcript/Minimap.jsx

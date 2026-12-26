@@ -5,9 +5,10 @@
 #               because nothing is known yet.
 #   heads       the line over each list, or the one sentence of a tab with nothing to list.
 #   highlights  the titles in the highlights tab, in order.
-#   files       each row of the files tab: its name and what was done to it.
+#   files       each row of the files tab: what was done to it, and its name with as many folders as
+#               tell it from the other files.
 #   tokens      the token fact under the title; null is no fact, because nobody counted.
-#   found       every row of the annotations tab, in order.
+#   found       every row of the annotations tab, in order: its kind, its words, and what it was about.
 #   filtered    the turns left in the trace with only that filter ticked.
 #   commands    each command in the trace: what its closed row says about how it ended, then what the
 #               opened one says. null is nothing.
@@ -22,7 +23,7 @@ sessionCases:
       files: 4 files
       annotations: 1 annotation
     highlights: [initial request, Bash failed, final response]
-    files: […/eviction.js 1 read, …/eviction.js 1 edit, …/fetch-set.js 1 read, …/fetch-set.js 1 edit]
+    files: [scripts/eviction.js 1 edit, scripts/fetch-set.js 1 edit, …/reader/eviction.js 1 read, …/reader/fetch-set.js 1 read]
   - name: a session with a part still missing
     read: loading
     counts: {highlights: 3+, diffs: 2+, files: 4+, annotations: 1+}
@@ -49,7 +50,7 @@ sessionCases:
     heads:
       annotations: 6 annotations
       files: no files read or changed in this session.
-    found: [Bash failed, Bash failed, Retry loop, 'Subagent: Task', 'Subagent: Task', 'Subagent: Task']
+    found: ['error, Bash failed, pnpm lint', 'error, Bash failed, pnpm build', 'retry, pnpm build', 'subagent, Explore, Find the fetch set', 'subagent, Explore, Find the landing rule', 'subagent, Explore, Find the history section']
     filtered: {errors: [turn-1], retries: [turn-1], re-edit: []}
     commands:
       pnpm lint: {closed: error, open: error, failed: true}

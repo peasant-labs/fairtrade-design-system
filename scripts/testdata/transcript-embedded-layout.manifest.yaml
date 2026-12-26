@@ -13,3 +13,9 @@ requiredZenCases:
   - retained zen in small desktop embed
   - retained zen in tablet viewport
   - retained zen in phone viewport
+requiredHostCases:
+  - beside a sidebar at 1024
+  - beside a wide sidebar at 1024
+  - beside a sidebar at 768
+  - beside a wide sidebar at 768
+  - beside a sidebar with both rails open

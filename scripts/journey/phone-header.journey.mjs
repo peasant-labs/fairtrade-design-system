@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { loadFixturePair } from '../mounted-parts.mjs'
+import { settled } from './lib/settled.mjs'
 
 /* Phone headers on the built in-use demo, on a 390px touch screen in both themes.
    Cases: scripts/testdata/phone-header.yaml (+ .manifest.yaml). */
@@ -30,8 +31,8 @@ for (const row of fixture.cases) {
       expect(bar.keyShown, `${context}: a touch screen's trigger must not show ⌘F`).toBe(false)
       expect(Math.round(bar.trigger.width), `${context}: the trigger must be one square control`).toBe(Math.round(bar.control))
       expect(bar.trigger.height, `${context}: the trigger keeps the 44px reach`).toBeGreaterThanOrEqual(44)
-      expect(bar.scrolls, `${context}: the tab strip scrolls in its own row`).toBe(true)
-      expect(bar.last.right, `${context}: the strip scrolls to its last tab`).toBeLessThanOrEqual(bar.tabs.right + 1)
+      expect(bar.scrolls, `${context}: the tabs fit, so none is cut`).toBe(false)
+      expect(bar.last.right, `${context}: the last tab is whole`).toBeLessThanOrEqual(bar.tabs.right + 1)
     }
     if (row.kind === 'header') {
       await expect(page.locator('#inuse .txn-crumb')).toBeHidden()
@@ -61,6 +62,32 @@ for (const row of fixture.cases) {
       expect(await page.locator('#inuse .txn-app').evaluate((el) => el.classList.contains('txn-ledger'))).toBe(true)
       await expect(page.locator('#inuse .txn-zen-control'), `${context}: no rails, so no zen control`).toBeHidden()
       await expect(page.locator('#inuse .txn-trace-head'), `${context}: the turns bar leaves the reading view`).toBeHidden()
+    }
+    if (row.kind === 'filters') {
+      const view = page.locator('#inuse'), tools = view.locator('.txn-mobile-tools-toggle')
+      const bar = () => view.locator('.txn-foot-tabs').evaluate((node) => {
+        const at = (part) => { const { left, right } = part.getBoundingClientRect(); return [Math.round(left), Math.round(right)] }
+        return [...node.querySelectorAll('.txn-tab, .txn-foot-more .menu-trigger, .txn-search-trigger, .txn-mobile-tools-toggle')].map(at)
+      })
+      const measured = async () => { const out = {}; for (const width of row.widths) { await page.setViewportSize({ ...fixture.viewport, width }); await settled(page); out[width] = await bar() } return out }
+      await expect(tools, `${context}: with no filter on it is the icon alone`).toHaveText('')
+      await expect(tools).toHaveAccessibleName('transcript tools')
+      const before = await measured()
+      await tools.click()
+      await view.locator('.txn-mobile-controls').getByRole('button', { name: row.drawer, exact: true }).click()
+      const drawer = page.getByRole('dialog', { name: row.drawer })
+      await drawer.locator('.txn-checkrow').filter({ hasText: new RegExp(`^\\s*${row.off}`) }).click()
+      await page.keyboard.press('Escape')
+      await expect(drawer).toBeHidden()
+      await expect(tools, `${context}: it shows how many are on`).toHaveText(row.count)
+      await expect(tools, `${context}: and says it`).toHaveAccessibleName(row.named)
+      expect(await measured(), `${context}: nothing in the bar moves for it`).toEqual(before)
+      for (const width of row.widths) {
+        await page.setViewportSize({ ...fixture.viewport, width })
+        const size = await tools.boundingBox()
+        expect(Math.min(size.width, size.height), `${context}: the 44px reach at ${width}`).toBeGreaterThanOrEqual(44)
+        expect(size.x + size.width, `${context}: it ends inside the screen at ${width}`).toBeLessThanOrEqual(width)
+      }
     }
     if (row.kind === 'chips') {
       await expect(page.locator('#inuse .gan-section-chips')).toBeVisible()

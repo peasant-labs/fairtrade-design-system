@@ -15,7 +15,7 @@
    scripts/testdata/transcript-system-groups.manifest.yaml */
 import { readFileSync } from 'node:fs'
 import { isConversationTurn } from '@peasant-labs/schema'
-import { ROOT, loadFixturePair, assertExactNames, assertFields, withMountedSource, click, keydown, createReport } from './mounted-parts.mjs'
+import { ROOT, loadFixturePair, assertExactNames, assertFields, withMountedSource, click, keydown, createReport, saidTurns } from './mounted-parts.mjs'
 
 const FIXTURE = 'scripts/testdata/transcript-system-groups.yaml'
 const MANIFEST = 'scripts/testdata/transcript-system-groups.manifest.yaml'
@@ -317,7 +317,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       await mounted.unmount()
     } else if (row.kind === 'counts') {
       const tabText = (container) => text([...container.querySelectorAll('[role="tab"]')].find((button) => text(button).startsWith('full trace')))
-      const traceText = (container) => text(container.querySelector('.txn-trace-count'))
+      const traceText = saidTurns
       const conversation = vm.turns.filter(isConversationTurn).length
       const expectedTab = `full trace ${conversation}`
       const expectedTrace = `${conversation} turns`
@@ -326,11 +326,11 @@ await withMountedSource(async ({ load, mount, window, React }) => {
          reveals the entries without inflating any turn count. */
       const off = await mountCase(vm, { filters: filtersWith({ categories: { system: false } }) })
       report.check(tabText(off.container) === expectedTab, `${name}: the tab must count conversation turns with system off, expected ${JSON.stringify(expectedTab)}, received ${JSON.stringify(tabText(off.container))}`)
-      report.check(traceText(off.container) === expectedTrace, `${name}: the sub-header must count conversation turns with system off, expected ${JSON.stringify(expectedTrace)}, received ${JSON.stringify(traceText(off.container))}`)
+      report.check(traceText(off.container) === expectedTrace, `${name}: the facts line must count conversation turns with system off, expected ${JSON.stringify(expectedTrace)}, received ${JSON.stringify(traceText(off.container))}`)
       await off.unmount()
       const on = await mountCase(vm)
       report.check(tabText(on.container) === expectedTab, `${name}: the tab must count conversation turns with system on, expected ${JSON.stringify(expectedTab)}, received ${JSON.stringify(tabText(on.container))}`)
-      report.check(traceText(on.container) === expectedTrace, `${name}: the sub-header must count conversation turns with system on, expected ${JSON.stringify(expectedTrace)}, received ${JSON.stringify(traceText(on.container))}`)
+      report.check(traceText(on.container) === expectedTrace, `${name}: the facts line must count conversation turns with system on, expected ${JSON.stringify(expectedTrace)}, received ${JSON.stringify(traceText(on.container))}`)
       await on.unmount()
       /* a narrowed reading still states its share of the CONVERSATION, never of every entry */
       const narrowed = await mountCase(vm, { filters: filtersWith({ categories: { prompts: false } }) })
