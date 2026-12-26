@@ -648,6 +648,12 @@ jobs:
           test -x "$CHROME_PATH"
           pnpm test:timeline-rendered && pnpm test:timeline-session-route:mutations
 
+      # The overview card's hold cases must fail when the hold is broken: rebuild the demo per source
+      # mutation and run the hold case on it. One project runs it, for the same reason as above.
+      - name: Overview card hold (source mutations)
+        if: matrix.project == 'dark'
+        run: pnpm test:transcript-overview-hold:mutations
+
       - name: Prepare journey timing report
         if: always()
         continue-on-error: true

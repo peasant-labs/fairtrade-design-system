@@ -4,8 +4,10 @@ requiredViewportNames:
   - phone
   - desktop
 requiredHoldNames:
-  - search opens and closes
   - the card folds and opens
+  - the card folds and the reader leaves the full trace
+  - search opens and closes
+  - search opens and closes on the reading line
 requiredMutationNames:
   - the card sticks to the top of the scroller
   - the card is not first in the scroller

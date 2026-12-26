@@ -20,17 +20,29 @@ partial: {path: '?app=transcript&transcript=segments&whole=1', viewport: phone, 
 # stream's first child and does not scroll sideways, and the folded state survives each width in
 # `through` and back.
 collapsed: {viewport: phone, hide: hide overview, through: [desktop, phone]}
-# Holds: the reader is scrolled `scroll` px into the stream on the phone; each `action` changes the
-# card's space above the turns, and the turn at the top of the stream must keep its place within
-# `tolerance` px. The journey turns the browser's scroll anchoring off (Safari has none), so the
-# viewer's own correction is what holds the turn. Zen has no control on a phone, so it is not an
-# action here.
-#   search  open the search with its trigger, then close it (the card leaves and comes back)
-#   fold    with the card scrolled out of view (`past`: the card's height and half the stream),
-#           hide it, then show it again from the keyboard (the card shrinks and grows)
+# Holds (scripts/journey/overview-hold.mjs): the phone stream is scrolled `past` the card (its height
+# and half the stream); each step of `action` changes the card's space above the turns, and the turn at
+# the top of the stream must keep its place within `tolerance` px. The check turns the browser's scroll
+# anchoring off (Safari has none). Zen has no control on a phone, so it is not an action here.
+#   fold        hide the card, then show it, from the keyboard. Held by the viewer's card hold.
+#   tab-return  hide the card, leave the full trace for the `away` tab and come back with `back`.
+#               Held by the saved reading place, which carries the card's space.
+#   search      open the search, then close it: the card leaves and comes back while the search bar
+#               moves the scroller. The card hold keeps the text in place in the scroller; the reader
+#               anchor that opening and leaving the search set may also hold it in the viewer when it
+#               finds a character to hold. Either counts; the turn moving by the card's height does not.
+#   search-anchored  the same steps with the first turn past the card on the reading line
+#               (`scroll: reading`), where the reader anchor has a character to hold: the text must keep
+#               its place in the viewer, so the card hold's own scroll must not release that anchor.
+#   tab-return  (above) also passes with the restore's card term removed: an uncontrolled viewer
+#               saves its reading place when it leaves the full trace, so the card's space is the same
+#               when it comes back. The term matters only on a host-controlled tab change.
+# scripts/testdata/transcript-overview-hold.mutations.yaml names the source change each case kills.
 holds:
-  - {name: search opens and closes, action: search, scroll: 900, tolerance: 2}
   - {name: the card folds and opens, action: fold, scroll: past, tolerance: 2}
+  - {name: the card folds and the reader leaves the full trace, action: tab-return, scroll: past, tolerance: 2, away: highlights, back: full trace}
+  - {name: search opens and closes, action: search, scroll: past, tolerance: 2}
+  - {name: search opens and closes on the reading line, action: search-anchored, scroll: reading, tolerance: 2}
 # Mutations run at `mutationViewport`. Each changes the measured page and must make the gate report
 # `expect`, proving it fails for the intended reason.
 mutationViewport: phone

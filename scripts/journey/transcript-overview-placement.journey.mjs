@@ -11,6 +11,7 @@ import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { assertMutationReported } from './mutations.mjs'
 import { settled } from './lib/settled.mjs'
+import { HoldAction, holdFailures } from './overview-hold.mjs'
 
 const FIXTURE = 'scripts/testdata/transcript-overview-placement.yaml'
 const MANIFEST = 'scripts/testdata/transcript-overview-placement.manifest.yaml'
@@ -21,7 +22,6 @@ assertExactNames(spec.holds.map((h) => h.name), manifest.requiredHoldNames, `${F
 assertExactNames(spec.mutations.map((m) => m.name), manifest.requiredMutationNames, `${FIXTURE} mutations`)
 
 const Placement = Object.freeze({ Card: 'card', Band: 'band' })
-const HoldAction = Object.freeze({ Search: 'search', Fold: 'fold' })
 for (const viewport of spec.viewports) {
   if (!Object.values(Placement).includes(viewport.placement)) throw new Error(`${FIXTURE} ${viewport.name}: placement must be one of ${Object.values(Placement).join(', ')}`)
 }
@@ -160,48 +160,12 @@ test('transcript overview placement collapsed card', async ({ browser }, info) =
   await context.close()
 })
 
-/** In the page: the first turn whose top is inside the stream, and its top in the viewer (the page
-    around the demo can scroll, so the viewer is the frame). */
-const readingTurn = (id) => {
-  const stream = document.querySelector('#inuse .txn-stream')
-  const app = document.querySelector('#inuse .txn-app').getBoundingClientRect()
-  const view = stream.getBoundingClientRect()
-  const turn = id ? document.getElementById(id) : [...stream.querySelectorAll('[id^="turn-"]')].find((node) => node.getBoundingClientRect().top >= view.top)
-  return turn ? { id: turn.id, top: turn.getBoundingClientRect().top - app.top } : null
-}
-
-const press = async (page, selector) => {
-  await page.locator(selector).evaluate((node) => node.focus({ preventScroll: true }))
-  await page.keyboard.press('Enter')
-}
-
 for (const hold of spec.holds) {
   test(`transcript overview placement holds the turn when ${hold.name}`, async ({ browser }, info) => {
     const theme = info.project.name
-    const viewport = viewportNamed(spec.mutationViewport)
-    const { context, page } = await open(browser, viewport, theme)
-    /* Chromium's scroll anchoring would hold the turn by itself; Safari on a phone has none. Turn it
-       off, so what holds the turn is the viewer's own correction. */
-    await page.addStyleTag({ content: '#inuse .txn-stream, #inuse .txn-stream * { overflow-anchor: none !important; }' })
-    await page.evaluate((scroll) => {
-      const stream = document.querySelector('#inuse .txn-stream'), card = stream.querySelector('.txn-overview-card')
-      stream.scrollTop = scroll === 'past' ? card.offsetHeight + stream.clientHeight / 2 : Number(scroll)
-    }, hold.scroll)
-    await settled(page, { theme })
-    const from = await page.evaluate(readingTurn, null)
-    expect(from, 'a turn must be in the stream').not.toBeNull()
-    const steps = hold.action === HoldAction.Search
-      ? [async () => { await page.locator('#inuse .txn-search-trigger').click(); await expect(page.locator('#inuse .txn-overview')).toHaveCount(0) },
-         async () => { await page.keyboard.press('Escape'); await expect(page.locator('#inuse .txn-overview')).toHaveCount(1) }]
-      // the toggle is out of view, so it is pressed from the keyboard without scrolling to it
-      : [async () => { await press(page, '#inuse .txn-ov-toggle'); await expect(page.locator('#inuse .txn-overview')).toHaveClass(/txn-overview-line/) },
-         async () => { await press(page, '#inuse .txn-ov-toggle'); await expect(page.locator('#inuse .txn-overview')).not.toHaveClass(/txn-overview-line/) }]
-    for (const [index, step] of steps.entries()) {
-      await step()
-      await settled(page, { theme })
-      const now = await page.evaluate(readingTurn, from.id)
-      expect(Math.abs(now.top - from.top), `${hold.name}, step ${index + 1}: ${from.id} moved from ${from.top} to ${now.top}`).toBeLessThanOrEqual(hold.tolerance)
-    }
+    const { context, page } = await open(browser, viewportNamed(spec.mutationViewport), theme)
+    const failures = await holdFailures(page, hold, { theme })
+    expect(failures, failures.join('\n')).toEqual([])
     await context.close()
   })
 }
