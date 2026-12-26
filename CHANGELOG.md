@@ -4,6 +4,11 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.19.0
+
+- one-line list for public transcripts (#490)
+- keep titles readable in one-line rows at mid widths (#491)
+
 ## 0.18.0
 
 - show a change on one page (#484)
