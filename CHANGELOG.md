@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.19.1
+
+- hold helper-thread titles to two lines and keep tables from widening the page (#494)
+
 ## 0.19.0
 
 - one-line list for public transcripts (#490)
