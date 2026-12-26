@@ -852,7 +852,8 @@ const SOURCE_CALLBACKS = { onNavigateRelationship: () => window.location.assign(
    (a row the server sent no number for), loading (one segment never lands), waiting (none lands),
    short (a session that is all here), noedits (a short one that only reads), outcomes (commands that
    ended in every way, helpers and lists), noanswer (a prompt nobody answered), files
-   (prompts that share files, with its graphs), and busy, stale, denied,
+   (prompts that share files, with its graphs), longlines (failures with text that has no place to
+   break), and busy, stale, denied,
    unavailable, failed, malformed and network. `&source=<case>` adds a named case of
    transcript-source-rows.yaml, the rows that say where the session came from, and opens at the top
    where they are. The host-owned landing line is drawn the way a host does it, in the prelude. */

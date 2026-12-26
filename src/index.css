@@ -2831,20 +2831,28 @@
 
   /* ---- highlights ---- */
   .txn-highlights { overflow: auto; padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-4); min-height: 0; }
-  .txn-hl-cards { display: flex; flex-direction: column; gap: var(--sp-2); }
+  .txn-hl-cards { container: txn-hl / inline-size; display: flex; flex-direction: column; gap: var(--sp-2); }
   .txn-hl-card { display: flex; align-items: flex-start; gap: var(--sp-3); width: 100%; text-align: left; background: var(--surface); border: var(--bd); cursor: pointer; padding: var(--sp-3); }
   .txn-hl-card:hover { background: var(--surface-hover); border-color: var(--amber-dim); }
   .txn-hl-card:disabled, .txn-hl-static { cursor: default; }
   .txn-hl-static:hover { background: var(--surface); border-color: var(--rule); }
   .txn-hl-ico { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; border: var(--bd-strong); color: var(--ink-2); }
   .txn-hl-ico.txn-hl-err { color: var(--clay); border-color: color-mix(in srgb, var(--clay) 55%, var(--rule-strong)); }
-  .txn-hl-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-  .txn-hl-title { display: inline-flex; align-items: center; gap: var(--sp-2); font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--ink-strong); text-transform: lowercase; }
+  .txn-hl-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+  .txn-hl-title { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--ink-strong); text-transform: lowercase; }
   .txn-hl-tag { font-size: var(--fs-label); color: var(--ink-2); border: var(--bd-strong); padding: 0 var(--sp-1); }
   .txn-hl-sub { font-family: var(--font-body); font-size: var(--fs-body); color: var(--ink-3); line-height: var(--lh-body); }
   .txn-hl-stat { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-4); }
   .txn-hl-side { display: inline-flex; align-items: center; gap: var(--sp-2); flex: none; color: var(--ink-4); }
   .txn-hl-time { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-4); }
+  /* Beside the failed mark a phone has room for a word or two, so the text takes the line below the title. */
+  @container txn-hl (width < 30rem) {
+    .txn-hl-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px var(--sp-3); }
+    .txn-hl-ico { grid-row: 1 / span 2; }
+    .txn-hl-text { display: contents; }
+    .txn-hl-side { grid-area: 1 / 3; }
+    .txn-hl-sub, .txn-hl-stat { grid-column: 2 / -1; }
+  }
 
   /* ---- scorecard ---- */
   .txn-scorecard { border: var(--bd-strong); background: var(--surface); }
