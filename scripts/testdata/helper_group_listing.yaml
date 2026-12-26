@@ -141,7 +141,8 @@ cases:
     groups: [{ id: hg_old, scope: historical-query, count: 1, members: [G2] }]
     expectedRows: [G2]
     expectedLabels: [1 helper thread]
-    expectedText: [unknown input submissions, 5 turns]
+    expectedText: [5 turns]
+    absentText: [unknown]
     expectedAnchorCounts: { collapsed: 1, expanded: 2 }
   - name: ordinary-child-exit
     owner: P1

@@ -12,7 +12,7 @@ import { installHarnessGuard } from './harness-guard.mjs'
 /** @typedef {{id: string, scope: string, count: number, members: string[]}} GroupFixture */
 /** @typedef {{collapsed: number, expanded: number}} AnchorCounts */
 /** @typedef {{toggle: string, expectedSelected: string[], expectedOwnerState?: 'checked'|'unchecked'|'partial'}} SelectionStep */
-/** @typedef {{name: string, owner?: string, ownerStatus?: string, ordinaryChild?: string, groups: GroupFixture[], expectedRows: string[], expectedLabels: string[], expectedText: string[], expectedAnchorCounts: AnchorCounts, selectionScript?: SelectionStep[], select?: string, expectedSelected?: string[], expectedSelectedLabel?: string, scopeExpired?: boolean, update?: {id: string, turnCount: number}}} GroupCase */
+/** @typedef {{name: string, owner?: string, ownerStatus?: string, ordinaryChild?: string, groups: GroupFixture[], expectedRows: string[], expectedLabels: string[], expectedText: string[], absentText?: string[], expectedAnchorCounts: AnchorCounts, selectionScript?: SelectionStep[], select?: string, expectedSelected?: string[], expectedSelectedLabel?: string, scopeExpired?: boolean, update?: {id: string, turnCount: number}}} GroupCase */
 /** @returns {{rows: Record<string, object>, cases: GroupCase[]}} */
 function loadFixtures() {
   const doc = YAML.parseDocument(readFileSync('scripts/testdata/helper_group_listing.yaml', 'utf8'), { uniqueKeys: true })
@@ -239,6 +239,7 @@ try {
         assert.equal(row.querySelector('a').getAttribute('href'), `/transcripts/${row.dataset.threadId}`)
       }
       for (const text of fixture.expectedText) assert.ok(container.textContent.includes(text), `${fixture.name}: ${text}`)
+      for (const text of fixture.absentText ?? []) assert.ok(!container.textContent.includes(text), `${fixture.name}: must not say "${text}"`)
       assert.equal(container.querySelectorAll('.sgd-trigger input,.helper-group-context input').length, 0, 'no aggregate or context selection')
       for (const row of memberRows) await click(row.querySelector('a'))
       assert.deepEqual(opened, fixture.expectedRows, 'individual open identity')

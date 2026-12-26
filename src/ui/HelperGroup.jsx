@@ -393,8 +393,8 @@ export function HelperGroupListItem({ owner, ownerStatus, children }) {
  * selection off after mount, every render schedules a re-measure - the checkbox
  * may have appeared or gone.
  *
- * Facts that have no measured value state that honestly ("unknown input
- * submissions"), and a count of one singularizes: a row never claims "1 input
+ * An input count nobody measured is left out, and a turn count says that it is
+ * unknown. A count of one singularizes: a row never claims "1 input
  * submissions" or "1 turns". The separator falls BETWEEN facts that survive, so
  * a row cannot open or end its facts line with a stray separator.
  * @param {object} props
@@ -423,9 +423,7 @@ export function HelperThreadRow({ id, title, provider, inputSubmissionCount, tur
   useEffect(() => { tree?.scheduleMeasure() })
   const facts = []
   if (provider) facts.push({ key: 'provider', node: <span className="helper-thread-provider"><BrandMark name={provider} />{provider}</span> })
-  facts.push({ key: 'inputs', node: <span>{inputSubmissionCount === undefined
-    ? 'unknown input submissions'
-    : `${inputSubmissionCount} input submission${inputSubmissionCount === 1 ? '' : 's'}`}</span> })
+  if (inputSubmissionCount !== undefined) facts.push({ key: 'inputs', node: <span>{`${inputSubmissionCount} input submission${inputSubmissionCount === 1 ? '' : 's'}`}</span> })
   facts.push({ key: 'turns', node: <span>{turnCount === undefined
     ? 'unknown turns'
     : `${turnCount} turn${turnCount === 1 ? '' : 's'}`}</span> })

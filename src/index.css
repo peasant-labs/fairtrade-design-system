@@ -366,6 +366,8 @@
   .input:focus, .select:focus, .input[data-focus-visible] { border-color: var(--amber-dim); }
   .input:focus-visible, .select:focus-visible, .input[data-focus-visible] { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
   .input::placeholder { @apply text-ink-4; }
+  /* a search field's own clear button, in the field's ink instead of the browser's */
+  .input[type='search']::-webkit-search-cancel-button { appearance: none; width: var(--ic-md); height: var(--ic-md); margin-inline-start: var(--sp-2); background: var(--ink-3); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 3.6l7 7 7-7L20.4 5l-7 7 7 7-1.4 1.4-7-7-7 7L3.6 19l7-7-7-7z'/%3E%3C/svg%3E") center / contain no-repeat; cursor: pointer; }
   .select-wrap { position: relative; }
   .select { appearance: none; -webkit-appearance: none; padding-right: var(--sp-7); }
   /* the option list, where the browser lets a page draw it: the same flat ground and inks */
@@ -3130,6 +3132,8 @@
   .libt-one-line tbody > .libt-row-has-more { padding-bottom: var(--sp-2); border-bottom: 0; }
   .libt-one-line .libt-row > .tbl-td { flex: none; width: auto; height: auto; max-width: 100%; padding: 0; border: 0; color: var(--ink-3); font-size: var(--fs-label); }
   .libt-one-line .libt-row > .tbl-td:first-child { flex: 1 0 100%; }
+  /* this year goes without saying where a row has little room */
+  .cex-this-year { display: none; }
   .libt-one-line .libt-row > [data-unsaid] { display: none; }
   .libt-one-line .libt-unit { display: inline; white-space: pre; }
   .libt-one-line .pub-state-text { white-space: normal; }
@@ -3167,7 +3171,22 @@
   /* the view fills its container and owns its own scroll */
   .cex-root { display: flex; flex-direction: column; gap: var(--sp-5); width: 100%; min-width: 0; height: 100%; min-height: 0; }
 
+  /* ---- discover: one search field and one filters menu over short rows ---- */
+  .cex-discover { display: flex; flex-direction: column; gap: var(--sp-4); width: 100%; min-width: 0; }
+  .cex-discover-tools { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+  .cex-discover-search { flex: 0 1 28rem; min-width: 0; }
+  .cex-discover-tools > .vmenu { flex: none; }
+  .cex-discover-search .input { width: 100%; min-width: 0; }
+  /* the page's title already names the list, so its caption is for screen readers */
+  .cex-discover .tbl-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cex-who, .cex-from { overflow-wrap: anywhere; }
+  .cex-who, .cex-from, .cex-published { font-family: var(--font-mono); font-size: var(--fs-label); }
+  .cex-discover-none { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+  .cex-discover-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); color: var(--ink-3); font-family: var(--font-mono); font-size: var(--fs-label); }
+  @media (width < 768px) { .cex-discover-search { flex-basis: 100%; } }
+
   /* ---- explore head: title + deck + searchbar ---- */
+  .cex-h2:has(+ .cex-discover) { margin-block-end: var(--sp-4); }
   .cex-h2 { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); line-height: var(--lh-body); color: var(--ink-strong); text-transform: lowercase; overflow-wrap: anywhere; }
   .cex-deck { font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--ink-3); margin-top: var(--sp-1); }
   .cex-explore-head { display: flex; flex-direction: column; gap: var(--sp-3); }

@@ -17,6 +17,7 @@ import {
   SettingsLayout,
   StatsStrip,
 } from '../index.js'
+import Target from './Target.jsx'
 
 /* The village collectives views: the collectives list, a collective, and its settings. Every
    value arrives through `data` and every write goes out through `actions`; nothing here fetches
@@ -67,21 +68,6 @@ const DEFAULT_WHO_CAN_READ = Object.freeze([
 const JOINING_LABEL = { open: 'open', verified_only: 'verified only', curated: 'curated' }
 
 const harnessName = (harness) => String(harness).replace(/-/g, ' ')
-
-/* a destination the host names renders as a link; a callback alone renders as a button. */
-function Target({ href, onOpen, className, children }) {
-  if (href) {
-    // a plain click goes through the host's callback; a modified click (a new tab) stays a link
-    const onClick = (event) => {
-      if (!onOpen || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-      event.preventDefault()
-      onOpen()
-    }
-    return <a className={className} href={href} onClick={onClick}>{children}</a>
-  }
-  if (onOpen) return <button type="button" className={`${className} cmg-link-button`} onClick={onOpen}>{children}</button>
-  return <span className={className}>{children}</span>
-}
 
 function prTargets(numbers, onOpen, hrefFor) {
   return numbers.map((number) => (
