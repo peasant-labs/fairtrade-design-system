@@ -9,11 +9,16 @@ mutations:
     replace: 'if (false) {'
     hold: the card folds and opens
     expect: the turn moved
-  - name: the card hold is off while the search opens
-    find: 'if (space !== hold.space && hold.top > 0) {'
-    replace: 'if (false) {'
-    hold: search opens and closes
+  - name: the card hold corrects the wrong way while the search opens
+    find: 'const wanted = Math.max(0, start - rel)'
+    replace: 'const wanted = Math.max(0, start + rel)'
+    hold: search opens and closes with the selected turn out of view
     expect: the turn moved
+  - name: a scroll while the card opens is undone
+    find: '(fromTop || overviewCardSpace(sc) === hold.space)'
+    replace: 'overviewCardSpace(sc) === hold.space'
+    hold: the reader scrolls while the card opens
+    expect: in the task the card grows in, the scroll was undone
   - name: the card hold's own scroll counts as the reader's
     find: 'if (hold.expected != null && Math.abs(sc.scrollTop - hold.expected) < 1) { hold.expected = null; syncScrollChrome(sc); return }'
     replace: ''

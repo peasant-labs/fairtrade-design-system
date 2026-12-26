@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { withAxeRetry } from './lib/assertions.mjs'
 import { loadFixturePair } from '../mounted-parts.mjs'
+import { openFilters, openPlace, expectPlace } from './places.mjs'
 
 /* AppSidebar motion on the built Storybook: the current-item indicator rests on the current item
    (desktop after a choice, and inside the phone drawer mid-stagger), the drawer opens to the left
@@ -111,6 +112,7 @@ for (const row of fixture.viewportCases) {
       await expect(page.locator('.asb')).toBeHidden()
       await page.getByRole('button', { name: 'zen mode' }).click()
       await expect(page.locator('.asb')).toBeVisible()
+      await openFilters(page, page.locator('.txn-app'))
       await page.getByRole('switch', { name: 'compact mode' }).click()
     } else {
       await expect(page.getByRole('button', { name: 'zen mode' })).toBeHidden()
@@ -125,9 +127,11 @@ for (const row of fixture.viewportCases) {
       await expect(tools).toBeFocused()
     }
     await expect(page.locator('.txn-modelactions-head').first()).toHaveAttribute('aria-expanded', 'false')
-    await page.getByRole('tab', { name: /highlights/ }).click()
-    await page.getByRole('button', { name: 'view source' }).click()
-    await expect(page.getByRole('tab', { name: /full trace/ })).toHaveAttribute('aria-selected', 'true')
+    await openPlace(page.locator('.txn-app'), 'highlights')
+    // what is known about the recorded pull request is in the line under the title, on every view
+    await page.getByRole('button', { name: fixture.pullRequest.known }).click()
+    await page.getByRole('menuitem', { name: fixture.pullRequest.source }).click()
+    await expectPlace(page.locator('.txn-app'), row.controls === 'rails' ? 'full trace' : 'trace', row.name)
     const source = page.locator('.txn-toolcall').filter({ hasText: 'printf target-gamma' })
     await expect(source.locator('button').first()).toHaveAttribute('aria-expanded', 'true')
     await expect(source).toContainText('target-gamma-output')

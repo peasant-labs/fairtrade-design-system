@@ -258,8 +258,8 @@
      inside @media (prefers-reduced-transparency: no-preference), so a browser that cannot report
      the preference keeps the opaque surface. This reduce block is the backstop: no backdrop blur
      anywhere, !important like the reduced-motion kill above (a normal declaration here in
-     @layer base would lose to any blurred rule in the components layer), and the --nav-bg
-     transcript sticky bar forced back to the opaque surface. */
+     @layer base would lose to any blurred rule in the components layer), and the
+     transcript's sticky bar held on the opaque surface it always has. */
   @media (prefers-reduced-transparency: reduce) {
     *, *::before, *::after { backdrop-filter: none !important; }
     .txn-sticky { background: var(--surface) !important; }
@@ -2276,14 +2276,9 @@
   /* ---- shell: fill the host window, flex column, never grow the page ---- */
   .txn-app { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; background: var(--surface); color: var(--ink); overflow: hidden; }
   .txn-before-header { flex: none; min-width: 0; }
-  .txn-unverified-pulls { margin-block: var(--sp-3); }
-  .txn-unverified-pulls-title { font-family: var(--font-mono); font-size: var(--fs-label); }
-  .txn-unverified-pulls p { margin-block: var(--sp-2); }
-  .txn-unverified-pulls ul { margin: 0; padding: 0; list-style: none; }
-  .txn-unverified-pulls li { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); }
 
   /* ---- header ---- */
-  .txn-header { padding: var(--sp-4); border-bottom: var(--bd); background: var(--surface); flex: none; }
+  .txn-header { padding: var(--sp-3) var(--sp-4); border-bottom: var(--bd); background: var(--surface); flex: none; }
   /* once the full trace is scrolled past the sticky threshold the session header condenses
      to its breadcrumb + actions row: the title and the meta chips leave, while orientation
      (the trail) and the session actions stay reachable, joined by the pinned tab strip, the
@@ -2301,7 +2296,7 @@
   .txn-app-condensed > .txn-header .txn-header-top { flex-wrap: nowrap; align-items: center; }
   .txn-app-condensed > .txn-header .txn-crumb { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
   .txn-app-condensed > .txn-header .txn-actions { flex-wrap: nowrap; }
-  .txn-header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); }
+  .txn-header-top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); }
   /* the trail is one line at every width, so a "›" never ends a line, and every crumb reads whole while
      it fits. when the row is full the crumbs give way in order, each by a shrink weight so much larger
      than the next that the next barely moves: the last, the current page, first, down to a floor of
@@ -2324,13 +2319,46 @@
      own current crumb keeps the shared floor because it names a place, not a headline. */
   .txn-crumb-derived .cur:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .txn-crumb .cur { font-variant-numeric: tabular-nums; }
+  /* In little room the derived trail keeps the one stop that matters, the last: the title once the
+     header is condensed, the project before. A row of three cut words names nothing. */
+  .txn-crumb-derived { container: transcript-trail / inline-size; }
+  @container transcript-trail (width < 18rem) {
+    .txn-crumb-derived > :not(:last-child) { display: none; }
+    /* a link, or the current place, whose own rule above lets it shrink to nothing */
+    .txn-crumb-derived > :last-child:not(svg), .txn-crumb-derived .cur:last-child { min-width: 8ch; }
+  }
+  /* scrolled, the last stop is the title, and it is what the header is there to say */
+  @container transcript-trail (width < 30rem) { .txn-app-condensed .txn-crumb-derived > :not(:last-child) { display: none; } }
+  @container transcript-trail (width < 6rem) { .txn-app:not(.txn-app-condensed) .txn-crumb-derived > * { visibility: hidden; } }
   .txn-actions { display: inline-flex; align-items: center; gap: var(--sp-2); flex: none; }
 
-  .txn-title { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); color: var(--ink-strong); line-height: var(--lh-body); margin-top: var(--sp-3); overflow-wrap: anywhere; }
+  .txn-title { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); color: var(--ink-strong); line-height: var(--lh-body); margin-top: var(--sp-2); overflow-wrap: anywhere; text-wrap: balance; }
 
-  .txn-meta { margin-top: var(--sp-3); gap: var(--sp-2) var(--sp-3); }
-  .txn-meta .chip { height: 24px; }
-  .txn-churn-meta { gap: var(--sp-1); }
+  /* one quiet line: what ran, for how long, how much. Plain words in one ink, no boxes, because a
+     box here reads as a button. A wider gap than a space keeps two facts apart. */
+  .txn-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-5); margin: var(--sp-2) 0 0; min-width: 0; font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
+  .txn-fact { display: inline-flex; align-items: center; gap: var(--sp-2); min-width: 0; overflow-wrap: anywhere; }
+  .txn-facts-line { display: flex; flex-wrap: wrap; align-items: center; gap: inherit; min-width: 0; }
+  /* in the turns bar the line keeps one row: a fact that does not fit is left out whole */
+  .txn-facts-bar { flex-wrap: nowrap; margin: 0; }
+  .txn-facts-bar > .txn-facts-line { flex: 0 1 auto; block-size: calc(var(--fs-label) * var(--lh-mono)); overflow: hidden; }
+  .txn-facts > .txn-prs:empty { display: none; }
+  .txn-facts-bar .txn-fact { white-space: nowrap; }
+  .txn-facts-bar > .txn-prs { flex: none; }
+  /* between two open rails the icon names the harness, and the time gives way before the turns do */
+  .txn-facts-bar { container: transcript-facts / inline-size; }
+  @container transcript-facts (width < 30rem) {
+    .txn-facts-bar > .txn-facts-line { gap: var(--sp-1) var(--sp-3); }
+    .txn-facts-bar .txn-fact-word { position: absolute; width: var(--stroke-hairline); height: var(--stroke-hairline); overflow: hidden; clip-path: inset(50%); }
+    .txn-facts-bar .txn-fact-time { order: 1; }
+  }
+  .txn-pulls { display: inline-flex; align-items: center; gap: var(--sp-2); }
+  .txn-pulls-more { padding: 0; min-height: var(--target-min); border: 0; background: none; font: inherit; color: var(--ink-3); text-decoration: underline dotted; text-underline-offset: var(--sp-1); cursor: pointer; }
+  .txn-pulls-more:hover, .txn-pulls-more[aria-expanded="true"] { color: var(--ink); }
+  @media (pointer: coarse) { .txn-pulls > a, .txn-pulls-more { display: inline-flex; align-items: center; min-height: var(--target-comfortable); margin-block: calc(-1 * var(--sp-2)); } }
+  .txn-pulls .menu-cap { padding-block-start: var(--sp-3); max-width: 34ch; white-space: normal; text-transform: none; }
+  /* it sits in the space above the first turn, so the turn hardly moves */
+  .txn-opening { margin: calc(-1 * var(--sp-2)) 0 var(--sp-1); font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
   .txn-churn-add { color: var(--add-rail); }
   .txn-churn-del { color: var(--del-rail); }
   .txn-churn { display: inline-flex; gap: var(--sp-1); white-space: nowrap; }
@@ -2357,9 +2385,6 @@
     padding: var(--sp-2) var(--sp-4); background: var(--surface);
     border-bottom: var(--bd-strong);
   }
-  /* opaque by default; the translucent blurred bar is an opt-in where transparency is welcome
-     (a browser that cannot report the preference keeps the opaque bar). */
-  @media (prefers-reduced-transparency: no-preference) { .txn-sticky { background: var(--nav-bg); backdrop-filter: blur(8px); } }
   .txn-sticky-model { font-size: var(--fs-label); color: var(--ink-3); }
 
 
@@ -2404,11 +2429,11 @@
   .txn-search-trigger { align-self: center; flex: none; gap: var(--sp-2); }
   .txn-search-key { letter-spacing: 0; text-transform: none; }
   /* the host's pull request list sits under the meta row and leaves with it on condense. */
-  .txn-prs { margin-top: var(--sp-3); min-width: 0; }
+  .txn-prs { min-width: 0; }
   /* a tab, a segment and a turn chip keep their label on one line; a narrow strip scrolls instead */
   .txn-tab { padding: var(--sp-3) 2px; white-space: nowrap; }
   .txn-tab .cnt { font-variant-numeric: tabular-nums; }
-  .txn-list-head .bs-seg-opt, .txn-viewtoggle .bs-seg-opt { flex: none; white-space: nowrap; }
+  .txn-list-head .bs-seg-opt { flex: none; white-space: nowrap; }
 
   /* ---- body grid: center + right rail ---- */
   /* split layout: outline (user turns) | transcript | filters. each side rail collapses to a thin strip
@@ -2479,11 +2504,14 @@
   .txn-trace { --txn-sticky-h: calc(var(--control-h) + var(--sp-1)); position: relative; display: flex; flex-direction: column; min-height: 0; flex: 1; }
   .txn-trace-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: var(--bd); background: var(--surface-2); }
   .txn-trace-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--sp-3); flex-wrap: wrap; }
+  .txn-trace-head > .txn-trace-actions { flex: none; flex-wrap: nowrap; }
+  .txn-trace-head > .txn-facts-bar { flex: 1 1 0; min-width: 0; }
+  .txn-trace-head > .txn-minimap { flex: 1 1 auto; max-inline-size: 40rem; }
   .txn-trace-count { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); }
   .txn-list-empty { margin: 0; padding: var(--sp-5) var(--sp-4); max-inline-size: var(--measure-prose); font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink-2); }
   .txn-trace-loading { flex: 1 1 auto; display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); min-width: 0; }
   .txn-trace-loading .pub-track { flex: 0 1 200px; }
-  .txn-viewtoggle, .txn-app:not(.txn-compact) .txn-list-head .bs-seg { height: var(--control-h-sm); }
+  .txn-app:not(.txn-compact) .txn-list-head .bs-seg { height: var(--control-h-sm); }
 
   /* positioned, so the hidden turn headings inside it scroll with it and stretch nothing outside */
   .txn-stream { position: relative; flex: 1; min-height: 0; overflow: auto; padding: var(--sp-3) var(--sp-4) var(--sp-7); }
@@ -2497,8 +2525,9 @@
      no gap. (in normal flow the --sp-3 still spaces the first phase off the top.) */
   /* Phase headings are informational: their sticky surface must not block turn controls. */
   .txn-phase { position: sticky; top: calc(-1 * var(--sp-3)); z-index: 2; margin: var(--sp-3) calc(var(--sp-4) * -1) var(--sp-2); pointer-events: none; }
-  .txn-phase :is(h2, h3).lbl { margin: 0; font-size: var(--fs-lg); line-height: var(--lh-mono); }
-  .txn-stream { scroll-padding-top: calc(var(--fs-lg) * var(--lh-mono) + var(--sp-4)); }
+  .txn-phase { background: var(--canvas); }
+  .txn-phase :is(h2, h3).lbl { margin: 0; font-size: var(--fs-md); line-height: var(--lh-mono); }
+  .txn-stream { scroll-padding-top: calc(var(--fs-md) * var(--lh-mono) + var(--sp-4)); }
   .txn-thinking-toggle, .txn-toolcat-toggle, .cmg-pr-link { min-height: var(--target-min); }
   .cmg-pr-link { display: inline-flex; align-items: center; }
   /* the first phase sits snug under the trace head: the stream's own top padding
@@ -2526,6 +2555,8 @@
   .txn-turn.user .txn-rolelabel { color: var(--teal); }
   .txn-turn.sub .txn-rolelabel { color: var(--mauve); }
   .txn-turn.system .txn-rolelabel { color: var(--ink-3); }
+  /* in the ledger the well beside the name carries the colour, so the name reads as text */
+  .txn-turnhead-ledger > .txn-rolelabel, .txn-turn:is(.user, .sub) .txn-turnhead-ledger > .txn-rolelabel { color: var(--ink-2); }
   .txn-turn-disclosure { background: transparent; color: var(--ink-2); border: var(--bd-strong); font: inherit; min-height: var(--target-min); padding-inline: var(--sp-2); cursor: pointer; }
   .txn-turn [hidden] { display: none; }
   /* assistant rolelabel colour is now set inline (the provider accent, PROVIDER_ACCENT[harness]); the
@@ -2541,7 +2572,7 @@
 
   /* the copy-anchor + label buttons in the header */
   .txn-anchor, .txn-labelbtn { display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 1px solid transparent; color: var(--ink-4); cursor: pointer; font-family: var(--font-mono); }
-  .txn-anchor { width: var(--target-min); height: var(--target-min); }
+  .txn-anchor { flex: none; width: var(--target-min); height: var(--target-min); }
   .txn-anchor:hover { color: var(--ink-2); border-color: var(--rule-strong); }
   .txn-labelbtn { min-height: var(--target-min); padding: 0 var(--sp-2); font-size: var(--fs-label); text-transform: lowercase; border-color: var(--rule-strong); }
   .txn-labelbtn:hover { color: var(--amber-bright); border-color: var(--amber-dim); }
@@ -2747,6 +2778,8 @@
   .txn-rail-reopen:hover { color: var(--ink-strong); }
   .txn-rail-reopen:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
   .txn-rail-strip-label { writing-mode: vertical-rl; display: inline-flex; align-items: center; gap: var(--sp-2); white-space: nowrap; }
+  /* a 1 on its side reads as a dash */
+  .txn-rail-strip-label .chipx-count { writing-mode: horizontal-tb; }
 
   /* trace outline = the StepsWaterfall duration trail (the transcript-viewer outline pattern). it ships its own
      header (total · n tasks · collapse); drop its outer border + surface so it reads as part of the
@@ -2912,15 +2945,21 @@
   /* ---- diffs tab ---- */
   .txn-diffs { overflow: auto; padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-3); min-height: 0; }
   .txn-filegroup { border: var(--bd); }
-  .txn-fg-head { display: flex; align-items: center; gap: var(--sp-2); width: 100%; text-align: left; background: var(--surface-2); border: 0; cursor: pointer; padding: var(--sp-2) var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-2); }
+  .txn-fg-bar { display: flex; align-items: center; background: var(--surface-2); }
+  .txn-fg-bar > .txn-jump { padding-inline: var(--sp-3); min-height: var(--target-min); }
+  .txn-fg-count { flex: none; color: var(--ink-3); }
+  .txn-fg-head { display: flex; align-items: center; gap: var(--sp-2); flex: 1; min-width: 0; text-align: left; background: var(--surface-2); border: 0; cursor: pointer; padding: var(--sp-2) var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-2); }
   .txn-fg-head:hover { background: var(--surface-hover); }
   .txn-fg-head .lucide { width: var(--ic-sm); height: var(--ic-sm); flex: none; color: var(--ink-3); }
-  .txn-fg-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .txn-fg-head .chipx-count, .txn-fg-head .txn-churn { margin-left: auto; flex: none; }
-  .txn-difflist { display: flex; flex-direction: column; gap: var(--sp-3); }
+  .txn-fg-path { display: flex; min-width: 0; }
+  .txn-fg-turn { gap: var(--sp-3); padding-inline-start: var(--sp-3); min-height: var(--control-h); font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink); }
+  /* the name stays whole; the folders before it give way from the left */
+  .txn-path { display: inline-flex; min-width: 0; max-width: 100%; }
+  .txn-path-folders { flex: 0 1000 auto; min-width: 2ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; color: var(--ink-3); }
+  .txn-path-name { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
+  .txn-fg-head .txn-churn { margin-left: auto; flex: none; }
 
   .txn-diffentry { border-top: var(--bd); }
-  .txn-difflist .txn-diffentry { border: var(--bd); }
   .txn-de-head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-2); background: var(--surface-2); }
   .txn-de-head .lucide { width: var(--ic-sm); height: var(--ic-sm); flex: none; color: var(--ink-3); }
   .txn-de-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -2943,12 +2982,11 @@
 
   /* ---- annotations tab ---- */
   .txn-annotations { overflow: auto; padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2); min-height: 0; }
-  .txn-anno-intro { font-family: var(--font-body); font-size: var(--fs-body); color: var(--ink-3); line-height: var(--lh-body); max-width: var(--measure-prose); margin-bottom: var(--sp-2); }
   .txn-anno-row { display: flex; align-items: center; gap: var(--sp-3); width: 100%; text-align: left; background: var(--surface); border: var(--bd); cursor: pointer; padding: var(--sp-3); color: var(--ink-4); }
   .txn-anno-row:hover { background: var(--surface-hover); border-color: var(--amber-dim); }
   .txn-anno-turn { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-3); flex: none; }
   .txn-anno-label { font-size: var(--fs-sm); color: var(--ink-2); flex: none; }
-  .txn-anno-preview { font-size: var(--fs-label); color: var(--ink-4); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .txn-anno-preview { font-size: var(--fs-label); color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
   .txn-anno-row > .lucide { flex: none; }
 
   /* ---- search: the bar, the kinds and the strip across the top; the results in the left rail ---- */
@@ -3063,24 +3101,22 @@
   /* the derived trail now repeats the title, and the title is the header's own first line, so the
      trail leaves a phone. A host's own trail stays: it carries routes the title cannot. */
   .txn-crumb { flex-basis: 100%; }
-  .txn-crumb-derived { display: flex; max-block-size: 0; overflow: clip; padding: 0; margin: 0; visibility: hidden; }
-  .txn-app-condensed > .txn-header .txn-crumb-derived { max-block-size: var(--target-comfortable); visibility: visible; }
-  @media (prefers-reduced-motion: no-preference) {
-    .txn-crumb-derived { transition: max-block-size var(--dur-1) var(--ease-in-out); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .txn-crumb-derived { display: none; }
-    .txn-app-condensed > .txn-header .txn-crumb-derived { display: flex; }
-  }
+  .txn-crumb-derived { display: none; }
+  .txn-app-condensed > .txn-header .txn-crumb-derived { display: flex; padding: 0; margin: 0; }
   .txn-actions { flex-wrap: wrap; min-width: 0; max-width: 100%; }
-  .txn-app-condensed > .txn-header .txn-header-top { flex-wrap: wrap; }
+  /* once the title has scrolled away the phone keeps one row: the trail with the title, then the action */
+  .txn-app-condensed > .txn-header .txn-header-top { flex-wrap: nowrap; }
+  .txn-app-condensed > .txn-header .txn-crumb { flex: 1 1 0; }
+  .txn-app-condensed > .txn-header .txn-crumb > :not(:last-child) { display: none; }
+  .txn-app-condensed > .txn-header .pub-bar-status { display: none; }
+  .txn-app-condensed > .txn-header :is(.txn-actions, .txn-actions > .pub-bar) { flex: none; }
   .txn-trace-head { flex-wrap: wrap; }
   .txn-header .chip:not(button):not(a) { min-height: 0; }
   .iu .btn:not(.btn-sm) { min-height: var(--control-h); height: auto; padding-block: var(--sp-2); line-height: var(--lh-mono); }
   .iu .btn .lucide { flex: none; }
   .txn-title {
     font-size: var(--fs-md);
-    margin-top: 0;
+    margin-top: var(--sp-3);
     /* two lines at most: the title orients the reader, it must never take the viewport */
     display: -webkit-box;
     -webkit-box-orient: vertical;
@@ -3088,23 +3124,17 @@
     overflow: hidden;
     overflow-wrap: anywhere;
   }
-  /* the metadata is one sideways-scrolling line: a stacked block of chips cost the reader the
-     header's whole height at 390 */
-  .txn-meta {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    margin-top: var(--sp-2);
-  }
-  .txn-meta > * { white-space: nowrap; }
-  /* The shared header disclosure collapses title and metadata together at every width. */
-  .txn-meta > * { flex: none; }
-  /* one figure style across the row: icon, a tabular number in the ink, the word in ink-3. a figure
-     with a definition (the author, the token split) opens it on focus or tap, without the dotted
-     underline that made two of the figures read as links */
-  .txn-meta .metaitem b { font-weight: 400; color: var(--ink); }
+  /* every fact stays on screen: the line wraps instead of scrolling sideways past the edge */
+  .txn-facts { gap: 0 var(--sp-4); }
+  /* the state at the start of the row, its action at the end */
+  .txn-actions, .txn-actions > .pub-bar { flex: 1; justify-content: space-between; }
+  /* Their width changes at once with the condensed header. A transition here, even the near-zero one
+     every element has with reduced motion, starts them at no width, and the header is tall for a frame. */
+  .txn-header :is(.txn-actions, .txn-actions > .pub-bar) { transition-property: none; }
   /* the strip scrolls sideways and fades at its end, so a cut tab reads as more to scroll to; the
      fade lifts while a tab has focus, so it never dims a focus ring */
-  .txn-tabs { gap: var(--sp-4); flex-wrap: nowrap; overflow-x: auto; padding-right: var(--sp-6); mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--sp-6)), transparent); }
+  .txn-tabs { gap: var(--sp-3); flex-wrap: nowrap; overflow-x: auto; padding-right: var(--sp-2); mask-image: linear-gradient(to right, var(--ink) calc(100% - var(--sp-2)), transparent); }
+  .txn-foot-more .menu-trigger { padding-inline: var(--sp-2); }
   .txn-tabs:focus-within { mask-image: none; }
   .txn-tab { padding: var(--sp-2) 2px; }
   .txn-foot-tabs { padding-right: 0; }
@@ -3121,14 +3151,16 @@
   .tbl-footer:has(> button:first-of-type:disabled):has(> button:last-of-type:disabled) > :not([role=status]) { display: none; }
   .tbl-td { padding-block: var(--sp-2); }
   /* the "N turns / list·graph toggle" bar costs a phone a whole row for a view switch the reader
-     does not need there; the stream takes the height instead. In graph mode the bar stays, because
-     it is the only way back to the reading view. */
+     does not need there; the stream takes the height instead. The bottom bar holds every place. */
   .txn-trace-head { display: none; }
-  .txn-trace-head-graph { display: flex; }
   .txn-list-head { display: flex; }
   .txn-sticky-model { display: none; }
   .txn-anno-row { flex-wrap: wrap; }
-  .txn-anno-preview { flex-basis: 100%; }
+  /* the arrow stays on the first line, so it never takes one of its own */
+  .txn-anno-row > .lucide { margin-inline-start: auto; }
+  .txn-anno-row > :is(.txn-anno-label, .txn-anno-preview) { order: 1; }
+  .txn-anno-preview { flex: 1 1 50%; }
+  .txn-anno-row > .txn-anno-preview:nth-child(3) { flex-basis: 100%; }
 }
 /* A one-line library table that is too narrow for columns (its wide rules are with .libt above). It
    comes after the phone rules for .tbl-td, which it takes over. */
@@ -4358,7 +4390,7 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
    rhythm stay. */
 .txn-ledger .txn-phase { max-inline-size: var(--txn-reader-width); margin-inline: auto; }
 
-.txn-turnhead-ledger { gap: var(--sp-2); margin-bottom: var(--sp-1); }
+.txn-turnhead-ledger { container: txn-turnhead / inline-size; gap: var(--sp-2); margin-bottom: var(--sp-1); }
 .txn-turn.txn-turn-ledger { padding-block: var(--sp-3); }
 .txn-mobile-controls { display: none; }
 .txn-copy-toast { position: fixed; z-index: var(--z-toast); right: var(--sp-4); bottom: calc(var(--target-comfortable) * 2 + var(--sp-4)); }
@@ -4368,6 +4400,8 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
   .txn-mobile-controls { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 0; min-width: 0; }
   .txn-mobile-controls > span { gap: 0; }
   .txn-foot-tabs { display: flex; gap: 0; min-height: var(--target-comfortable); }
+  /* every file here was edited, so the pencil gives its room to the file's name */
+  .txn-fg-head > .lucide + .lucide { display: none; }
   .txn-foot-meta { display: none; }
   .txn-mobile-controls .pub-bar { display: contents; }
   .txn-mobile-controls .menu-pop.menu-float { top: auto; bottom: calc(100% + var(--sp-1)); }
@@ -4378,8 +4412,14 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
     font: 500 var(--fs-label)/var(--lh-mono) var(--font-mono); cursor: pointer;
   }
   .txn-mobile-controls .btn-icon, .txn-mobile-controls .txn-mobile-rail-button { min-width: var(--target-comfortable); min-height: var(--target-comfortable); border: var(--bd-strong); }
-  .txn-mobile-tools-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; min-width: var(--target-comfortable); min-height: var(--target-comfortable); border: 0; background: transparent; color: var(--ink); cursor: pointer; }
-  .txn-foot-tabs .txn-search-trigger { min-width: var(--target-comfortable); min-height: var(--target-comfortable); }
+  .txn-mobile-tools-toggle { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1); flex: none; min-width: var(--target-comfortable); min-height: var(--target-comfortable); border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+  .txn-tools-count { font: 600 var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-strong); }
+  /* on the narrowest phones this button gives up its side space first, so a place's name is never cut */
+  .txn-foot-tabs .txn-search-trigger { flex: 0 1000 var(--target-comfortable); min-width: var(--sp-5); min-height: var(--target-comfortable); }
+  @container transcript-footer (width < 21.5rem) {
+    .txn-foot-tabs > .txn-tabs { gap: var(--sp-2); }
+    .txn-foot-more .menu-trigger { padding-inline: var(--sp-1); }
+  }
   .txn-search { gap: var(--sp-1); padding-inline: var(--sp-1); }
   .txn-search-ico { display: none; }
   .txn-mobile-drawer { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; }
@@ -4405,8 +4445,15 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
   .txn-ledger .txn-turn-rule { margin-block: var(--sp-2); }
   .txn-turn.txn-turn-ledger { margin-top: var(--sp-1); padding-block: var(--sp-2); }
   .txn-ledger .txn-roleico { inline-size: var(--sp-5); block-size: var(--sp-5); }
+  /* an icon button is mostly room for a finger, so it needs no gap before it as well */
+  .txn-turnhead-ledger > .txn-anchor { margin-inline-start: calc(-1 * var(--sp-1)); }
   .txn-turnhead, .txn-body, .txn-turn, .txn-turnwrap { min-width: 0; overflow-wrap: anywhere; }
 }
+/* In a narrow turn a three-digit number, its age and three icon buttons leave no room for the role's
+   word. The icon before it says the role, and the hidden heading names it for a screen reader. */
+@container txn-turnhead (width < 18.8rem) { .txn-turnhead-ledger > .txn-rolelabel { display: none; } }
+/* a host's own button after them needs its room too */
+@container txn-turnhead (width < 20rem) { .txn-turnhead-ledger:has(> .txn-anchor ~ :not(.txn-anchor)) > .txn-rolelabel { display: none; } }
 .txn-roleico {
   display: inline-flex; align-items: center; justify-content: center;
   inline-size: var(--target-min); block-size: var(--target-min);
@@ -4809,6 +4856,10 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 /* no rails means no zen: below the two-rail breakpoint the control leaves the surface entirely,
    declared here so it wins over the base absolute rule. */
 @media (width < 1080px) { .txn-zen-control { display: none; } }
+/* zen says nothing about the session either */
+.txn-app.txn-zen .txn-facts-bar { visibility: hidden; }
+/* zen is the conversation alone: the title, its facts and the actions are one switch away */
+.txn-app.txn-zen > :is(.txn-header, .txn-before-header) { display: none; }
 @media (width < 768px) { .txn-reader-handle { display: none; } }
 /* with the handle gone the ledger stream needs no trailing lane: the reader takes the page inset
    and the phone stops paying for a control it cannot use. */
@@ -4819,6 +4870,9 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 .txn-app.txn-compact .txn-body-grid { grid-template-columns: 0 minmax(0, 1fr) 0; transition-property: none; }
 .txn-app.txn-compact .txn-body-grid[data-reader-fixed="true"] { --txn-left-space: 0px; --txn-right-space: 0px; }
 .txn-app.txn-compact :is(.txn-rail-left, .txn-rail-right, .txn-rail-strip, .txn-zen-control) { display: none; }
+/* the facts are under the title and the notes switch is in the tools, so the bar over the turns would stand empty */
+.txn-app.txn-compact .txn-trace-head:not(.txn-list-head) { display: none; }
+.txn-app.txn-compact.txn-app-condensed > .txn-header .pub-bar-status { display: none; }
 .txn-app.txn-compact .txn-center { border-right: 0; --txn-zen-size: var(--sp-5); }
 /* A retained zen session still needs its exit when this viewer becomes compact.
    Reuse its toggle in the footer so it cannot cover narrow conversation text. */
@@ -4835,12 +4889,6 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
    swipe or a key over it moves the page instead. Its gutter stays reserved, so no column moves when
    it is let go. */
 .txn-page { flex: 1; min-block-size: 0; display: flex; flex-direction: column; overflow: hidden; }
-.txn-page[data-band] { overflow-y: auto; scrollbar-width: none; }
-.txn-page[data-band] > .txn-body-grid { flex: 0 0 100%; }
-.txn-page[data-band] .txn-stream { scrollbar-gutter: stable; }
-.txn-page[data-band]:not([data-past]) .txn-stream { overflow-y: hidden; }
-/* a rail that reaches its own end does not carry the reader back out of the body */
-.txn-page[data-past] .txn-rail-body { overscroll-behavior: contain; }
 
 .txn-textlink {
   display: inline-flex; align-items: center; gap: var(--sp-1);
@@ -4851,7 +4899,7 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 .txn-textlink:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 .txn-textlink:disabled { color: var(--ink-disabled); cursor: default; }
 .txn-whole { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); margin: 0; font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
-.txn-whole .txn-textlink { color: var(--ink); text-decoration: underline; text-underline-offset: var(--sp-1); }
+:is(.txn-whole, .txn-opening) .txn-textlink { color: var(--ink); text-decoration: underline; text-underline-offset: var(--sp-1); }
 
 /* ---- the strip: one cell per prompt ---- */
 .txn-strip { display: flex; gap: var(--sp-3); min-inline-size: 0; max-inline-size: calc(var(--strip-cells) * var(--sp-8) * 2); }
@@ -4869,9 +4917,10 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 .txn-strip-cell[data-failed]:hover::before { background: var(--danger); outline: var(--stroke-hairline) solid var(--ink-3); }
 .txn-strip-cell[aria-current="true"]::before { outline: var(--stroke-emphasis) solid var(--amber); outline-offset: var(--stroke-emphasis); }
 .txn-strip-cell:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); z-index: 1; }
-.txn-strip-label { display: block; margin-block-start: var(--sp-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
-/* a sliver of a phase keeps its cells and gives up a label nobody could read */
-@container (width < 4rem) { .txn-strip-label { visibility: hidden; } }
+.txn-strip-label { display: block; margin-block-start: var(--sp-1); block-size: calc(var(--fs-label) * var(--lh-mono)); overflow: hidden; font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
+/* a word that does not fit wraps out of sight, so a name is whole or not there. the zero-width space gives the first word somewhere to wrap from */
+.txn-strip-label::before { content: '\200B'; }
+.txn-strip-range { white-space: nowrap; }
 
 /* ---- notes: a margin beside the turns ----
    Each note is in the row of its turn, so it scrolls with it and two notes never overlap. */
@@ -4885,8 +4934,10 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 .txn-turnrow[data-noted] .txn-turnwrap { box-shadow: inset var(--stroke-emphasis) 0 0 var(--amber); background: var(--surface-2); }
 .txn-anchor[data-noted] { color: var(--amber); }
 .txn-notes-toggle { display: inline-flex; align-items: center; gap: var(--sp-2); block-size: var(--control-h-sm); padding: 0 var(--sp-3); border: var(--bd-strong); background: transparent; color: var(--ink-2); font: var(--fs-label)/1 var(--font-mono); cursor: pointer; }
+/* amber is for publishing and for where the reader is; which view is on is said in ink */
+.txn-trace-head .bs-seg-opt[aria-pressed="true"] { background: var(--surface-hover); color: var(--ink-strong); }
 .txn-notes-toggle:hover { background: var(--surface-hover); color: var(--ink); }
-.txn-notes-toggle[aria-pressed="true"] { color: var(--ink-strong); box-shadow: inset 0 calc(-1 * var(--stroke-emphasis)) 0 var(--amber); }
+.txn-notes-toggle[aria-pressed="true"] { color: var(--ink-strong); box-shadow: inset 0 calc(-1 * var(--stroke-emphasis)) 0 var(--ink-2); }
 .txn-notes { position: relative; block-size: 0; display: grid; align-content: start; gap: var(--sp-4); min-inline-size: 0; font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
 .txn-note { display: block; min-inline-size: 0; }
 button.txn-note { inline-size: 100%; padding: 0 0 0 var(--sp-3); border: 0; border-inline-start: var(--bd-strong); background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; }
@@ -4937,11 +4988,12 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-note-from li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-2); }
 .txn-note-from a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); text-decoration: underline; text-underline-offset: var(--sp-1); }
 .txn-note-from small { grid-column: 2; }
-@container txn-notes (width < 44rem) {
+/* the notes stand beside the turns only while the turns keep some 34rem to be read in; with less, each opens under its turn */
+@container txn-notes (width < 52rem) {
   .txn-stream[data-notes] .txn-noterow { grid-template-columns: minmax(0, 1fr); }
   .txn-notes { block-size: auto; padding-block: var(--sp-3); padding-inline-start: var(--sp-4); }
 }
-@media (pointer: coarse) { .txn-note-head button, .txn-note-size button, .txn-note-add { inline-size: var(--target-comfortable); block-size: var(--target-comfortable); } }
+@media (pointer: coarse) { .txn-note-head button, .txn-note-size button, .txn-anchor { inline-size: var(--target-comfortable); block-size: var(--target-comfortable); } }
 
 /* ---- the graphs: one session drawn seven ways ----
    Marks say what they are in shape, pattern or text before colour. Amber is the pick and nothing
@@ -4955,6 +5007,17 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-graphs > .tabpanel:focus-visible { outline-offset: var(--focus-ring-offset-inset); }
 .txn-gr-measure { flex: none; block-size: 0; margin: 0 var(--sp-4); }
 .txn-gr-body { padding: var(--sp-5) var(--sp-4); }
+.txn-graphs { position: relative; }
+/* no height of its own: it hangs over the end of the tabs, wherever the line above them ends */
+.txn-gr-door { position: relative; flex: none; align-self: flex-end; block-size: 0; margin-inline-end: var(--sp-4); z-index: 11; }
+.txn-graphs[data-beside] > .txn-gr-door { grid-row: 3; align-self: start; justify-self: end; }
+/* as tall as a tab, with the tab's own rule under it, so the words share one line */
+.txn-gr-door .menu-trigger { block-size: auto; min-block-size: var(--control-h); border-width: 0 0 var(--stroke-emphasis); }
+.txn-gr-door .menu-trigger, .txn-foot-more .menu-trigger { border-color: transparent; background: transparent; color: var(--ink-3); }
+.txn-foot-more { display: flex; align-items: center; flex: none; margin-inline-end: auto; }
+/* the open place: marked as a tab is */
+.txn-foot-more-here .menu-trigger { color: var(--ink-strong); box-shadow: inset 0 calc(-1 * var(--stroke-emphasis)) 0 var(--amber); }
+.txn-foot-tabs:has(> .txn-foot-more) > .txn-tabs { flex: 0 1 auto; }
 .txn-gr-ask { margin: 0; font: 700 var(--fs-md)/var(--lh-mono) var(--font-mono); color: var(--ink-strong); }
 .txn-gr-says { margin: var(--sp-2) 0 var(--sp-5); max-inline-size: var(--measure-prose); font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink-2); }
 .txn-gr-name { font: 700 var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink); overflow-wrap: anywhere; }
@@ -5074,21 +5137,21 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-app.txn-compact .txn-gr-picked ul { max-block-size: calc(var(--target-comfortable) * 2.5); }
 
 /* ---- the overview ---- */
-.txn-overview { flex: none; position: relative; display: grid; gap: var(--sp-5); padding: var(--sp-5) var(--sp-4); border-block-end: var(--bd-strong); container: txn-overview / inline-size; }
-.txn-overview-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); padding-block: var(--sp-2); }
-/* a compact viewer: the overview is the first card in the transcript's scroller, so it scrolls past
-   with the turns. A card's edge and inset, not a band's rule across the page. It takes the .card
-   look (--card-pad, --bd-strong, --surface) without the .card class: .card is a flex column with its
-   own gap and a hover transition, and the overview keeps its own grid and is not one target. */
-.txn-overview-card { padding: var(--card-pad); border: var(--bd-strong); background: var(--surface); margin-block-end: var(--sp-4); }
-.txn-overview-card.txn-overview-line { padding-block: var(--sp-2); }
+.txn-overview { display: grid; gap: var(--sp-7); padding-block-start: var(--sp-5); container: txn-overview / inline-size; }
+.txn-ov-says { max-inline-size: none; margin: var(--sp-1) 0 var(--sp-3); font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
+/* the first thing in the transcript, so it scrolls past with the turns: on a compact viewer a card
+   with the .card look (--card-pad, --bd-strong, --surface) but not its flex column or hover, closed to
+   one line at first; on a wide one a quiet line, only while a part of the session is loaded. */
+.txn-overview-card { gap: var(--sp-5); margin-block-end: var(--sp-4); padding: 0; }
+.txn-overview-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); }
+.txn-compact .txn-overview-card { padding: var(--card-pad); border: var(--bd-strong); background: var(--surface); }
+.txn-compact .txn-overview-card.txn-overview-line { padding-block: var(--sp-2); }
+.txn-ov-toggle { margin-inline-start: auto; }
 .txn-ov-label { display: flex; align-items: center; gap: var(--sp-3); margin: 0; font: var(--fs-label)/var(--lh-mono) var(--font-mono); letter-spacing: 0; color: var(--ink-3); }
 .txn-ov-lead, .txn-ov-tables { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-5) var(--sp-7); align-items: start; }
-.txn-ov-lead { padding-inline-end: var(--sp-8); }
-.txn-ov-toggle { margin-inline-start: auto; }
-.txn-ov-lead > .txn-ov-toggle { position: absolute; inset-block-start: var(--sp-5); inset-inline-end: var(--sp-4); }
 .txn-ov-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: var(--sp-2) 0 0; max-inline-size: var(--measure-prose); font: var(--fs-body)/var(--lh-body) var(--font-body); color: var(--ink); overflow-wrap: anywhere; }
-.txn-ov-tallies { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-7); margin: 0; padding-block-start: var(--sp-5); }
+.txn-overview .txn-strip { max-inline-size: none; }
+.txn-ov-tallies { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-3) var(--sp-5); margin: 0; padding-block-start: var(--sp-5); }
 .txn-ov-tallies > div { display: flex; flex-direction: column-reverse; min-inline-size: var(--sp-7); }
 .txn-ov-tallies dt { font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
 .txn-ov-tallies dd { margin: 0; font: 700 var(--fs-xl)/var(--lh-mono) var(--font-mono); color: var(--ink-strong); }
@@ -5096,26 +5159,32 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-ov-rows { list-style: none; margin: var(--sp-3) 0 0; padding: 0; font: var(--fs-label)/var(--lh-mono) var(--font-mono); }
 .txn-ov-rows > li { display: grid; align-items: center; column-gap: var(--sp-4); min-block-size: var(--sp-5); }
 .txn-ov-file { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 5rem; }
-.txn-ov-command { grid-template-columns: minmax(0, 11rem) 5rem minmax(0, 1fr); }
+.txn-ov-command { grid-template-columns: minmax(0, 1fr) 5rem minmax(8rem, auto); }
 .txn-ov-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
 .txn-ov-figure { color: var(--ink-3); white-space: nowrap; }
 .txn-ov-bar { display: block; block-size: var(--sp-2); background: var(--amber-dim); }
-/* this session is the bar; the tick across it is the usual one, and the key beside the title says so */
+/* this session is the bar; the tick across it is the usual one, and the line under the title says so */
 .txn-ov-usual { grid-template-columns: 6.5rem minmax(0, 1fr) 11rem; }
+.txn-ov-usual .txn-ov-figure { text-align: end; }
+.txn-ov-file .txn-ov-figure { text-align: end; }
+.txn-ov-records { display: grid; align-items: baseline; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-1) var(--sp-4); margin-block-start: var(--sp-3); font: var(--fs-label)/var(--lh-body) var(--font-mono); color: var(--ink); }
 .txn-ov-scale { position: relative; display: block; background: linear-gradient(var(--rule-strong), var(--rule-strong)) center / 100% var(--stroke-hairline) no-repeat; }
 .txn-ov-tick { position: absolute; inset-block: calc(-1 * var(--sp-1)); inline-size: var(--stroke-emphasis); transform: translateX(-50%); background: var(--ink-2); }
-.txn-ov-key { display: inline-flex; align-items: center; gap: var(--sp-2); }
-.txn-ov-key::before { content: ''; inline-size: var(--stroke-emphasis); block-size: var(--sp-4); background: var(--ink-2); }
-.txn-ov-failed { justify-self: start; color: var(--danger); text-decoration: underline; text-underline-offset: var(--sp-1); }
+.txn-ov-key { display: inline-block; inline-size: var(--stroke-emphasis); block-size: var(--sp-3); margin-inline: var(--sp-1); vertical-align: middle; background: var(--ink-2); }
+.txn-ov-failed { justify-self: end; color: var(--danger); text-decoration: underline; text-underline-offset: var(--sp-1); }
 .txn-ov-failed:hover { color: var(--danger); text-decoration-thickness: var(--stroke-emphasis); }
+/* most phase names don't fit here, and one left over would read as the name of the whole strip */
+@container txn-overview (width < 30rem) {
+  .txn-strip-label { display: none; }
+  /* the words fill the line here, so the bar takes the next one */
+  .txn-ov-rows > .txn-ov-usual { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--sp-1); padding-block-end: var(--sp-3); }
+  .txn-ov-usual .txn-ov-scale { grid-area: 2 / 1 / auto / -1; }
+}
 @container txn-overview (width < 48rem) {
   .txn-ov-lead, .txn-ov-tables { grid-template-columns: minmax(0, 1fr); }
-  .txn-ov-lead { padding-inline-end: 0; }
   .txn-ov-tallies { padding-block-start: 0; gap: var(--sp-3) var(--sp-5); }
   .txn-ov-file { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 4.5rem; }
 }
-/* on a phone the tables would push the whole transcript off the first screen */
-@container txn-overview (width < 36rem) { .txn-ov-tables { display: none; } }
 
 /* ---- the search across the top ---- */
 .txn-search-top { flex: none; display: grid; gap: var(--sp-4); padding: var(--sp-4); border-block-end: var(--bd); min-inline-size: 0; }

@@ -145,8 +145,8 @@ requiredMutationNames:
 mutations:
   - name: coverage selects the control
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "                    onSeekSegment={seekSegment}\n                  />"
-    replace: "                    onSeekSegment={seekSegment}\n                    key={scope?.complete === false ? 'partial' : 'whole'}\n                    {...(segmentMode && !scope?.complete ? { spans: undefined, turns: [] } : {})}\n                  />"
+    find: "      onSeekSegment={seekSegment}\n    />\n  </>)"
+    replace: "      onSeekSegment={seekSegment}\n      key={scope?.complete === false ? 'partial' : 'whole'}\n      {...(segmentMode && !scope?.complete ? { spans: undefined, turns: [] } : {})}\n    />\n  </>)"
     expectedDiagnostic: "classic-segment-partial: timeline shape"
   - name: gap drawn filled
     file: src/ui/transcript/Minimap.jsx
@@ -225,7 +225,7 @@ mutations:
     expectedDiagnostic: "gap-seek-skips-filtered-first-turn: after the load the active turn is"
   - name: bars drawn from slider stops only
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "                    barTurns={timelineBarTurns}\n"
+    find: "      barTurns={timelineBarTurns}\n"
     replace: ""
     expectedDiagnostic: "wordless-segment-draws-bars: segment 1 draws 0 bars"
   - name: value text prints the display label

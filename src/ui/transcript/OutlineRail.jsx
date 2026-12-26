@@ -5,7 +5,7 @@ import {
 import { useEffect, useRef } from 'react'
 import StepsWaterfall, { formatDuration } from '../StepsWaterfall.jsx'
 import { Term } from '../Explainer.jsx'
-import { Presentation as PresentationValue } from './state-capabilities.js'
+import { Presentation as PresentationValue, TranscriptTab } from './state-capabilities.js'
 
 /* OutlineRail — the left rail's per-tab outline, lifted verbatim from the canonical mockup
    (src/mockups/inuse/TranscriptApp.jsx:1691). DUMB: it reads the cooked slices off the
@@ -123,7 +123,7 @@ export default function OutlineRail({ viewModel, tab, onJump = () => {}, present
   const annotations =
     viewModel?.analytics?.patternAnnotations ?? (viewModel?.turns ?? []).flatMap((t) => t.annotations ?? [])
 
-  if (tab === 'diffs') {
+  if (tab === TranscriptTab.Diffs) {
     return (
       <ul className="txn-outline">
         {files.filter((f) => f.edited).sort((a, b) => b.adds + b.dels - (a.adds + a.dels)).map((f) => (
@@ -139,7 +139,7 @@ export default function OutlineRail({ viewModel, tab, onJump = () => {}, present
     )
   }
 
-  if (tab === 'files') {
+  if (tab === TranscriptTab.Files) {
     return (
       <ul className="txn-outline">
         {[...files].sort((a, b) => a.leaf.localeCompare(b.leaf)).map((f) => (
@@ -155,7 +155,7 @@ export default function OutlineRail({ viewModel, tab, onJump = () => {}, present
     )
   }
 
-  if (tab === 'highlights') {
+  if (tab === TranscriptTab.Highlights) {
     return (
       <ul className="txn-outline">
         {highlights.map((h) => {
@@ -174,7 +174,7 @@ export default function OutlineRail({ viewModel, tab, onJump = () => {}, present
     )
   }
 
-  if (tab === 'annotations') {
+  if (tab === TranscriptTab.Annotations) {
     return (
       <div className="txn-outline-grouped">
         {ANNOTATION_ORDER.map((kind) => {
@@ -208,7 +208,7 @@ export default function OutlineRail({ viewModel, tab, onJump = () => {}, present
   /* trace in the ledger presentation → one card per task: its #turn, its duration, and the
      prompt the reader is jumping to. The card covering the active turn is marked current. A
      task with no first turn offers no destination, so it is skipped rather than sent to turn 0. */
-  if (tab === 'trace' && presentation === PresentationValue.Ledger) {
+  if (tab === TranscriptTab.Trace && presentation === PresentationValue.Ledger) {
     return (
       <LedgerTurnCards viewModel={viewModel} activeTurn={activeTurn} onJump={onJump} only={only} onClearOnly={onClearOnly} />
     )

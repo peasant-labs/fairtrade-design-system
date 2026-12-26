@@ -201,8 +201,8 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
 
 /* ── state + capabilities types (JSDoc re-exports; erased at build) ──────────────
    The composite TranscriptViewer's required-capabilities + callback +
-   controllable-state contract. Type-only (state-capabilities.js emits
-   `export {}`); listed here so consumers import the contract from the sub-barrel
+   controllable-state contract. Types, erased at build, but for the closed sets
+   at the end; listed here so consumers import the contract from the sub-barrel
    and so it lands in the published `.d.ts`. ───────────────────────────────────── */
 /** @typedef {import('./state-capabilities.js').TranscriptViewerProps} TranscriptViewerProps */
 /** @typedef {import('./scroll-restore.js').TranscriptScrollCauseValue} TranscriptScrollCauseValue */
@@ -219,8 +219,8 @@ export { default as useTranscriptInitialPosition } from './useTranscriptInitialP
 /** @typedef {import('./state-capabilities.js').SavedLabel} SavedLabel */
 /** @typedef {import('./state-capabilities.js').Theme} Theme */
 /** @typedef {import('./state-capabilities.js').Presentation} Presentation */
-/** @typedef {import('./state-capabilities.js').TranscriptTab} TranscriptTab */
-/** @typedef {import('./state-capabilities.js').ViewMode} ViewMode */
+// the closed sets a host names a view by: each is its values and its type
+export { TranscriptTab, ViewMode } from './state-capabilities.js'
 
 /* ── cooked view-model types (JSDoc re-exports; erased at build) ──────────────── */
 /** @typedef {import('./view-model.js').TranscriptViewModel} TranscriptViewModel */

@@ -188,7 +188,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     })
     await mounted.settle()
   }
-  const timeline = (mounted) => mounted.container.querySelector('.txn-sticky .txn-minimap')
+  const timeline = (mounted) => mounted.container.querySelector('.txn-trace .txn-minimap')
   /* one unit per segment, in track order: a loaded, filtered or tail span, or one gap inside a
      run's single outline */
   const segmentUnits = (node) => [...(node?.querySelector('.txn-minimap-track')?.children ?? [])]
@@ -211,8 +211,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     if (!coverage || !Object.values(PRESENTATION_FIELD).includes(row.presentation)) throw new Error(`${FIXTURE} ${row.name}: coverage ${row.coverage} or presentation ${row.presentation} is unknown`)
     const mounted = await mount(React.createElement(TranscriptViewer, propsFor(coverage, { presentation: presentationOf(row.presentation), host: () => {} })))
     await pin(mounted)
-    const sticky = mounted.container.querySelector('.txn-sticky')
-    const timelines = mounted.container.querySelectorAll('.txn-sticky .txn-minimap')
+    const sticky = mounted.container.querySelector('.txn-trace-head')
+    const timelines = mounted.container.querySelectorAll('.txn-trace .txn-minimap')
     report.check(timelines.length === 1, `${row.name}: exactly one pinned timeline, found ${timelines.length}`)
     const got = shape(timelines[0])
     const want = Object.fromEntries(Object.keys(got).map((key) => [key, coverage.expect[key] ?? 0]))

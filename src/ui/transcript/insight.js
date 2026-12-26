@@ -7,6 +7,7 @@
    the recorded data does not support them. A caller that holds only part of a session must say so
    beside these numbers. */
 
+import { shortNames } from './file-names.js'
 import { Role } from '@peasant-labs/schema'
 import { plainTextPreview } from './plain-text.js'
 import { ToolGroup } from './view-model.js'
@@ -199,8 +200,8 @@ function editedFiles(steps) {
     file.edits += use.edits
     files.set(use.path, file)
   }
-  const sorted = [...files.values()].sort((a, b) => b.edits - a.edits)
-  return sorted.map((file) => (sorted.some((other) => other !== file && other.leaf === file.leaf) ? { ...file, leaf: tailOf(file.path, 2) } : file))
+  const names = shortNames([...files.keys()])
+  return [...files.values()].sort((a, b) => b.edits - a.edits).map((file) => ({ ...file, leaf: names.get(file.path) ?? file.leaf }))
 }
 
 /**

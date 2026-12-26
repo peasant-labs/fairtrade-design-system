@@ -31,6 +31,7 @@ const shown = (node) => {
 await withMountedSource(async ({ load, mount, React, window }) => {
   const { adaptTranscript } = await load('/src/ui/transcript/adapter.js')
   const { default: TranscriptViewer } = await load('/src/ui/transcript/TranscriptViewer.jsx')
+  const { DEFAULT_TRANSCRIPT_FILTERS } = await load('/src/ui/transcript/filters.js')
   const { default: Thinking } = await load('/src/ui/transcript/Thinking.jsx')
   const { assessScorecard } = await load('/src/ui/transcript/analytics.js')
   const { default: Scorecard } = await load('/src/ui/transcript/Scorecard.jsx')
@@ -47,7 +48,7 @@ await withMountedSource(async ({ load, mount, React, window }) => {
       const taskStat = vm.tasks.find((task) => task.turnIndices?.includes(1))?.stat ?? null
       report.check(taskStat === row.expected.taskStat, `${name}: the task's churn must be ${JSON.stringify(row.expected.taskStat)}, received ${JSON.stringify(taskStat)}`)
       const mounted = await mount(viewer({ activeTab: 'diffs' }))
-      const churn = [...mounted.container.querySelectorAll('.txn-diffentry .txn-churn')].map(text)
+      const churn = [...mounted.container.querySelectorAll('.txn-diffs .txn-churn')].map(text)
       report.check(same(churn, [row.expected.churn]), `${name}: counts on the diffs tab must read ${JSON.stringify(row.expected.churn)}, received ${JSON.stringify(churn)}`)
       await mounted.unmount()
     } else if (row.kind === 'thinking-words') {
@@ -89,19 +90,43 @@ await withMountedSource(async ({ load, mount, React, window }) => {
       const mounted = await mount(viewer({ breadcrumbContext: row.breadcrumbContext }))
       const trail = mounted.container.querySelector('nav[aria-label="breadcrumb"]')
       const links = [...trail.querySelectorAll('a')].map((node) => ({ label: text(node), href: node.getAttribute('href') }))
-      const current = trail.querySelector('[aria-current="page"]')
       report.check(same(links, row.breadcrumbContext), `${name}: ancestor links must be preserved`)
-      report.check(text(current) === row.title, `${name}: current crumb must be ${JSON.stringify(row.title)}, received ${JSON.stringify(text(current))}`)
+      const current = () => trail.querySelector('[aria-current="page"]')
+      /* the title is the heading right below, so the trail says it only once that has scrolled away */
+      report.check(current() === null && text(mounted.container.querySelector('.txn-title')) === row.title, `${name}: at the top the title must be said once, as the heading`)
+      const stream = mounted.container.querySelector('.txn-stream')
+      for (const [prop, size] of [['scrollHeight', 3000], ['clientHeight', 600]]) Object.defineProperty(stream, prop, { configurable: true, value: size })
+      await mounted.act(() => { stream.scrollTop = 240; stream.dispatchEvent(new window.Event('scroll', { bubbles: true })) })
+      report.check(text(current()) === row.title, `${name}: further down the current crumb must be ${JSON.stringify(row.title)}, received ${JSON.stringify(text(current()))}`)
       await mounted.unmount()
     } else if (row.kind === 'unverified-pulls') {
-      const selected = []
-      const mounted = await mount(React.createElement(UnverifiedPullRequests, { pullRequests: row.pullRequests, onSourceSelect: (source) => selected.push(source) }))
-      const links = [...mounted.container.querySelectorAll('a')]
-      report.check(links.length === 1 && links[0].href === row.pullRequests[0].url, `${name}: only the canonical github URL may be linked`)
-      report.check(text(mounted.container).includes('unverified pull requests') && text(mounted.container).includes('not been verified'), `${name}: evidence must be identified as unverified`)
-      await mounted.act(() => click(window, mounted.container.querySelector('button')))
-      report.check(same(selected, [row.pullRequests[0].source]), `${name}: selection must preserve the exact sparse source locator`)
-      await mounted.unmount()
+      /* each pull request on its own, then all of them in one menu */
+      for (const pulls of [...row.pullRequests.map((pull) => [pull]), row.pullRequests]) {
+        const selected = [], opened = []
+        window.open = (address) => opened.push(address)
+        const mounted = await mount(React.createElement(UnverifiedPullRequests, { pullRequests: pulls, onSourceSelect: (source) => selected.push(source) }))
+        const said = pulls.map((pull) => `#${pull.number}`).join(' and ')
+        const links = [...mounted.container.querySelectorAll('a')].map((node) => node.href)
+        report.check(same(links, pulls.length === 1 ? pulls.filter((pull) => pull.linked).map((pull) => pull.url) : []), `${name}: ${said}: only github's own address may be linked, received ${JSON.stringify(links)}`)
+        const trigger = mounted.container.querySelector('button')
+        report.check(text(trigger).includes('not verified'), `${name}: ${said}: evidence must be identified as unverified, received ${JSON.stringify(text(trigger))}`)
+        for (const [at, pull] of pulls.entries()) {
+          for (const [step, item] of [`${pull.owner}/${pull.repo}#${pull.number}`, 'show where it was recorded'].entries()) {
+            await mounted.act(() => click(window, trigger))
+            const menu = window.document.querySelector('[role="menu"]')
+            report.check(text(menu?.parentElement).includes('nobody has checked'), `${name}: ${said}: the menu must say nobody has checked it`)
+            const rowAt = [...(menu?.querySelectorAll('[role="menuitem"]') ?? [])][at * 2 + step]
+            report.check(text(rowAt).includes(item), `${name}: ${said}: the menu must offer ${JSON.stringify(item)}, received ${JSON.stringify(text(rowAt))}`)
+            const off = rowAt?.disabled || rowAt?.getAttribute('aria-disabled') === 'true'
+            if (step === 0) report.check(!!off === !pull.linked, `${name}: ${said}: #${pull.number} must ${pull.linked ? '' : 'not '}open from the menu`)
+            await mounted.act(() => click(window, rowAt))
+            if (off) await mounted.act(() => click(window, trigger))
+          }
+        }
+        report.check(same(opened, pulls.filter((pull) => pull.linked).map((pull) => pull.url)), `${name}: ${said}: only github's own address may open, received ${JSON.stringify(opened)}`)
+        report.check(same(selected, pulls.map((pull) => pull.source)), `${name}: ${said}: selection must preserve the exact sparse source locator, received ${JSON.stringify(selected)}`)
+        await mounted.unmount()
+      }
       const empty = await mount(React.createElement(UnverifiedPullRequests, { pullRequests: [], onSourceSelect: () => {} }))
       report.check(empty.container.childElementCount === 0, `${name}: an empty list must render nothing`)
       await empty.unmount()
@@ -151,6 +176,19 @@ await withMountedSource(async ({ load, mount, React, window }) => {
         report.check(!!rail === want.rail, `${name}: ${tab} must ${want.rail ? 'show' : 'leave out'} the filters rail`)
         report.check(grid === want.grid, `${name}: ${tab} grid must be data-right-rail=${JSON.stringify(want.grid)}, received ${JSON.stringify(grid)}`)
         report.check(!/not available/.test(text(mounted.container)), `${name}: ${tab} must never say a panel is not available`)
+        await mounted.unmount()
+      }
+    } else if (row.kind === 'filters-strip') {
+      for (const step of row.steps) {
+        const categories = { ...DEFAULT_TRANSCRIPT_FILTERS.categories }
+        for (const category of step.off) {
+          if (categories[category] !== true) throw new Error(`${name}: ${category} is not a category that starts on`)
+          categories[category] = false
+        }
+        const mounted = await mount(viewer({ filters: { ...DEFAULT_TRANSCRIPT_FILTERS, categories }, onFiltersChange: () => {} }))
+        const strip = mounted.container.querySelector('.txn-rail-strip-right:not([hidden]) .txn-rail-reopen')
+        report.check(text(strip) === step.says, `${name}: with ${JSON.stringify(step.off)} off the strip must say ${JSON.stringify(step.says)}, received ${JSON.stringify(text(strip))}`)
+        report.check(strip?.getAttribute('aria-label') === step.named, `${name}: with ${JSON.stringify(step.off)} off the strip must be named ${JSON.stringify(step.named)}, received ${JSON.stringify(strip?.getAttribute('aria-label'))}`)
         await mounted.unmount()
       }
     } else if (row.kind === 'stylesheet') {

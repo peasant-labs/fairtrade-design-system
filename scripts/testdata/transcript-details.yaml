@@ -15,10 +15,10 @@ cases:
   - {name: the toolbar counts the loaded turns, kind: loading, query: transcript=positioned&read=loading, width: 1440, text: loading turns 12 of 72, bar: loaded turns, share: 0.17}
   - {name: the label box opens under its turn, kind: label, query: transcript=classic, width: 1440, turn: 1a}
   - {name: the label box opens over a turn at the foot of the window, kind: label, query: transcript=classic, width: 1440, height: 760, turn: 1a, atFoot: true}
-  - {name: a pick is listed beside a wide drawing, kind: pick, query: transcript=ledger-long, width: 1600, beside: true}
-  - {name: a pick is listed under a narrow drawing, kind: pick, query: transcript=ledger-long, width: 1200, beside: false}
+  - {name: a pick is listed beside a wide drawing, kind: pick, query: transcript=ledger-long, width: 1600, beside: true, graph: effort, graphs: [overview, over time, words, tools, network, turns ↔ topics, matrix, flow]}
+  - {name: a pick is listed under a narrow drawing, kind: pick, query: transcript=ledger-long, width: 1200, beside: false, graph: effort, graphs: [overview, over time, words, tools, network, turns ↔ topics, matrix, flow]}
   - {name: the search shortcut is a key, kind: key, query: transcript=ledger, width: 1440, text: ⌘F}
-  - {name: the width handle stays at the column's edge in a compact viewer, kind: handle, query: transcript=ledger, width: 1100, rails: [open/open]}
+  - {name: the width handle stays at the column's edge in a compact viewer, kind: handle, query: transcript=ledger, width: 1100, rails: [open/closed]}
   - {name: the width handle stays at the column's edge in a small viewer, kind: handle, query: transcript=ledger, width: 1164, rails: [open/open, open/closed, closed/open, closed/closed], noHandle: [open/open]}
   - {name: the width handle stays at the column's edge in a laptop window, kind: handle, query: transcript=ledger, width: 1280, rails: [open/open, open/closed, closed/open, closed/closed], noHandle: [open/open]}
   - {name: the width handle stays at the column's edge in a desktop window, kind: handle, query: transcript=ledger, width: 1440, rails: [open/open, open/closed, closed/open, closed/closed]}

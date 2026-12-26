@@ -1,7 +1,9 @@
-/* The overview band scrolls away into the transcript (on a phone it is a card at the top of the transcript), the search sits beside it and keeps the line being read, the graphs fit
+/* The conversation is the first thing on the page: a wide viewer keeps the overview among the graphs, and a phone has it as a
+   closed line at the top of the transcript that scrolls away. The search sits beside it and keeps the line being read, the graphs fit
    the room they have, and a note opens without moving the text. All of it is layout and native scrolling, which JSDOM cannot run. */
 import { test, expect } from '@playwright/test'
 import { loadFixturePair } from '../mounted-parts.mjs'
+import { openPlace, openGraph } from './places.mjs'
 
 const CASES = 'scripts/testdata/transcript-overview-browser.yaml'
 const REQUIRED = 'scripts/testdata/transcript-overview-browser.manifest.yaml'
@@ -17,11 +19,17 @@ async function open(page, theme, viewport, transcript = 'ledger-long') {
   await page.evaluate(async () => { await document.fonts.ready; document.getElementById('inuse').scrollIntoView({ block: 'start', behavior: 'instant' }) })
 }
 const place = (page) => page.evaluate(() => {
-  const band = document.querySelector('.txn-page'), stream = document.querySelector('.txn-stream')
-  // a compact viewer has no band to pass: its overview is a card inside the transcript
-  if (!band.hasAttribute('data-band')) return { left: 0, stream: Math.round(stream.scrollTop), width: stream.clientWidth, past: true }
-  return { left: Math.round(band.scrollHeight - band.clientHeight - band.scrollTop), stream: Math.round(stream.scrollTop), width: stream.clientWidth, past: band.hasAttribute('data-past') }
+  const stream = document.querySelector('.txn-stream')
+  return { stream: Math.round(stream.scrollTop), width: stream.clientWidth }
 })
+
+/** The strip of turns in the overview: among the graphs, or in the card at the top of a phone's transcript. */
+async function openStrip(page, card) {
+  const view = page.locator('.txn-app')
+  if (card) await page.getByRole('button', { name: names.showOverview, exact: true }).click()
+  else { await openPlace(view, names.graphs); await openGraph(view, names.overview) }
+  await expect(page.locator('.txn-strip-cell').first()).toBeVisible()
+}
 
 /** Nothing in the viewer has moved or changed size for a few frames. */
 const settled = (page) => page.evaluate(() => new Promise((done) => {
@@ -40,51 +48,33 @@ const settled = (page) => page.evaluate(() => new Promise((done) => {
 
 for (const row of fixture.scrolls) test(`transcript overview ${row.name}`, async ({ page }, info) => {
   await open(page, info.project.name, row.viewport)
-  const overview = page.getByRole('region', { name: names.overview, exact: true })
-  await expect(overview).toBeVisible()
-  if (!row.band) {
-    // the card is the transcript's first item and scrolls with the turns; there is no band to pass
-    expect(await page.locator('.txn-page').getAttribute('data-band')).toBeNull()
-    expect(await overview.evaluate((node) => node.parentElement.matches('.txn-stream') && !node.previousElementSibling)).toBe(true)
-    const over = await page.locator('.txn-stream').boundingBox()
-    await page.mouse.move(over.x + over.width / 2, over.y + 40)
-    await expect.poll(async () => { await page.mouse.wheel(0, 300); return (await place(page)).stream }).toBeGreaterThan(await overview.evaluate((node) => node.offsetHeight))
-    await expect(overview).not.toBeInViewport()
-    // back by exactly as far, in one turn: a turn too many scrolls the demo page, and the viewer with it
-    await settled(page)
-    await page.mouse.wheel(0, -(await place(page)).stream)
-    await expect.poll(async () => (await place(page)).stream).toBe(0)
-    await expect(overview).toBeInViewport()
-    await page.locator('.txn-strip-cell').nth(row.cell).click()
-    await expect(page.locator(`#turn-${row.turn}`)).toBeInViewport()
-    await expect(overview).not.toBeInViewport()
-    return
-  }
+  const overview = page.getByRole('region', { name: names.overview, exact: true }), stream = page.locator('.txn-stream')
   const start = await place(page)
-  expect(start.left).toBeGreaterThan(0)
-  expect(start.past).toBe(false)
-  const over = await page.locator('.txn-stream').boundingBox()
-  await page.mouse.move(over.x + over.width / 2, over.y + 40)
-
-  // every wheel step moves the band until it has gone; only then does the transcript move
-  for (let turns = 0; turns < 40 && !(await place(page)).past; turns++) {
-    const before = await place(page)
-    expect(before.stream).toBe(0)
-    await page.mouse.wheel(0, 60)
-    await expect.poll(async () => (await place(page)).left).toBeLessThan(before.left)
-  }
-  await page.mouse.wheel(0, 300)
+  if (row.card) {
+    // the card is the transcript's first item, one line until the reader opens it
+    await expect(overview).toBeVisible()
+    expect(await overview.evaluate((node) => node.parentElement.matches('.txn-stream') && !node.previousElementSibling)).toBe(true)
+    await expect(page.locator('.txn-strip-cell')).toHaveCount(0)
+  } else await expect(overview).toHaveCount(0)
+  // the conversation is on the first screen, and the first wheel step moves it
+  await expect(page.locator('.txn-turn').first()).toBeInViewport()
+  const over = await stream.boundingBox()
+  await page.mouse.move(over.x + over.width / 2, over.y + over.height / 2)
+  await page.mouse.wheel(0, 60)
   await expect.poll(async () => (await place(page)).stream).toBeGreaterThan(0)
-  expect((await place(page)).left).toBe(0)
-  // letting the transcript go adds no scrollbar gutter, so no column moved
+  await page.mouse.wheel(0, 600)
+  await expect.poll(async () => (await place(page)).stream).toBeGreaterThan(300)
+  if (row.card) await expect(overview).not.toBeInViewport()
+  // scrolling adds no scrollbar gutter, so no column moved
   expect((await place(page)).width).toBe(start.width)
-
-  await expect.poll(async () => { await page.mouse.wheel(0, -400); return (await place(page)).left }).toBeGreaterThan(0)
-  expect((await place(page)).stream).toBe(0)
-
+  // back by exactly as far, in one turn: a turn too many scrolls the demo page, and the viewer with it
+  await settled(page)
+  await page.mouse.wheel(0, -(await place(page)).stream)
+  await expect.poll(async () => (await place(page)).stream).toBe(0)
+  await openStrip(page, row.card)
   await page.locator('.txn-strip-cell').nth(row.cell).click()
-  await expect.poll(async () => (await place(page)).left).toBe(0)
   await expect(page.locator(`#turn-${row.turn}`)).toBeInViewport()
+  if (row.card) await expect(overview).not.toBeInViewport()
 })
 
 for (const row of fixture.searches) test(`transcript search split ${row.name}`, async ({ page }, info) => {
@@ -121,9 +111,6 @@ for (const row of fixture.searches) test(`transcript search split ${row.name}`, 
 
 /** Reads down to a turn and remembers a character of the line at the reading point, 40% down. */
 async function readAt(page, turn) {
-  // past the band first: until it has gone, the transcript does not scroll
-  await page.evaluate(() => { const band = document.querySelector('.txn-page'); if (band.hasAttribute('data-band')) band.scrollTop = band.scrollHeight })
-  await expect.poll(async () => (await place(page)).past).toBe(true)
   await page.evaluate((at) => {
     const stream = document.querySelector('.txn-stream'), row = document.getElementById(`turn-${at}`)
     stream.scrollTop += row.getBoundingClientRect().top - stream.getBoundingClientRect().top - stream.clientHeight * 0.3
@@ -205,13 +192,14 @@ for (const row of fixture.refusals) test(`transcript refused note holds the line
 for (const row of fixture.figures) test(`transcript header figures ${row.name}`, async ({ page }, info) => {
   await open(page, info.project.name, row.viewport, row.transcript)
   await page.evaluate(() => document.fonts.ready)
-  const figures = await page.locator('.txn-meta .metaitem').evaluateAll((all) => all.map((figure) => {
-    const { top, height } = figure.getBoundingClientRect()
-    return { opens: figure.matches('.term'), top, height }
+  const figures = await page.locator('.txn-facts-line > *').evaluateAll((all) => all.map((figure) => {
+    const { top, right, height } = figure.getBoundingClientRect()
+    return { top, right, height }
   }))
-  expect(figures.filter((figure) => figure.opens), 'figures that open a definition').toHaveLength(row.definitions)
-  for (const { top, height } of figures) {
-    expect(Math.abs(top - figures[0].top), 'one line').toBeLessThanOrEqual(0.5)
+  expect(figures.length, 'the facts are there').toBeGreaterThan(2)
+  expect(new Set(figures.map((figure) => Math.round(figure.top))).size, 'lines').toBeLessThanOrEqual(row.lines)
+  for (const { right, height } of figures) {
+    expect(right, 'no fact starts past the edge').toBeLessThanOrEqual(row.viewport.width)
     expect(Math.abs(height - figures[0].height), 'one height').toBeLessThanOrEqual(0.5)
   }
 })
@@ -231,12 +219,10 @@ for (const row of fixture.toolRows) test(`transcript tool rows ${row.name}`, asy
 
 for (const row of fixture.graphs) test(`transcript graphs ${row.name}`, async ({ page }, info) => {
   await open(page, info.project.name, row.viewport)
-  if (row.inTools) await page.getByRole('button', { name: names.tools, exact: true }).click()
-  await page.getByRole('button', { name: names.graphs, exact: true }).click()
-  const tabs = page.locator('.txn-graphs [role="tab"]')
-  const first = tabs.first()
-  for (let index = 0; index < await tabs.count() - 1; index++) {
-    await tabs.nth(index).click()
+  const view = page.locator('.txn-app')
+  await openPlace(view, names.graphs)
+  for (const graph of fixture.drawn) {
+    await openGraph(view, graph)
     await expect(page.locator('.txn-gr-svg')).toBeVisible()
     const faults = await page.evaluate(() => {
       const drawing = document.querySelector('.txn-gr-svg'), edge = drawing.getBoundingClientRect(), found = []
@@ -251,22 +237,21 @@ for (const row of fixture.graphs) test(`transcript graphs ${row.name}`, async ({
       if (document.documentElement.scrollWidth > document.documentElement.clientWidth) found.push('the page scrolls sideways')
       return found
     })
-    expect(faults, await tabs.nth(index).innerText()).toEqual([])
+    expect(faults, graph).toEqual([])
   }
-  await first.click()
+  await openGraph(view, row.graph)
   await page.locator(`[data-mark][aria-label^="${row.pick},"]`).click()
   // the arrow keys move between the marks, from the one that is picked
   await page.keyboard.press('ArrowRight')
   await expect(page.locator('[data-mark]:focus')).toHaveCount(1)
   await page.locator('.txn-gr-step').nth(row.step).click()
-  // reading lands in the transcript, not back on the band above it
   await expect(page.locator(`#turn-${row.turn}`)).toBeInViewport()
-  expect((await place(page)).left).toBe(0)
 })
 
 for (const row of fixture.notes) test(`transcript notes ${row.name}`, async ({ page }, info) => {
   await open(page, info.project.name, row.viewport)
   const stream = page.locator('.txn-stream'), turn = page.locator(`#turn-${row.turn}`)
+  await openStrip(page, row.inTools)
   await page.locator('.txn-strip-cell').nth(17).click()
   await expect(turn).toBeInViewport()
   const card = page.locator('button.txn-note', { hasText: row.note })

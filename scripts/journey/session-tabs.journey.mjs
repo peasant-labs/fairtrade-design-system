@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { loadFixturePair } from '../mounted-parts.mjs'
 import { settled } from './lib/settled.mjs'
+import { openPlace, expectPlace, openGraph, openFilters } from './places.mjs'
 
 /* The tabs beside the trace on the built in-use demo, in both themes.
    Cases: scripts/testdata/session-tabs.yaml (+ .manifest.yaml). */
@@ -8,7 +9,6 @@ const CASES = 'scripts/testdata/session-tabs.yaml'
 const REQUIRED = 'scripts/testdata/session-tabs.manifest.yaml'
 const { fixture } = loadFixturePair(CASES, REQUIRED, { cases: 'requiredCaseNames' })
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || 5180}`
-const tabOf = (view, name) => view.locator('.txn-tabs').getByRole('tab', { name })
 const inside = (box, frame) => box.y >= frame.y - 1 && box.y + Math.min(box.height, 24) <= frame.y + frame.height + 1
 
 const checks = {
@@ -28,27 +28,24 @@ const checks = {
       const head = await view.locator('.txn-trace-head').filter({ visible: true }).boundingBox()
       seen[name] = `${Math.round(column.x + column.width - box.x - box.width)} from the end, ${Math.round(box.y - head.y)} down a head of ${Math.round(head.height)}`
     }
-    for (const name of row.tabs) { await tabOf(view, name).click(); await look(name) }
-    await tabOf(view, row.trace).click()
-    await view.locator('.txn-viewtoggle button').last().click()
-    await look('graphs')
+    for (const name of row.tabs) { await openPlace(view, name); await look(name) }
     expect(new Set(Object.values(seen)).size, `${context}: one place on every tab ${JSON.stringify(seen)}`).toBe(1)
   },
   async click({ page, view, row, context }) {
-    await tabOf(view, row.tab).click()
+    await openPlace(view, row.tab)
     const edited = row.row === 'last edited'
     const target = edited ? view.locator('.txn-file-cell').filter({ has: page.locator('.lucide-pencil') }).last() : view.locator('.txn-hl-card').filter({ hasText: row.row }).first()
     await expect(target, `${context}: ${row.tab} lists it`).toBeVisible()
     const path = edited ? (await target.getAttribute('aria-label')).split(', ')[0] : null
     await target.click()
-    await expect(tabOf(view, row.opens), context).toHaveAttribute('aria-selected', 'true')
+    await expectPlace(view, row.opens, context)
     const landed = edited ? view.locator('.txn-fg-head').filter({ has: page.locator('.txn-fg-path', { hasText: path }) }).first() : view.locator(`#${row.turn}`)
     const frame = view.locator(edited ? '.txn-diffs' : '.txn-stream')
     await expect.poll(async () => inside(await landed.boundingBox(), await frame.boundingBox()), `${context}: what was clicked is in view`).toBe(true)
     if (edited) await expect(landed, `${context}: and has the focus`).toBeFocused()
   },
   async counts({ page, view, row, context }) {
-    await tabOf(view, row.tab).click()
+    await openPlace(view, row.tab)
     await settled(page)
     const found = await view.locator('.txn-file-cell').evaluateAll((cells) => cells.map((cell) => {
       const at = (part) => cell.querySelector(part).getBoundingClientRect()
@@ -59,7 +56,7 @@ const checks = {
     for (const file of found) { expect(file.tall, context).toBeLessThan(1.5); expect(file.inside && file.beside, context).toBe(true) }
   },
   async cards({ page, view, row, context }) {
-    await tabOf(view, row.tab).click()
+    await openPlace(view, row.tab)
     await settled(page)
     const found = await view.locator('.txn-hl-card').evaluateAll((cards, long) => {
       const out = [], squeezed = [], marks = [], heard = [], unbroken = { title: 0, sub: 0 }
@@ -86,6 +83,22 @@ const checks = {
     expect(found.marks, `${context}: the failed mark is where it says something, or there is room`).toEqual(row.marks)
     expect(found.heard, `${context}: a screen reader hears failed once for each`).toEqual([1, 1, 1])
   },
+  async once({ view, row, context }) {
+    await openPlace(view, row.tab)
+    const titles = await view.locator('.txn-hl-title').allTextContents()
+    expect(titles.map((title) => title.toLowerCase()), `${context}: the title stands alone`).toContain(row.row)
+  },
+  async strip({ page, view, row, context }) {
+    await openFilters(page, view)
+    await view.locator('.txn-rail-right .txn-checkrow').filter({ hasText: new RegExp(`^\\s*${row.off}`) }).click()
+    await view.locator('.txn-rail-right .txn-rail-collapse').click()
+    await settled(page)
+    const count = view.locator('.txn-rail-strip-right .chipx-count')
+    await expect(count, `${context}: it says how many are on`).toHaveText(row.says)
+    const [box, strip] = [await count.boundingBox(), await view.locator('.txn-rail-strip-right').boundingBox()]
+    expect(await count.evaluate((node) => getComputedStyle(node).writingMode), `${context}: the figure stands upright`).toBe('horizontal-tb')
+    expect(box.x >= strip.x && box.x + box.width <= strip.x + strip.width, `${context}: it is inside the strip`).toBe(true)
+  },
   async lists({ view, row, context }) {
     const lists = view.locator('.txn-stream .txn-md-list')
     await lists.first().scrollIntoViewIfNeeded()
@@ -97,8 +110,8 @@ const checks = {
     for (const list of found) expect(list.room, `${context}: with room for them`).toBeGreaterThanOrEqual(16)
   },
   async labels({ page, view, row, context }) {
-    await view.locator('.txn-viewtoggle button').last().click()
-    await expect(view.locator('.txn-graphs').getByRole('tab', { name: row.graph }), context).toHaveAttribute('aria-selected', 'true')
+    await openPlace(view, 'graphs')
+    await openGraph(view, row.graph)
     await settled(page)
     await view.locator('.txn-gr-svg').scrollIntoViewIfNeeded()
     const found = await view.locator('.txn-gr-svg').evaluate((svg) => {

@@ -21,7 +21,7 @@
    Mutations: pnpm test:transcript-segments:mutations */
 import { renderToStaticMarkup } from 'react-dom/server'
 import { JSDOM } from 'jsdom'
-import { loadFixturePair, assertExactNames, assertFields, withMountedSource, click, createReport } from './mounted-parts.mjs'
+import { loadFixturePair, assertExactNames, assertFields, withMountedSource, click, createReport, openView, findView, saidTurns } from './mounted-parts.mjs'
 import { buildDirectory, buildPositionDirectory, makePositionSegments, makeSegment, makeSegments } from './transcript-segment-fixture.mjs'
 import {
   TimelineSpanKind,
@@ -338,8 +338,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     }))
     await mounted.settle()
     const stream = mounted.container.querySelector('.txn-stream')
-    const headerCounts = mounted.container.querySelectorAll('.txn-trace-count')
-    report.check(headerCounts.length === 1 && /\b\d[\d,]*(?: of \d[\d,]*)? turns?\b/.test(text(headerCounts[0])), `${row.name}: the transcript has one turn-count header`)
+    report.check(/\b\d[\d,]*(?: of \d[\d,]*)? turns?\b/.test(saidTurns(mounted.container)), `${row.name}: the transcript says how many turns it has`)
     const cards = mounted.container.querySelectorAll('.txn-turn').length
     report.check(cards <= row.expect.maxCards, `${row.name}: ${cards} mounted cards must not exceed ${row.expect.maxCards}`)
     report.check(Number(stream?.dataset.mountedTurnBound) === row.expect.maxCards, `${row.name}: the stream must publish its mounted-card bound`)
@@ -397,7 +396,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       report.check(atPosition <= row.expect.maxCards, `${row.name}: mounted cards at scrollTop ${scrollTop} must not exceed ${row.expect.maxCards}`)
     }
     /* The Files tab says when it lists a part of the session. */
-    const filesTab = [...mounted.container.querySelectorAll('[role="tab"]')].find((node) => text(node).startsWith('files'))
+    const filesTab = await findView(window, mounted, 'files')
     if (filesTab) {
       await mounted.act(() => click(window, filesTab))
       await mounted.settle()
@@ -439,7 +438,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       mounted = await mount(viewer(props(row.loaded)))
       await mounted.settle()
       const stream = mounted.container.querySelector('.txn-stream')
-      const header = text(mounted.container.querySelector('.txn-trace-count'))
+      const header = saidTurns(mounted.container)
       report.check(header === row.expect.header, `${row.name}: header ${JSON.stringify(header)} must equal ${JSON.stringify(row.expect.header)}`)
       const boundaryNodes = [...mounted.container.querySelectorAll('[data-segment-boundary]')]
       const captions = boundaryNodes.map((node) => text(node.querySelector('.txn-segboundary-caption')))
@@ -453,13 +452,13 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         report.check(failure === row.expect.failure, `${row.name}: jump failure ${JSON.stringify(failure)} must equal ${JSON.stringify(row.expect.failure)}`)
         copies.push(failure)
       }
-      /* the pinned header carries the one timeline once the reader has scrolled, whatever is loaded */
+      /* the bar carries the one timeline once the reader has scrolled, whatever is loaded */
       await mounted.act(() => {
         stream.scrollTop = 200
         stream.dispatchEvent(new window.Event('scroll', { bubbles: true }))
       })
       await mounted.settle()
-      const minimaps = mounted.container.querySelectorAll('.txn-sticky .txn-minimap')
+      const minimaps = mounted.container.querySelectorAll('.txn-trace .txn-minimap')
       const valueText = minimaps[0]?.getAttribute('aria-valuetext') ?? null
       report.check(minimaps.length === 1 && valueText != null, `${row.name}: exactly one timeline is mounted`)
       /* the timeline's value text counts loaded visible turns against the loaded set, a different
@@ -472,16 +471,20 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         await mounted.act(() => click(window, boundaryNodes[0].querySelector('.txn-segboundary-load')))
         report.check(requests[requests.length - 1] === row.expect.loads, `${row.name}: the control loads segment ${row.expect.loads}, received ${JSON.stringify(requests)}`)
       }
-      const filesTab = [...mounted.container.querySelectorAll('[role="tab"]')].find((node) => text(node).startsWith('files'))
-      await mounted.act(() => click(window, filesTab))
+      await openView(window, mounted, 'files')
       await mounted.settle()
       checkFilesHead(row, mounted.container)
       if (row.thenLoaded) {
-        const traceTab = [...mounted.container.querySelectorAll('[role="tab"]')].find((node) => text(node).startsWith('full trace'))
-        await mounted.act(() => click(window, traceTab))
+        await openView(window, mounted, 'full trace')
         await mounted.rerender(viewer(props(row.thenLoaded)))
+        /* the timeline has the count's place while the reader is further down */
+        await mounted.act(() => {
+          const reader = mounted.container.querySelector('.txn-stream')
+          reader.scrollTop = 0
+          reader.dispatchEvent(new window.Event('scroll', { bubbles: true }))
+        })
         await mounted.settle()
-        const then = text(mounted.container.querySelector('.txn-trace-count'))
+        const then = saidTurns(mounted.container)
         report.check(then === row.expect.thenHeader, `${row.name}: header after loading ${JSON.stringify(then)} must equal ${JSON.stringify(row.expect.thenHeader)}`)
         report.check(headerTotal(then) === headerTotal(header), `${row.name}: the header total must not change while segments load`)
       }
@@ -508,7 +511,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     for (const category of row.hiddenCategories ?? []) categories[category] = false
     const mounted = await mount(React.createElement(TranscriptViewer, { viewModel: viewModel([], { turns }), capabilities: CAPABILITIES, presentation: 'ledger', filters: { ...DEFAULT_TRANSCRIPT_FILTERS, categories }, onFiltersChange: () => {} }))
     await mounted.settle()
-    const header = text(mounted.container.querySelector('.txn-trace-count'))
+    const header = saidTurns(mounted.container)
     report.check(header === row.header, `${row.name}: header ${JSON.stringify(header)} must equal ${JSON.stringify(row.header)}`)
     await mounted.unmount()
   }
@@ -521,7 +524,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     report.check(cooked.session.conversationTurnCount === row.conversationTurnCount, `${row.name}: the adapter carries conversationTurnCount ${row.conversationTurnCount}`)
     const mounted = await mount(React.createElement(TranscriptViewer, { viewModel: cooked, capabilities: CAPABILITIES }))
     await mounted.settle()
-    const hero = [...mounted.container.querySelectorAll('.txn-meta .metaitem')].map(text).filter((item) => /\bturns$/.test(item))
+    const hero = [...mounted.container.querySelectorAll('.txn-facts .txn-fact')].map(text).filter((item) => /\bturns$/.test(item))
     report.check(JSON.stringify(hero) === JSON.stringify([row.hero]), `${row.name}: hero ${JSON.stringify(hero)} must equal ${JSON.stringify([row.hero])}`)
     await mounted.unmount()
   }
@@ -667,11 +670,11 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     })
     await mounted.settle()
     /* one unit per segment: a loaded span, or one gap inside a run's single outline */
-    const spans = mounted.container.querySelectorAll('.txn-sticky .txn-minimap-track > .txn-minimap-span:not(.txn-minimap-gap-run), .txn-sticky .txn-minimap-gap')
-    const gaps = mounted.container.querySelectorAll('.txn-sticky .txn-minimap-gap')
+    const spans = mounted.container.querySelectorAll('.txn-trace .txn-minimap-track > .txn-minimap-span:not(.txn-minimap-gap-run), .txn-trace .txn-minimap-gap')
+    const gaps = mounted.container.querySelectorAll('.txn-trace .txn-minimap-gap')
     report.check(spans.length === totalSegments, `${name} mounted: ${spans.length} timeline spans on ${totalSegments} segments`)
     report.check(gaps.length === totalSegments - 1 && new Set([...gaps].map((gap) => gap.dataset.segmentIndex)).size === totalSegments - 1, `${name} mounted: every unloaded segment is one hollow span keyed by its index`)
-    const bars = mounted.container.querySelectorAll('.txn-sticky .txn-minimap-seg').length
+    const bars = mounted.container.querySelectorAll('.txn-trace .txn-minimap-seg').length
     report.check(bars <= mountedCardBound(loaded), `${name} mounted: ${bars} bars never exceed the loaded turns`)
     await mounted.unmount()
   }

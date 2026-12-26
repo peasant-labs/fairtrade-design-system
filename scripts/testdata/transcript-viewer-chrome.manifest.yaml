@@ -38,7 +38,7 @@ requiredMutationNames:
   - the outcome chip ignores showOutcome
   - the pull request slot is dropped
   - the search trigger does not open search
-  - the meta row reverts to input submissions
+  - the facts revert to input submissions
 mutations:
   - name: legacy action tail defaults on
     file: src/ui/transcript/TranscriptViewer.jsx
@@ -65,8 +65,8 @@ mutations:
     find: "            onClick={openSearch}"
     replace: "            onClick={() => {}}"
     expectedDiagnostic: "clicking the search trigger opens the search bar and focuses its field"
-  - name: the meta row reverts to input submissions
-    file: src/ui/transcript/TranscriptViewer.jsx
-    find: "{session.inputSubmissionCount === 1 ? 'prompt' : 'prompts'}"
-    replace: "input submissions"
+  - name: the facts revert to input submissions
+    file: src/ui/transcript/SessionRecords.jsx
+    find: "counted(session.inputSubmissionCount, 'prompt')"
+    replace: "counted(session.inputSubmissionCount, 'input submission')"
     expectedDiagnostic: "several prompts read plural"

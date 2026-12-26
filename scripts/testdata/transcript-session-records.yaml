@@ -67,7 +67,7 @@ cases:
   - name: an unknown session time is empty
     kind: session
     expected: {startTime: '', endTime: '2026-10-06T12:04:30Z'}
-  - name: the meta row reads a short duration
+  - name: the facts read a short duration
     kind: meta-duration
     expected: 4m 30s
   - name: a turn without a known time shows no time

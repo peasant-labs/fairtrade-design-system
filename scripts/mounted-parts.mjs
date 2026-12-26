@@ -167,6 +167,38 @@ export function click(window, element) {
   element.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }))
 }
 
+/**
+ * A view of the session by its name: its tab in the bottom bar, or its row behind `more`, which this
+ * opens. A row carries its count in its words, a tab in `.cnt`; `viewCount` reads either.
+ */
+export async function findView(window, { container, act }, name) {
+  const named = (node) => { const said = node.textContent.replace(/\s+/g, ' ').trim(); return said === name || said.startsWith(`${name} `) }
+  const tab = [...container.querySelectorAll('.txn-foot-tabs [role="tab"]')].find(named)
+  if (tab) return tab
+  const more = container.querySelector('.txn-foot-more button[aria-haspopup="menu"]')
+  if (!more) return undefined
+  if (more.getAttribute('aria-expanded') !== 'true') await act(() => click(window, more))
+  return [...container.querySelectorAll('.txn-foot-more [role="menuitem"]')].find(named)
+}
+
+/** The number a view says beside its name, or null when it says none. */
+export const viewCount = (node, name) => node.textContent.replace(/\s+/g, ' ').trim().slice(name.length).trim() || null
+
+/** Open a view by its name, wherever the bar keeps it. */
+export async function openView(window, view, name) {
+  const node = await findView(window, view, name)
+  if (!node) throw new Error(`the bar has no ${name}, and neither has the menu beside it`)
+  await view.act(() => click(window, node))
+}
+
+/** How many turns the viewer says there are: in the bar when only some are shown, else on the facts line. */
+export function saidTurns(container) {
+  const words = (node) => node.textContent.replace(/\s+/g, ' ').trim()
+  const inBar = container.querySelector('.txn-trace-count')
+  if (inBar && words(inBar)) return words(inBar)
+  return [...container.querySelectorAll('.txn-facts .txn-fact')].map(words).find((said) => /\bturns?\b/.test(said)) ?? ''
+}
+
 /** Dispatch a keydown the way React hears it; returns whether a handler prevented the default. */
 export function keydown(window, element, key, init = {}) {
   const event = new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })

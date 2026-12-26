@@ -14,10 +14,10 @@
 # cheaper assertion while its name stays.
 
 defaultsCase:
-  name: the default layout opens both rails and the host sidebar
+  name: the default layout opens the user turns and the host sidebar
   kind: default
-  layout: {outline: true, filters: true, host: true}
-  open: [outline, filters]
+  layout: {outline: true, filters: false, host: true}
+  open: [outline]
 
 layoutCases:
   - name: a supplied layout collapses only the rail it names
@@ -70,7 +70,7 @@ interactions:
     kind: header-width
   - name: the footer meta stays out unless the host opts in
     kind: footer-config
-  - name: graph mode keeps the view switch
+  - name: the graph keeps its way back
     kind: graph-escape
   - name: classic renders none of the ledger reading layout
     kind: classic-only
@@ -112,8 +112,12 @@ interactions:
     kind: width-controlled
     readerWidth: .nan
     expected: 840
+  # `at` is the open view's place in the row; the arrow key moves to the next one
   - name: the session views are the bottom bar's first row
     kind: footer-tabs
+    at: 0
+    inBar: [full trace n, graph, highlights n, diffs n]
+    inMenu: [files n, annotations n]
   - name: the bottom bar never leaves the surface
     kind: footer-visible
   - name: the last crumb is the transcript title

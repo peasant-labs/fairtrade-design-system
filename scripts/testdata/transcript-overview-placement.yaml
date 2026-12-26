@@ -1,26 +1,27 @@
 # Cases for the overview placement gate (scripts/journey/transcript-overview-placement.journey.mjs).
 # The journey opens the built demo's transcript at each viewport in both themes and checks where the
 # session overview is mounted.
-#   card  a compact viewer: the overview is the first child of the transcript's scroller
-#         (`.txn-stream`), so the fixed chrome above the stream is the header alone, and a scroll down
-#         takes the card out of view.
-#   band  a wide viewer: the overview stays the band above the body (a child of `.txn-page`), outside
-#         the scroller.
+#   card    a compact viewer: the overview is the first child of the transcript's scroller
+#           (`.txn-stream`), so the fixed chrome above the stream is the header alone, and a scroll
+#           down takes the card out of view.
+#   graphs  a wide viewer: nothing of it stands above the conversation; it is the first of the graphs.
 # `path` is the demo query string.
 screen: {path: '?app=transcript'}
 viewports:
   - {name: phone, width: 390, height: 800, touch: true, placement: card}
-  - {name: desktop, width: 1400, height: 900, touch: false, placement: band}
+  - {name: desktop, width: 1400, height: 900, touch: false, placement: graphs}
 # The partial read: the segmented demo with a host that can read the whole session (`whole=1`), so
-# the card is the collapsed line "N of M turns are loaded. load the rest". At `viewport` the card has
-# one note, does not scroll sideways, is the stream's first child, the load button is reached by Tab
-# from the stream within `tabs` presses, and a press on it turns the line into the full overview.
-partial: {path: '?app=transcript&transcript=segments&whole=1', viewport: phone, tabs: 4, load: load the rest}
-# The collapsed card: "hide" folds the open card to its line at `viewport`; the line is still the
-# stream's first child and does not scroll sideways, and the folded state survives each width in
-# `through` and back.
-collapsed: {viewport: phone, hide: hide overview, through: [desktop, phone]}
-# Holds (scripts/journey/overview-hold.mjs): the phone stream is scrolled `past` the card (its height
+# the card is the line "N of M turns are loaded. load the rest". At every one of `viewports` it says so
+# without a press, does not scroll sideways, is the stream's first child, and the load button is
+# reached by Tab from the stream within `tabs` presses. A press on it leaves the closed card on a
+# phone and nothing on a wide viewer.
+partial: {path: '?app=transcript&transcript=segments&whole=1', viewports: [phone, desktop], says: turns are loaded., tabs: 4, load: load the rest}
+# The closed card: at `viewport` it starts as one line of at most `height` pixels with the first turn in
+# view. `show` opens it and `hide` closes it; either way it is still the stream's first child, and it
+# is as the reader left it after the window was `through` and back. Open, no row of it runs into the
+# card's padding, and the bars beside the usual session are at least `scale` pixels wide.
+closed: {viewport: phone, height: 56, scale: 200, show: show overview, hide: hide overview, through: desktop}
+# Holds (scripts/journey/overview-hold.mjs): the card is opened first, then the phone stream is scrolled `past` the card (its height
 # and half the stream); each step of `action` changes the card's space above the turns, and the turn at
 # the top of the stream must keep its place within `tolerance` px. The check turns the browser's scroll
 # anchoring off (Safari has none). Zen has no control on a phone, so it is not an action here.
@@ -34,14 +35,22 @@ collapsed: {viewport: phone, hide: hide overview, through: [desktop, phone]}
 #   search-anchored  the same steps with the first turn past the card on the reading line
 #               (`scroll: reading`), where the reader anchor has a character to hold: the text must keep
 #               its place in the viewer, so the card hold's own scroll must not release that anchor.
+#               `scroll: selected-away` selects a turn with j and scrolls until it is out of view, as the
+#               phone's own "find on page" can. The reader anchor holds a place in the selected turn, so
+#               there it has nothing to hold and the card hold alone keeps the text in the scroller.
+#   open-scroll from the top, open the card and scroll past it 0 to 3 frames later, while the card
+#               still grows: the turn the reader landed on stays where it is. A last step makes the open
+#               card taller and scrolls in one task, so the page always hears of the scroll first.
 #   tab-return  (above) also passes with the restore's card term removed: an uncontrolled viewer
 #               saves its reading place when it leaves the full trace, so the card's space is the same
 #               when it comes back. The term matters only on a host-controlled tab change.
 # scripts/testdata/transcript-overview-hold.mutations.yaml names the source change each case kills.
 holds:
   - {name: the card folds and opens, action: fold, scroll: past, tolerance: 2}
-  - {name: the card folds and the reader leaves the full trace, action: tab-return, scroll: past, tolerance: 2, away: highlights, back: full trace}
+  - {name: the card folds and the reader leaves the full trace, action: tab-return, scroll: past, tolerance: 2, away: highlights, back: trace}
   - {name: search opens and closes, action: search, scroll: past, tolerance: 2}
+  - {name: search opens and closes with the selected turn out of view, action: search, scroll: selected-away, tolerance: 2}
+  - {name: the reader scrolls while the card opens, action: open-scroll, scroll: past, tolerance: 2}
   - {name: search opens and closes on the reading line, action: search-anchored, scroll: reading, tolerance: 2}
 # Mutations run at `mutationViewport`. Each changes the measured page and must make the gate report
 # `expect`, proving it fails for the intended reason.

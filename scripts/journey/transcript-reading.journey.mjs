@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import YAML from 'yaml'
 import { loadFixturePair } from '../mounted-parts.mjs'
+import { openFilters } from './places.mjs'
 
 /** @type {AnimationPlayState} */
 const runningAnimation = 'running'
@@ -105,10 +106,10 @@ for (const row of fixture.mobile) test(`transcript mobile drawers ${row.name}`, 
   await expect(viewer.getByRole('tablist', { name: 'session views' })).toBeVisible()
   const active = viewer.getByRole('tab', { selected: true })
   await active.focus(); await page.keyboard.press('End')
-  const lastTab = viewer.getByRole('tab', { name: /annotations/ })
+  const lastTab = viewer.getByRole('tab', { name: /graphs?/ })
   await expect(lastTab).toHaveAttribute('aria-selected', 'true')
   expect(await lastTab.evaluate(el => { const a = el.getBoundingClientRect(), b = el.parentElement.getBoundingClientRect(); return a.left >= b.left - 1 && a.right <= b.right + 1 })).toBe(true)
-  await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Home')
   await expect(menu).toHaveAttribute('aria-expanded', 'false')
   const closedHeight = (await footer.boundingBox()).height
   expect(closedHeight).toBeLessThanOrEqual(row.footerMaxHeight)
@@ -436,7 +437,10 @@ for (const row of fixture.widthAction) test(`transcript reading width ${row.name
 })
 for (const row of fixture.navigation) test(`transcript rendered navigation ${row.name}`, async ({ page }, info) => {
   await open(page, info.project.name)
-  if (row.compact) await page.getByRole('switch', { name: 'compact mode', exact: true }).click()
+  if (row.compact) {
+    await openFilters(page, page.locator('.txn-app'))
+    await page.getByRole('switch', { name: 'compact mode', exact: true }).click()
+  }
   const target = action(page, row)
   // The destination must start outside the reading viewport (or behind a collapsed
   // disclosure); the reveal below is what brings it into view. A run now owns its own
@@ -479,6 +483,7 @@ for (const row of fixture.navigation) test(`transcript rendered navigation ${row
 test('search excludes filtered thinking and restores it without changing the filter', async ({ page }, info) => {
   const row = fixture.navigation.find(item => item.kind === 'thinking')
   await open(page, info.project.name)
+  await openFilters(page, page.locator('.txn-app'))
   const thinking = page.locator('.txn-filters').getByRole('checkbox', { name: /thinking/ })
   await thinking.uncheck()
   await page.locator('.txn-stream').focus()
@@ -840,7 +845,7 @@ for (const viewport of separators.viewports) test(`transcript separator ownershi
     await page.getByRole('button', { name: 'transcript tools', exact: true }).click()
     await page.locator('.txn-app').getByRole('button', { name: 'filters', exact: true }).click()
     await expect(page.getByRole('dialog', { name: 'filters' })).toBeVisible()
-  }
+  } else await openFilters(page, page.locator('.txn-app'))
   const systemCategory = viewport.width < 1024
     ? page.getByRole('dialog', { name: 'filters' }).locator('.txn-catlist .txn-checkrow').filter({ has: page.locator('.txn-cr-label', { hasText: /^system$/ }) }).locator('input[type="checkbox"]')
     : page.locator('.txn-catlist .txn-checkrow').filter({ has: page.locator('.txn-cr-label', { hasText: /^system$/ }) }).locator('input[type="checkbox"]')

@@ -2,14 +2,14 @@
 # protection. The gate (scripts/transcript-reading-layout.test.mjs) asserts each family's
 # names equal these lists exactly, and that every row's `kind` matches its name here.
 # Membership is asserted, never a bare count; a name keeps its meaning.
-requiredDefaultsCase: the default layout opens both rails and the host sidebar
+requiredDefaultsCase: the default layout opens the user turns and the host sidebar
 requiredLayoutNames:
   - a supplied layout collapses only the rail it names
   - a supplied layout closes both rails and the host sidebar
   - the left rail alias wins over the layout for its rail
   - the right rail alias wins over the layout for its rail
 requiredLayoutKinds:
-  the default layout opens both rails and the host sidebar: default
+  the default layout opens the user turns and the host sidebar: default
   a supplied layout collapses only the rail it names: controlled-layout
   a supplied layout closes both rails and the host sidebar: controlled-layout
   the left rail alias wins over the layout for its rail: alias-wins
@@ -44,7 +44,7 @@ requiredInteractionNames:
   - the session views are the bottom bar's first row
   - the bottom bar never leaves the surface
   - the footer meta stays out unless the host opts in
-  - graph mode keeps the view switch
+  - the graph keeps its way back
   - the last crumb is the transcript title
   - the phone header keeps the title to two lines
 requiredInteractionKinds:
@@ -77,7 +77,7 @@ requiredInteractionKinds:
   the session views are the bottom bar's first row: footer-tabs
   the bottom bar never leaves the surface: footer-visible
   the footer meta stays out unless the host opts in: footer-config
-  graph mode keeps the view switch: graph-escape
+  the graph keeps its way back: graph-escape
   the last crumb is the transcript title: crumb-title
   the phone header keeps the title to two lines: mobile-header
 
@@ -106,9 +106,9 @@ requiredMutationNames:
   - zen stays where there are no rails
   - the width grip grows into a box
   - the bottom bar stacks again
-  - graph loses its way back on a phone
+  - the graph has no way back
   - the skip control goes nowhere
-  - graph mode never marks the bar
+  - the open graph is not the chosen place
   - the sidebar cards lose their inset
 mutations:
   - name: the turn hover stops fading
@@ -211,21 +211,21 @@ mutations:
     find: ".txn-footer { container: transcript-footer / inline-size; flex: none; display: flex; align-items: stretch; gap: var(--sp-3); padding: 0 var(--sp-4); border-top: var(--bd); background: var(--surface); }"
     replace: ".txn-footer { container: transcript-footer / inline-size; flex: none; display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-3); padding: 0 var(--sp-4); border-top: var(--bd); background: var(--surface); }"
     expectedDiagnostic: "the bottom bar is one row: it must not stack a second row"
-  - name: graph loses its way back on a phone
-    file: src/index.css
-    find: "  .txn-trace-head-graph { display: flex; }"
-    replace: "  .txn-trace-head-graph { display: none; }"
-    expectedDiagnostic: "graph keeps its way back: the phone must restore the turns bar in graph mode"
+  - name: the graph has no way back
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "    if (next === TranscriptTab.Trace) setViewMode(ViewMode.List)"
+    replace: "    if (false) setViewMode(ViewMode.List)"
+    expectedDiagnostic: "the graph keeps its way back: the full trace tab must leave the graph"
   - name: the skip control goes nowhere
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "        onClick={() => { const target = tabRefs.current[tab]; if (target) target.focus() }}"
+    find: "        onClick={() => { (tabRefs.current[place] ?? moreRef.current?.querySelector('.menu-trigger'))?.focus() }}"
     replace: "        onClick={() => {}}"
     expectedDiagnostic: "the session views are the bottom bar's first row: the skip control must land on the active view"
-  - name: graph mode never marks the bar
+  - name: the open graph is not the chosen place
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "              {!searchOpen && <div className={\"txn-trace-head\" + (viewMode === 'graph' ? ' txn-trace-head-graph' : '')}>"
-    replace: "              {!searchOpen && <div className=\"txn-trace-head\">"
-    expectedDiagnostic: "graph mode keeps the view switch: graph mode must mark the turns bar"
+    find: "  const place = tab === TranscriptTab.Trace && viewMode === ViewMode.Graph ? GRAPHS_PLACE : tab"
+    replace: "  const place = tab"
+    expectedDiagnostic: "the graph keeps its way back: the open graph must be the chosen place"
   - name: the sidebar cards lose their inset
     file: src/index.css
     find: "  width: 100%; min-height: var(--target-comfortable);\n  padding: var(--sp-2) var(--sp-4);"
@@ -234,6 +234,6 @@ mutations:
 
   - name: a viewport-bound reader renders a useless width handle
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "ledger && viewMode === 'list' && readerFullPx != null && readerFullPx > READER_MIN"
-    replace: "ledger && viewMode === 'list'"
+    find: "ledger && viewMode === ViewMode.List && readerFullPx != null && readerFullPx > READER_MIN"
+    replace: "ledger && viewMode === ViewMode.List"
     expectedDiagnostic: "a reader narrower than the minimum has no width handle: a width handle must exist only when its measured range is adjustable"

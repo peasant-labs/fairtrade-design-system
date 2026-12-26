@@ -2,10 +2,14 @@ import { test, expect } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { loadDenseTypeFixtures } from '../dense-type-fixtures.mjs'
+import { openFilters } from './places.mjs'
 import { AssetKind, assertServedBuild } from './served-build.mjs'
 
 const spec = loadDenseTypeFixtures()
 const origin = `http://localhost:${process.env.JOURNEY_APP_PORT || '5180'}`
+
+// The long test waits up to three minutes, so a press on something out of sight has its own limit.
+test.use({ actionTimeout: 10_000 })
 
 async function openTranscript(page, info, row) {
   const theme = spec.themes.find(theme => theme === info.project.name)
@@ -82,9 +86,11 @@ function inspect({ row, mutation }) {
   const elements = [...document.querySelectorAll(row.selector)].filter(el => el.getClientRects().length)
   const errors = elements.length ? [] : ['not mounted']
   for (const el of elements) {
-    const saved = el.style.cssText
+    // Reduced motion gives every element a near-zero transition, so what follows from a mutation inside
+    // the row (a word's floor under a container query) would still hold its old value when measured.
+    const saved = (mutation ? [el, ...el.querySelectorAll('*')] : [el]).map(node => [node, node.style.cssText])
     if (mutation) {
-      el.style.setProperty('transition', 'none', 'important')
+      for (const [node] of saved) node.style.setProperty('transition', 'none', 'important')
       if (mutation === 'paragraph-gap') {
         el.style.setProperty('margin-top', '0', 'important')
       } else if (row.reflowMutation === 'zero-width') {
@@ -114,7 +120,7 @@ function inspect({ row, mutation }) {
     if (row.headingGap && parseFloat(cs.marginTop) < 2 * parseFloat(cs.fontSize) - 1) errors.push('heading gap is less than two em')
     if (row.reflow && (box.width <= 0 || box.right > el.parentElement.getBoundingClientRect().right + 1 || el.scrollWidth > el.clientWidth + 1)) errors.push('dense row overflows')
     if (row.reflowMutation === 'overlay' && box.top < document.querySelector('.txn-page').getBoundingClientRect().bottom - 1) errors.push('footer overlaps reading content')
-    el.style.cssText = saved
+    for (const [node, css] of saved) node.style.cssText = css
   }
   return errors
 }
@@ -135,6 +141,7 @@ test('dense text, reflow and disclosure on the built product', async ({ page }, 
       expect(await page.locator('html').getAttribute('data-theme')).toBe(theme)
       await assertServedBuild(page, { markers: { [AssetKind.Stylesheet]: ['txn-turn-disclosure'] } })
       for (const row of rows) {
+        if (row.filters) await openFilters(page, page.locator('#inuse'))
         expect(await page.evaluate(inspect, { row }), `${row.name} at ${width}/${theme}`).toEqual([])
         expect((await page.evaluate(inspect, { row, mutation: true })).length, row.mutation).toBeGreaterThan(0)
         if (row.name === 'adjacent transcript paragraphs') {
@@ -172,10 +179,13 @@ test('dense text, reflow and disclosure on the built product', async ({ page }, 
         await expect(page.locator('.txn-tc-head[aria-expanded="true"]')).toHaveCount(0)
         if (width === 1440) {
           const toolGroups = page.locator('.txn-toolcat-toggle')
+          await openFilters(page, page.locator('#inuse'))
           await expect(toolGroups).toHaveAttribute('aria-expanded', 'false')
           await toolGroups.click()
           for (const label of spec.toolGroupLabels) await expect(page.locator('.txn-toolgroups').getByText(label, { exact: true })).toBeVisible()
+          // the tool list is remembered; the rail itself starts closed on every visit
           await page.reload({ waitUntil: 'networkidle' })
+          await openFilters(page, page.locator('#inuse'))
           await expect(toolGroups).toHaveAttribute('aria-expanded', 'true')
           for (const label of spec.toolGroupLabels) await expect(page.locator('.txn-toolgroups').getByText(label, { exact: true })).toBeVisible()
           await toolGroups.click()

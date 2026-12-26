@@ -1,0 +1,35 @@
+requiredOpeningNames:
+  - a message that only holds the title needs no line
+  - space around the title changes nothing
+  - a message that says something else keeps its line
+  - an earlier title is not the one at the top
+  - the title with more after it keeps its line
+  - a title in another case keeps its line
+  - the same words from another kind of message keep their line
+  - a title beside another message keeps the line for both
+requiredMutationNames:
+  - the title message gets a line again
+  - every opening message is taken for the title
+  - a longer text counts as the title
+  - one title hides the line for the message beside it
+mutations:
+  - name: the title message gets a line again
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "if (hidden.every((turn) => onlyRecordsTitle(turn, title))) return []"
+    replace: ""
+    expectedDiagnostic: "a message that only holds the title needs no line: the line above the first turn"
+  - name: every opening message is taken for the title
+    file: src/ui/transcript/title.js
+    find: "return turn.controlKind === 'ai-title' && "
+    replace: "return true || "
+    expectedDiagnostic: "a message that says something else keeps its line: the line above the first turn"
+  - name: a longer text counts as the title
+    file: src/ui/transcript/title.js
+    find: "(turn.content ?? '').trim() === `session title: ${title.trim()}`"
+    replace: "(turn.content ?? '').trim().startsWith(`session title: ${title.trim()}`)"
+    expectedDiagnostic: "the title with more after it keeps its line: the line above the first turn"
+  - name: one title hides the line for the message beside it
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "hidden.every((turn) => onlyRecordsTitle"
+    replace: "hidden.some((turn) => onlyRecordsTitle"
+    expectedDiagnostic: "a title beside another message keeps the line for both: the line above the first turn"

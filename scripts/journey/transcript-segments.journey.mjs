@@ -34,7 +34,13 @@ const NO_TURNS = /^no conversation turns, \d[\d,]* segments?, \d[\d.]* (?:bytes|
 const integer = (digits) => Number(digits.replaceAll(',', ''))
 async function expectPositions(page, label) {
   const root = page.locator('#inuse')
-  const header = (await root.locator('.txn-trace-count').first().innerText()).trim()
+  /* the timeline counts loaded visible turns, then states the session total it reads against */
+  const valueText = await root.locator('.txn-trace .txn-minimap').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-valuetext') ?? ''))
+  /* the bar states the total until the timeline takes its place; read it at the top, then go back */
+  const stream = root.locator('.txn-stream'), stated = root.locator('.txn-trace-count, .txn-facts .txn-fact').filter({ hasText: /\d turns?$/ }).first()
+  const at = await stated.count() ? null : await stream.evaluate((node) => { const top = node.scrollTop; node.scrollTop = 0; return top })
+  const header = (await stated.innerText()).trim()
+  if (at !== null) await stream.evaluate((node, top) => { node.scrollTop = top }, at)
   const headerMatch = /(\d[\d,]*) turns?$/.exec(header)
   expect(headerMatch, `${label}: the header ${JSON.stringify(header)} states a total`).not.toBeNull()
   const total = integer(headerMatch[1])
@@ -42,8 +48,6 @@ async function expectPositions(page, label) {
   for (const caption of captions) {
     expect(RANGE.test(caption) || NO_TURNS.test(caption), `${label}: boundary caption ${JSON.stringify(caption)} names conversation turns`).toBe(true)
   }
-  /* the timeline counts loaded visible turns, then states the session total it reads against */
-  const valueText = await root.locator('.txn-sticky .txn-minimap').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-valuetext') ?? ''))
   for (const text of valueText) {
     const stated = /, (\d[\d,]*) (?:conversation )?turns? in all$/.exec(text)
     if (stated) expect(integer(stated[1]), `${label}: the timeline ${JSON.stringify(text)} states a total other than the header total ${total}`).toBe(total)
@@ -123,9 +127,9 @@ for (const anchor of [60]) {
     /* the timeline draws one span per segment; the transcript has thirteen, and the ones
        outside the window are hollow */
     await stream.evaluate((node) => { node.scrollTop = node.scrollHeight })
-    await expect(page.locator('#inuse .txn-sticky .txn-minimap')).toHaveCount(1)
-    await expect(page.locator('#inuse .txn-sticky .txn-minimap-track > .txn-minimap-span:not(.txn-minimap-gap-run), #inuse .txn-sticky .txn-minimap-gap')).toHaveCount(13)
-    expect(await page.locator('#inuse .txn-sticky .txn-minimap-gap').count()).toBeGreaterThan(0)
+    await expect(page.locator('#inuse .txn-trace .txn-minimap')).toHaveCount(1)
+    await expect(page.locator('#inuse .txn-trace .txn-minimap-track > .txn-minimap-span:not(.txn-minimap-gap-run), #inuse .txn-trace .txn-minimap-gap')).toHaveCount(13)
+    expect(await page.locator('#inuse .txn-trace .txn-minimap-gap').count()).toBeGreaterThan(0)
     const positions = await expectPositions(page, `segments jump ${anchor} ${theme}`)
     expect(positions.valueText).toHaveLength(1)
     expect(positions.valueText[0]).toMatch(/^turn .+ of \d+ loaded, \d[\d,]* (?:conversation )?turns? in all$/)

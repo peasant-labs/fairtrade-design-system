@@ -11,7 +11,7 @@
    scripts/testdata/transcript-reading-layout.manifest.yaml */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { ROOT, loadFixturePair, assertExactNames, assertFields, withMountedSource, click, keydown, createReport } from './mounted-parts.mjs'
+import { ROOT, loadFixturePair, assertExactNames, assertFields, withMountedSource, click, keydown, createReport, openView, findView } from './mounted-parts.mjs'
 
 const FIXTURE = 'scripts/testdata/transcript-reading-layout.yaml'
 const MANIFEST = 'scripts/testdata/transcript-reading-layout.manifest.yaml'
@@ -63,7 +63,7 @@ for (const row of [fixture.defaultsCase, ...fixture.layoutCases]) {
     if (!RAIL_KEYS.includes(row.alias.rail) || typeof row.alias.open !== 'boolean') throw new Error(`${FIXTURE} ${row.name}: alias must name a rail and a boolean`)
   }
 }
-for (const row of fixture.interactions) assertFields(row, ['name', 'kind'], `${FIXTURE} ${row.name}`, ['readerWidth', 'expected', 'streamWidth'])
+for (const row of fixture.interactions) assertFields(row, ['name', 'kind'], `${FIXTURE} ${row.name}`, ['readerWidth', 'expected', 'streamWidth', 'at', 'inBar', 'inMenu'])
 
 /* ── the shipped stylesheet, read from disk ─────────────────────────────────────
    A stylesheet cannot be loaded through vite's SSR module loader (it resolves to an empty
@@ -123,7 +123,6 @@ const css = stylesheet('src/index.css')
   const railCard = ruleAt(css, '.txn-rail-turn {')
   report.check(!!railCard && railCard.includes('padding: var(--sp-2) var(--sp-4);'), 'the sidebar user-turn cards breathe: they must take a token inset')
   report.check(!!railCard && !/border-bottom/.test(railCard), 'the sidebar cards carry no rule: the turn head separates them')
-  report.check(/\.txn-trace-head-graph \{ display: flex; \}/.test(css), 'graph keeps its way back: the phone must restore the turns bar in graph mode')
   const turnRule = ruleAt(css, '.txn-ledger .txn-turn-rule {')
   report.check(!!turnRule && turnRule.includes('max-inline-size: var(--txn-reader-width);') && turnRule.includes('margin-inline: auto;'), 'the turn rule belongs to the reader column: it must not run out to the stream edge')
   const rootRule = ruleAt(css, '.txn-app {')
@@ -184,7 +183,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const tools = toolsTurn?.toolCalls ?? []
   if (tools.length !== 2) throw new Error(`${FIXTURE}: turn 1 must cook with a bash call and an edit call, received ${tools.length}`)
 
-  const baseProps = { viewModel: vm, capabilities: CAPABILITIES, presentation: 'ledger' }
+  const baseProps = { viewModel: vm, capabilities: CAPABILITIES, presentation: 'ledger', graphSlot: () => null }
   const mountViewer = (props = {}) => mount(React.createElement(TranscriptViewer, { ...baseProps, ...props }))
   const railState = (container) => ({
     outline: !!container.querySelector('.txn-rail-left:not([hidden])'),
@@ -547,20 +546,25 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const panel = container.querySelector('[role="tabpanel"]')
       report.check(!!panel && !!panel.id, `${row.name}: the tab panel must keep its id`)
       const tabs = [...(tablist?.querySelectorAll('[role="tab"]') ?? [])]
-      report.check(tabs.length === 5, `${row.name}: the row must keep all five views, received ${tabs.length}`)
+      const counted = (nodes) => nodes.map((node) => node.textContent.replace(/\s+/g, ' ').trim().replace(/ \d+$/, ' n'))
+      const inBar = counted(tabs)
+      report.check(same(inBar, row.inBar), `${row.name}: the row must hold ${JSON.stringify(row.inBar)}, received ${JSON.stringify(inBar)}`)
       for (const tab of tabs) {
         report.check(tab.getAttribute('aria-controls') === panel?.id, `${row.name}: every tab's aria-controls must resolve to the panel`)
-        report.check(!!tab.querySelector('.cnt.tnum'), `${row.name}: every view must keep its count`)
       }
+      await findView(window, mounted, row.inMenu[0].split(' ')[0])
+      const inMenu = counted([...footer.querySelectorAll('.txn-foot-more [role="menuitem"]')])
+      report.check(same(inMenu, row.inMenu), `${row.name}: the menu must hold every other view, ${JSON.stringify(row.inMenu)}, received ${JSON.stringify(inMenu)}`)
+      await mounted.act(() => keydown(window, footer.querySelector('.txn-foot-more [role="menu"]'), 'Escape'))
       const roving = tabs.filter((tab) => tab.getAttribute('tabindex') === '0')
-      report.check(roving.length === 1 && roving[0] === tabs[1], `${row.name}: exactly one tab must carry the roving tab stop (the active view)`)
+      report.check(roving.length === 1 && roving[0] === tabs[row.at], `${row.name}: exactly one tab must carry the roving tab stop (the active view)`)
       let prevented = false
       await mounted.act(() => { prevented = keydown(window, tablist, 'ArrowRight') })
       await mounted.settle()
       report.check(prevented, `${row.name}: ArrowRight must still prevent the page default`)
-      const moved = tablist.querySelectorAll('[role="tab"]')[2]
+      const moved = tablist.querySelectorAll('[role="tab"]')[row.at + 1]
       report.check(moved?.getAttribute('aria-selected') === 'true', `${row.name}: ArrowRight must select the next view`)
-      report.check(moved?.getAttribute('tabindex') === '0' && tabs[1].getAttribute('tabindex') === '-1', `${row.name}: the roving tab stop must follow the selection`)
+      report.check(moved?.getAttribute('tabindex') === '0' && tabs[row.at].getAttribute('tabindex') === '-1', `${row.name}: the roving tab stop must follow the selection`)
       report.check(window.document.activeElement === moved, `${row.name}: the keyboard must reach the tab inside the bottom bar`)
       /* the bar sits after the panel in DOM order, so the viewer opens with a jump control */
       const skip = container.querySelector('.txn-skip')
@@ -571,6 +575,10 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       await mounted.settle()
       report.check(window.document.activeElement === moved, `${row.name}: the skip control must land on the active view`)
       await mounted.unmount()
+      const graph = await mountViewer({ viewMode: 'graph' })
+      await graph.act(() => click(window, graph.container.querySelector('.txn-skip')))
+      report.check(window.document.activeElement?.textContent.trim() === 'graph', `${row.name}: with the graph open the skip control must land on it, received ${JSON.stringify(window.document.activeElement?.textContent)}`)
+      await graph.unmount()
     } else if (row.kind === 'footer-visible') {
       report.check(!/\.txn-footer[^{}]*\{[^}]*display\s*:\s*none/.test(css), `${row.name}: no rule may hide the bottom bar at any width`)
       report.check(!/\.txn-foot-tabs[^{}]*\{[^}]*display\s*:\s*none/.test(css), `${row.name}: no rule may hide the views row`)
@@ -602,22 +610,30 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       report.check(withButton.container.querySelectorAll('.txn-search-trigger').length === 1 && withButton.container.querySelector('.txn-hint')?.textContent.trim() === 'j/k step turns', `${row.name}: the search key must be named once, on its button`)
       await withButton.unmount()
     } else if (row.kind === 'graph-escape') {
-      /* the reading view hides the turns bar on a phone; graph mode must keep it, or the switch
-         that leaves graph disappears with it. The class is what the phone rule keys on. */
-      const graph = await mountViewer({ viewMode: 'graph' })
-      report.check(graph.container.querySelector('.txn-trace-head')?.classList.contains('txn-trace-head-graph'), `${row.name}: graph mode must mark the turns bar`)
+      /* the graph is a place in the bottom bar, which every width keeps, so the way back is the
+         transcript's own tab. */
+      const chosen = []
+      const graph = await mountViewer({ viewMode: 'graph', onViewModeChange: (mode) => chosen.push(mode) })
+      const open = graph.container.querySelector('.txn-foot-tabs [role="tab"][aria-selected="true"]')
+      report.check(open?.textContent.trim() === 'graph', `${row.name}: the open graph must be the chosen place, received ${JSON.stringify(open?.textContent)}`)
       report.check(!!graph.container.querySelector('.txn-graphslot'), `${row.name}: graph mode must mount the graph slot`)
+      await openView(window, graph, 'full trace')
+      report.check(JSON.stringify(chosen) === '["list"]', `${row.name}: the full trace tab must leave the graph, received ${JSON.stringify(chosen)}`)
       await graph.unmount()
       const list = await mountViewer({ viewMode: 'list' })
-      report.check(!list.container.querySelector('.txn-trace-head')?.classList.contains('txn-trace-head-graph'), `${row.name}: the reading view must not mark the turns bar`)
+      report.check(list.container.querySelector('.txn-foot-tabs [role="tab"][aria-selected="true"]')?.textContent.trim().startsWith('full trace'), `${row.name}: the reading view must be the chosen place`)
       await list.unmount()
     } else if (row.kind === 'crumb-title') {
       const named = { ...vm, session: { ...vm.session, title: 'Prepare the fixture for the check' } }
       const defaultMounted = await mountViewer({ viewModel: named })
       const defaultCrumb = defaultMounted.container.querySelector('nav.txn-crumb')
       const defaultTitle = defaultMounted.container.querySelector('.txn-title')?.textContent.trim()
-      const defaultStops = [...(defaultCrumb?.querySelectorAll(':scope > :not(svg)') ?? [])]
-      const defaultLast = defaultStops[defaultStops.length - 1]
+      const lastStop = () => [...(defaultCrumb?.querySelectorAll(':scope > :not(svg)') ?? [])].at(-1)
+      report.check(!defaultCrumb?.textContent.includes(defaultTitle), `${row.name}: with the title right below, the trail must not say it too`)
+      const stream = defaultMounted.container.querySelector('.txn-stream')
+      for (const [prop, size] of [['scrollHeight', 3000], ['clientHeight', 600]]) Object.defineProperty(stream, prop, { configurable: true, value: size })
+      await defaultMounted.act(() => { stream.scrollTop = 240; stream.dispatchEvent(new window.Event('scroll', { bubbles: true })) })
+      const defaultLast = lastStop()
       report.check(!!defaultCrumb?.classList.contains('txn-crumb-derived'), `${row.name}: the default trail must be marked as derived`)
       report.check(defaultTitle === 'Prepare the fixture for the check', `${row.name}: the fixture must derive a titled transcript, received ${JSON.stringify(defaultTitle)}`)
       report.check(defaultLast?.textContent === defaultTitle, `${row.name}: the last crumb must read the title, received ${JSON.stringify(defaultLast?.textContent)}`)
@@ -640,8 +656,6 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       report.check(!!titleBlock && titleBlock.includes('display: -webkit-box;') && titleBlock.includes('-webkit-box-orient: vertical;'), `${row.name}: the title must clamp to a fixed number of lines`)
       report.check(!!titleBlock && titleBlock.includes('-webkit-line-clamp: 2;') && titleBlock.includes('overflow: hidden;'), `${row.name}: the title must clamp to two lines`)
       report.check(!!titleBlock && titleBlock.includes('overflow-wrap: anywhere;'), `${row.name}: a long word must still wrap`)
-      const metaBlock = ruleAt(css, '.txn-meta {\n    flex-wrap: nowrap;')
-      report.check(!!metaBlock && metaBlock.includes('overflow-x: auto;'), `${row.name}: the chips must share one scrollable line`)
       report.check(css.includes('@media (width < 768px) {\n  .txn-header { padding: var(--sp-2) var(--sp-3); }'), `${row.name}: the header inset must live in the phone breakpoint`)
     } else {
       throw new Error(`${FIXTURE}: unknown interaction kind ${JSON.stringify(row.kind)}`)

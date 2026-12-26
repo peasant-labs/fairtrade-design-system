@@ -17,10 +17,10 @@ const dirty = execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' 
 assert.ok(!dirty || process.env.ALLOW_DIRTY_CAPTURE === '1', 'Commit the verified sources before final capture; dirty captures are development evidence only.')
 const output = resolve(process.env.CONTEXT_CAPTURE_DIR ?? `/tmp/opencode/context-fairtrade-${revision.slice(0, 8)}${dirty ? '-dirty' : ''}`)
 await mkdir(output, { recursive: true })
-// The header omits an absent count; present counts use singular for exactly one.
+// This session has no overview, so its figures are on the line under the title. It omits an absent count; present counts use singular for exactly one.
 const promptsLabel = (count) => `${count} ${String(count) === '1' ? 'prompt' : 'prompts'}`
 async function promptChips(page) {
-  return page.$$eval('.txn-header .metaitem', nodes => nodes.map(node => node.textContent.trim().replace(/\s+/g, ' ')).filter(text => /\bprompts?$/.test(text)))
+  return page.$$eval('.txn-facts .txn-fact', nodes => nodes.map(node => node.textContent.trim().replace(/\s+/g, ' ')).filter(text => /\bprompts?$/.test(text)))
 }
 async function openVisibleDisclosures(page, selector) {
   // A parent disclosure can mount its children on the next frame. Wait until
@@ -84,6 +84,8 @@ try {
         assert.deepEqual(await page.$$eval('.txn-turnwrap[data-partition="main"]', nodes => nodes.map(node => Number(node.dataset.turn))), mainIndices)
         assert.equal(await page.$$eval('.txn-turnwrap[data-partition="earlier-0"]', nodes => nodes.length), 0, 'earlier defaults collapsed')
         if (partition !== 'earlier' && mainIndices.length !== testCase.expectedIndices.length) {
+          await page.click('.txn-rail-strip-right .txn-rail-reopen')
+          await page.waitForSelector('.txn-rail-right:not([hidden]) .txn-checkrow', { visible: true })
           const systemFilter = await page.$$('.txn-checkrow')
           const label = (await Promise.all(systemFilter.map(async node => ({ node, text: await node.$eval('.txn-cr-label', el => el.textContent) })))).find(item => item.text === 'system')?.node
           assert.ok(label, 'the system filter must be available to reveal retained system context')
@@ -198,8 +200,8 @@ try {
         await controlKey('f')
         await page.waitForSelector('.txn-search-input')
         assert.equal(await page.$eval('.txn-search-input', node => node.value), fixture.navigationSearch)
-        await (await page.$('.txn-search-input')).focus()
-        await controlKey('a')
+        // three clicks select the line on every platform; Control+A does not on a Mac
+        await (await page.$('.txn-search-input')).click({ count: 3 })
         await page.keyboard.press('Backspace')
         await page.keyboard.press('Escape')
         // Restore the pre-click state for the second independent source control.

@@ -17,21 +17,22 @@ done:
   collectives: [Acme Platform, Acme Company]
   pullRequest: {number: 42, branch: fix/flaky-ingest}
 
+# filled: the button asks for something. Where nothing is left to do, it is the outlined one.
 labels:
-  - {name: not published, state: not-published, props: {}, text: not published, icon: lucide-circle-dashed, action: publish}
-  - {name: publishing, state: publishing, props: {collectives: 2}, text: publishing to 2 collectives, icon: lucide-loader, action: publish, busy: true}
+  - {name: not published, state: not-published, props: {}, text: not published, icon: lucide-circle-dashed, action: publish, filled: true}
+  - {name: publishing, state: publishing, props: {collectives: 2}, text: publishing to 2 collectives, icon: lucide-loader, action: publish, filled: true, busy: true}
   # up to date is the default, so it goes unsaid
-  - {name: published to collectives, state: published, props: {collectives: 2}, text: published to 2 collectives, icon: lucide-circle-check, action: update}
-  - {name: published to one collective, state: published, props: {collectives: 1}, text: published to 1 collective, icon: lucide-circle-check, action: update}
-  - {name: new turns, state: new-turns, props: {collectives: 2, newTurns: 6}, text: needs update, icon: lucide-circle-fading-arrow-up, action: update}
+  - {name: published to collectives, state: published, props: {collectives: 2}, text: published to 2 collectives, icon: lucide-circle-check, action: update, filled: false}
+  - {name: published to one collective, state: published, props: {collectives: 1}, text: published to 1 collective, icon: lucide-circle-check, action: update, filled: false}
+  - {name: new turns, state: new-turns, props: {collectives: 2, newTurns: 6}, text: needs update, icon: lucide-circle-fading-arrow-up, action: update, filled: true}
   # a count the host does not give is left out, and no visibility is inferred from it
-  - {name: published without a count, state: published, props: {}, text: published, icon: lucide-circle-check, action: update}
+  - {name: published without a count, state: published, props: {}, text: published, icon: lucide-circle-check, action: update, filled: false}
   # public and private come only from the host's visibility; public outranks the count
-  - {name: published privately, state: published, props: {visibility: private}, text: 'published, private', icon: lucide-circle-check, action: update}
-  - {name: published publicly, state: published, props: {visibility: public, collectives: 2}, text: 'published, public', icon: lucide-circle-check, action: update}
-  - {name: automatic publishing on, state: auto-publish, props: {collective: Acme Platform}, text: 'automatic publishing on, Acme Platform', icon: lucide-repeat, action: update}
-  - {name: waiting for a collective, state: waits-approval, props: {}, text: waits for approval, icon: lucide-clock, action: update}
-  - {name: outside your saved lists, state: outside-lists, props: {}, text: 'not published, outside your saved lists', icon: lucide-list-x, action: publish}
+  - {name: published privately, state: published, props: {visibility: private}, text: 'published, private', icon: lucide-circle-check, action: update, filled: false}
+  - {name: published publicly, state: published, props: {visibility: public, collectives: 2}, text: 'published, public', icon: lucide-circle-check, action: update, filled: false}
+  - {name: automatic publishing on, state: auto-publish, props: {collective: Acme Platform}, text: 'automatic publishing on, Acme Platform', icon: lucide-repeat, action: update, filled: false}
+  - {name: waiting for a collective, state: waits-approval, props: {}, text: waits for approval, icon: lucide-clock, action: update, filled: false}
+  - {name: outside your saved lists, state: outside-lists, props: {}, text: 'not published, outside your saved lists', icon: lucide-list-x, action: publish, filled: true}
 
 # primary: the primary button's label and whether it is enabled (null: no primary button).
 # rescan: whether a re-scan button renders and is enabled (null: none).

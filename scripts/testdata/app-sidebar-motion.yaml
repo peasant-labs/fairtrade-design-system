@@ -22,6 +22,8 @@ cases:
 motions:
   - {name: motion-allowed, value: no-preference}
   - {name: reduced, value: reduce}
+# what the case presses to go from the recorded pull request to the turn that recorded it
+pullRequest: {known: not verified, source: show where it was recorded}
 viewportCases:
   - name: notice and zen stay within the viewport
     story: in-use-appsidebar--transcript-viewport

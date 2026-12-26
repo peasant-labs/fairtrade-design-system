@@ -1,6 +1,7 @@
 /* Geometry belongs to the mounted viewer: source/JSDOM cannot measure an inset. */
 import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
+import { openFilters } from './places.mjs'
 
 const fixture = loadStrictYaml('scripts/testdata/transcript-nesting.yaml')
 const manifest = loadStrictYaml('scripts/testdata/transcript-nesting.manifest.yaml')
@@ -20,7 +21,7 @@ for (const viewport of fixture.viewports) test(`nested agent insets ${viewport.n
     await page.getByRole('button', { name: 'transcript tools', exact: true }).click()
     await page.locator('.txn-app').getByRole('button', { name: 'filters', exact: true }).click()
     await expect(page.getByRole('dialog', { name: 'filters' })).toBeVisible()
-  }
+  } else await openFilters(page, page.locator('.txn-app'))
   const systemCategory = viewport.width < 1024
     ? page.getByRole('dialog', { name: 'filters' }).locator('.txn-catlist .txn-checkrow').filter({ has: page.locator('.txn-cr-label', { hasText: /^system$/ }) }).locator('input[type="checkbox"]')
     : page.locator('.txn-catlist .txn-checkrow').filter({ has: page.locator('.txn-cr-label', { hasText: /^system$/ }) }).locator('input[type="checkbox"]')

@@ -1,0 +1,32 @@
+# A session whose first recorded messages are system messages the filters hide by default.
+# `title` is the session's title, `system` the recorded text, `kind` the producer's control kind, and
+# `line` what the reader sees above the first turn (null for nothing).
+# Once the filters show system messages, every one of them must be on the page and the line gone.
+title: add a dry run to the scheduler
+opening:
+  - name: a message that only holds the title needs no line
+    messages: [{ system: "session title: add a dry run to the scheduler", kind: ai-title }]
+    line: null
+  - name: space around the title changes nothing
+    messages: [{ system: "  session title: add a dry run to the scheduler\n", kind: ai-title }]
+    line: null
+  - name: a message that says something else keeps its line
+    messages: [{ system: "permission mode: plan", kind: permission-mode }]
+    line: "#1 is a system message. show"
+  - name: an earlier title is not the one at the top
+    messages: [{ system: "session title: add a dry run", kind: ai-title }]
+    line: "#1 is a system message. show"
+  - name: the title with more after it keeps its line
+    messages: [{ system: "session title: add a dry run to the scheduler, and print the plan", kind: ai-title }]
+    line: "#1 is a system message. show"
+  - name: a title in another case keeps its line
+    messages: [{ system: "session title: Add a dry run to the scheduler", kind: ai-title }]
+    line: "#1 is a system message. show"
+  - name: the same words from another kind of message keep their line
+    messages: [{ system: "session title: add a dry run to the scheduler" }]
+    line: "#1 is a system message. show"
+  - name: a title beside another message keeps the line for both
+    messages:
+      - { system: "session title: add a dry run to the scheduler", kind: ai-title }
+      - { system: "permission mode: plan", kind: permission-mode }
+    line: "#1 to #1a are system messages. show"

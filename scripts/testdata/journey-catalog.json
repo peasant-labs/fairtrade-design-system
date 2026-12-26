@@ -957,6 +957,10 @@
   },
   {
     "project": "dark",
+    "title": "phone-header.journey.mjs › phone header the menu button says a filter is on"
+  },
+  {
+    "project": "dark",
     "title": "phone-header.journey.mjs › phone header the search trigger keeps beside the tab strip"
   },
   {
@@ -1053,6 +1057,10 @@
   },
   {
     "project": "dark",
+    "title": "session-tabs.journey.mjs › session tabs: a phase is named once in its row"
+  },
+  {
+    "project": "dark",
     "title": "session-tabs.journey.mjs › session tabs: every failure keeps its mark on a wide screen"
   },
   {
@@ -1062,6 +1070,10 @@
   {
     "project": "dark",
     "title": "session-tabs.journey.mjs › session tabs: names stay clear of the lines"
+  },
+  {
+    "project": "dark",
+    "title": "session-tabs.journey.mjs › session tabs: the closed filters strip counts upright"
   },
   {
     "project": "dark",
@@ -1333,6 +1345,26 @@
   },
   {
     "project": "dark",
+    "title": "transcript-embedded-layout.journey.mjs › embedded transcript beside a sidebar at 1024"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-embedded-layout.journey.mjs › embedded transcript beside a sidebar at 768"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-embedded-layout.journey.mjs › embedded transcript beside a sidebar with both rails open"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-embedded-layout.journey.mjs › embedded transcript beside a wide sidebar at 1024"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-embedded-layout.journey.mjs › embedded transcript beside a wide sidebar at 768"
+  },
+  {
+    "project": "dark",
     "title": "transcript-embedded-layout.journey.mjs › embedded transcript compact desktop embed no-preference"
   },
   {
@@ -1529,7 +1561,7 @@
   },
   {
     "project": "dark",
-    "title": "transcript-overview-placement.journey.mjs › transcript overview placement collapsed card"
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement closed card"
   },
   {
     "project": "dark",
@@ -1545,6 +1577,10 @@
   },
   {
     "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when search opens and closes with the selected turn out of view"
+  },
+  {
+    "project": "dark",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the card folds and opens"
   },
   {
@@ -1553,11 +1589,19 @@
   },
   {
     "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the reader scrolls while the card opens"
+  },
+  {
+    "project": "dark",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement mutations"
   },
   {
     "project": "dark",
-    "title": "transcript-overview-placement.journey.mjs › transcript overview placement partial read"
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement partial read desktop"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement partial read phone"
   },
   {
     "project": "dark",
@@ -1582,6 +1626,10 @@
   {
     "project": "dark",
     "title": "transcript-overview.journey.mjs › transcript header figures without an author"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview.journey.mjs › transcript header figures without an author on a phone"
   },
   {
     "project": "dark",
@@ -1926,6 +1974,22 @@
   {
     "project": "dark",
     "title": "transcript-trail.journey.mjs › transcript trail at phone › mutation: a crumb cut while there is spare room"
+  },
+  {
+    "project": "dark",
+    "title": "turn-header.journey.mjs › turn header a 320px phone"
+  },
+  {
+    "project": "dark",
+    "title": "turn-header.journey.mjs › turn header a 360px phone"
+  },
+  {
+    "project": "dark",
+    "title": "turn-header.journey.mjs › turn header a 390px phone"
+  },
+  {
+    "project": "dark",
+    "title": "turn-header.journey.mjs › turn header mutations"
   },
   {
     "project": "dark",
@@ -2933,6 +2997,10 @@
   },
   {
     "project": "light",
+    "title": "phone-header.journey.mjs › phone header the menu button says a filter is on"
+  },
+  {
+    "project": "light",
     "title": "phone-header.journey.mjs › phone header the search trigger keeps beside the tab strip"
   },
   {
@@ -3029,6 +3097,10 @@
   },
   {
     "project": "light",
+    "title": "session-tabs.journey.mjs › session tabs: a phase is named once in its row"
+  },
+  {
+    "project": "light",
     "title": "session-tabs.journey.mjs › session tabs: every failure keeps its mark on a wide screen"
   },
   {
@@ -3038,6 +3110,10 @@
   {
     "project": "light",
     "title": "session-tabs.journey.mjs › session tabs: names stay clear of the lines"
+  },
+  {
+    "project": "light",
+    "title": "session-tabs.journey.mjs › session tabs: the closed filters strip counts upright"
   },
   {
     "project": "light",
@@ -3309,6 +3385,26 @@
   },
   {
     "project": "light",
+    "title": "transcript-embedded-layout.journey.mjs › embedded transcript beside a sidebar at 1024"
+  },
+  {
+    "project": "light",
+    "title": "transcript-embedded-layout.journey.mjs › embedded transcript beside a sidebar at 768"
+  },
+  {
+    "project": "light",
+    "title": "transcript-embedded-layout.journey.mjs › embedded transcript beside a sidebar with both rails open"
+  },
+  {
+    "project": "light",
+    "title": "transcript-embedded-layout.journey.mjs › embedded transcript beside a wide sidebar at 1024"
+  },
+  {
+    "project": "light",
+    "title": "transcript-embedded-layout.journey.mjs › embedded transcript beside a wide sidebar at 768"
+  },
+  {
+    "project": "light",
     "title": "transcript-embedded-layout.journey.mjs › embedded transcript compact desktop embed no-preference"
   },
   {
@@ -3505,7 +3601,7 @@
   },
   {
     "project": "light",
-    "title": "transcript-overview-placement.journey.mjs › transcript overview placement collapsed card"
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement closed card"
   },
   {
     "project": "light",
@@ -3521,6 +3617,10 @@
   },
   {
     "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when search opens and closes with the selected turn out of view"
+  },
+  {
+    "project": "light",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the card folds and opens"
   },
   {
@@ -3529,11 +3629,19 @@
   },
   {
     "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the reader scrolls while the card opens"
+  },
+  {
+    "project": "light",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement mutations"
   },
   {
     "project": "light",
-    "title": "transcript-overview-placement.journey.mjs › transcript overview placement partial read"
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement partial read desktop"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement partial read phone"
   },
   {
     "project": "light",
@@ -3558,6 +3666,10 @@
   {
     "project": "light",
     "title": "transcript-overview.journey.mjs › transcript header figures without an author"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview.journey.mjs › transcript header figures without an author on a phone"
   },
   {
     "project": "light",
@@ -3902,6 +4014,22 @@
   {
     "project": "light",
     "title": "transcript-trail.journey.mjs › transcript trail at phone › mutation: a crumb cut while there is spare room"
+  },
+  {
+    "project": "light",
+    "title": "turn-header.journey.mjs › turn header a 320px phone"
+  },
+  {
+    "project": "light",
+    "title": "turn-header.journey.mjs › turn header a 360px phone"
+  },
+  {
+    "project": "light",
+    "title": "turn-header.journey.mjs › turn header a 390px phone"
+  },
+  {
+    "project": "light",
+    "title": "turn-header.journey.mjs › turn header mutations"
   },
   {
     "project": "light",

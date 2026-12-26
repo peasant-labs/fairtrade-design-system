@@ -1,7 +1,7 @@
 /* Mounted-source gate for the transcript session header that leaves once the full
    trace is scrolled. It mounts the REAL TranscriptViewer source through vite + jsdom,
    fakes only the scroller's box geometry (jsdom has no layout), drives the fixture
-   steps (scroll / tab / view / focus), and asserts the root's condensed class and the
+   steps (scroll / open / focus), and asserts the root's condensed class and the
    pinned scrubber state after every step. Cases live in
    scripts/testdata/transcript-header-condense.yaml; the manifest pins the inventory
    and the executable production mutations that must each make this gate go red. */
@@ -12,16 +12,19 @@ import { createRoot } from 'react-dom/client'
 import { JSDOM } from 'jsdom'
 import react from '@vitejs/plugin-react'
 import { createServer } from 'vite'
+import { openView } from './mounted-parts.mjs'
 import { FAIRTRADE_VITE_CACHE_DIR } from './vite-cache-dir.mjs'
 import YAML from 'yaml'
 
 const manifestSource = readFileSync(resolve('scripts/testdata/transcript-header-condense.manifest.yaml'), 'utf8')
 const casesSource = readFileSync(resolve('scripts/testdata/transcript-header-condense.yaml'), 'utf8')
 const stylesheetSource = readFileSync(resolve('src/index.css'), 'utf8')
-const caseFields = ['name', 'turns', 'scrollHeight', 'clientHeight', 'headerHeight', 'condensedHeaderHeight', 'steps', 'expectedCondensedTrail', 'expectedStickyTrail']
+const caseFields = ['name', 'viewer', 'turns', 'scrollHeight', 'clientHeight', 'headerHeight', 'condensedHeaderHeight', 'steps', 'expectedCondensedTrail', 'expectedStickyTrail']
 const loaderMutationFields = ['name', 'target', 'find', 'replace', 'expectedError']
 const productionMutationFields = ['name', 'file', 'find', 'replace', 'expectedError']
-const STEP = /^(?:scroll:\d+|tab:(?:trace|files|diffs|highlights|annotations)|view:(?:list|graph)|focus:header|blur)$/
+/* the viewer lays itself out by its own width */
+const VIEWER_WIDTH = { wide: 1440, phone: 390 }
+const STEP = /^(?:scroll:\d+|open:(?:trace|files|diffs|highlights|annotations|graph)|focus:header|blur)$/
 
 function parseDocument(source, label) {
   if ((source.match(/^---\s*$/gm) ?? []).length) throw new Error(`${label} must contain exactly one YAML document`)
@@ -80,6 +83,7 @@ export function loadCondenseFixtures(manifestText = manifestSource, casesText = 
     if (!row || typeof row !== 'object' || Array.isArray(row)) throw new Error(`condense case ${index} must be an object`)
     exactFields(row, caseFields, `condense case ${index}`)
     if (typeof row.name !== 'string' || row.name.length === 0 || !positiveInt(row.turns) || !positiveInt(row.scrollHeight) || !positiveInt(row.clientHeight) || !positiveInt(row.headerHeight) || !positiveInt(row.condensedHeaderHeight) || row.condensedHeaderHeight >= row.headerHeight) throw new Error(`condense case ${index} scalars are invalid`)
+    if (!Object.hasOwn(VIEWER_WIDTH, row.viewer)) throw new Error(`condense case ${index}.viewer is not a known viewer`)
     if (!Array.isArray(row.steps) || row.steps.length === 0 || row.steps.some((step) => typeof step !== 'string' || !STEP.test(step))) throw new Error(`condense case ${index}.steps has invalid values`)
     if (!boolArray(row.expectedCondensedTrail) || !boolArray(row.expectedStickyTrail)) throw new Error(`condense case ${index} trails must be boolean arrays`)
     if (row.expectedCondensedTrail.length !== row.steps.length || row.expectedStickyTrail.length !== row.steps.length) throw new Error(`condense case ${index} trail length must equal the step count`)
@@ -117,13 +121,13 @@ const mutationPlugin = {
   },
 }
 
-const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', { url: 'https://fairtrade.invalid/transcript' })
+const dom = new JSDOM('<!doctype html><html><head><style>.txn-app { --bp-lg: 1024px; --sp-8: 56px; }</style></head><body><div id="root"></div></body></html>', { url: 'https://fairtrade.invalid/transcript' })
 dom.window.HTMLElement.prototype.attachEvent = function () {}
 dom.window.HTMLElement.prototype.detachEvent = function () {}
 dom.window.HTMLElement.prototype.scrollIntoView = function () {}
 const previousGlobals = new Map()
 for (const [key, value] of Object.entries({
-  window: dom.window, document: dom.window.document, navigator: dom.window.navigator,
+  CSS: { escape: (value) => value }, window: dom.window, document: dom.window.document, navigator: dom.window.navigator,
   HTMLElement: dom.window.HTMLElement, Element: dom.window.Element, Node: dom.window.Node,
   MutationObserver: dom.window.MutationObserver, getComputedStyle: dom.window.getComputedStyle.bind(dom.window),
 })) {
@@ -131,6 +135,8 @@ for (const [key, value] of Object.entries({
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
+globalThis.requestAnimationFrame ??= (run) => setTimeout(run, 0)
+globalThis.cancelAnimationFrame ??= clearTimeout
 globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
 
@@ -141,8 +147,8 @@ try {
     throw new Error(`mounted source module invariant failed: ${error instanceof Error ? error.message : String(error)}`)
   }
   const TranscriptViewer = loaded.default
-  const tabButton = (container, tab) => [...container.querySelectorAll('[role="tab"]')].find((button) => button.textContent.trim().startsWith(tab === 'trace' ? 'full trace' : tab))
-  const viewButton = (container, mode) => [...container.querySelectorAll('.txn-viewtoggle button')].find((button) => button.textContent.trim() === mode)
+  /* a step names a view by its wire name; the bar names it in words */
+  const PLACE = { trace: 'full trace' }
 
   for (const fixture of fixtures.cases) {
     const turns = Array.from({ length: fixture.turns }, (_, index) => ({ index, role: index % 2 ? 'assistant' : 'user', label: String(index), content: `turn ${index}`, depth: 0, toolCalls: [], annotations: [] }))
@@ -154,6 +160,7 @@ try {
     // a scroll event the way a browser does when the position changes.
     const STICKY_HEIGHT = 40
     const proto = dom.window.HTMLElement.prototype
+    Object.defineProperty(proto, 'clientWidth', { configurable: true, get() { return this.classList.contains('txn-app') ? VIEWER_WIDTH[fixture.viewer] : 0 } })
     Object.defineProperty(proto, 'scrollHeight', { configurable: true, get() { return this.classList.contains('txn-stream') ? fixture.scrollHeight : 0 } })
     Object.defineProperty(proto, 'clientHeight', { configurable: true, get() {
       if (!this.classList.contains('txn-stream')) return 0
@@ -188,6 +195,7 @@ try {
             filterIndex: { toolGroupCounts: { edits: 0, bash: 0, read: 0, search: 0, fetch: 0, tasks: 0, other: 0 }, annotationsByTurn: {}, tags: [], tagCounts: {}, totalTurns: turns.length },
           },
           capabilities: {},
+          graphSlot: () => null,
           initialPosition: { kind: 'top' },
         })))
         await Promise.resolve()
@@ -196,21 +204,13 @@ try {
       if (container.querySelector('.txn-app-condensed')) throw new Error(`${fixture.name}: condensed invariant failed at mount; the session header must start visible`)
       for (const step of fixture.steps) {
         const [kind, arg] = step.split(':')
+        if (kind === 'open') await openView(dom.window, { container, act }, PLACE[arg] ?? arg)
         await act(async () => {
           if (kind === 'scroll') {
             const stream = container.querySelector('.txn-stream')
             if (!stream) throw new Error(`${fixture.name}: trace scroller is missing before ${step}`)
             stream.scrollTop = Number(arg)
             stream.dispatchEvent(new dom.window.Event('scroll', { bubbles: true }))
-          } else if (kind === 'tab') {
-            const button = tabButton(container, arg)
-            if (!button) throw new Error(`${fixture.name}: ${arg} tab is missing`)
-            button.dispatchEvent(new dom.window.MouseEvent('mousedown', { bubbles: true, button: 0 }))
-            button.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, button: 0 }))
-          } else if (kind === 'view') {
-            const button = viewButton(container, arg)
-            if (!button) throw new Error(`${fixture.name}: ${arg} view toggle is missing`)
-            button.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, button: 0 }))
           } else if (kind === 'focus') {
             const control = container.querySelector('.txn-header button, .txn-header a')
             if (!control) throw new Error(`${fixture.name}: session header has no focusable control`)

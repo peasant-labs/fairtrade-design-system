@@ -9,9 +9,9 @@ import { stripCells } from './insight.js'
 /** @typedef {import('./insight.js').SessionStep} SessionStep */
 
 /** More cells than this are too narrow to press, so neighbours share one. */
-const MAX_CELLS = 72
+export const MAX_CELLS = 72
 /** Fewer prompts than this are all on the first screen already. */
-const MIN_STEPS = 4
+export const MIN_STEPS = 4
 
 /**
  * @param {object} props
@@ -57,7 +57,7 @@ export default function TurnStrip({ groups, onJump, currentTurn, marked }) {
                   tabIndex={cell === stop ? 0 : -1}
                   aria-label={name}
                   aria-current={cell === current ? 'true' : undefined}
-                  title={[cell.range, cell.steps[0].prompt.slice(0, 120)].filter(Boolean).join(' ')}
+                  title={[group.label, cell.range, cell.steps[0].prompt.slice(0, 120)].filter(Boolean).join(' ')}
                   data-failed={cell.failed > 0 || undefined}
                   data-matched={matched || undefined}
                   onClick={() => onJump(target.turn)}
@@ -65,7 +65,7 @@ export default function TurnStrip({ groups, onJump, currentTurn, marked }) {
               )
             })}
           </div>
-          <span className="txn-strip-label tnum">{[group.label, group.range].filter(Boolean).join(' ')}</span>
+          {group.label && <span className="txn-strip-label tnum">{group.label}{group.range && <> <span className="txn-strip-range">{group.range}</span></>}</span>}
         </div>
       ))}
     </div>

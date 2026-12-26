@@ -2,7 +2,7 @@
 /* The graphs of one session: the topics they draw and the views, mounted through the real viewer.
    Cases: scripts/testdata/transcript-graphs.yaml (+ .manifest.yaml).
    Run: pnpm test:transcript-graphs; mutations: pnpm test:transcript-graphs:mutations. */
-import { loadFixturePair, withMountedSource, createReport, click } from './mounted-parts.mjs'
+import { loadFixturePair, withMountedSource, createReport, click, openView } from './mounted-parts.mjs'
 import { transcriptPayload } from '../src/mockups/inuse/session-rows.js'
 
 const CASES = 'scripts/testdata/transcript-graphs.yaml'
@@ -151,16 +151,34 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       if (node) await mounted.act(() => click(window, node))
       await mounted.settle(20)
     }
-    const toggle = row.toggle ?? 'graphs'
-    await press(all('.txn-viewtoggle button').find((node) => text(node) === toggle), toggle)
+    if (row.bar) {
+      const places = () => all('.txn-foot-tabs [role="tab"]')
+      const nameOf = (node) => node && [...node.childNodes].filter((child) => !child.classList?.contains('cnt')).map((child) => child.textContent).join('').trim()
+      same(`${row.name}: the places in the bar`, places().map(nameOf), row.bar)
+      const chosen = () => places().find((node) => node.getAttribute('aria-selected') === 'true')
+      const key = async (name) => { await mounted.act(() => places()[0].dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))); await mounted.settle(20) }
+      await key('End')
+      same(`${row.name}: the End key opens`, nameOf(chosen()), row.end)
+      await key('Home')
+      same(`${row.name}: the Home key opens`, nameOf(chosen()), row.bar[0])
+    }
+    if (row.place !== null) await openView(window, mounted, row.place ?? 'graphs')
+    await mounted.settle(20)
     for (const [index, step] of row.steps.entries()) {
       const name = `${row.name}: step ${index + 1}`
       if (step.tab) await press(all('.txn-graphs [role="tab"]').find((node) => text(node) === step.tab), step.tab)
+      if (step.more) {
+        await press($('.txn-graphs button[aria-haspopup="menu"]'), 'more graphs')
+        if (step.behind) same(`${name}: behind more graphs`, all('.txn-graphs [role="menuitem"]').map(text), step.behind)
+        await press(all('.txn-graphs [role="menuitem"]').find((node) => text(node).startsWith(step.more)), step.more)
+      }
       if (step.pick) await press(all('[data-mark]').find((node) => node.getAttribute('aria-label').startsWith(`${step.pick},`)), step.pick)
       if (step.press) await press(all('.txn-gr-picked-head button').find((node) => text(node) === step.press), step.press)
       if (step.turn) await press(all('.txn-gr-step').find((node) => text(node.querySelector('b')) === step.turn), step.turn)
       if (step.tabs) same(`${name}: tabs`, all('.txn-graphs [role="tab"]').map(text), step.tabs)
       if (step.ask) same(`${name}: question`, text($('.txn-gr-ask')), step.ask)
+      for (const part of step.shows ?? []) report.check(text($('.txn-graphs .txn-overview'))?.includes(part), `${name}: the overview must show ${JSON.stringify(part)}, got ${JSON.stringify(text($('.txn-graphs .txn-overview')))}`)
+      for (const part of step.absent ?? []) report.check(!text($('.txn-graphs .txn-overview'))?.includes(part), `${name}: the overview must not show ${JSON.stringify(part)}`)
       if (step.says) same(`${name}: answer`, text($('.txn-gr-says')), step.says)
       if (step.drawn !== undefined) same(`${name}: a drawing`, !!$('.txn-gr-svg'), step.drawn)
       if (step.beside !== undefined) same(`${name}: the pick is beside the drawing`, $('.txn-graphs').hasAttribute('data-beside'), step.beside)

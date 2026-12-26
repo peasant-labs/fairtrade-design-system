@@ -2,6 +2,7 @@
 import { closed } from '../../closed-value.js'
 
 const GraphViewValues = Object.freeze({
+  Overview: closed('overview', 'overview', { question: 'how did this session go?' }),
   Effort: closed('effort', 'effort', { question: 'where did this session spend its effort?' }),
   OverTime: closed('over-time', 'over time', { question: 'when was each file worked on?' }),
   Words: closed('prompt-words', 'words', { question: 'what did the prompts keep asking about?' }),
@@ -21,5 +22,5 @@ export const GraphView = GraphViewValues
 /** Every view, in tab order. @type {readonly GraphView[]} */
 export const GRAPH_VIEWS = Object.freeze(Object.values(GraphViewValues))
 
-/** @param {unknown} wire @returns {GraphView} the named view, or the first one */
-export const graphViewOf = (wire) => GRAPH_VIEWS.find((view) => view.wire === wire) ?? GraphView.Effort
+/** @param {unknown} wire @returns {GraphView | undefined} the named view */
+export const graphViewOf = (wire) => GRAPH_VIEWS.find((view) => view.wire === wire)

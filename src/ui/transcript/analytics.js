@@ -24,7 +24,7 @@
    ─────────────────────────────────────────────────────────────────────────── */
 
 import { Role, SessionOutcome, isConversationTurn } from '@peasant-labs/schema'
-import { extractPath, countDiff } from './adapter.parse.js'
+import { extractPath, countDiff, makePreview } from './adapter.parse.js'
 import { taskDurationMs } from './time.js'
 import { callFailed } from './work-summary.js'
 
@@ -225,6 +225,7 @@ export function buildTaskWaterfall(tasks) {
  * @property {'retry' | 'error' | 'revert' | 'subagent'} type
  * @property {string} label
  * @property {'info' | 'warning' | 'error'} severity
+ * @property {string} [preview]  what it was about: the command, the file or the task
  */
 
 /* the calls that start a subagent; sending one a message or changing worktree starts none */
@@ -255,12 +256,13 @@ export function annotateTranscript(turns) {
     if (turn.role === Role.User && !nested) streak = 0
     for (const tc of turn.toolCalls ?? []) {
       const failed = callFailed(tc)
-      if (failed) annotations.push({ turnIndex: i, type: 'error', label: `${tc.name} failed`, severity: 'error' })
+      const about = 'preview' in tc && typeof tc.preview === 'string' ? tc.preview : makePreview(tc)
+      if (failed) annotations.push({ turnIndex: i, type: 'error', label: `${tc.name} failed`, severity: 'error', preview: about })
       if (!nested) streak = failed ? streak + 1 : 0
-      if (!nested && streak === RETRY_STREAK) annotations.push({ turnIndex: i, type: 'retry', label: 'Retry loop', severity: 'warning' })
-      if (SUBAGENT_TOOLS.has(tc.name)) annotations.push({ turnIndex: i, type: 'subagent', label: `Subagent: ${tc.name}`, severity: 'info' })
+      if (!nested && streak === RETRY_STREAK) annotations.push({ turnIndex: i, type: 'retry', label: 'Retry loop', severity: 'warning', preview: about })
+      if (SUBAGENT_TOOLS.has(tc.name)) annotations.push({ turnIndex: i, type: 'subagent', label: `Subagent: ${tc.name}`, severity: 'info', preview: about })
       const path = FILE_CHANGE_TOOLS.has(tc.name) ? extractPath(tc) : undefined
-      if (path && edited.has(path)) annotations.push({ turnIndex: i, type: 'revert', label: `Re-edit: ${path.split('/').pop() ?? path}`, severity: 'warning' })
+      if (path && edited.has(path)) annotations.push({ turnIndex: i, type: 'revert', label: `Re-edit: ${path.split('/').pop() ?? path}`, severity: 'warning', preview: path })
       if (path) edited.add(path)
     }
   }
@@ -765,7 +767,7 @@ function makeBand(id, label, value, band, flags) {
  */
 function patternToVM(a, turns, at) {
   const wireIndex = turns[a.turnIndex]?.index ?? a.turnIndex
-  return { id: `pattern-${a.type}-${a.turnIndex}-${at}`, kind: a.type, turn: wireIndex, label: a.label }
+  return { id: `pattern-${a.type}-${a.turnIndex}-${at}`, kind: a.type, turn: wireIndex, label: a.label, ...(a.preview ? { preview: a.preview } : {}) }
 }
 
 /**

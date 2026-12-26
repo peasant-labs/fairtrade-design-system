@@ -1,5 +1,7 @@
 import { longSessionNotes, longSessionViewModel } from '../../mockups/inuse/longSession.js'
 import { NoteReader } from './transcript-notes.js'
+import { Role } from '@peasant-labs/schema'
+import { Tag } from 'lucide-react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 import TranscriptViewer from './TranscriptViewer.jsx'
 import { frame } from '../story-frame.jsx'
@@ -134,7 +136,7 @@ const pinPreview = async (canvasElement) => {
   const stream = canvasElement.querySelector('.txn-stream')
   stream.scrollTop = 300
   fireEvent.scroll(stream)
-  await waitFor(() => expect(canvasElement.querySelector('.txn-sticky .txn-minimap')).toBeVisible())
+  await waitFor(() => expect(canvasElement.querySelector('.txn-trace .txn-minimap')).toBeVisible())
 }
 
 export const PreviewMore = {
@@ -151,8 +153,8 @@ export const PreviewMore = {
 export const PreviewLoading = { decorators: [previewFrame], args: { ...previewArgs, continuation: { state: 'loading' } }, play: async ({ canvasElement }) => pinPreview(canvasElement) }
 const finishedDirectory = { ...previewArgs.directory, complete: true, totalSegments: 1, totalTurns: 5, totalConversationTurns: 4 }
 const finishedPlay = async ({ canvasElement }) => {
+  await expect(canvasElement.querySelector('.txn-facts')).toHaveTextContent('4 turns')
   await pinPreview(canvasElement)
-  await expect(canvasElement.querySelector('.txn-trace-count')).toHaveTextContent('4 turns')
   await expect(canvasElement.textContent).not.toContain('loaded so far')
 }
 export const PreviewEnd = { decorators: [previewFrame], args: { ...previewArgs, directory: finishedDirectory, continuation: { state: 'end', notice: 'this session has grown since the preview opened.' } }, play: finishedPlay }
@@ -410,7 +412,7 @@ export const Ledger = {
     expect(within(slider).queryAllByRole('button')).toHaveLength(0)
     expect(slider).toHaveAttribute('aria-valuemax', String(ledgerTurns.length - 1))
     expect(slider.getAttribute('aria-valuetext')).toMatch(new RegExp(`^turn .+ of ${ledgerTurns.length}$`))
-    expect(canvasElement.querySelectorAll('.txn-sticky .txn-minimap')).toHaveLength(1)
+    expect(canvasElement.querySelectorAll('.txn-trace .txn-minimap')).toHaveLength(1)
   },
 }
 
@@ -554,14 +556,36 @@ async function readingLayoutPlay({ canvasElement }) {
   await waitFor(() => {
     expect(canvasElement.querySelector('.txn-rail-left:not([hidden])')).toBeNull()
     expect(canvasElement.querySelector('.txn-rail-strip-left:not([hidden])')).not.toBeNull()
-    expect(canvasElement.querySelector('.txn-rail-right:not([hidden])')).not.toBeNull()
+    expect(canvasElement.querySelector('.txn-rail-right:not([hidden])')).toBeNull()
+    expect(canvasElement.querySelector('.txn-rail-strip-right:not([hidden])')).not.toBeNull()
   })
 }
 
-/* the parts a host opts into: the overview band, the graphs, and notes beside the turns */
+/* files and annotations wait in the menu beside the views */
+const openFiles = async (canvas) => {
+  await userEvent.click(canvas.getByRole('button', { name: 'more views' }))
+  await userEvent.click(await canvas.findByRole('menuitem', { name: /files/ }))
+}
+
+/* the parts a host opts into: the overview (the first of the graphs, and on a phone a line that opens at the
+   top of the transcript), the graphs, and notes beside the turns */
 const readingArgs = { viewModel: longSessionViewModel, capabilities: fullCaps, showOverview: true, showGraphs: true, showSearchTrigger: true, notes: { items: longSessionNotes, readers: Object.values(NoteReader).map((reader) => ({ reader })), save: async () => {}, remove: async () => {} } }
 export const OverviewAndNotes = { decorators: [ledgerFrame], args: readingArgs }
 export const Graphs = { decorators: [ledgerFrame], args: { ...readingArgs, viewMode: 'graph' } }
+export const OverviewOnAPhone = {
+  decorators: [readingFrame],
+  parameters: { viewport: { defaultViewport: 'phone' } },
+  args: readingArgs,
+  play: async ({ canvasElement }) => {
+    // a wide window has no card; there the overview is among the graphs
+    const toggle = canvasElement.querySelector('.txn-ov-toggle')
+    if (!canvasElement.querySelector('.txn-app').classList.contains('txn-compact')) { expect(toggle).toBeNull(); return }
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(toggle)
+    expect(canvasElement.querySelector('.txn-ov-toggle')).toHaveAttribute('aria-expanded', 'true')
+    await expect(canvasElement.querySelector('.txn-strip-cell')).toBeVisible()
+  },
+}
 
 export const LedgerReadingLayout = {
   name: 'ledger reading layout',
@@ -571,7 +595,7 @@ export const LedgerReadingLayout = {
 }
 
 /* The phone header: the derived trail leaves (its last crumb is the title, so it repeats the h1),
-   the title clamps to two lines at the reading size, the chips share one scrollable line, and the
+   the title clamps to two lines at the reading size, the facts wrap instead of scrolling, and the
    keybind hint row leaves a touch surface. The session views stay: they are the bottom bar's first
    row, with the search trigger reduced to its icon.
    Storybook's viewport is a manager control that resizes the preview iframe; the headless smoke
@@ -582,7 +606,7 @@ export const PhoneHeader = {
   name: 'phone header',
   decorators: [readingFrame],
   parameters: { viewport: { defaultViewport: 'phone' } },
-  args: { ...ledgerArgs, showSearchTrigger: true },
+  args: { ...ledgerArgs, showGraphs: true, showSearchTrigger: true },
   play: async ({ canvasElement }) => {
     const title = canvasElement.querySelector('.txn-title')
     const crumb = canvasElement.querySelector('.txn-crumb')
@@ -591,7 +615,9 @@ export const PhoneHeader = {
     expect(title).not.toBeNull()
     expect(crumb).not.toBeNull()
     expect(tabs).not.toBeNull()
-    expect(canvasElement.querySelectorAll('.txn-footer [role="tab"]').length).toBe(5)
+    // a phone has room for the transcript and its graphs; the other views are in the menu beside them
+    const compact = canvasElement.querySelector('.txn-app').classList.contains('txn-compact')
+    expect(canvasElement.querySelectorAll('.txn-footer [role="tab"]').length).toBe(compact ? 2 : 4)
     if (window.innerWidth < 768) {
       const titleStyle = getComputedStyle(title)
       expect(titleStyle.webkitLineClamp).toBe('2')
@@ -599,7 +625,7 @@ export const PhoneHeader = {
       const lineHeight = parseFloat(titleStyle.lineHeight)
       expect(title.getBoundingClientRect().height).toBeLessThanOrEqual(lineHeight * 2 + 1)
       expect(getComputedStyle(crumb).display).toBe('none')
-      expect(hint === null || getComputedStyle(hint.closest('.txn-foot-meta')).display).toBe('none')
+      if (hint !== null) expect(getComputedStyle(hint.closest('.txn-foot-meta')).display).toBe('none')
       expect(getComputedStyle(tabs.closest('.txn-foot-tabs')).display).not.toBe('none')
     } else {
       // the phone breakpoint: the title clamps at two lines, the derived trail and the hint row leave.
@@ -618,6 +644,40 @@ export const PhoneHeader = {
       // the built sheet may merge this selector into an :is(...) list, so match inside the rule body
       expect(cssText).toMatch(/\.txn-hint[^{}]*{[^}]*display:\s*none/)
     }
+  },
+}
+
+/* The turn header in a long session on a phone: three-digit turn numbers, a two-digit age, notes, and
+   a host's own icon button at the end of the line. The button does what a host's does on a phone: it
+   is as wide as a finger needs, and its empty half rests in the card's edge padding. One turn also
+   carries a saved label, whose words may start a second line. The sizes are measured on touch phones
+   by scripts/journey/turn-header.journey.mjs. */
+const headerTurn = (index, role, label, more = {}) => ({ index, role, label, depth: 0, time: '10h ago', content: 'Keep the cursor opaque to clients.', toolCalls: [], annotations: [], ...(role === Role.Assistant ? { provider: 'claude-code' } : {}), ...more })
+const headerTurns = [
+  headerTurn(0, 'user', '138'),
+  headerTurn(1, 'assistant', '138a'),
+  headerTurn(2, 'assistant', '138b', { content: 'The cursor is a pair of timestamp and id.' }),
+  headerTurn(3, 'assistant', '138c', { content: 'I will encode the pair and never document its shape.' }),
+  headerTurn(4, 'assistant', '138d', { depth: 1, agentName: 'docs-writer', content: 'Documenting the resume contract.' }),
+  headerTurn(5, 'system', '139', { content: 'session resumed, worktree changed on disk' }),
+]
+const headerLabelled = 2
+const hostLabelStyle = { inlineSize: 'var(--control-h-sm)', paddingInline: 0, marginInlineEnd: 'calc(var(--ic-sm) - var(--control-h-sm))' }
+const hostLabelButton = (turn) => turn.role === Role.Assistant && (
+  <>
+    {turn.index === headerLabelled && <span className="chip" data-saved-label="">good, reusable</span>}
+    <button type="button" className="btn btn-ghost btn-sm" style={hostLabelStyle} aria-label={`label turn ${turn.label}`}><Tag aria-hidden="true" /></button>
+  </>
+)
+export const TurnHeaderPhone = {
+  name: 'turn header phone',
+  decorators: [readingFrame],
+  parameters: { viewport: { defaultViewport: 'phone' } },
+  args: {
+    ...ledgerArgs,
+    viewModel: { ...ledgerViewModel, session: { ...ledgerViewModel.session, turnCount: headerTurns.length, toolCallCount: 0 }, turns: headerTurns, tasks: [], diffs: [], files: [], timeline: undefined, checkpoints: [] },
+    notes: { ...readingArgs.notes, items: [] },
+    renderTurnActions: hostLabelButton,
   },
 }
 
@@ -707,7 +767,7 @@ export const ReadingPositionTraceTab = {
   args: { viewModel, capabilities: fullCaps },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('tab', { name: /files/ }))
+    await openFiles(canvas)
     await expect(canvas.queryByRole('button', { name: /return to trace/i })).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: /tasks\.ts, jump to diffs/ }))
     await expect(canvas.getByRole('tab', { name: /diffs/ })).toHaveAttribute('aria-selected', 'true')
@@ -720,7 +780,7 @@ export const ReadOnlyFileTraceTab = {
   args: { viewModel, capabilities: fullCaps },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(canvas.getByRole('tab', { name: /files/ }))
+    await openFiles(canvas)
     await userEvent.click(canvas.getByRole('button', { name: /TurnRow\.tsx, jump to last read/ }))
     const fullTrace = canvas.getByRole('tab', { name: /full trace/ })
     await expect(fullTrace).toHaveAttribute('aria-selected', 'true')

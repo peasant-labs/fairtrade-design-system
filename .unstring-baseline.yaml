@@ -86,8 +86,8 @@ rules:
     scripts/timeline-rendered-probe.mjs: 4
     scripts/transcript-action-ownership.test.mjs: 7
     scripts/transcript-content-parts.test.mjs: 3
-    scripts/transcript-header-condense.test.mjs: 2
-    scripts/transcript-initial-position.render.test.mjs: 15
+    scripts/transcript-header-condense.test.mjs: 1
+    scripts/transcript-initial-position.render.test.mjs: 9
     scripts/transcript-initial-position.test.mjs: 15
     scripts/transcript-integrity-viewer.test.mjs: 3
     scripts/transcript-integrity.test.mjs: 4
@@ -112,12 +112,12 @@ rules:
     src/FeedbackTool.jsx: 1
     src/effects.jsx: 3
     src/mockups/inuse/CommonsApp.jsx: 8
-    src/mockups/inuse/CommonsExplore.jsx: 20
+    src/mockups/inuse/CommonsExplore.jsx: 17
     src/mockups/inuse/CommonsManage.jsx: 10
     src/mockups/inuse/CommonsPages.jsx: 1
     src/mockups/inuse/CommonsPullRequest.jsx: 2
     src/mockups/inuse/GraphMap.jsx: 4
-    src/mockups/inuse/InUseShell.jsx: 4
+    src/mockups/inuse/InUseShell.jsx: 2
     src/mockups/inuse/LocalHome.jsx: 6
     src/mockups/inuse/LocalVillage.jsx: 1
     src/mockups/inuse/PublishFlowDemo.jsx: 7
@@ -151,7 +151,7 @@ rules:
     src/ui/PolicySelect.jsx: 1
     src/ui/PromptDigest.jsx: 14
     src/ui/PromptDigest.stories.jsx: 1
-    src/ui/Publish.jsx: 30
+    src/ui/Publish.jsx: 29
     src/ui/RepoPicker.jsx: 2
     src/ui/RoleRoster.jsx: 1
     src/ui/Settings.jsx: 16
@@ -187,13 +187,13 @@ rules:
     src/ui/selection-tree-values.js: 3
     src/ui/table/align-class.js: 2
     src/ui/transcript/DiffEntryCard.jsx: 2
-    src/ui/transcript/FiltersRail.jsx: 6
+    src/ui/transcript/FiltersRail.jsx: 4
     src/ui/transcript/MermaidBlock.jsx: 1
     src/ui/transcript/Minimap.jsx: 2
-    src/ui/transcript/OutlineRail.jsx: 7
+    src/ui/transcript/OutlineRail.jsx: 2
     src/ui/transcript/Scorecard.jsx: 2
     src/ui/transcript/TranscriptBoundary.jsx: 2
-    src/ui/transcript/TranscriptViewer.jsx: 65
+    src/ui/transcript/TranscriptViewer.jsx: 32
     src/ui/transcript/TranscriptViewer.stories.jsx: 1
     src/ui/transcript/TurnCard.jsx: 6
     src/ui/transcript/UsageDisclosure.jsx: 3
@@ -217,13 +217,13 @@ rules:
     vite.config.js: 1
   copy-query-literal:
     scripts/journey/accessibility.journey.mjs: 1
-    scripts/journey/app-sidebar.journey.mjs: 18
+    scripts/journey/app-sidebar.journey.mjs: 15
     scripts/journey/context-share.journey.mjs: 2
     scripts/journey/datatable.journey.mjs: 14
     scripts/journey/dense-type.journey.mjs: 2
     scripts/journey/publish.journey.mjs: 12
     scripts/journey/transcript-adaptive-layout.journey.mjs: 12
-    scripts/journey/transcript-embedded-layout.journey.mjs: 24
+    scripts/journey/transcript-embedded-layout.journey.mjs: 22
     scripts/journey/transcript-motion.journey.mjs: 2
     scripts/journey/transcript-nesting.journey.mjs: 5
     scripts/journey/transcript-reading.journey.mjs: 60

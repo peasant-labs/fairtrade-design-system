@@ -8,7 +8,7 @@ requiredCaseNames:
   - the same text without a producer kind stays an ordinary system turn
   - an unknown turn time is dropped
   - an unknown session time is empty
-  - the meta row reads a short duration
+  - the facts read a short duration
   - a turn without a known time shows no time
   - the steps list leaves out a zero duration
   - a cursor prompt shows without its wrapper
@@ -22,7 +22,7 @@ requiredMutationNames:
   - a short control record is dropped by the banner heuristic
   - an unknown turn time is kept
   - an unknown session time is kept
-  - the meta row shows raw minutes
+  - the facts show raw minutes
   - a zero step duration is shown
   - a user prompt keeps the cursor wrapper
   - the recorded content is rewritten
@@ -54,11 +54,11 @@ mutations:
     find: "startTime: isKnownTime(payload.startTime) ? payload.startTime : '',"
     replace: "startTime: payload.startTime,"
     expectedDiagnostic: "an unknown session time is empty: session times"
-  - name: the meta row shows raw minutes
+  - name: the facts show raw minutes
     file: src/ui/transcript/TranscriptViewer.jsx
-    find: "<b className=\"tnum\">{formatDurationMins(session.durationMins)}</b>"
-    replace: "<b className=\"tnum\">{session.durationMins}m</b>"
-    expectedDiagnostic: "the meta row reads a short duration: meta duration"
+    find: "<span className=\"txn-fact txn-fact-time tnum\">{formatDurationMins(session.durationMins)}</span>"
+    replace: "<span className=\"txn-fact txn-fact-time tnum\">{session.durationMins}m</span>"
+    expectedDiagnostic: "the facts read a short duration: the duration"
   - name: a zero step duration is shown
     file: src/ui/StepsWaterfall.jsx
     find: "{durationLabel ? <span className=\"swf-dur tnum\">{durationLabel}</span> : null}"

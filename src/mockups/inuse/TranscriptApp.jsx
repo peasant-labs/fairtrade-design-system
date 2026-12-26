@@ -32,6 +32,8 @@ import {
   GraphLegend,
 } from '../../ui'
 
+const DEMO_PULL = { owner: 'acme', repo: 'activity-export-demo', number: 42, url: 'https://github.com/acme/activity-export-demo/pull/42', source: {} }
+
 /* what `&notes=` asks of the long demo */
 const DemoNotes = Object.freeze({ None: 'none', Refused: 'refused' })
 
@@ -776,6 +778,7 @@ import { integrityBoundProps } from './integrity-fixture.js'
 import { compareWithUsual } from '../../ui/analytics/session-metrics.js'
 import { METRICS_SESSIONS } from './metrics-fixture.js'
 import { usePublishFlow } from './PublishFlowDemo.jsx'
+import UnverifiedPullRequests from '../../ui/transcript/UnverifiedPullRequests.jsx'
 import ContextTranscriptDemo from './ContextTranscriptDemo.jsx'
 
 /* the permission surface the demo grants (REQUIRED by the composite, no default). */
@@ -1183,7 +1186,7 @@ ${mermaidGlyphs.source}
   }))
   // The ledger reading layout: the viewer reports every rail/zen change as one layout
   // object. The demo has no host sidebar, so `host` is carried but renders nothing here.
-  const [sidebarLayout, setSidebarLayout] = useState({ outline: true, filters: true, host: true })
+  const [sidebarLayout, setSidebarLayout] = useState({ outline: true, filters: false, host: true })
   const usual = useMemo(() => compareWithUsual([...METRICS_SESSIONS, vm.session], vm.session.id), [vm])
   // the local app owns the header row: the publish bar (status, one action, more) and its popup.
   const publish = usePublishFlow(vm)
@@ -1216,6 +1219,7 @@ ${mermaidGlyphs.source}
         onZenChange={ledger ? () => {} : undefined}
         headerActions={publish.bar}
         utilityActions={publish.utility}
+        pullRequests={search === 'ledger-long' && <UnverifiedPullRequests pullRequests={[DEMO_PULL]} onSourceSelect={() => {}} />}
         openTools={openTools}
         onOpenToolsChange={setOpenTools}
         graphSlot={({ viewModel: gvm, activeTurn, onSelectTurn }) => (

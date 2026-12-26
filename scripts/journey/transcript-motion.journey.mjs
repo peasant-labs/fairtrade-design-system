@@ -4,6 +4,7 @@
    Both directions and reduced motion protect the reading surface's disclosure behavior. */
 import { test, expect } from '@playwright/test'
 import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
+import { openFilters } from './places.mjs'
 
 const spec = loadStrictYaml('scripts/testdata/transcript-motion.yaml')
 const manifest = loadStrictYaml('scripts/testdata/transcript-motion.manifest.yaml')
@@ -58,6 +59,7 @@ for (const motion of spec.motion) for (const row of spec.railCases) {
       await document.fonts.ready
       document.getElementById('inuse').scrollIntoView({ block: 'start', behavior: 'instant' })
     })
+    await openFilters(page, page.locator('.txn-app'))
     const rail = page.locator(`.txn-rail-${row.side}`)
     const strip = page.locator(`.txn-rail-strip-${row.side}`)
     const grid = page.locator('.txn-body-grid')
@@ -388,7 +390,7 @@ for (const motion of spec.motion) for (const row of spec.shellCases) {
     await page.locator('.txn-stream').evaluate(el => { el.scrollTop = 120; el.dispatchEvent(new Event('scroll')) })
     await expect(page.locator('.txn-sticky-disclosure')).not.toHaveAttribute('data-animating', 'true')
     await expect(page.locator('.txn-header-details')).toHaveAttribute('hidden', '')
-    await expect(page.locator('.txn-sticky .txn-minimap')).toBeVisible()
+    await expect(page.locator('.txn-trace .txn-minimap')).toBeVisible()
     await page.locator('.txn-app').screenshot({ path: info.outputPath(`transcript-shell-${info.project.name}.png`) })
   })
 }

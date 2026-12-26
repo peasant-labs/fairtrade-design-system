@@ -33,9 +33,14 @@ requiredLabelNames:
   - rows of tools that all hand over to each other
   - four digit prompts
 requiredGraphNames:
+  - a host with nothing to draw has no graphs place, and a saved view of them opens the transcript
+  - a host with only the overview has it as a place of its own
+  - a host with the overview and its own graph has both, and no drawing it did not ask for
   - a host that does not ask for them keeps its own graph
-  - every view is a tab, and the host's graph is the last one
-  - without a host graph there is no flow tab
+  - the overview is the first of them, and the rest wait behind more graphs
+  - next to the reader's other sessions the commands stay too
+  - with nothing to compare it says nothing of it
+  - without a host graph there is no flow, and without the overview over time is first
   - a pick lists its turns, narrows the rail and opens the transcript
   - a wide window lists the pick beside the drawing
   - a window too narrow for both lists it under
@@ -55,6 +60,9 @@ requiredMutationNames:
   - a part is drawn as the whole while the rest loads
   - a drawn part does not say so
   - a pick leaves the rail alone
+  - a host with nothing to draw still gets a graphs place
+  - a saved view of the graphs opens an empty place
+  - the overview alone cannot be reached
   - a failure does not start a new line
   - two names touch
   - a label takes its first place whatever is there
@@ -66,6 +74,21 @@ requiredMutationNames:
   - files worked on twice count as worked on once
   - files are timed while a prompt has no time
 mutations:
+  - name: a host with nothing to draw still gets a graphs place
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "(hasGraphs ? [id, GRAPHS_PLACE] : [id])"
+    replace: "[id, GRAPHS_PLACE]"
+    expectedDiagnostic: "opens the transcript: the places in the bar"
+  - name: a saved view of the graphs opens an empty place
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "const viewMode = hasGraphs ? askedViewMode : ViewMode.List"
+    replace: "const viewMode = askedViewMode"
+    expectedDiagnostic: "opens the transcript: step 1: the transcript opens"
+  - name: the overview alone cannot be reached
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "const ownGraphs = showGraphs || showOverview"
+    replace: "const ownGraphs = showGraphs"
+    expectedDiagnostic: "a host with only the overview has it as a place of its own: the places in the bar"
   - name: a tool with no failed call says 0 failed
     file: src/ui/transcript/graphs/drawings.jsx
     find: "topicTotal(topic, 'failed') > 0 && `"

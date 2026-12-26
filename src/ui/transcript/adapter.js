@@ -27,7 +27,7 @@
    live in analytics.js.
    ─────────────────────────────────────────────────────────────────────────── */
 
-import { parseArgs, parseResult, extractPath, callDiff, diffLines } from './adapter.parse.js'
+import { parseArgs, parseResult, extractPath, callDiff, diffLines, makePreview, preview, recordOf } from './adapter.parse.js'
 import { computeAnalytics, computeTurnLabels, computeTaskGroups } from './analytics.js'
 import { Role, EntryType, ToolCallKind, TurnPartType, Harness, SessionRelationshipKind, RelationshipTargetState, RelationshipNavigationStatus, PublicSourceAnchorKind, ContentOrigin, NativeMetadataKind, isClaudeCodeCompactionTrigger, zObservedModelID, zContentProvenance, zSourceEntryRef, zSessionRelationshipNavigation, parseSessionDetailPayloadValue, TranscriptSegmentPartitionKind } from '@peasant-labs/schema'
 import { aggregateUsage } from './usage.js'
@@ -65,12 +65,6 @@ import { ToolGroup } from './view-model.js'
 
 /* ── Small pure string helpers (no wire parsing) ─────────────────────────────── */
 
-/** Collapse whitespace and bound a string for one-line previews. @param {string | undefined} s @param {number} [max] @returns {string} */
-function preview(s, max = 80) {
-  if (!s) return ''
-  const oneLine = s.replace(/\s+/g, ' ').trim()
-  return oneLine.length > max ? oneLine.slice(0, max - 1) + '…' : oneLine
-}
 
 /** Basename of a path. @param {string | undefined} path @returns {string} */
 function basename(path) {
@@ -170,10 +164,6 @@ function formatTokens(n) {
   return (k >= 10 ? Math.round(k) : Math.round(k * 10) / 10) + 'k'
 }
 
-/** Narrow an arbitrary parsed value to a string-keyed record. @param {unknown} v @returns {Record<string, unknown> | undefined} */
-function recordOf(v) {
-  return v !== null && typeof v === 'object' && !Array.isArray(v) ? /** @type {Record<string, unknown>} */ (v) : undefined
-}
 
 /* ── Turn prefilter (noise filter + consecutive dedup) ───────────────────────── */
 
@@ -491,48 +481,6 @@ function groupFor(call) {
     case ToolCallKind.Fetch: return 'fetch'
     default: return 'other'
   }
-}
-
-/**
- * One-line collapsed summary of a tool call's arguments — the shortest
- * meaningful field, by precedence.
- * @param {ToolCallDetail} call
- * @returns {string}
- */
-function makePreview(call) {
-  const a = recordOf(parseArgs(call.arguments))
-  // file-oriented tools → the located path. The wire carries the full path, so the head shows it
-  // (the canonical reference shows the located file, not just its leaf — the leaf alone loses the dir).
-  const filePath = call.filePath ?? (a && typeof a.file_path === 'string' ? a.file_path : undefined)
-  if (filePath) return filePath
-  if (!a) return preview(call.arguments, 80)
-  if (typeof a.command === 'string') return preview(a.command, 100)
-  // search / grep → "pattern, scope, N matches": scope is in the wire args, the count comes off the
-  // wire result. All three are real wire signals a consumer wants surfaced (not just the bare pattern).
-  if (typeof a.pattern === 'string') {
-    const scope = typeof a.path === 'string' ? a.path : typeof a.glob === 'string' ? a.glob : undefined
-    const out = parseResult(call.result)
-    const n = Array.isArray(out)
-      ? out.length
-      : typeof out === 'string' && out.trim() !== ''
-        ? out.split('\n').filter((l) => l.trim() !== '').length
-        : undefined
-    return [a.pattern, scope, n != null ? `${n} ${n === 1 ? 'match' : 'matches'}` : undefined]
-      .filter(Boolean)
-      .join(', ')
-  }
-  if (typeof a.url === 'string') return a.url
-  if (typeof a.query === 'string') return preview(a.query, 100)
-  // task / subagent → "agent, description" (both are wire args)
-  const agent =
-    typeof a.subagent_type === 'string' ? a.subagent_type
-      : typeof a.subagent === 'string' ? a.subagent
-        : typeof a.agent === 'string' ? a.agent : undefined
-  if (agent && typeof a.description === 'string') return `${agent}, ${a.description}`
-  if (typeof a.description === 'string') return preview(a.description, 100)
-  if (typeof a.subject === 'string') return preview(a.subject, 100)
-  if (typeof a.prompt === 'string') return preview(a.prompt, 100)
-  return preview(call.arguments, 80)
 }
 
 export { diffLines }

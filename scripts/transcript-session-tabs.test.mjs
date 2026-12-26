@@ -3,7 +3,7 @@
    `usePositionedTranscript`, fed by the demo's mock transport.
    Cases: scripts/testdata/transcript-session-tabs.yaml (+ .manifest.yaml, which also carries the
    mutations). */
-import { loadFixturePair, withMountedSource, click, createReport } from './mounted-parts.mjs'
+import { loadFixturePair, withMountedSource, click, createReport, findView, viewCount } from './mounted-parts.mjs'
 
 const CASES = 'scripts/testdata/transcript-session-tabs.yaml'
 const REQUIRED = 'scripts/testdata/transcript-session-tabs.manifest.yaml'
@@ -42,7 +42,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const view = await mount(React.createElement(Host))
     await view.settle(40)
     const { container } = view
-    const tabOf = (name) => [...container.querySelectorAll('[role="tab"]')].find((node) => text(node).startsWith(name))
+    const tabOf = (name) => findView(window, view, name)
     const go = async (node) => { await view.act(() => click(window, node)); await view.settle() }
     return { ...view, tabOf, go }
   }
@@ -50,11 +50,11 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   for (const row of fixture.sessionCases) {
     const view = await open(row.read)
     for (const [name, count] of Object.entries(row.counts ?? {})) {
-      const shown = view.tabOf(name).querySelector('.cnt')
-      report.check((shown ? text(shown) : null) === count, `${row.name}: the ${name} tab says ${shown ? text(shown) : 'no number'}, not ${count ?? 'no number'}`)
+      const shown = viewCount(await view.tabOf(name), name)
+      report.check(shown === count, `${row.name}: the ${name} tab says ${shown ?? 'no number'}, not ${count ?? 'no number'}`)
     }
     if (row.tokens !== undefined) {
-      const fact = [...view.container.querySelectorAll('.txn-meta .metaitem')].map(text).find((said) => said.endsWith('tokens')) ?? null
+      const fact = [...view.container.querySelectorAll('.txn-facts .txn-fact')].map(text).find((said) => said.endsWith('tokens')) ?? null
       report.check(fact === row.tokens, `${row.name}: the tokens say ${JSON.stringify(fact)}, not ${JSON.stringify(row.tokens)}`)
     }
     for (const [command, want] of Object.entries(row.commands ?? {})) {
@@ -75,22 +75,22 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       await press()
     }
     for (const [name, line] of Object.entries(row.heads ?? {})) {
-      await view.go(view.tabOf(name))
+      await view.go(await view.tabOf(name))
       const said = text(view.container.querySelector('.txn-list-empty')) || text(view.container.querySelector('.txn-list-head [role="status"]') ?? view.container.querySelector('.txn-list-head .txn-trace-count'))
       report.check(said === line, `${row.name}: over ${name} it says ${JSON.stringify(said)}, not ${JSON.stringify(line)}`)
       report.check(text(view.container.querySelector('.txn-rail-left .txn-rail-title')) === 'user turns' && view.container.querySelector('.txn-rail-left .mono') === null, `${row.name}: beside ${name} the rail lists user turns and no file`)
     }
-    await view.go(view.tabOf('highlights'))
+    await view.go(await view.tabOf('highlights'))
     const titles = [...view.container.querySelectorAll('.txn-hl-title')].map(text)
     report.check(!row.highlights || same(titles, row.highlights), `${row.name}: the highlights are ${JSON.stringify(titles)}`)
     if (row.files) {
-      await view.go(view.tabOf('files'))
+      await view.go(await view.tabOf('files'))
       const rows = [...view.container.querySelectorAll('.txn-file-cell')].map((cell) => `${text(cell.querySelector('.txn-file-path'))} ${text(cell.querySelector('.txn-file-counts'))}`)
       report.check(same([...rows].sort(), [...row.files].sort()), `${row.name}: the files are ${JSON.stringify(rows)}`)
     }
     if (row.found) {
-      await view.go(view.tabOf('annotations'))
-      const found = [...view.container.querySelectorAll('.txn-anno-label')].map(text)
+      await view.go(await view.tabOf('annotations'))
+      const found = [...view.container.querySelectorAll('.txn-anno-row')].map((node) => ['.txn-pill', '.txn-anno-label', '.txn-anno-preview'].map((part) => text(node.querySelector(part))).filter(Boolean).join(', '))
       report.check(same(found, row.found), `${row.name}: the annotations are ${JSON.stringify(found)}`)
     }
     await view.unmount()
@@ -98,7 +98,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
 
   for (const row of fixture.clickCases) {
     const view = await open(row.read)
-    await view.go(view.tabOf(row.tab))
+    await view.go(await view.tabOf(row.tab))
     const target = [...view.container.querySelectorAll('.txn-center button')].find((node) => node.getAttribute('aria-label') === row.click || text(node.querySelector('.txn-hl-title')) === row.click)
     report.check(!!target, `${row.name}: there is no ${JSON.stringify(row.click)} to click`)
     if (!target) { await view.unmount(); continue }

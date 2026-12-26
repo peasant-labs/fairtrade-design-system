@@ -7,6 +7,8 @@ requiredHoldNames:
   - the card folds and opens
   - the card folds and the reader leaves the full trace
   - search opens and closes
+  - search opens and closes with the selected turn out of view
+  - the reader scrolls while the card opens
   - search opens and closes on the reading line
 requiredMutationNames:
   - the card sticks to the top of the scroller

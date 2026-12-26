@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { loadFixturePair } from '../mounted-parts.mjs'
 import { settled } from './lib/settled.mjs'
+import { openPlace, openGraph } from './places.mjs'
 
 /* Details of the reading view on the built in-use demo, in both themes.
    Cases: scripts/testdata/transcript-details.yaml (+ .manifest.yaml). */
@@ -38,7 +39,8 @@ const checks = {
     await expect(button, `${context}: focus goes back to the button`).toBeFocused()
   },
   async pick({ page, view, row, context }) {
-    await view.locator('.txn-viewtoggle button').last().click()
+    await openPlace(view, 'graphs')
+    await openGraph(view, row.graph)
     const zen = await view.locator('.txn-zen-control').boundingBox()
     await view.locator('[data-mark]').first().click()
     await settled(page)
@@ -46,11 +48,11 @@ const checks = {
     const seen = JSON.stringify({ drawing, list, zen })
     if (row.beside) expect(list.x >= drawing.x + drawing.width && list.y === drawing.y, `${context}: the list is beside the drawing ${seen}`).toBe(true)
     else expect(list.y >= drawing.y + drawing.height, `${context}: the list is under the drawing ${seen}`).toBe(true)
-    for (const tab of await view.locator('.txn-graphs').getByRole('tab').all()) {
-      await tab.click()
+    for (const name of row.graphs) {
+      await openGraph(view, name)
       await settled(page)
       const covered = await view.locator('.txn-graphs').boundingBox()
-      expect(apart(covered, await view.locator('.txn-zen-control').boundingBox()), `${context}: zen covers nothing in ${await tab.textContent()}`).toBe(true)
+      expect(apart(covered, await view.locator('.txn-zen-control').boundingBox()), `${context}: zen covers nothing in ${name}`).toBe(true)
     }
   },
   async handle({ page, view, row, context }) {
