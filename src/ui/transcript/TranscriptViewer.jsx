@@ -1,11 +1,11 @@
-import { formatCount, formatInteger } from '../format.js'
+import { formatInteger } from '../format.js'
 import { headingTag } from '../heading.js'
 import { Fragment, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import {
-  ArrowRight, ChevronRight, ChevronDown, ChevronUp, Clock, Coins, ShieldCheck, FileText,
-  Search, Pencil, ListTree, LayoutList, SlidersHorizontal, Share2, Users, User, Wrench,
-  Link as LinkIcon, MoreHorizontal, Download, MessageSquareText, AlertTriangle,
+  ArrowRight, ChevronRight, ChevronDown, ChevronUp, Coins, ShieldCheck, FileText,
+  Search, Pencil, ListTree, LayoutList, SlidersHorizontal, Share2, Users,
+  Link as LinkIcon, MoreHorizontal, Download, AlertTriangle,
   GitCommitHorizontal, Network, Eye,
   Filter as FilterIcon, FileSearch, Sparkles, Flag, Play, RefreshCw, RotateCcw,
   CornerDownRight, Check, X, PanelLeftClose, PanelLeftOpen,
@@ -70,7 +70,6 @@ import TranscriptOutcomeChip from './OutcomeChip.jsx'
 import useTranscriptInitialPosition from './useTranscriptInitialPosition.jsx'
 import { transcriptInitialPositionReadiness } from './initial-position.js'
 import { onlyRecordsTitle, transcriptTitle } from './title.js'
-import { Term } from '../Explainer.jsx'
 import Tooltip from '../Tooltip.jsx'
 import { toolStateKey } from './tool-state-key.js'
 import { renderedSearchRanges } from './search-highlights.js'
@@ -87,7 +86,6 @@ import OverviewCard from './OverviewCard.jsx'
 import WholeDocumentNote from './WholeDocumentNote.jsx'
 import useTurnNotes from './useTurnNotes.jsx'
 import SessionGraphs from './graphs/SessionGraphs.jsx'
-import { GraphView } from './graphs/views.js'
 import { WholeDocumentStatus, atServedPositions } from './whole-document.js'
 import { recordedTurnIndex } from './recorded-turn.js'
 import { attachStreamScrollObserver, createTranscriptScrollHandle } from './scroll-restore.js'

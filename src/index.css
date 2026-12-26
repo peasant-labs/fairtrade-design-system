@@ -2358,7 +2358,6 @@
   .txn-pulls .menu-cap { padding-block-start: var(--sp-3); max-width: 34ch; white-space: normal; text-transform: none; }
   /* it sits in the space above the first turn, so the turn hardly moves */
   .txn-opening { margin: calc(-1 * var(--sp-2)) 0 var(--sp-1); font: var(--fs-label)/var(--lh-mono) var(--font-mono); color: var(--ink-3); }
-  .txn-churn-meta { gap: var(--sp-1); }
   .txn-churn-add { color: var(--add-rail); }
   .txn-churn-del { color: var(--del-rail); }
   .txn-churn { display: inline-flex; gap: var(--sp-1); white-space: nowrap; }

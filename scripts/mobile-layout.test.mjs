@@ -53,8 +53,8 @@ function sourceOf(relPath) {
    block(s) this invariant is about; the remaining entries must appear WITHIN the SAME block's own
    text (up to its closing brace) — not merely anywhere in the file, and not merely in the FIRST
    block that happens to share the anchor's selector (this codebase legitimately reuses a selector
-   across an unrelated base rule and a scoped @media rule — .txn-meta is exactly this: a base rule
-   AND a mobile-only rule both open with ".txn-meta {"). So every occurrence of the anchor is
+   across an unrelated base rule and a scoped @media rule — .txn-title is exactly this: a base rule
+   AND a mobile-only rule both open with ".txn-title {"). So every occurrence of the anchor is
    collected, and the invariant passes if AT LEAST ONE of those blocks contains every remaining
    substring. Checking the whole file (no block-scoping at all) would let a declaration shared by a
    DIFFERENT, unrelated rule (e.g. .cg-older also has "width: 100%;") mask a real regression in
