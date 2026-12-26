@@ -258,8 +258,8 @@
      inside @media (prefers-reduced-transparency: no-preference), so a browser that cannot report
      the preference keeps the opaque surface. This reduce block is the backstop: no backdrop blur
      anywhere, !important like the reduced-motion kill above (a normal declaration here in
-     @layer base would lose to any blurred rule in the components layer), and the --nav-bg
-     transcript sticky bar forced back to the opaque surface. */
+     @layer base would lose to any blurred rule in the components layer), and the
+     transcript's sticky bar held on the opaque surface it always has. */
   @media (prefers-reduced-transparency: reduce) {
     *, *::before, *::after { backdrop-filter: none !important; }
     .txn-sticky { background: var(--surface) !important; }
@@ -2324,7 +2324,8 @@
   .txn-crumb-derived { container: transcript-trail / inline-size; }
   @container transcript-trail (width < 18rem) {
     .txn-crumb-derived > :not(:last-child) { display: none; }
-    .txn-crumb-derived > :last-child:not(svg) { min-width: 8ch; }
+    /* a link, or the current place, whose own rule above lets it shrink to nothing */
+    .txn-crumb-derived > :last-child:not(svg), .txn-crumb-derived .cur:last-child { min-width: 8ch; }
   }
   /* scrolled, the last stop is the title, and it is what the header is there to say */
   @container transcript-trail (width < 30rem) { .txn-app-condensed .txn-crumb-derived > :not(:last-child) { display: none; } }
