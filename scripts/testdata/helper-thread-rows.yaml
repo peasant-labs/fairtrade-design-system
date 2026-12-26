@@ -1,0 +1,23 @@
+# Helper-thread rows in a table, with a title of 300 letters and an opened helper thread, measured in both
+# themes by scripts/journey/helper-thread-rows.journey.mjs.
+#
+# cases: the windows of 744 and 488 give the table the room it has beside an app's sidebar in a window
+#   of 1024 and 768. `oneLine` is the table's own prop. `scrolls` is a table with too many columns for
+#   its box: it may scroll inside the box, the page may not.
+# titles: how many titles the page shows once the helper thread is open. readable: the least a title gets.
+# mutations: CSS that must break the named case for the named reason.
+story: lists-helper-groups--in-a-table
+open: 1 helper thread
+titles: 4
+readable: 200
+cases:
+  - {name: beside a sidebar at 1024, viewport: {width: 744, height: 900}, oneLine: false}
+  - {name: one-line rows beside a sidebar at 1024, viewport: {width: 744, height: 900}, oneLine: true}
+  - {name: one-line rows beside a sidebar at 768, viewport: {width: 488, height: 900}, oneLine: true}
+  - {name: one-line rows on a phone, viewport: {width: 390, height: 844}, touch: true, oneLine: true}
+  - {name: every column on a phone, viewport: {width: 390, height: 844}, touch: true, oneLine: false, scrolls: true}
+mutations:
+  - {name: a title keeps to one line in a table with columns, case: beside a sidebar at 1024, css: '.helper-thread-open { white-space: nowrap !important; overflow: hidden !important; }', expected: wider than its box}
+  - {name: a title is cut on a phone, case: one-line rows on a phone, css: '.helper-thread-open { white-space: nowrap !important; overflow: hidden !important; }', expected: is cut off}
+  - {name: a long title fills its row, case: one-line rows on a phone, css: '.helper-thread-open { -webkit-line-clamp: none !important; line-clamp: none !important; }', expected: lines}
+  - {name: hidden words widen the page, case: every column on a phone, css: '.tbl-scroll { position: static !important; }', expected: the page scrolls sideways}

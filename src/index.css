@@ -1310,7 +1310,8 @@
 @layer components {
   /* horizontal scroll on narrow viewports without breaking the table grid */
   .tbl-wrap { --tbl-sel-w: calc(var(--control-h-sm) + 2 * var(--sp-3)); overflow-x: auto; margin-top: var(--sp-4); min-width: 0; }
-  .tbl-scroll { overflow: auto; isolation: isolate; scroll-padding-block-start: var(--control-h); }
+  /* positioned, so words for screen readers in a column out of view stay inside it and don't widen the page */
+  .tbl-scroll { position: relative; overflow: auto; isolation: isolate; scroll-padding-block-start: var(--control-h); }
   .tbl-tools, .tbl-footer, .tbl-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); font-family: var(--font-mono); font-size: var(--fs-label); }
   .tbl-tools { margin-bottom: var(--sp-2); }
   .tbl-tools > .input { flex: 1 1 calc(var(--sp-8) * 3); min-width: min(100%, calc(var(--sp-8) * 2)); max-width: 100%; }
@@ -3938,11 +3939,13 @@
 .helper-thread-column { display: flex; flex-direction: column; gap: 0; min-width: 0; flex: 1; }
 .helper-thread-head { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 .helper-thread-open, .helper-thread-title {
-  display: block; flex: 1; min-width: 0; min-height: var(--target-min);
+  /* two lines at most: a title that kept to one line would widen a table column by its whole length */
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  flex: 1; min-width: 0; min-height: var(--target-min);
   font-family: var(--font-body); font-size: var(--fs-sm); line-height: var(--lh-body);
   font-weight: 500;
   color: var(--ink); text-transform: none; text-align: left;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   letter-spacing: var(--tracking-prose); word-spacing: var(--word-spacing-prose);
 }
 .helper-thread-open { cursor: pointer; border: 0; border-radius: 0; background: transparent; padding: 0; }

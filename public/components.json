@@ -938,7 +938,8 @@
         "UnknownInputs",
         "OrdinaryChildExit",
         "TwoLivePagingStates",
-        "DisplayOnly"
+        "DisplayOnly",
+        "InATable"
       ]
     },
     {
