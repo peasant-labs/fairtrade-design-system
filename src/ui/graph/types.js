@@ -193,7 +193,7 @@ export const DIFF_LINE_KINDS = AllDiffLineKinds
 
 /** The generated wire currently widens kind; the cooked boundary narrows it. @typedef {Omit<import('@peasant-labs/schema').EdgeViolation, 'kind'> & {kind: EdgeViolationKind}} EdgeViolationPayload */
 
-/** Topology-only map node with the generated kind narrowed canonically. @typedef {Omit<import('@peasant-labs/schema').MapNode, 'kind'> & {kind: MapNodeKind}} MapNodePayload */
+/** Topology-only map node with the generated kind narrowed canonically. A host leaves `loc` out of a node whose lines nobody counted. @typedef {Omit<import('@peasant-labs/schema').MapNode, 'kind'|'loc'> & {kind: MapNodeKind, loc?: number}} MapNodePayload */
 
 /** Cooked sub-map with normalized non-null arrays. @typedef {Omit<import('@peasant-labs/schema').MapSlice, 'nodes'|'structureEdges'|'activityEdges'> & {nodes: MapNodePayload[], structureEdges: MapEdgePayload[], activityEdges: ActivityEdgePayload[]}} MapSlicePayload */
 

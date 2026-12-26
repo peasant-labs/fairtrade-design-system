@@ -146,6 +146,11 @@ const codeMap = {
 }
 void codeMap
 
+const { loc: _uncounted, ...nodeWithoutLines } = codeMap.nodes[0]
+/** POSITIVE: a node whose lines nobody counted has no `loc`. @type {CodeMapPayload} */
+const codeMapWithoutLines = { ...codeMap, nodes: [nodeWithoutLines] }
+void codeMapWithoutLines
+
 /* ── (4) POSITIVE: MapSlice.activityEdges uses the ActivityEdge shape (taskCount) ──
    The activity (co-edit) edge's count channel is `taskCount`, NOT MapEdge's
    `count`. A valid activity edge has taskCount. */
