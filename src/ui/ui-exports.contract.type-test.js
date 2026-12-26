@@ -148,7 +148,7 @@ const viewOptions = [{ value: 'project', label: 'project', count: 2, ownCase: tr
 /** @type {HostView} */
 const hostView = 'project'
 ViewMenuOne({ label: 'group by', options: viewOptions, value: hostView, onChange: (/** @type {HostView} */ value) => void value })
-ViewMenuMany({ label: 'columns', options: viewOptions, value: [hostView], onChange: (/** @type {readonly HostView[]} */ values) => void values })
+ViewMenuMany({ label: 'columns', bulk: true, options: viewOptions, value: [hostView], onChange: (/** @type {readonly HostView[]} */ values) => void values })
 // @ts-expect-error - a part of many holds a list, never one value
 ViewMenuMany({ label: 'columns', options: viewOptions, value: hostView, onChange: () => {} })
 TranscriptRowTitle({ title: 'sample', harness: 'claude-code' })

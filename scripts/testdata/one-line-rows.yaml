@@ -9,7 +9,7 @@ story: components-transcriptlibrarytable--one-line-per-row
 button: { name: view, narrowed: 'view: 1 of 2 projects' }
 head: turns
 column: { label: who can read, reader: Acme Platform }
-project: { name: Tide-Tables, rowsWithout: 4 }
+project: { name: Tide-Tables, rowsWithout: 4, rows: 6, clear: clear projects, all: select all projects }
 nested: { under: Skip watering zones, row: Read the rain gauge history }
 rowCases:
   - {name: a row is one line on a desktop, viewport: {width: 1440, height: 900}, narrow: false}

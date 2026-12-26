@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 import { Disclosure } from './table/library-pickers.jsx'
+import { formatInteger } from './format.js'
 import './ViewMenu.css'
 
 /* ViewMenu: one button for how a list is shown. Its panel holds the host's parts under short
@@ -65,18 +66,25 @@ export function ViewMenuOne({ label, options, value, onChange }) {
  * @param {string} props.label the part's caption.
  * @param {readonly ViewOption<Value>[]} props.options
  * @param {readonly Value[]} props.value
- * @param {(value: readonly Value[]) => void} props.onChange receives every value that is on, in the options' order. A value no option names is kept, after them.
+ * @param {(value: readonly Value[]) => void} props.onChange receives every value that is on, in the options' order. A value no option names is kept, after them, until the reader clears the part.
+ * @param {boolean} [props.bulk] true for a list that can be long, such as projects: adds `select all` and `clear` beside the caption.
  */
-export function ViewMenuMany({ label, options, value, onChange }) {
+export function ViewMenuMany({ label, options, value, onChange, bulk = false }) {
+  const known = options.map((option) => option.value)
+  const unknown = value.filter((option) => !known.includes(option))
   /** @param {Value} changed */
   const toggle = (changed) => {
     const on = new Set(value)
     if (!on.delete(changed)) on.add(changed)
-    const known = options.map((option) => option.value)
-    onChange([...known.filter((option) => on.has(option)), ...value.filter((option) => !known.includes(option))])
+    onChange([...known.filter((option) => on.has(option)), ...unknown])
   }
   return (
-    <ViewPart label={label} role="group" options={options} mark={(option) => (
+    <ViewPart label={label} role="group" options={options} actions={bulk && (
+      <span className="vmenu-bulk">
+        <button type="button" className="btn btn-ghost btn-sm" aria-label={`select all ${label}`} onClick={() => onChange([...known, ...unknown])}>select all</button>
+        <button type="button" className="btn btn-ghost btn-sm" aria-label={`clear ${label}`} onClick={() => onChange([])}>clear</button>
+      </span>
+    )} mark={(option) => (
       <input type="checkbox" className="check-box" checked={value.includes(option.value)} onChange={() => toggle(option.value)} />
     )} />
   )
@@ -84,19 +92,22 @@ export function ViewMenuMany({ label, options, value, onChange }) {
 
 /**
  * @template {string} Value
- * @param {{ label: string, role: 'group' | 'radiogroup', options: readonly ViewOption<Value>[], mark: (option: ViewOption<Value>) => import('react').ReactNode }} props
+ * @param {{ label: string, role: 'group' | 'radiogroup', options: readonly ViewOption<Value>[], actions?: import('react').ReactNode, mark: (option: ViewOption<Value>) => import('react').ReactNode }} props
  */
-function ViewPart({ label, role, options, mark }) {
+function ViewPart({ label, role, options, actions, mark }) {
   const caption = useId()
   if (options.length === 0) return null
   return (
     <div className="vmenu-part" role={role} aria-labelledby={caption}>
-      <p className="menu-cap" id={caption}>{label}</p>
+      <div className="vmenu-head">
+        <p className="menu-cap" id={caption}>{label}</p>
+        {actions}
+      </div>
       {options.map((option) => (
         <label key={option.value} className="libt-pick-row">
           {mark(option)}
           <span className={option.ownCase ? 'libt-pick-label vmenu-own' : 'libt-pick-label'}>{option.label}</span>
-          {option.count !== undefined && <span className="libt-pick-note tnum">{option.count.toLocaleString('en-US')}</span>}
+          {option.count !== undefined && <span className="libt-pick-note tnum">{formatInteger(option.count)}</span>}
         </label>
       ))}
     </div>

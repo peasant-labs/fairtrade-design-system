@@ -4,7 +4,9 @@
 .vmenu .libt-pick-ic { width: var(--ic-sm); height: var(--ic-sm); flex: none; }
 .vmenu-end .libt-pick-panel { left: auto; right: 0; }
 .vmenu-part + .vmenu-part { margin-top: var(--sp-1); border-top: var(--bd); }
-.vmenu-part > .menu-cap { margin: 0; }
+.vmenu-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-2); }
+.vmenu-head > .menu-cap { margin: 0; }
+.vmenu-bulk { display: flex; }
 .vmenu-own { text-transform: none; }
 @media (width < 768px) {
   .vmenu-icon-on-phone .libt-pick-value {

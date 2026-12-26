@@ -214,7 +214,7 @@ function OneLineExample(args) {
           value={projects.length < LINE_PROJECTS.length ? `${projects.length} of ${LINE_PROJECTS.length} projects` : undefined}
         >
           <ViewMenuOne label="group by" value={groupBy.wire} options={GROUP_BY_OPTIONS.map((by) => ({ value: by.wire, label: by.label }))} onChange={(wire) => { setGroupBy(GROUP_BY_OPTIONS.find((by) => by.wire === wire)); setCollapsed([]) }} />
-          <ViewMenuMany label="projects" value={projects} options={LINE_PROJECTS.map((name) => ({ value: name, label: name, ownCase: true, count: LINE_ROWS.filter((row) => row.project === name).length }))} onChange={setProjects} />
+          <ViewMenuMany bulk label="projects" value={projects} options={LINE_PROJECTS.map((name) => ({ value: name, label: name, ownCase: true, count: LINE_ROWS.filter((row) => row.project === name).length }))} onChange={setProjects} />
           <ViewMenuMany label="columns" value={columns} options={LINE_COLUMNS.slice(1).map(({ id }) => ({ value: id.wire, label: id.label }))} onChange={setColumns} />
         </ViewMenu>
       </div>
