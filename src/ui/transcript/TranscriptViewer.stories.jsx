@@ -606,7 +606,7 @@ export const PhoneHeader = {
   name: 'phone header',
   decorators: [readingFrame],
   parameters: { viewport: { defaultViewport: 'phone' } },
-  args: { ...ledgerArgs, showSearchTrigger: true },
+  args: { ...ledgerArgs, showGraphs: true, showSearchTrigger: true },
   play: async ({ canvasElement }) => {
     const title = canvasElement.querySelector('.txn-title')
     const crumb = canvasElement.querySelector('.txn-crumb')
