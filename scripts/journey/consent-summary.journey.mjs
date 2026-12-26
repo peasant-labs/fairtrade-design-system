@@ -1,13 +1,15 @@
 import { test, expect } from '@playwright/test'
 import { loadFixturePair } from '../mounted-parts.mjs'
 import { settled } from './lib/settled.mjs'
+import { assertMutationReported } from './mutations.mjs'
 
 /* The consent summary says what a decision reveals and to whom, so its texts must be easy to read at
-   every width: stacked on a phone, side by side from 480px.
+   every width: stacked on a phone, side by side from 480px. The dialog's buttons leave room above and
+   below their words on one line or two, and one line has the standard button height.
    Cases: scripts/testdata/consent-summary.yaml (+ .manifest.yaml). */
 const FIXTURE = 'scripts/testdata/consent-summary.yaml'
 const MANIFEST = 'scripts/testdata/consent-summary.manifest.yaml'
-const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { uses: 'requiredUseNames', layouts: 'requiredLayoutNames', mutations: 'requiredMutationNames' })
+const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { uses: 'requiredUseNames', layouts: 'requiredLayoutNames', mutations: 'requiredMutationNames', buttonMutations: 'requiredButtonMutationNames' })
 const HEIGHT = 844
 // the widest a phone is held upright; a wider window is a computer with a mouse
 const PHONE_MAX = 479
@@ -22,6 +24,26 @@ const rowFailures = {
   beside: ({ label, key, text }) => [
     (text.left < key.right || !near(text.top, key.top)) && `the text of "${label}" is not beside its label`,
   ],
+}
+
+/** What the dialog's buttons break, one line per breach, and how many lines the longest has. */
+async function buttonsOf(page, use, touch) {
+  const buttons = await page.locator('.cns-btn').evaluateAll((nodes) => nodes.map((node) => {
+    const words = document.createRange()
+    words.selectNodeContents([...node.childNodes].find((child) => child.nodeType === Node.TEXT_NODE))
+    const outer = node.getBoundingClientRect(), text = words.getBoundingClientRect()
+    return {
+      label: node.textContent, height: outer.height, lines: new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size,
+      above: text.top - outer.top, below: outer.bottom - text.bottom,
+    }
+  }))
+  const oneLine = touch ? fixture.button.touchHeight : fixture.button.mouseHeight
+  const wrong = buttons.flatMap(({ label, height, lines, above, below }) => [
+    Math.min(above, below) < fixture.button.room && `"${label}" has ${above.toFixed(1)}px above its words and ${below.toFixed(1)}px below`,
+    lines === 1 && !near(height, oneLine) && `"${label}" is on one line and ${height.toFixed(1)}px high`,
+  ]).filter(Boolean)
+  if (buttons.length !== use.buttons) wrong.push(`the dialog has ${buttons.length} buttons`)
+  return { wrong, lines: Math.max(0, ...buttons.map((button) => button.lines)) }
 }
 
 async function failuresOf(page, layout) {
@@ -69,6 +91,18 @@ for (const use of fixture.uses) for (const layout of fixture.layouts) {
         const found = await failuresOf(page, layout)
         expect(found.some((line) => line.includes(mutation.expected)), `${mutation.name}, ${use.name} at ${width}: the check must report "${mutation.expected}", received ${JSON.stringify(found)}`).toBe(true)
         await style.evaluate((node) => node.remove())
+      }
+      expect((await buttonsOf(page, use, touch)).wrong, `the buttons of ${use.name} at ${width} (${theme})`).toEqual([])
+      if (use.buttons > 0) {
+        const narrow = await page.addStyleTag({ content: fixture.button.narrow })
+        await settled(page)
+        const { wrong, lines } = await buttonsOf(page, use, touch)
+        expect(wrong, `the buttons of ${use.name} at ${width}, held narrow`).toEqual([])
+        expect(lines, 'the narrow buttons need a second line').toBeGreaterThan(1)
+        for (const mutation of fixture.buttonMutations) {
+          await assertMutationReported(page, mutation, { measure: async () => (await buttonsOf(page, use, touch)).wrong, expected: mutation.expected })
+        }
+        await narrow.evaluate((node) => node.remove())
       }
       await context.close()
     }

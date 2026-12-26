@@ -225,6 +225,14 @@
   },
   {
     "project": "dark",
+    "title": "consent-summary.journey.mjs › consent summary: join in progress, beside"
+  },
+  {
+    "project": "dark",
+    "title": "consent-summary.journey.mjs › consent summary: join in progress, stacked"
+  },
+  {
+    "project": "dark",
     "title": "consent-summary.journey.mjs › consent summary: join, beside"
   },
   {
@@ -1926,6 +1934,14 @@
   {
     "project": "light",
     "title": "command-block.journey.mjs › command block a pipe ends the address's last line"
+  },
+  {
+    "project": "light",
+    "title": "consent-summary.journey.mjs › consent summary: join in progress, beside"
+  },
+  {
+    "project": "light",
+    "title": "consent-summary.journey.mjs › consent summary: join in progress, stacked"
   },
   {
     "project": "light",
