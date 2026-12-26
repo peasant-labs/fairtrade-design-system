@@ -4,6 +4,11 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.17.1
+
+- keep the table pickers inside the window, with empty marks that look empty (#470)
+- make the consent dialog easy to read on a phone (#477)
+
 ## 0.17.0
 
 - keep the reading-width handle beside the text and phone menus on screen (#451)
