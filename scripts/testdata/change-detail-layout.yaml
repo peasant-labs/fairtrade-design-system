@@ -1,30 +1,24 @@
-# The change page's session list, at the widths a host gives it, read from the boxes the browser drew
-# (scripts/journey/change-detail-layout.journey.mjs). The story lists two possibly related sessions with
-# a date each. `under` says whether the doubt and the date sit under the title or beside it, and `share`
-# is the least part of its row a title may have. `buttonRoom` is the least height, in px, that a
-# button or the git command under the page leaves around its words, on one line or two.
-# `narrow` is CSS that gives those boxes two lines whatever font the machine has.
-# Each mutation is CSS that must break the named check.
-story: in-use-changedetail--possible-sessions-only
-buttonRoom: 8
+# The page of one change, read from the boxes the browser drew (scripts/journey/change-detail-layout.journey.mjs).
+# Every canvas opens the possibly related sessions and the menu first. `actionsUnder` says whether the
+# publish button and the menu stand under the title or beside it (a menu alone stays beside it), and
+# `countsAligned` whether the counts of all rows end at one edge. `rowHeight` is the least height of a
+# row and `titleRoom` the least space between the way back and the title, both in px. Each mutation is
+# CSS that must break the named check.
+rowHeight: 44
+titleRoom: 16
 canvases:
-  - {name: on a small phone, viewport: {width: 320, height: 844}, under: true, share: 0.7, narrow: '.gmp-exits > * { max-width: 10rem !important; }'}
-  - {name: on a phone, viewport: {width: 390, height: 844}, under: true, share: 0.7}
-  - {name: on a desktop, viewport: {width: 1440, height: 900}, under: false, share: 0.7}
+  - {name: on a desktop, story: in-use-changedetail--default, viewport: {width: 1440, height: 900}, actionsUnder: false, countsAligned: true}
+  - {name: on a desktop with files open, story: in-use-changedetail--file-open, viewport: {width: 1440, height: 900}, actionsUnder: false, countsAligned: true}
+  - {name: on a phone, story: in-use-changedetail--file-open, viewport: {width: 390, height: 844}, actionsUnder: true, countsAligned: false}
+  - {name: on a phone with the menu alone, story: in-use-changedetail--possible-sessions-only, viewport: {width: 390, height: 844}, actionsUnder: false, countsAligned: false}
+  - {name: on a desktop in every state, story: in-use-changedetail--every-state, viewport: {width: 1440, height: 900}, actionsUnder: false, countsAligned: true}
+  - {name: on a small phone in every state, story: in-use-changedetail--every-state, viewport: {width: 320, height: 800}, actionsUnder: true, countsAligned: false}
 mutations:
-  - name: the doubt and the date keep their place beside the title
-    canvas: on a phone
-    css: '.gmp-change-session { display: flex !important; }'
-    expected: 'of its row'
-  - name: the doubt and the date go under the title everywhere
-    canvas: on a desktop
-    css: '.gmp-change-session { flex-wrap: wrap; } .gmp-change-session-meta { flex-basis: 100% !important; }'
-    expected: 'must sit beside the title'
-  - name: a button keeps one line's height when its words take two
-    canvas: on a small phone
-    css: '.gmp-exits .btn { height: 30px !important; padding-block: 0 !important; }'
-    expected: 'of room around its words'
-  - name: the git command keeps one line's height when it takes two
-    canvas: on a small phone
-    css: '.gmp-gitdiff { height: 36px !important; }'
-    expected: 'git diff main...feat/skip-after-rain has'
+  - {name: the texts of a row start at its top instead of standing on a line, canvas: on a desktop, css: '.gmp-row { align-items: start !important; }', expected: stand on different lines}
+  - {name: each row places its own counts, canvas: on a desktop, css: '.gmp-file-status { min-width: 0 !important; }', expected: the counts end at}
+  - {name: the way back sits on the title, canvas: on a desktop, css: '.gmp-detail-back { margin-bottom: 0 !important; }', expected: between the way back and the title}
+  - {name: a section is a centred column, canvas: on a desktop, css: '.gmp-detail-sec { width: auto !important; margin-inline: auto !important; }', expected: does not fill the page}
+  - {name: a long name pushes the publish button down, canvas: on a desktop in every state, css: '.gmp-detail-heading { flex: none !important; max-width: 100%; }', expected: must stand beside the title}
+  - {name: a long path runs out of the page, canvas: on a small phone in every state, css: '.gmp-file-path { white-space: nowrap !important; }', expected: scrolls sideways}
+  - {name: a menu alone goes under the title, canvas: on a phone with the menu alone, css: '.gmp-detail-head { flex-wrap: wrap !important; }', expected: must stand beside the title}
+  - {name: the menu runs out of the page, canvas: on a small phone in every state, css: '.gmp-head-actions .menu-pop { transform: translateX(-100vw); }', expected: the menu leaves the page}

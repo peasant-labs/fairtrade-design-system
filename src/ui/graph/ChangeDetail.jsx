@@ -1,51 +1,52 @@
-import { useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import {
+  ArrowLeft,
   TriangleAlert,
   RotateCw,
-  Coins,
   ChevronDown,
   ChevronRight,
   Tag,
   Check,
-  MessageSquare,
-  Waypoints,
-  Hash,
-  CornerDownRight,
   X,
   Box,
-  Upload,
   FileText,
+  GitCompare,
+  MoreHorizontal,
 } from 'lucide-react'
 import DiffView from '../DiffView.jsx'
+import Menu from '../Menu.jsx'
 import { ProviderIcon } from '../ProviderIcon.jsx'
-import { ChangeBinding } from '@peasant-labs/schema'
+import { ChangeBinding, DiffLineKind, FileChangeStatus } from '@peasant-labs/schema'
 import { assertChangeDetailPayloadEnums, assertChangeDiffPayloadEnums } from './types.js'
-import { formatCost, formatCount, formatDate } from '../format.js'
+import { formatCost, formatCount, formatDate, formatInteger } from '../format.js'
+import { formatRelative } from '../transcript/time.js'
 
-/* ChangeDetail — the lifted "one line of work, told in full" surface, lifted from the demo
-   GraphMap.jsx ChangeDetailView and parameterised onto the cooked ChangeDetailPayload: a
-   one sentence whose numbers jump to the files and the sessions, a signal band, the totals that
-   somebody counted, per-file LAZY diffs (the separate ChangeDiffPayload, fetched on expand) with per-hunk
-   conversation attribution rendered onto the kit <DiffView>, and an inline annotation chip + popover.
+/* ChangeDetail: the page of one change. It answers two questions in reading order: what changed (one
+   row per file, its counts in the row, its diff opened in place and fetched only then) and which
+   sessions are linked to it. A linked session is proven: it has a commit in the branch and edited at
+   least one of the changed files. A possibly related one shares only a branch, a file or a commit, so
+   it waits behind its own closed disclosure and is never counted or published as a linked one.
+   Everything else a host offers for the change is in one menu beside the title, and what the linked
+   sessions used closes the page.
 
-   tokens only, square, hairline, lowercase chrome, both themes free. amber is scarce (the proof
-   jump + the open annotation), red (--danger) only on rule-break signals. */
+   tokens only, square, hairline, lowercase chrome around content that keeps its case, both themes. */
 
-const STATUS_LABEL = { M: 'changed', A: 'added', D: 'deleted', R: 'renamed' }
-const STATUS_TONE = { A: 'chip-ok', M: '', D: 'chip-err', R: 'chip-warn' }
-const KIND_TO_TYPE = { context: 'ctx', add: 'add', del: 'del' }
+/** What a file row says happened to the file. */
+const STATUS_WORD = Object.freeze({
+  [FileChangeStatus.Added]: 'new',
+  [FileChangeStatus.Modified]: 'changed',
+  [FileChangeStatus.Deleted]: 'deleted',
+  [FileChangeStatus.Renamed]: 'renamed',
+})
+/** The kit diff's line type for each wire line kind. */
+const LINE_TYPE = Object.freeze({
+  [DiffLineKind.Context]: 'ctx',
+  [DiffLineKind.Add]: 'add',
+  [DiffLineKind.Delete]: 'del',
+})
 
-/** branch → an editorial title ("feat/map-review-contribute" → "Map review contribute"). */
-function titleFromBranch(branch) {
-  const leaf = branch.split('/').pop() ?? branch
-  const words = leaf.replace(/[-_]+/g, ' ').trim()
-  return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-/* one page of sessions, the size the session lists use; a longer branch folds the rest. */
+/* one page of sessions, the size the session lists use; a longer list folds the rest. */
 const SESSIONS_SHOWN = 25
-/* what a caption number can jump to */
-const PROOF = Object.freeze({ files: 'files', sessions: 'sessions' })
 /* one session can carry several bindings to a branch; it is still one session, and a proven
    binding outranks a possible one. */
 function distinctSessions(work) {
@@ -56,20 +57,17 @@ function distinctSessions(work) {
   return [...byId.values()]
 }
 
-const fileCount = (n) => `${n} ${n === 1 ? 'file' : 'files'}`
-/* what changed between the files, or null when nothing did */
-function connectionCount(added, removed) {
-  if (added === 0 && removed === 0) return null
-  const noun = (added || removed) === 1 ? 'connection' : 'connections'
-  if (added === 0) return `${removed} ${noun} removed`
-  return `${added} ${noun} added${removed === 0 ? '' : `, ${removed} removed`}`
-}
-const sessionCount = (n) => `${n} ${n === 1 ? 'session' : 'sessions'}`
-/* What the counted sessions have to do with the change. A proven session has a commit in the branch and
-   edited at least one of the changed files, not all of them; a possible one is never counted as proven. */
-function sessionClaim(proven, possible) {
-  if (proven === 0) return 'may be related.'
-  return possible === 0 ? 'worked on this.' : `worked on this, ${possible} more may be related.`
+const counted = (n, one, many) => `${formatInteger(n)} ${n === 1 ? one : many}`
+const fileCount = (n) => counted(n, 'file', 'files')
+const lineCount = (n) => counted(n, 'line', 'lines')
+const sessionCount = (n) => counted(n, 'session', 'sessions')
+
+/** A file row read aloud: its path, what happened to it, its counts, and that it opens. */
+function fileLabel({ path, status, linesAdded, linesRemoved }) {
+  const facts = [path, STATUS_WORD[status]]
+  if (linesAdded > 0) facts.push(`${lineCount(linesAdded)} added`)
+  if (linesRemoved > 0) facts.push(`${lineCount(linesRemoved)} removed`)
+  return `${facts.join(', ')}, show diff`
 }
 
 /**
@@ -81,7 +79,7 @@ function toKitHunk(h) {
   let oldNo = h.oldStart
   let newNo = h.newStart
   const lines = h.lines.map((l) => {
-    const type = KIND_TO_TYPE[l.kind] ?? 'ctx'
+    const type = LINE_TYPE[l.kind]
     const row =
       type === 'add'
         ? { type, newNo: newNo++, text: l.text }
@@ -96,54 +94,133 @@ function toKitHunk(h) {
   return { header, lines }
 }
 
-/** One file's lazy diff: closed by default; opens to fetch + render hunks with per-hunk attribution. */
-function DiffFile({ file, diff, open, onToggle }) {
-  if (diff) assertChangeDiffPayloadEnums(diff)
-  const status = file.status
-  const convos = diff ? new Set(diff.hunks.map((h) => h.sessionId).filter(Boolean)).size : null
+/** Where one part of a diff came from: the session that wrote its lines. */
+function HunkSource({ hunk, onOpenSession }) {
+  const { sessionId, sessionTitle } = hunk
+  if (!sessionTitle) return null
   return (
-    <div className="gmp-file">
-      <button type="button" className="gmp-file-head" aria-expanded={open} aria-label={`${file.path} ${STATUS_LABEL[status] ?? status}, show diff`} onClick={onToggle}>
-        {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
-        <span className="mono gmp-file-path">{file.path}</span>
-        <span className={'chip gmp-file-status ' + (STATUS_TONE[status] ?? '')}>{STATUS_LABEL[status] ?? status}</span>
-        {convos != null && convos > 0 && (
-          <span className="gmp-file-convos metaitem">
-            <MessageSquare size={14} aria-hidden="true" /> <span className="tnum">{convos}</span>
+    <p className="gmp-hunk-source">
+      <span>from</span>{' '}
+      {sessionId && onOpenSession
+        ? <button type="button" className="gmp-hunk-link" onClick={() => onOpenSession(sessionId)}>{sessionTitle}</button>
+        : <span className="gmp-hunk-title">{sessionTitle}</span>}
+    </p>
+  )
+}
+
+/** What an opened file shows: its diff, or one sentence that says why there is none. */
+function FileDiff({ file, diff, onOpenSession }) {
+  if (!diff) return <p className="gmp-diff-state">loading the diff…</p>
+  assertChangeDiffPayloadEnums(diff)
+  if (diff.error) return <p className="gmp-diff-state gmp-diff-error">{diff.error}</p>
+  if (diff.binary) return <p className="gmp-diff-state">this file is binary, so there are no lines to show.</p>
+  if (diff.hunks.length === 0) return <p className="gmp-diff-state">no line changed.</p>
+  return (
+    <>
+      {diff.hunks.map((hunk, index) => (
+        <div key={index} className="gmp-hunk">
+          <HunkSource hunk={hunk} onOpenSession={onOpenSession} />
+          <DiffView file={file.path} showHeader={false} hunks={[toKitHunk(hunk)]} />
+        </div>
+      ))}
+      {diff.truncated && <p className="gmp-diff-state">the file is large, so only the first part is shown.</p>}
+    </>
+  )
+}
+
+/** One changed file: closed by default, its diff fetched when it opens. */
+function FileRow({ file, diff, open, onToggle, onOpenSession }) {
+  const Chevron = open ? ChevronDown : ChevronRight
+  return (
+    <li className="gmp-file">
+      <button type="button" className="gmp-row" aria-expanded={open} aria-label={fileLabel(file)} onClick={onToggle}>
+        <span className="gmp-row-mark" aria-hidden="true"><Chevron /></span>
+        <span className="gmp-file-line">
+          <span className="gmp-file-path">{file.path}</span>
+          <span className="gmp-file-facts">
+            {file.linesAdded > 0 && <span className="gmp-file-added tnum">+{formatInteger(file.linesAdded)}</span>}
+            {file.linesRemoved > 0 && <span className="gmp-file-removed tnum">−{formatInteger(file.linesRemoved)}</span>}
+            <span className="gmp-file-status">{STATUS_WORD[file.status]}</span>
           </span>
-        )}
+        </span>
+      </button>
+      {open && <div className="gmp-file-body"><FileDiff file={file} diff={diff} onOpenSession={onOpenSession} /></div>}
+    </li>
+  )
+}
+
+/** A list of sessions, newest first as the host sent them; a long one opens with the first page. */
+function SessionList({ sessions, label, now, onOpenSession }) {
+  const [all, setAll] = useState(false)
+  const shown = all ? sessions : sessions.slice(0, SESSIONS_SHOWN)
+  return (
+    <>
+      <ul className="gmp-rows gmp-change-sessions" role="list" aria-label={label}>
+        {shown.map((session) => {
+          const started = session.startMs > 0 ? new Date(Number(session.startMs)).toISOString() : null
+          const row = (
+            <>
+              <span className="gmp-row-mark"><ProviderIcon harness={session.harness} accent label /></span>
+              <span className="gmp-change-session-name">{session.title || session.sessionId}</span>
+              {started && <time className="gmp-change-session-when tnum" dateTime={started} title={formatDate(Number(session.startMs))}>{formatRelative(started, now)}</time>}
+            </>
+          )
+          return (
+            <li key={session.sessionId} className="gmp-change-session">
+              {onOpenSession
+                ? <button type="button" className="gmp-row" onClick={() => onOpenSession(session.sessionId)}>{row}</button>
+                : <div className="gmp-row">{row}</div>}
+            </li>
+          )
+        })}
+      </ul>
+      {sessions.length > SESSIONS_SHOWN && (
+        <button type="button" className="btn btn-ghost btn-sm gmp-sessions-all" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? 'show fewer' : `show all ${sessionCount(sessions.length)}`}
+        </button>
+      )}
+    </>
+  )
+}
+
+/** The sessions that only might belong to the change: a closed count that opens to the reason and the list. */
+function PossibleSessions({ sessions, now, onOpenSession }) {
+  const [open, setOpen] = useState(false)
+  const bodyId = useId()
+  const Chevron = open ? ChevronDown : ChevronRight
+  return (
+    <div className="gmp-possible">
+      <button type="button" className="gmp-possible-toggle" aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={() => setOpen(!open)}>
+        <Chevron aria-hidden="true" /> {formatInteger(sessions.length)} possibly related
       </button>
       {open && (
-        <div className="gmp-file-body">
-          {!diff ? (
-            <p className="gmp-diff-state mono">loading diff…</p>
-          ) : diff.error ? (
-            <p className="gmp-diff-state gmp-diff-error mono">{diff.error}</p>
-          ) : diff.binary ? (
-            <p className="gmp-diff-state mono">binary file — no textual diff.</p>
-          ) : diff.hunks.length === 0 ? (
-            <p className="gmp-diff-state mono">no line changes.</p>
-          ) : (
-            diff.hunks.map((h, i) => (
-              <div key={i} className="gmp-hunk">
-                {h.sessionTitle && (
-                  <div className="gmp-hunk-attrib">
-                    <CornerDownRight size={14} aria-hidden="true" />
-                    <span className="gmp-hunk-from">from</span>
-                    <span className="gmp-hunk-link">{h.sessionTitle}</span>
-                    {h.sessionId && <span className="mono gmp-hunk-hash">{h.sessionId.slice(0, 7)}</span>}
-                  </div>
-                )}
-                <DiffView file="" hunks={[toKitHunk(h)]} className="gmp-hunk-diff" />
-                {diff.truncated && i === diff.hunks.length - 1 && (
-                  <p className="gmp-diff-state mono">diff truncated (file exceeds the size cap).</p>
-                )}
-              </div>
-            ))
-          )}
+        <div id={bodyId}>
+          <p className="gmp-detail-note">
+            {sessions.length === 1 ? 'it' : 'each'} shares a Git branch, a file or a commit with this change. that is not enough to link it.
+          </p>
+          <SessionList sessions={sessions} label="possibly related sessions" now={now} onOpenSession={onOpenSession} />
         </div>
       )}
     </div>
+  )
+}
+
+/** A Git name as one word of a shell command: a branch name may hold characters a shell would act on. */
+const shellWord = (word) => (/^[\w./@%+=:,-]+$/.test(word) ? word : `'${word.replaceAll("'", "'\\''")}'`)
+/** The command that shows this change in a terminal. */
+const diffCommand = ({ defaultBranch, branch }) => `git diff ${shellWord(`${defaultBranch}...${branch}`)}`
+
+/** The end of the page, two quiet lines: what the linked sessions used, when that is known, and what the page does not say. */
+function Footer({ payload }) {
+  const used = []
+  // the wire's token count is an int64, and it is 0 when nothing was recorded
+  if (Number(payload.outputTokens) > 0) used.push(`${formatCount(Number(payload.outputTokens))} tokens written`)
+  if (Number(payload.costUsd) > 0) used.push(`estimated cost ${formatCost(payload.costUsd)}`)
+  return (
+    <footer className="gmp-detail-last">
+      {used.length > 0 && <p>linked sessions: {used.join(', ')}.</p>}{' '}
+      <p>shows what changed, not whether it's correct or secure.</p>
+    </footer>
   )
 }
 
@@ -153,23 +230,31 @@ function DiffFile({ file, diff, open, onToggle }) {
  * @param {(file: import('./types.js').FileChangePayload) => import('./types.js').ChangeDiffPayload | null | undefined} [props.getDiff]
  *   resolve the lazy per-file diff (the separate ChangeDiffPayload) for an opened file; return
  *   null/undefined while loading, or a ChangeDiffPayload whose host-side `error` sentinel is set
- *   (with empty hunks) when the fetch failed — the surface then renders an error row, not a spinner
- * @param {string} [props.title]  editorial title; default derived from the branch name
+ *   (with empty hunks) when the fetch failed: the row then says so instead of loading forever
+ * @param {string} [props.title]  a title in place of the branch name
+ * @param {string} [props.backHref]  the address of the list of changes; without it no way back is drawn (a host whose shell already has one)
+ * @param {import('react').ElementType} [props.LinkComponent='a']  the host's router link for `backHref`
+ * @param {number} [props.nowMs]  pins the relative times (default Date.now()); a harness fixes it for stable captures
  * @param {string} [props.annotation]  the saved user label (host-owned)
  * @param {(value: string) => void} [props.onSaveAnnotation]
  * @param {() => void} [props.onRemoveAnnotation]
- * @param {() => void} [props.onOpenMap]    the "see this work on the code map" exit (host owns the route)
- * @param {(sessionIds: string[]) => void} [props.onShare]  publishes the sessions proven to be behind the change, given their ids (host owns the flow);
- *   a possibly related session is listed but never passed. Without it, or without a proven session, the button is not drawn
- * @param {(sessionId: string) => void} [props.onOpenSession]  opens one session from the list; without it the titles are plain text
- * @param {() => void} [props.onCopyRecap]  the "copy recap" exit (host owns the clipboard recap)
+ * @param {() => void} [props.onOpenMap]  "see on the code map" in the menu beside the title (host owns the route)
+ * @param {(sessionIds: string[]) => void} [props.onShare]  publishes the linked sessions, given their ids (host owns the flow);
+ *   a possibly related session is never passed. Without it, or without a linked session, the button is not drawn
+ * @param {(sessionId: string) => void} [props.onOpenSession]  opens one session; without it the sessions are plain rows
+ * @param {() => void} [props.onCopyRecap]  "copy recap" in the menu (host owns the recap and the clipboard)
+ * @param {(command: string) => void} [props.onCopyDiffCommand]  "copy git diff command" in the menu, given the command to copy.
+ *   The menu lists only what the host passes, and is not drawn when the host passes none of the three
  * @param {Record<string, boolean>} [props.initialOpenFiles]  files open on first render (path → open?)
- * @param {import('react').ReactNode} [props.headerActions]  the host's own controls for the head row, at the crumb's end (a docs link, say)
+ * @param {import('react').ReactNode} [props.headerActions]  the host's own controls for the head (a docs link, say), before the publish button
  */
 export default function ChangeDetail({
   payload,
   getDiff,
   title,
+  backHref,
+  LinkComponent = 'a',
+  nowMs,
   annotation = '',
   onSaveAnnotation,
   onRemoveAnnotation,
@@ -177,40 +262,28 @@ export default function ChangeDetail({
   onShare,
   onOpenSession,
   onCopyRecap,
+  onCopyDiffCommand,
   initialOpenFiles = {},
   headerActions,
 }) {
   assertChangeDetailPayloadEnums(payload)
   const [openFiles, setOpenFiles] = useState(initialOpenFiles)
-  const [jumpTarget, setJumpTarget] = useState(/** @type {string | null} */ (null))
   const [annotOpen, setAnnotOpen] = useState(false)
   const [annotDraft, setAnnotDraft] = useState('')
-  const [allSessions, setAllSessions] = useState(false)
-  const sessionsRef = useRef(/** @type {HTMLDivElement | null} */ (null))
-  const fileRefs = useRef(/** @type {Record<string, HTMLElement | null>} */ ({}))
-  const scrollRef = useRef(/** @type {HTMLDivElement | null} */ (null))
+  const headings = useId()
 
-  const displayTitle = title ?? titleFromBranch(payload.branch)
+  const now = nowMs ?? Date.now()
   const sessions = distinctSessions(payload.work)
-  const boundIds = sessions.filter((session) => session.binding === ChangeBinding.Bound).map((session) => session.sessionId)
-  const shownSessions = allSessions ? sessions : sessions.slice(0, SESSIONS_SHOWN)
-  const connections = connectionCount(payload.newEdges.length, payload.removedEdges.length)
-  /* outputTokens is the schema's wire int64 (bigint); token counts never approach
-     Number.MAX_SAFE_INTEGER, so Number() is a safe conversion. 0 is read as not counted. */
-  const outputTokens = Number(payload.outputTokens)
+  const linked = sessions.filter((session) => session.binding === ChangeBinding.Bound)
+  const possible = sessions.filter((session) => session.binding === ChangeBinding.Candidate)
+  const publishes = onShare != null && linked.length > 0
+  const actions = [
+    onOpenMap && { label: 'see on the code map', icon: Box, onSelect: () => onOpenMap() },
+    onCopyRecap && { label: 'copy recap', icon: FileText, onSelect: () => onCopyRecap() },
+    onCopyDiffCommand && { label: 'copy git diff command', icon: GitCompare, onSelect: () => onCopyDiffCommand(diffCommand(payload)) },
+  ].filter(Boolean)
 
   const toggleFile = (path) => setOpenFiles((o) => ({ ...o, [path]: !o[path] }))
-
-  function jumpTo(fragKey, filePath) {
-    setJumpTarget(fragKey)
-    if (filePath) setOpenFiles((o) => ({ ...o, [filePath]: true }))
-    const el = filePath ? fileRefs.current[filePath] : fragKey === PROOF.sessions ? sessionsRef.current : null
-    const scroller = scrollRef.current
-    if (el && scroller) {
-      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      scroller.scrollTo({ top: el.offsetTop - 12, behavior: reduce ? 'auto' : 'smooth' })
-    }
-  }
 
   function saveAnnotation(e) {
     e.preventDefault()
@@ -220,115 +293,76 @@ export default function ChangeDetail({
     setAnnotDraft('')
   }
 
-  const firstFilePath = payload.files[0]?.path
-
   return (
-    <div className="gmp-root gmp-detail-root" ref={scrollRef}>
-      <div className="gmp-detail-head">
-        <div className="gmp-head-row">
-          <div className="crumb">
-            review <ChevronRight size={14} aria-hidden="true" /> {payload.defaultBranch}{' '}
-            <ChevronRight size={14} aria-hidden="true" /> <span className="cur">{payload.branch}</span>
-          </div>
-          {headerActions ? <div className="gmp-head-actions">{headerActions}</div> : null}
+    <div className="gmp-root gmp-detail-root">
+      <header className="gmp-detail-head">
+        <div className="gmp-detail-heading">
+          {backHref && <LinkComponent className="gmp-detail-back" href={backHref}><ArrowLeft aria-hidden="true" /> changes</LinkComponent>}
+          <h1 className="iu-page-title iu-page-title-content">{title ?? payload.branch}</h1>
+          <p className="gmp-detail-facts">
+            {fileCount(payload.filesChanged)} changed, compared with <span className="gmp-detail-base">{payload.defaultBranch}</span>
+          </p>
         </div>
-        <div className="gmp-detail-title">{displayTitle}</div>
+        {(headerActions || publishes || actions.length > 0) && (
+          <div className="gmp-head-actions">
+            {headerActions}
+            {publishes && (
+              <button type="button" className="btn btn-secondary gmp-detail-publish" onClick={() => onShare(linked.map((session) => session.sessionId))}>
+                publish {sessionCount(linked.length)}
+              </button>
+            )}
+            {actions.length > 0 && <Menu icon={MoreHorizontal} ariaLabel="more" align="end" items={actions} />}
+          </div>
+        )}
+      </header>
 
-        <p className="gmp-caption">
-          <button type="button" className={'gmp-frag' + (jumpTarget === PROOF.files ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.files, firstFilePath)}>
-            {fileCount(payload.filesChanged)}
-          </button>{' '}
-          changed.
-          {sessions.length > 0 && <>{' '}<button type="button" className={'gmp-frag' + (jumpTarget === PROOF.sessions ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.sessions)}>
-            {sessionCount(boundIds.length || sessions.length)}
-          </button>{' '}
-          {sessionClaim(boundIds.length, sessions.length - boundIds.length)}</>}
-        </p>
-      </div>
-
-      {/* signal band — recurring frictions + the rule-break count (neutral facts, never a verdict). */}
+      {/* repeated attempts and rule breaks: neutral facts, never a verdict, and only when there are any */}
       {(payload.frictions.length > 0 || payload.violations.length > 0) && (
-        <div className="gmp-signals">
-          {payload.frictions.map((f, i) => (
-            <span key={i} className="gmp-signal">
-              <RotateCw size={14} aria-hidden="true" /> {f.label}, <span className="mono">{f.file}</span> <b className="tnum">{f.count}×</b> across {sessionCount(f.sessions)}
-            </span>
+        <ul className="gmp-signals" role="list">
+          {payload.frictions.map((friction, index) => (
+            <li key={index} className="gmp-signal">
+              <RotateCw aria-hidden="true" />
+              <span>{friction.label} in <span className="gmp-signal-file">{friction.file}</span>, {counted(friction.count, 'time', 'times')} in {sessionCount(friction.sessions)}</span>
+            </li>
           ))}
           {payload.violations.length > 0 && (
-            <span className="gmp-signal gmp-signal-warn">
-              <TriangleAlert size={14} aria-hidden="true" /> <b className="tnum">{payload.violations.length}</b> {payload.violations.length === 1 ? 'rule break' : 'rule breaks'}
-            </span>
+            <li className="gmp-signal gmp-signal-warn">
+              <TriangleAlert aria-hidden="true" />
+              <span>{counted(payload.violations.length, 'rule break', 'rule breaks')}</span>
+            </li>
           )}
-        </div>
+        </ul>
       )}
 
-      {/* only what somebody counted; the sentence above already says how many files */}
-      {(connections || outputTokens > 0 || payload.costUsd != null) && <div className="gmp-totals">
-        {connections && (
-          <span className="metaitem tnum">
-            <Waypoints size={14} aria-hidden="true" /> {connections}
-          </span>
-        )}
-        {outputTokens > 0 && (
-          <span className="metaitem tnum">
-            <Hash size={14} aria-hidden="true" /> sessions wrote {formatCount(outputTokens)} tokens
-          </span>
-        )}
-        {payload.costUsd != null && (
-          <span className="metaitem tnum">
-            <Coins size={14} aria-hidden="true" /> estimated cost {formatCost(payload.costUsd)}
-          </span>
-        )}
-      </div>}
-
-      {/* files changed with lazy per-file diffs */}
-      <div className="gmp-detail-sec">
-        <div className="sb-head gmp-detail-sechead">files changed</div>
-        <div className="gmp-files">
-          {payload.files.map((f) => (
-            <div key={f.path} ref={(el) => { fileRefs.current[f.path] = el }}>
-              <DiffFile
-                file={f}
-                diff={openFiles[f.path] ? getDiff?.(f) : undefined}
-                open={!!openFiles[f.path]}
-                onToggle={() => toggleFile(f.path)}
+      <section className="gmp-detail-sec" aria-labelledby={`${headings}-files`}>
+        <h2 className="gmp-detail-sechead" id={`${headings}-files`}>what changed</h2>
+        {payload.files.length > 0 ? (
+          <ul className="gmp-rows" role="list">
+            {payload.files.map((file) => (
+              <FileRow
+                key={file.path}
+                file={file}
+                diff={openFiles[file.path] ? getDiff?.(file) : undefined}
+                open={!!openFiles[file.path]}
+                onToggle={() => toggleFile(file.path)}
+                onOpenSession={onOpenSession}
               />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {sessions.length > 0 && (
-        <div className="gmp-detail-sec" ref={sessionsRef}>
-          <div className="sb-head gmp-detail-sechead">sessions behind it</div>
-          <ul className="gmp-change-sessions" role="list">
-            {shownSessions.map((session) => {
-              const name = session.title || session.sessionId
-              return (
-                <li key={session.sessionId} className="gmp-change-session">
-                  <ProviderIcon harness={session.harness} accent label />
-                  {onOpenSession
-                    ? <button type="button" className="gmp-change-session-name" onClick={() => onOpenSession(session.sessionId)}>{name}</button>
-                    : <span className="gmp-change-session-name">{name}</span>}
-                  {(session.binding === ChangeBinding.Candidate || session.startMs != null) && <span className="gmp-change-session-meta">
-                    {session.binding === ChangeBinding.Candidate && <span className="gmp-change-session-maybe">possibly related</span>}
-                    {session.startMs != null && <span className="gmp-change-session-when tnum">{formatDate(Number(session.startMs))}</span>}
-                  </span>}
-                </li>
-              )
-            })}
+            ))}
           </ul>
-          {sessions.length > SESSIONS_SHOWN && (
-            <button type="button" className="btn btn-ghost btn-sm" aria-expanded={allSessions} onClick={() => setAllSessions((all) => !all)}>
-              {allSessions ? 'show fewer' : `show all ${sessionCount(sessions.length)}`}
-            </button>
-          )}
-        </div>
-      )}
+        ) : <p className="gmp-detail-note">there is no file to show.</p>}
+      </section>
+
+      <section className="gmp-detail-sec" aria-labelledby={`${headings}-sessions`}>
+        <h2 className="gmp-detail-sechead" id={`${headings}-sessions`}>linked sessions</h2>
+        {linked.length > 0
+          ? <SessionList sessions={linked} label="linked sessions" now={now} onOpenSession={onOpenSession} />
+          : <p className="gmp-detail-note">no session is linked to this change.</p>}
+        {possible.length > 0 && <PossibleSessions sessions={possible} now={now} onOpenSession={onOpenSession} />}
+      </section>
 
       {/* inline annotation chip + popover (host-owned value) */}
-      {(annotation || onSaveAnnotation) && <div className="gmp-detail-sec">
-        <div className="sb-head gmp-detail-sechead">your annotation</div>
+      {(annotation || onSaveAnnotation) && <section className="gmp-detail-sec" aria-labelledby={`${headings}-annotation`}>
+        <h2 className="gmp-detail-sechead" id={`${headings}-annotation`}>your annotation</h2>
         <div className="gmp-annot">
           {annotation && (
             <span className="gmp-label-chip gmp-annot-chip">
@@ -362,27 +396,9 @@ export default function ChangeDetail({
             </form>
           )}
         </div>
-      </div>}
+      </section>}
 
-      {/* exits — the host owns each destination; publishing is not drawn without a
-          host for it or without a proven session, and an un-wired map or recap exit is inert. */}
-      <div className="gmp-exits">
-        {onShare && boundIds.length > 0 && (
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => onShare(boundIds)}>
-            <Upload size={14} aria-hidden="true" /> publish {sessionCount(boundIds.length)}
-          </button>
-        )}
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onOpenMap?.()}>
-          <Box size={14} aria-hidden="true" /> see this work on the code map
-        </button>
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onCopyRecap?.()}>
-          <FileText size={14} aria-hidden="true" /> copy recap
-        </button>
-        <code className="gmp-gitdiff mono">git diff {payload.defaultBranch}...{payload.branch}</code>
-      </div>
-      <p className="gmp-boundary mono">
-        shows what changed and the sessions behind it, not whether the change is correct or secure.
-      </p>
+      <Footer payload={payload} />
     </div>
   )
 }

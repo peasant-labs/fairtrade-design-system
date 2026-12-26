@@ -1096,7 +1096,7 @@ const CHANGE_DETAIL_FIXTURE = {
     { kind: 'retryLoop', label: 'retry loop', file: 'pipeline.go', count: 4, sessions: 2 },
     { kind: 'recurring', label: 'unparsed import', file: 'build.go', count: 2, sessions: 2 },
   ],
-  filesChanged: 136,
+  filesChanged: 3,
   linesAdded: 8,
   linesRemoved: 3,
   outputTokens: 12400,

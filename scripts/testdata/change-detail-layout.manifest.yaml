@@ -1,7 +1,11 @@
 # Required-NAME manifest for change-detail-layout.yaml.
-requiredCanvasNames: [on a small phone, on a phone, on a desktop]
+requiredCanvasNames: [on a desktop, on a desktop with files open, on a phone, on a phone with the menu alone, on a desktop in every state, on a small phone in every state]
 requiredMutationNames:
-  - the doubt and the date keep their place beside the title
-  - the doubt and the date go under the title everywhere
-  - a button keeps one line's height when its words take two
-  - the git command keeps one line's height when it takes two
+  - the texts of a row start at its top instead of standing on a line
+  - each row places its own counts
+  - the way back sits on the title
+  - a section is a centred column
+  - a long name pushes the publish button down
+  - a long path runs out of the page
+  - a menu alone goes under the title
+  - the menu runs out of the page

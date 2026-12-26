@@ -29,7 +29,7 @@ requiredSingleSourcedRuleNames:
   - feedback popup
   - legend item
   - merged chip
-  - caption fragment
+  - change page row
   - label chip
   - hunk link
 requiredLintCaseNames:
@@ -139,8 +139,8 @@ mutations:
   - name: a diverged rule is declared twice in its owner
     guard: ownership
     target: src/lib-graph.css
-    append: "\n@layer graph { .gmp-frag { padding: 0 3px; } }\n"
-    expectedDiagnostic: "declares the caption fragment rule `.gmp-frag` 2 times"
+    append: "\n@layer graph { .gmp-row { padding: 0 3px; } }\n"
+    expectedDiagnostic: "declares the change page row rule `.gmp-row` 2 times"
   - name: index.css hardcodes a colour
     guard: lint
     target: src/index.css

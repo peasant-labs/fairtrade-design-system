@@ -81,8 +81,8 @@ ownership:
     - name: merged chip
       selector: .gmp-merged-chip
       sheet: src/lib-graph.css
-    - name: caption fragment
-      selector: .gmp-frag
+    - name: change page row
+      selector: .gmp-row
       sheet: src/lib-graph.css
     - name: label chip
       selector: .gmp-label-chip
