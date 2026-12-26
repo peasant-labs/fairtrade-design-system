@@ -50,7 +50,10 @@ for (const row of fixture.scrolls) test(`transcript overview ${row.name}`, async
     await page.mouse.move(over.x + over.width / 2, over.y + 40)
     await expect.poll(async () => { await page.mouse.wheel(0, 300); return (await place(page)).stream }).toBeGreaterThan(await overview.evaluate((node) => node.offsetHeight))
     await expect(overview).not.toBeInViewport()
-    await expect.poll(async () => { await page.mouse.wheel(0, -600); return (await place(page)).stream }).toBe(0)
+    // back by exactly as far, in one turn: a turn too many scrolls the demo page, and the viewer with it
+    await settled(page)
+    await page.mouse.wheel(0, -(await place(page)).stream)
+    await expect.poll(async () => (await place(page)).stream).toBe(0)
     await expect(overview).toBeInViewport()
     await page.locator('.txn-strip-cell').nth(row.cell).click()
     await expect(page.locator(`#turn-${row.turn}`)).toBeInViewport()
