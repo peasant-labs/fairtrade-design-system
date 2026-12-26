@@ -258,6 +258,13 @@
   text-transform: lowercase;
   color: var(--ink-4);
 }
+/* narrower than the dialog's own width there is no room for a text beside its key: the key sits
+   beside the chip, and the text takes the whole row under both. */
+@media (width < 480px) {
+  .cns-axes { grid-template-columns: var(--chip-h) minmax(0, 1fr); }
+  .cns-axis-key { align-self: center; }
+  .cns-axis-val { grid-column: 1 / -1; }
+}
 
 /* ── a generic listed-detail block (transcripts, contributions) ───────────────
    reused by the contribute/leave stories for "what is moving" lists. mono
@@ -369,7 +376,8 @@
 /* ── foot + buttons ──────────────────────────────────────────────────────────
    pinned under the scrolling body (flex: none): the consent gate at full width,
    then a right-aligned row of a ghost cancel and the primary confirm. buttons
-   mirror the system .btn (square, hairline, one shared height, mono lowercase). */
+   mirror the system .btn (square, hairline, one shared height, mono lowercase), and grow
+   when their words need a second line. */
 .cns-foot {
   display: flex;
   flex-direction: column;
@@ -391,12 +399,12 @@
   justify-content: center;
   gap: var(--sp-2);
   box-sizing: border-box;
-  height: var(--control-h);
-  padding: 0 var(--sp-4);
+  min-height: var(--control-h);
+  padding: var(--sp-2) var(--sp-4);
   border: 1px solid transparent;
   font-family: var(--font-mono);
   font-size: var(--fs-label);
-  line-height: 1;
+  line-height: 1.2;
   text-transform: lowercase;
   cursor: pointer;
   appearance: none;

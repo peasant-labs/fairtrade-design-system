@@ -1,0 +1,29 @@
+# Every use of ConsentSummary, measured in a real layout in both themes by
+# scripts/journey/consent-summary.journey.mjs.
+#   uses       `story` is opened at every width; `opener` is the button that opens its dialog;
+#              `buttons` is how many buttons the dialog has.
+#   layouts    stacked  the label is beside the icon and its text takes the whole row under both.
+#              beside   icon, label and text are side by side, and all texts start at one edge.
+#   mutations  CSS that must break the named layout for the named reason.
+#   button     `room` is the least height, in px, above and below a button's words, on one line or
+#              two; a button on one line is `mouseHeight` or `touchHeight` high; `narrow` is CSS that
+#              gives the long buttons a second line whatever font the machine has.
+#   buttonMutations  CSS that must break the narrow buttons for the named reason.
+uses:
+  - {name: join, story: in-use-consentdialog--join-static, buttons: 2}
+  - {name: join in progress, story: in-use-consentdialog--join-busy-static, buttons: 2}
+  - {name: leave, story: in-use-consentdialog--leave-static, buttons: 2}
+  - {name: share transcripts, story: in-use-consentdialog--contribute, opener: contribute transcripts, buttons: 2}
+  - {name: the block on its own, story: in-use-consentdialog--summary, buttons: 0}
+layouts:
+  - {name: stacked, widths: [320, 360, 390, 479]}
+  - {name: beside, widths: [480, 768, 1440]}
+mutations:
+  - {name: the text goes back beside its label, layout: stacked, css: '.cns-axes { grid-template-columns: 28px max-content 1fr !important; } .cns-axis-val { grid-column: auto !important; }', expected: is not under its label}
+  - {name: the text is held narrow, layout: stacked, css: '.cns-axis-val { max-inline-size: 70px !important; }', expected: of the row}
+  - {name: the desktop text goes under its label, layout: beside, css: '.cns-axis-val { grid-column: 1 / -1 !important; }', expected: is not beside its label}
+  - {name: each row sets its own columns, layout: beside, css: '.cns-axis { grid-template-columns: 28px max-content 1fr !important; }', expected: start at different edges}
+button: {room: 8, mouseHeight: 36, touchHeight: 44, narrow: '.cns-btn { max-width: 9rem !important; }'}
+buttonMutations:
+  - {name: a button keeps the height of one line, css: '.cns-btn { height: var(--control-h) !important; padding-block: 0 !important; line-height: 1 !important; }', expected: above its words}
+  - {name: a button on one line grows, css: '.cns-btn { padding-block: 20px !important; }', expected: is on one line and}
