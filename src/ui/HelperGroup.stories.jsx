@@ -1,4 +1,8 @@
 import HelperGroupsDemo from '../mockups/inuse/HelperGroupsDemo.jsx'
+import { closed } from './closed-value.js'
+import HelperGroup, { HelperGroupListItem, HelperThreadRow } from './HelperGroup.jsx'
+import { ColumnAlign } from './table/column-align.js'
+import { TranscriptLibraryTable } from './TranscriptLibraryTable.jsx'
 import { expect, userEvent, within, waitFor } from 'storybook/test'
 
 export default {
@@ -199,4 +203,49 @@ export const DisplayOnly = {
     await waitFor(() => expect(canvasElement.querySelector('.helper-tree-rail')).toHaveAttribute('data-anchor-count', '0'))
     await expect(canvasElement.querySelector('.helper-tree-rail__path')).toBeNull()
   },
+}
+
+/* ---- the rows in a table, as an app lists them ---- */
+const NOTHING = closed('none', 'none')
+const THREADS = {
+  P1: { title: 'Skip watering zones that already got rain, and say why in the daily report', inputSubmissionCount: 140, turnCount: 512 },
+  G1: { title: 'Read the rain gauge history for the last two weeks and list each day whose reading is missing or looks wrong', inputSubmissionCount: 6, turnCount: 17 },
+  P2: { title: 'hello?', inputSubmissionCount: 1, turnCount: 1 },
+  P3: { title: 'Work out why the nightly export of the watering history takes four minutes on a small garden, write down every query it runs with its time, then change the slowest one so that it reads each zone once, and check the result against last week before touching the schedule or the numbers shown on the front page', inputSubmissionCount: 6, turnCount: 20 },
+}
+const thread = (id) => <HelperThreadRow id={id} href={`#${id}`} {...THREADS[id]} />
+/* a host without a route opens the thread itself, so the title is a button */
+const openedByHost = (id) => <HelperThreadRow id={id} onOpen={() => {}} {...THREADS[id]} />
+const TABLE_COLUMNS = [
+  {
+    id: closed('session', 'session'), label: 'session', align: ColumnAlign.Start,
+    render: (row) => row.helper ? (
+      <HelperGroupListItem owner={thread(row.id)}>
+        <HelperGroup groupId={`hg_${row.id}`} memberScope="table" helperThreadCount={1} members={[row.helper]} renderMember={thread} getMemberKey={(id) => id} />
+      </HelperGroupListItem>
+    ) : row.href === false ? openedByHost(row.id) : thread(row.id),
+  },
+  { id: closed('harness', 'harness'), label: 'harness', align: ColumnAlign.Start, render: () => <span style={{ whiteSpace: 'nowrap' }}>claude code</span> },
+  { id: closed('tokens', 'tokens'), label: 'tokens', align: ColumnAlign.End, numeric: true, unit: (row) => (row.tokens ? 'tokens' : null), render: (row) => row.tokens ?? <><span aria-hidden="true">{'\u2014'}</span><span className="sr-only">not recorded</span></> },
+]
+
+/** a title is two lines at most, in a row and in an opened helper thread. `oneLine` puts the other cells under the title where the table is narrow. */
+export const InATable = {
+  args: { oneLine: true },
+  render: ({ oneLine }) => (
+    <TranscriptLibraryTable
+      caption="sessions"
+      oneLine={oneLine}
+      tools={false}
+      rows={[{ id: 'P1', helper: 'G1', tokens: '205,400' }, { id: 'P2' }, { id: 'P3', href: false, tokens: '92,000' }]}
+      rowKey={(row) => row.id}
+      columns={TABLE_COLUMNS}
+      groupBy={NOTHING}
+      groupKeys={() => []}
+      groupLabel={(id) => id}
+      nextGroupKeys={null}
+      continuedGroupKeys={null}
+      page={null}
+    />
+  ),
 }

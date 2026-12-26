@@ -645,6 +645,30 @@
   },
   {
     "project": "dark",
+    "title": "helper-thread-rows.journey.mjs › helper-thread rows: beside a sidebar at 1024"
+  },
+  {
+    "project": "dark",
+    "title": "helper-thread-rows.journey.mjs › helper-thread rows: every column on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "helper-thread-rows.journey.mjs › helper-thread rows: every mutation names a case"
+  },
+  {
+    "project": "dark",
+    "title": "helper-thread-rows.journey.mjs › helper-thread rows: one-line rows beside a sidebar at 1024"
+  },
+  {
+    "project": "dark",
+    "title": "helper-thread-rows.journey.mjs › helper-thread rows: one-line rows beside a sidebar at 768"
+  },
+  {
+    "project": "dark",
+    "title": "helper-thread-rows.journey.mjs › helper-thread rows: one-line rows on a phone"
+  },
+  {
+    "project": "dark",
     "title": "library-pickers.journey.mjs › library pickers: a column that is not shown"
   },
   {
@@ -2594,6 +2618,30 @@
   {
     "project": "light",
     "title": "focus-specimen.journey.mjs › focus specimen mutations light"
+  },
+  {
+    "project": "light",
+    "title": "helper-thread-rows.journey.mjs › helper-thread rows: beside a sidebar at 1024"
+  },
+  {
+    "project": "light",
+    "title": "helper-thread-rows.journey.mjs › helper-thread rows: every column on a phone"
+  },
+  {
+    "project": "light",
+    "title": "helper-thread-rows.journey.mjs › helper-thread rows: every mutation names a case"
+  },
+  {
+    "project": "light",
+    "title": "helper-thread-rows.journey.mjs › helper-thread rows: one-line rows beside a sidebar at 1024"
+  },
+  {
+    "project": "light",
+    "title": "helper-thread-rows.journey.mjs › helper-thread rows: one-line rows beside a sidebar at 768"
+  },
+  {
+    "project": "light",
+    "title": "helper-thread-rows.journey.mjs › helper-thread rows: one-line rows on a phone"
   },
   {
     "project": "light",

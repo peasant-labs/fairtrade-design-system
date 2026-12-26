@@ -1,0 +1,12 @@
+# Required-NAME manifest for helper-thread-rows.yaml: deletion protection.
+requiredCaseNames:
+  - beside a sidebar at 1024
+  - one-line rows beside a sidebar at 1024
+  - one-line rows beside a sidebar at 768
+  - one-line rows on a phone
+  - every column on a phone
+requiredMutationNames:
+  - a title keeps to one line in a table with columns
+  - a title is cut on a phone
+  - a long title fills its row
+  - hidden words widen the page
