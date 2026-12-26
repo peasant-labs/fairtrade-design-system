@@ -1577,6 +1577,10 @@
   },
   {
     "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when search opens and closes with the selected turn out of view"
+  },
+  {
+    "project": "dark",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the card folds and opens"
   },
   {
@@ -3610,6 +3614,10 @@
   {
     "project": "light",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when search opens and closes on the reading line"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when search opens and closes with the selected turn out of view"
   },
   {
     "project": "light",

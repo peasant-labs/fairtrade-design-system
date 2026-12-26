@@ -35,8 +35,12 @@ closed: {viewport: phone, height: 56, scale: 200, show: show overview, hide: hid
 #   search-anchored  the same steps with the first turn past the card on the reading line
 #               (`scroll: reading`), where the reader anchor has a character to hold: the text must keep
 #               its place in the viewer, so the card hold's own scroll must not release that anchor.
+#               `scroll: selected-away` selects a turn with j and scrolls until it is out of view, as the
+#               phone's own "find on page" can. The reader anchor holds a place in the selected turn, so
+#               there it has nothing to hold and the card hold alone keeps the text in the scroller.
 #   open-scroll from the top, open the card and scroll past it 0 to 3 frames later, while the card
-#               still grows: the turn the reader landed on stays where it is.
+#               still grows: the turn the reader landed on stays where it is. A last step makes the open
+#               card taller and scrolls in one task, so the page always hears of the scroll first.
 #   tab-return  (above) also passes with the restore's card term removed: an uncontrolled viewer
 #               saves its reading place when it leaves the full trace, so the card's space is the same
 #               when it comes back. The term matters only on a host-controlled tab change.
@@ -45,6 +49,7 @@ holds:
   - {name: the card folds and opens, action: fold, scroll: past, tolerance: 2}
   - {name: the card folds and the reader leaves the full trace, action: tab-return, scroll: past, tolerance: 2, away: highlights, back: trace}
   - {name: search opens and closes, action: search, scroll: past, tolerance: 2}
+  - {name: search opens and closes with the selected turn out of view, action: search, scroll: selected-away, tolerance: 2}
   - {name: the reader scrolls while the card opens, action: open-scroll, scroll: past, tolerance: 2}
   - {name: search opens and closes on the reading line, action: search-anchored, scroll: reading, tolerance: 2}
 # Mutations run at `mutationViewport`. Each changes the measured page and must make the gate report
