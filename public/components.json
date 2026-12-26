@@ -1998,6 +1998,7 @@
         "CompleteList",
         "SavedView",
         "SavedViewCollapsed",
+        "ManyColumns",
         "Empty",
         "Narrow"
       ]

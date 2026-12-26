@@ -1511,9 +1511,13 @@
     background: var(--surface-elev);
     border: var(--bd-strong);
     box-shadow: var(--overlay-shadow);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
+  .libt-pick-panel[data-side="top"] { top: auto; bottom: calc(100% + var(--sp-1)); }
   .libt-pick-row {
     display: flex;
+    flex: none;
     align-items: center;
     gap: var(--sp-2);
     box-sizing: border-box;
@@ -1524,9 +1528,6 @@
     cursor: pointer;
   }
   .libt-pick-row:hover { background: var(--surface-hover); color: var(--ink); }
-  .libt-pick-box { width: var(--ic-md); height: var(--ic-md); flex: none; accent-color: var(--amber); margin: 0; }
-  .libt-pick-box:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-  .libt-pick-box:disabled { cursor: default; }
   .libt-pick-label { min-width: 0; overflow-wrap: anywhere; }
   .libt-pick-note { margin-inline-start: auto; color: var(--ink-3); font-size: var(--fs-label); }
   .libt-continues > td {
