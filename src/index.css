@@ -2472,7 +2472,8 @@
   /* the first phase sits snug under the trace head: the stream's own top padding
      already separates it, so drop this phase's leading margin to remove the
      doubled gap. spacing between later phases is untouched. */
-  .txn-stream > div:first-child .txn-phase { margin-top: 0; }
+  /* the first div of turns, whether or not the overview card (a section) stands before it */
+  .txn-stream > div:first-of-type:not(.txn-stream-prelude) .txn-phase { margin-top: 0; }
   .txn-stream > .txn-stream-prelude + div .txn-phase { margin-top: 0; }
 
   /* task boundary chip */
@@ -4995,10 +4996,11 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
 .txn-overview { flex: none; position: relative; display: grid; gap: var(--sp-5); padding: var(--sp-5) var(--sp-4); border-block-end: var(--bd-strong); container: txn-overview / inline-size; }
 .txn-overview-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); padding-block: var(--sp-2); }
 /* a compact viewer: the overview is the first card in the transcript's scroller, so it scrolls past
-   with the turns. A card's edge and inset, not a band's rule across the page. */
+   with the turns. A card's edge and inset, not a band's rule across the page. It takes the .card
+   look (--card-pad, --bd-strong, --surface) without the .card class: .card is a flex column with its
+   own gap and a hover transition, and the overview keeps its own grid and is not one target. */
 .txn-overview-card { padding: var(--card-pad); border: var(--bd-strong); background: var(--surface); margin-block-end: var(--sp-4); }
 .txn-overview-card.txn-overview-line { padding-block: var(--sp-2); }
-.txn-stream > .txn-overview-card + div .txn-phase { margin-top: 0; }
 .txn-ov-label { display: flex; align-items: center; gap: var(--sp-3); margin: 0; font: var(--fs-label)/var(--lh-mono) var(--font-mono); letter-spacing: 0; color: var(--ink-3); }
 .txn-ov-lead, .txn-ov-tables { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-5) var(--sp-7); align-items: start; }
 .txn-ov-lead { padding-inline-end: var(--sp-8); }
