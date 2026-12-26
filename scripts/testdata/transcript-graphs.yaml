@@ -122,7 +122,30 @@ labels:
   - {name: rows of tools that all hand over to each other, graph: tools, widths: [900, 1400], runs: [[Read, Edit, Grep, Glob, Write, Task], [Task, Read, Write, Edit, Task, Grep, Write, Glob], [Glob!, Read, Glob, Task!, Edit, Read!, Task]], paths: 16}
   - {name: four digit prompts, graph: matrix, widths: [396, 900, 1400], prompts: 1180}
 # The graphs in the viewer. `whole` is the state of the host's read of the full session.
+# `place` is what the bar calls the graphs; null means the bar has no such place. `bar` is every place
+# in the bar, and `end` the one that the End key opens. A viewer told to open the graphs (`viewMode`)
+# and with nothing to draw opens the transcript.
 graphs:
+  - name: a host with nothing to draw has no graphs place, and a saved view of them opens the transcript
+    props: {showGraphs: false, viewMode: graph}
+    place: null
+    bar: [full trace, highlights, diffs]
+    end: diffs
+    steps:
+      - {tabs: [], drawn: false, list: true}
+  - name: a host with only the overview has it as a place of its own
+    props: {showGraphs: false, showOverview: true}
+    place: overview
+    bar: [full trace, overview, highlights, diffs]
+    end: diffs
+    steps:
+      - {tabs: [], drawn: false, ask: 'how did this session go?', shows: [how it ended, files edited most, commands run]}
+  - name: a host with the overview and its own graph has both, and no drawing it did not ask for
+    props: {showGraphs: false, showOverview: true}
+    hostGraph: true
+    steps:
+      - {tabs: [overview, flow], drawn: false, shows: [how it ended]}
+      - {tab: flow, drawn: false, host: true}
   - name: a host that does not ask for them keeps its own graph
     props: {showGraphs: false}
     hostGraph: true

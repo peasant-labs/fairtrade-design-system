@@ -183,7 +183,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const tools = toolsTurn?.toolCalls ?? []
   if (tools.length !== 2) throw new Error(`${FIXTURE}: turn 1 must cook with a bash call and an edit call, received ${tools.length}`)
 
-  const baseProps = { viewModel: vm, capabilities: CAPABILITIES, presentation: 'ledger' }
+  const baseProps = { viewModel: vm, capabilities: CAPABILITIES, presentation: 'ledger', graphSlot: () => null }
   const mountViewer = (props = {}) => mount(React.createElement(TranscriptViewer, { ...baseProps, ...props }))
   const railState = (container) => ({
     outline: !!container.querySelector('.txn-rail-left:not([hidden])'),

@@ -11,7 +11,7 @@
 #   strip   the closed filters strip says how many filters are on, in an upright figure inside the strip.
 #   labels  no line of the effort graph is seen through a name or a time.
 cases:
-  - {name: the zen switch keeps one place, kind: zen, query: transcript=positioned&read=short, width: 1440, tabs: [highlights, full trace, diffs, files, annotations, graph]}
+  - {name: the zen switch keeps one place, kind: zen, query: transcript=positioned&read=short, width: 1440, tabs: [highlights, full trace, diffs, files, annotations]}
   - {name: the zen switch keeps one place in a long session, kind: zen, query: transcript=ledger-long, width: 1280, tabs: [highlights, full trace, diffs, files, annotations, graphs]}
   - {name: a file opens at its diff, kind: click, query: transcript=ledger-long, width: 1440, tab: files, row: last edited, opens: diffs}
   - {name: a failed command opens at its turn, kind: click, query: transcript=positioned&read=short, width: 1440, tab: highlights, row: Bash failed, opens: full trace, turn: turn-9}

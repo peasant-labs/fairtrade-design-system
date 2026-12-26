@@ -104,19 +104,20 @@ function PickedTurns({ topic, onRead, onClear }) {
  * @param {import('react').ReactNode} [props.flow]      the host's own graph; its tab is left out without one
  * @param {import('react').ReactNode} [props.note]      says what part of the session is drawn
  * @param {Pick<import('react').ComponentProps<typeof SessionOverview>, 'session' | 'usual' | 'tokens'>} [props.overview]  what the overview needs beside the insight; its tab is left out without it
+ * @param {boolean} [props.drawings]                   default true: the drawings of the session; false leaves the overview and the host's own graph
  * @param {boolean} [props.waiting]                    the whole session is on its way, so nothing is drawn yet
  * @param {'h2' | 'h3' | 'h4' | 'h5' | 'h6'} [props.heading]
  */
-export default function SessionGraphs({ insight, view, onViewChange, picked, onPick, onRead, flow, note, overview, waiting = false, heading: Heading = 'h3' }) {
+export default function SessionGraphs({ insight, view, onViewChange, picked, onPick, onRead, flow, note, overview, drawings = true, waiting = false, heading: Heading = 'h3' }) {
   const id = useId()
   const [ref, width] = useWidth()
   const drawingRef = useRef(null)
   const topics = useMemo(() => sessionTopics(insight), [insight])
   const pick = findTopic(topics, picked)
-  const offered = GRAPH_VIEWS.filter((entry) => (entry !== GraphView.Flow || flow != null) && (entry !== GraphView.Overview || overview !== undefined))
+  const offered = GRAPH_VIEWS.filter((entry) => (entry === GraphView.Flow ? flow != null : entry === GraphView.Overview ? overview !== undefined : drawings))
   const current = offered.find((entry) => entry === graphViewOf(view)) ?? (offered.includes(GraphView.Overview) ? GraphView.Overview : GraphView.OverTime)
   // a view taken from behind the door gets a tab for as long as it is open
-  const views = offered.filter((entry) => IN_VIEW.includes(entry) || entry === current)
+  const views = offered.filter((entry) => !drawings || IN_VIEW.includes(entry) || entry === current)
   const behind = offered.filter((entry) => !views.includes(entry))
 
   // one mark is in the tab order: the picked one, or the first
@@ -164,9 +165,9 @@ export default function SessionGraphs({ insight, view, onViewChange, picked, onP
   return (
     <div className="txn-graphs" data-beside={beside || undefined} style={beside ? { '--txn-gr-side': `${SIDE.width}px` } : undefined}>
       {note}
-      <div className="txn-gr-door"><Menu label="more graphs" align="end" size="sm" items={behind.map((entry) => ({ label: entry.label, onSelect: () => onViewChange(entry.wire) }))} /></div>
+      {behind.length > 0 && <div className="txn-gr-door"><Menu label="more graphs" align="end" size="sm" items={behind.map((entry) => ({ label: entry.label, onSelect: () => onViewChange(entry.wire) }))} /></div>}
       <div className="txn-gr-measure" ref={ref} aria-hidden="true" />
-      <Tabs aria-label="graphs" value={current.wire} onChange={onViewChange} tabs={views.map((entry) => ({ id: entry.wire, label: entry.label, content: entry === current ? content : null }))} />
+      {views.length === 1 && !drawings ? <div className="tabpanel" role="region" aria-label={current.label} tabIndex={0}>{content}</div> : <Tabs aria-label="graphs" value={current.wire} onChange={onViewChange} tabs={views.map((entry) => ({ id: entry.wire, label: entry.label, content: entry === current ? content : null }))} />}
       {listed && <PickedTurns topic={pick} onRead={onRead} onClear={() => onPick(null, [])} />}
     </div>
   )

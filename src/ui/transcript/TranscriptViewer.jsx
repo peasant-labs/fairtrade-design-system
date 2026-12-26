@@ -6,7 +6,7 @@ import {
   ArrowRight, ChevronRight, ChevronDown, ChevronUp, Coins, ShieldCheck, FileText,
   Search, Pencil, ListTree, LayoutList, SlidersHorizontal, Share2, Users,
   Link as LinkIcon, MoreHorizontal, Download, AlertTriangle,
-  GitCommitHorizontal, Network, Eye,
+  GitCommitHorizontal, Eye,
   Filter as FilterIcon, FileSearch, Sparkles, Flag, Play, RefreshCw, RotateCcw,
   CornerDownRight, Check, X, PanelLeftClose, PanelLeftOpen,
   PanelRightClose, PanelRightOpen, Menu as MenuIcon, StickyNote,
@@ -516,7 +516,12 @@ export default function TranscriptViewer({
   /* ── controllable view state (each works unmanaged via its default) ─────────── */
   const [theme] = useControllable(themeProp, onThemeChange, 'dark')
   const [tab, setTab] = useControllable(activeTabProp, onTabChange, TranscriptTab.Trace)
-  const [viewMode, setViewMode] = useControllable(viewModeProp, onViewModeChange, ViewMode.List)
+  const [askedViewMode, setViewMode] = useControllable(viewModeProp, onViewModeChange, ViewMode.List)
+  /* The graphs are a place only where there is something to draw. A host that gives none has no such
+     place, and a saved or linked view that names it opens the trace. */
+  const ownGraphs = showGraphs || showOverview
+  const hasGraphs = ownGraphs || !!graphSlot
+  const viewMode = hasGraphs ? askedViewMode : ViewMode.List
   const [zen, setZen] = useControllable(zenProp, onZenChange, false)
   /* zen is a ledger reading mode; a host that passes the prop to classic changes nothing. */
   const zenActive = ledger && zen
@@ -547,7 +552,7 @@ export default function TranscriptViewer({
   const shownTabs = TAB_ORDER.filter((id) => (mobile ? id === TranscriptTab.Trace : TABS_IN_VIEW.includes(id)) || id === tab)
   /* On a phone a place from `more` gives the menu its name, so the bar never scrolls and never cuts one. */
   const placeInMore = mobile && tab !== TranscriptTab.Trace ? tab : null
-  const places = shownTabs.flatMap((id) => (id === TranscriptTab.Trace ? [id, GRAPHS_PLACE] : id === placeInMore ? [] : [id]))
+  const places = shownTabs.flatMap((id) => (id === TranscriptTab.Trace ? (hasGraphs ? [id, GRAPHS_PLACE] : [id]) : id === placeInMore ? [] : [id]))
   const place = tab === TranscriptTab.Trace && viewMode === ViewMode.Graph ? GRAPHS_PLACE : tab
   const [mobileToolsOpen, setMobileToolsOpen] = useState(false)
   const [mobileDrawer, setMobileDrawer] = useState(null)
@@ -1494,7 +1499,7 @@ export default function TranscriptViewer({
   const wholeRead = useMemo(() => (storedCopy && positionedRows ? atServedPositions(storedCopy) : storedCopy), [storedCopy, positionedRows])
   const partial = segmentMode && !scope?.complete && !wholeRead
   const graphOpen = tab === TranscriptTab.Trace && viewMode === ViewMode.Graph && !searchOpen
-  const graphsShown = showGraphs && graphOpen
+  const graphsShown = ownGraphs && graphOpen
   const insightNeeded = graphsShown || (onList && (searchOpen || (mobile && showOverview)))
   const insight = useMemo(
     () => (insightNeeded ? sessionInsight(wholeRead ?? railViewModel) : null),
@@ -2305,6 +2310,8 @@ export default function TranscriptViewer({
     </div>
     {count === 0 && <p className="txn-list-empty">{empty}{listScope || ' in this session'}.</p>}
   </>)
+  // named after what is behind it: the one view a host gives, or `graphs` where there are more
+  const graphsName = showGraphs || (showOverview && graphSlot) ? 'graphs' : showOverview ? 'overview' : 'graph'
   const tabStrip = (
     <div className="tabs txn-tabs" role="tablist" aria-label="session views" onKeyDown={onTabKey} onFocusCapture={event => revealTab(event.target)}>
       {places.map((id, at) => {
@@ -2331,7 +2338,7 @@ export default function TranscriptViewer({
             }}
             onClick={() => selectPlace(id)}
           >
-            {id === GRAPHS_PLACE ? (showGraphs ? 'graphs' : 'graph') : mobile && id === TranscriptTab.Trace ? 'trace' : TAB_LABEL[id]}{count !== null && <>{' '}<span className="cnt tnum">{count}</span></>}
+            {id === GRAPHS_PLACE ? graphsName : mobile && id === TranscriptTab.Trace ? 'trace' : TAB_LABEL[id]}{count !== null && <>{' '}<span className="cnt tnum">{count}</span></>}
           </button>
         )
       })}
@@ -2584,7 +2591,7 @@ export default function TranscriptViewer({
 
               {viewMode === ViewMode.Graph ? (
                 <div className="txn-graphslot">
-                  {showGraphs
+                  {ownGraphs
                     ? insight && (
                       <SessionGraphs
                         insight={insight}
@@ -2595,14 +2602,13 @@ export default function TranscriptViewer({
                         onRead={(turn) => { forgetTraceReadingPosition(); jumpTo(turn, { switchTab: false }) }}
                         flow={graphSlot?.({ viewModel: wholeRead ?? vm, activeTurn, onSelectTurn: (idx) => setActiveTurn(idx) })}
                         waiting={graphsWait}
+                        drawings={showGraphs}
                         overview={showOverview ? { session, usual, tokens: tokensShown } : undefined}
-                        note={partialRead && <WholeDocumentNote lead={graphsWait ? 'the graphs draw the whole session.' : 'this draws the loaded turns only.'} {...partialRead} />}
+                        note={partialRead && <WholeDocumentNote lead={graphsWait ? (showGraphs ? 'the graphs draw the whole session.' : 'the overview covers the whole session.') : showGraphs ? 'this draws the loaded turns only.' : 'this covers the loaded turns only.'} {...partialRead} />}
                         heading={PhaseHeading}
                       />
                     )
-                    : graphSlot
-                    ? graphSlot({ viewModel: vm, activeTurn, onSelectTurn: (idx) => setActiveTurn(idx) })
-                    : <div className="empty"><div className="ring"><Network size={20} aria-hidden="true" /></div><EmptyHeading>no graph engine</EmptyHeading><p>pass a <code>graphSlot</code> render-prop to plug a trajectory graph.</p></div>}
+                    : graphSlot?.({ viewModel: vm, activeTurn, onSelectTurn: (idx) => setActiveTurn(idx) })}
                 </div>
               ) : (
                 <div className="txn-streamwrap">

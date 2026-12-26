@@ -165,7 +165,7 @@ export const Presentation = Object.freeze({ Classic: 'classic', Ledger: 'ledger'
  * @property {ViewerCapabilities} capabilities                          REQUIRED — no default
  * @property {ViewerCallbacks} [callbacks]
  * @property {Theme} [theme]                                            optional; defaults to 'dark'
- * @property {(ctx: GraphSlotContext) => unknown} [graphSlot]          render-prop for the graph engine
+ * @property {(ctx: GraphSlotContext) => unknown} [graphSlot]          render-prop for the graph engine. Without it, `showGraphs` and `showOverview` there is no graphs place, and `viewMode: 'graph'` opens the trace
  * @property {TranscriptTab} [activeTab]
  * @property {(tab: TranscriptTab) => void} [onTabChange]
  * @property {ViewMode} [viewMode]

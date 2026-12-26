@@ -195,6 +195,7 @@ try {
             filterIndex: { toolGroupCounts: { edits: 0, bash: 0, read: 0, search: 0, fetch: 0, tasks: 0, other: 0 }, annotationsByTurn: {}, tags: [], tagCounts: {}, totalTurns: turns.length },
           },
           capabilities: {},
+          graphSlot: () => null,
           initialPosition: { kind: 'top' },
         })))
         await Promise.resolve()

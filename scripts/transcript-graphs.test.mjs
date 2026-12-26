@@ -151,7 +151,18 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       if (node) await mounted.act(() => click(window, node))
       await mounted.settle(20)
     }
-    await openView(window, mounted, row.place ?? 'graphs')
+    if (row.bar) {
+      const places = () => all('.txn-foot-tabs [role="tab"]')
+      const nameOf = (node) => node && [...node.childNodes].filter((child) => !child.classList?.contains('cnt')).map((child) => child.textContent).join('').trim()
+      same(`${row.name}: the places in the bar`, places().map(nameOf), row.bar)
+      const chosen = () => places().find((node) => node.getAttribute('aria-selected') === 'true')
+      const key = async (name) => { await mounted.act(() => places()[0].dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }))); await mounted.settle(20) }
+      await key('End')
+      same(`${row.name}: the End key opens`, nameOf(chosen()), row.end)
+      await key('Home')
+      same(`${row.name}: the Home key opens`, nameOf(chosen()), row.bar[0])
+    }
+    if (row.place !== null) await openView(window, mounted, row.place ?? 'graphs')
     await mounted.settle(20)
     for (const [index, step] of row.steps.entries()) {
       const name = `${row.name}: step ${index + 1}`

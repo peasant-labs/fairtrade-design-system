@@ -35,7 +35,7 @@ overview:
 # and back: it is as they left it.
 keeps:
   - {name: a card nobody opened stays closed, presses: 0, away: [highlights], open: false}
-  - {name: an opened card stays open in other tabs, presses: 1, away: [highlights, diffs, graph], open: true}
+  - {name: an opened card stays open in other tabs, presses: 1, away: [highlights, diffs, overview], open: true}
   - {name: a card that was closed again stays closed, presses: 2, away: [files], open: false}
 
 # Each step presses or types, then states what the reader sees. count is the figure beside the field.
