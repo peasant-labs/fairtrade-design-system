@@ -34,5 +34,7 @@
 @import "./ui/ToolRenderers.css";
 @import "./ui/Tour.css";
 @import "./ui/TranscriptMarkers.css";
+@import "./ui/TranscriptRowTitle.css";
 @import "./ui/Treemap.css";
+@import "./ui/ViewMenu.css";
 @import "./ui/VisibilityControl.css";

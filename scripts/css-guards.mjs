@@ -8,12 +8,14 @@
 //              each surface namespace that ships its own sheet (graph.css, analytics.css)
 //              is declared in exactly that source sheet, and the rules that once diverged
 //              between two copies are declared once.
+//   bundling   (run by scripts/css-token-lint.mjs on the source sheets)
+//              every sheet a component imports is in a bundle an app loads.
 //
 // Both are pure over text so scripts/css-guards.test.mjs can plant a mutation in the real
 // bytes and watch the same code fail.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { ROOT, walkCss, isStyleRule, shippedSourceSheets, loadStrictYaml, assertExactNames } from './css-source.mjs'
+import { ROOT, walkCss, isStyleRule, shippedSourceSheets, collectSheets, loadStrictYaml, assertExactNames } from './css-source.mjs'
 import { ALL_SURFACE_NAMESPACES, ANALYTICS_NAMESPACES, GRAPH_NAMESPACES, findForeignNamespaces } from './surface-namespaces.mjs'
 
 export const GUARDS_FIXTURE = 'scripts/testdata/css-guards.yaml'
@@ -42,6 +44,7 @@ export function loadGuardSpec() {
   assertExactNames(ownership.owners.map((o) => o.namespace), [...GRAPH_NAMESPACES, ...ANALYTICS_NAMESPACES], `${GUARDS_FIXTURE} ownership.owners`)
   assertExactNames(ownership.owners.map((o) => o.namespace), manifest.requiredOwnerNamespaces, `${GUARDS_FIXTURE} ownership.owners (manifest)`)
   assertExactNames(ownership.singleSourcedRules.map((r) => r.name), manifest.requiredSingleSourcedRuleNames, `${GUARDS_FIXTURE} ownership.singleSourcedRules`)
+  assertExactNames(spec.bundling.notShipped.map((s) => s.sheet), manifest.requiredNotShippedSheets, `${GUARDS_FIXTURE} bundling.notShipped`)
   assertExactNames(spec.iconSizeLiterals.exemptElements.map((e) => e.element), manifest.requiredIconSizeExemptElements, `${GUARDS_FIXTURE} iconSizeLiterals.exemptElements`)
   return { spec, manifest }
 }
@@ -107,6 +110,27 @@ export function checkSourceOwnership(overrides = {}, spec = loadGuardSpec().spec
   for (const { name, selector, sheet } of singleSourcedRules) {
     const n = (blocksOf.get(sheet) ?? []).filter((b) => b.prelude === selector && !b.context.some((c) => c.startsWith('@media'))).length
     if (n !== 1) problems.push(`${sheet} declares the ${name} rule \`${selector}\` ${n} times outside media queries; it must be declared exactly once`)
+  }
+  return problems
+}
+
+/**
+ * A component's `import './x.css'` styles it in Storybook only: the library build drops that
+ * CSS and ships the bundles. A sheet no bundle imports therefore reaches no app, and the
+ * component renders there without its styles.
+ *
+ * @param {Record<string, string>} [overrides]  source path → replacement text (for mutation tests)
+ * @returns {string[]} problems
+ */
+export function checkSheetsBundled(overrides = {}, spec = loadGuardSpec().spec) {
+  const known = new Set(spec.bundling.notShipped.map((s) => s.sheet))
+  const { bundled, imported } = collectSheets(overrides)
+  const problems = []
+  for (const [sheet, files] of imported) {
+    if (!bundled.has(sheet) && !known.has(sheet)) problems.push(`${sheet} is imported by ${files[0]} but by no bundle, so the component has no styles in an app; add it to src/lib-components.css or to its surface's bundle`)
+  }
+  for (const sheet of known) {
+    if (!imported.has(sheet) || bundled.has(sheet)) problems.push(`${GUARDS_FIXTURE} lists ${sheet} as not shipped, but it ships or is gone; remove the entry`)
   }
   return problems
 }

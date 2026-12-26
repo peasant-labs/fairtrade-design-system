@@ -82,6 +82,7 @@ const props = {
   },
   oneLine: true,
   tools: false,
+  rowDepth: (row) => (row.turns > 1 ? 0 : 1),
   rowMore: (row) => (row.turns > 1 ? row.title : null),
   onPageSizeChange: (next) => {
     /** @type {import('@peasant-labs/schema').PageSize} */

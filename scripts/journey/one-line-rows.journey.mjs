@@ -36,10 +36,18 @@ async function rowFailures({ page, row }) {
     const scroller = document.querySelector('.tbl-scroll')
     return {
       page: document.documentElement.scrollWidth, sideways: scroller.scrollWidth - scroller.clientWidth,
+      heads: [...document.querySelectorAll('thead .tbl-th')].slice(1).map((cell) => {
+        const text = document.createRange()
+        text.selectNodeContents(cell)
+        return { text: cell.textContent, slack: text.getBoundingClientRect().left - cell.getBoundingClientRect().left - parseFloat(getComputedStyle(cell).paddingInlineStart) }
+      }),
       rows: [...document.querySelectorAll('.libt-row')].map((line) => {
         const title = line.querySelector('.trow-title'), state = line.querySelector('.pub-state-text')
         const figures = [...line.querySelectorAll('.tbl-td')].slice(1).filter((cell) => cell.getClientRects().length)
         return {
+          mark: line.querySelector('.trow-mark').getBoundingClientRect().left,
+          more: line.nextElementSibling?.matches('.libt-more') ? (() => { const text = document.createRange(); text.selectNodeContents(line.nextElementSibling.querySelector('td')); return text.getBoundingClientRect().left })() : null,
+          slack: figures.map((cell) => cell.querySelector('.tnum') && cell.querySelector('.tnum').getBoundingClientRect().left - cell.getBoundingClientRect().left - parseFloat(getComputedStyle(cell).paddingInlineStart)),
           name: title.textContent, titleLine: baseline(title.querySelector('a')), title: title.getBoundingClientRect().toJSON(),
           state: state && { line: baseline(state), top: state.getBoundingClientRect().top },
           figures: figures.map((cell) => ({ text: cell.innerText.trim(), line: baseline(cell.querySelector('.tnum') ?? cell), left: cell.getBoundingClientRect().left, top: cell.getBoundingClientRect().top })),
@@ -50,6 +58,13 @@ async function rowFailures({ page, row }) {
   const wrong = []
   if (seen.page > row.viewport.width) wrong.push(`the page is ${seen.page}px wide in a ${row.viewport.width}px window`)
   if (seen.sideways > 0) wrong.push(`the table scrolls sideways by ${seen.sideways}px`)
+  const nested = seen.rows.find((line) => line.name.startsWith(fixture.nested.row)), under = seen.rows.find((line) => line.name.startsWith(fixture.nested.under))
+  if (Math.abs(nested.mark - under.title.left) > 1) wrong.push(`a nested row's mark is at ${nested.mark}, the title above it at ${under.title.left}`)
+  for (const line of seen.rows) if (line.more !== null && Math.abs(line.more - line.title.left) > 1) wrong.push(`${line.name}: what belongs to it starts at ${line.more}, its title at ${line.title.left}`)
+  if (!row.narrow) for (const [index, head] of seen.heads.entries()) {
+    const spare = Math.min(head.slack, ...seen.rows.map((line) => line.slack[index]))
+    if (spare > 1) wrong.push(`the ${head.text} column is ${spare}px wider than what it holds`)
+  }
   for (const line of seen.rows) {
     if (!row.narrow) {
       const others = [...(line.state ? [{ text: 'the state', line: line.state.line }] : []), ...line.figures]
@@ -73,10 +88,10 @@ async function menuFailures({ page, row }) {
   const box = await panel.boundingBox()
   if (box.x < INSET - 1 || box.x + box.width > row.viewport.width - INSET + 1) wrong.push(`the panel runs from ${box.x} to ${box.x + box.width} across a ${row.viewport.width}px window`)
   if (box.y + box.height > row.viewport.height - INSET + 1) wrong.push(`the panel ends at ${box.y + box.height} in a ${row.viewport.height}px window`)
-  const name = panel.getByText(fixture.project, { exact: true })
+  const name = panel.getByText(fixture.project.name, { exact: true })
   // innerText is the text as drawn, after the menu's own lowercase
   const drawn = await name.evaluate((node) => node.innerText)
-  if (drawn !== fixture.project) wrong.push(`a project's name is drawn ${drawn}`)
+  if (drawn !== fixture.project.name) wrong.push(`a project's name is drawn ${drawn}`)
   return wrong
 }
 
@@ -102,9 +117,9 @@ for (const row of fixture.menuCases) {
     const column = page.getByRole('checkbox', { name: fixture.column.label })
     await column.check()
     await expect(page.locator('.libt-row').first()).toContainText(fixture.column.reader)
-    await page.getByRole('checkbox', { name: fixture.project }).uncheck()
+    await page.getByRole('checkbox', { name: fixture.project.name }).uncheck()
     await expect(page.getByRole('button', { name: fixture.button.narrowed })).toHaveAttribute('aria-expanded', 'true')
-    await expect(page.locator('.libt-row')).toHaveCount(3)
+    await expect(page.locator('.libt-row')).toHaveCount(fixture.project.rowsWithout)
     await column.press('Escape')
     await expect(page.locator('.vmenu .libt-pick-panel')).toHaveCount(0)
     await expect(page.getByRole('button', { name: fixture.button.narrowed })).toBeFocused()

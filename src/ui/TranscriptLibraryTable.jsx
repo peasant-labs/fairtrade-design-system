@@ -93,9 +93,20 @@ export { groupPageRows, groupKeysFor } from './groupPageRows.js'
  * @property {(size: import('@peasant-labs/schema').PageSize) => void} [onPageSizeChange]
  * @property {import('react').ReactNode} [emptyState]
  * @property {boolean} [oneLine] each row is one line: every cell sits on the title's own line, and a table too narrow for its columns puts the other cells on one line under the title.
+ * @property {(row: Row) => number} [rowDepth] with `oneLine`, how many rows a row is under: 1 for a session another row's session started. The row, its figures and what belongs to it move in by that many marks.
  * @property {(row: Row) => import('react').ReactNode} [rowMore] what belongs to a row but not on its line, such as its helper threads. It draws under the row, across every column. Nothing draws for null or undefined.
  * @property {boolean} [tools] false when the host offers the grouping and the columns itself, in a `ViewMenu`; the table then draws no pickers and still reports a group the reader closes.
  */
+
+/**
+ * How far in a row is, for the one-line rules in index.css.
+ *
+ * @param {number} depth
+ * @returns {import('react').CSSProperties | undefined}
+ */
+function depthStyle(depth) {
+  return depth > 0 ? /** @type {import('react').CSSProperties} */ ({ '--libt-depth': depth }) : undefined
+}
 
 /** The role a table part states, or nothing where the browser's own is enough. @typedef {(name: string) => string | undefined} TableRole */
 
@@ -150,6 +161,7 @@ export function TranscriptLibraryTable({
   onPageChange,
   onPageSizeChange,
   oneLine = false,
+  rowDepth,
   rowMore,
   tools = true,
 }) {
@@ -274,8 +286,9 @@ export function TranscriptLibraryTable({
                     {expanded && group.rows.map((row) => {
                       const key = readRowKey(rowKey, row)
                       const more = typeof rowMore === 'function' ? rowMore(row) : null
+                      const depth = typeof rowDepth === 'function' ? depthStyle(rowDepth(row)) : undefined
                       const line = (
-                        <tr key={`${group.id}::${key}`} role={role('row')} className={hasNote(more) ? 'libt-row libt-row-has-more' : 'libt-row'} data-row-kind="row" data-row-key={key}>
+                        <tr key={`${group.id}::${key}`} role={role('row')} style={depth} className={hasNote(more) ? 'libt-row libt-row-has-more' : 'libt-row'} data-row-kind="row" data-row-key={key}>
                           {shownColumns.map((column) => {
                             const align = dataTableAlign(column)
                             const content = column.render(row)
@@ -295,7 +308,7 @@ export function TranscriptLibraryTable({
                       return (
                         <Fragment key={`${group.id}::${key}`}>
                           {line}
-                          <tr role={role('row')} className="libt-more" data-row-kind="more">
+                          <tr role={role('row')} style={depth} className="libt-more" data-row-kind="more">
                             <td role={role('cell')} colSpan={columnCount}>{more}</td>
                           </tr>
                         </Fragment>

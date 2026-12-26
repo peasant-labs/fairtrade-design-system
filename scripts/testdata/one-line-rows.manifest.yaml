@@ -14,6 +14,9 @@ requiredMutationNames:
   - the state stays beside a title on a phone
   - the figures lose their words
   - a figure with nothing to say stays
+  - the figures spread across the row
+  - a nested row loses its place
+  - what belongs to a nested row stays behind
   - the figures start under the mark
   - the menu runs past the window
   - a project's name loses its case

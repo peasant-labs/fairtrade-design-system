@@ -188,7 +188,8 @@ const LINE_COLUMNS = [
 const LINE_ROWS = [
   { id: 'l-01', harness: 'claude-code', title: 'hello?', state: 'published', project: 'orchard', readers: ['Acme Platform'], turns: 1, duration: null, when: '4h ago' },
   { id: 'l-02', harness: 'claude-code', title: 'what does due() do?', state: 'waits-approval', project: 'orchard', readers: [], turns: 2, duration: 'under 1m', when: '4h ago' },
-  { id: 'l-03', harness: 'codex', title: 'Skip watering zones that already got rain, and say why in the daily report', project: 'orchard', readers: ['Acme Platform', 'ML Reading Group'], turns: 17, duration: '14m', when: '8h ago', started: 3 },
+  { id: 'l-03', harness: 'codex', title: 'Skip watering zones that already got rain, and say why in the daily report', project: 'orchard', readers: ['Acme Platform', 'ML Reading Group'], turns: 17, duration: '14m', when: '8h ago', note: '3 helper threads' },
+  { id: 'l-06', harness: 'codex', title: 'Read the rain gauge history', project: 'orchard', readers: [], turns: 6, duration: '2m', when: '8h ago', depth: 1, note: 'teammate rain, irrigation' },
   { id: 'l-04', harness: 'a-harness-from-the-future', title: 'Add a dry run to the scheduler', project: 'Tide-Tables', readers: [], turns: 512, duration: '19h 16m', when: '1d ago' },
   { id: 'l-05', harness: 'gemini-cli', title: 'Explain how the retry queue decides to give up, and write that down in the operations handbook next to the alert it raises', state: 'new-turns', project: 'Tide-Tables', readers: ['Acme Platform'], turns: 21, duration: '51m', when: '3d ago' },
 ]
@@ -218,7 +219,8 @@ function OneLineExample(args) {
         tools={false}
         rows={LINE_ROWS.filter((row) => projects.includes(row.project))}
         columns={LINE_COLUMNS}
-        rowMore={(row) => (row.started ? <span className="mono">{row.started} helper threads</span> : null)}
+        rowDepth={(row) => row.depth ?? 0}
+        rowMore={(row) => (row.note ? <span className="mono">{row.note}</span> : null)}
         groupBy={groupBy}
         groupByOptions={GROUP_BY_OPTIONS}
         groupKeys={(row) => (groupBy === GroupBy.Project ? [row.project] : [])}

@@ -91,6 +91,13 @@ ownership:
       selector: .gmp-hunk-link
       sheet: src/lib-graph.css
 
+# Sheets a component imports that no shipped bundle carries. Each one is a component without
+# styles in an app, so this list only gets shorter.
+bundling:
+  notShipped:
+    - sheet: src/ui/graph/timelinePrimitives.css
+      reason: no app mounts the timeline primitives yet
+
 # JSX elements whose numeric size prop is not an icon size (checkIconSizeLiterals).
 iconSizeLiterals:
   exemptElements:
