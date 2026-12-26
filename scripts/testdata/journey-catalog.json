@@ -225,6 +225,38 @@
   },
   {
     "project": "dark",
+    "title": "consent-summary.journey.mjs › consent summary: join, beside"
+  },
+  {
+    "project": "dark",
+    "title": "consent-summary.journey.mjs › consent summary: join, stacked"
+  },
+  {
+    "project": "dark",
+    "title": "consent-summary.journey.mjs › consent summary: leave, beside"
+  },
+  {
+    "project": "dark",
+    "title": "consent-summary.journey.mjs › consent summary: leave, stacked"
+  },
+  {
+    "project": "dark",
+    "title": "consent-summary.journey.mjs › consent summary: share transcripts, beside"
+  },
+  {
+    "project": "dark",
+    "title": "consent-summary.journey.mjs › consent summary: share transcripts, stacked"
+  },
+  {
+    "project": "dark",
+    "title": "consent-summary.journey.mjs › consent summary: the block on its own, beside"
+  },
+  {
+    "project": "dark",
+    "title": "consent-summary.journey.mjs › consent summary: the block on its own, stacked"
+  },
+  {
+    "project": "dark",
     "title": "context-share.journey.mjs › context share dark"
   },
   {
@@ -1894,6 +1926,38 @@
   {
     "project": "light",
     "title": "command-block.journey.mjs › command block a pipe ends the address's last line"
+  },
+  {
+    "project": "light",
+    "title": "consent-summary.journey.mjs › consent summary: join, beside"
+  },
+  {
+    "project": "light",
+    "title": "consent-summary.journey.mjs › consent summary: join, stacked"
+  },
+  {
+    "project": "light",
+    "title": "consent-summary.journey.mjs › consent summary: leave, beside"
+  },
+  {
+    "project": "light",
+    "title": "consent-summary.journey.mjs › consent summary: leave, stacked"
+  },
+  {
+    "project": "light",
+    "title": "consent-summary.journey.mjs › consent summary: share transcripts, beside"
+  },
+  {
+    "project": "light",
+    "title": "consent-summary.journey.mjs › consent summary: share transcripts, stacked"
+  },
+  {
+    "project": "light",
+    "title": "consent-summary.journey.mjs › consent summary: the block on its own, beside"
+  },
+  {
+    "project": "light",
+    "title": "consent-summary.journey.mjs › consent summary: the block on its own, stacked"
   },
   {
     "project": "light",

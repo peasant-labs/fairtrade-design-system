@@ -1,0 +1,19 @@
+# Every use of ConsentSummary, measured in a real layout in both themes by
+# scripts/journey/consent-summary.journey.mjs.
+#   uses       `story` is opened at every width; `opener` is the button that opens its dialog.
+#   layouts    stacked  the label is beside the icon and its text takes the whole row under both.
+#              beside   icon, label and text are side by side, and all texts start at one edge.
+#   mutations  CSS that must break the named layout for the named reason.
+uses:
+  - {name: join, story: in-use-consentdialog--join-static}
+  - {name: leave, story: in-use-consentdialog--leave-static}
+  - {name: share transcripts, story: in-use-consentdialog--contribute, opener: contribute transcripts}
+  - {name: the block on its own, story: in-use-consentdialog--summary}
+layouts:
+  - {name: stacked, widths: [320, 360, 390, 479]}
+  - {name: beside, widths: [480, 768, 1440]}
+mutations:
+  - {name: the text goes back beside its label, layout: stacked, css: '.cns-axes { grid-template-columns: 28px max-content 1fr !important; } .cns-axis-val { grid-column: auto !important; }', expected: is not under its label}
+  - {name: the text is held narrow, layout: stacked, css: '.cns-axis-val { max-inline-size: 70px !important; }', expected: of the row}
+  - {name: the desktop text goes under its label, layout: beside, css: '.cns-axis-val { grid-column: 1 / -1 !important; }', expected: is not beside its label}
+  - {name: each row sets its own columns, layout: beside, css: '.cns-axis { grid-template-columns: 28px max-content 1fr !important; }', expected: start at different edges}

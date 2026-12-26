@@ -1,0 +1,14 @@
+# Required-NAME manifest for consent-summary.yaml: deletion protection.
+requiredUseNames:
+  - join
+  - leave
+  - share transcripts
+  - the block on its own
+requiredLayoutNames:
+  - stacked
+  - beside
+requiredMutationNames:
+  - the text goes back beside its label
+  - the text is held narrow
+  - the desktop text goes under its label
+  - each row sets its own columns
