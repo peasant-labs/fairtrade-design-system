@@ -15,7 +15,7 @@
    carries `// @ts-check` because that program sets `checkJs: false`. */
 
 import { closed } from './closed-value.js'
-import { ColumnAlign, ConsentDialog, Dialog, PublishDialog, TranscriptLibraryTable, TranscriptContinuationState, TranscriptContinuationLabels, TranscriptTail, TranscriptScrollCause, isTranscriptScrollCause, adaptTranscript, historySectionId, parseHistorySectionId } from './index.js'
+import { ViewMenuMany, ViewMenuOne, TranscriptRowTitle, ColumnAlign, ConsentDialog, Dialog, PublishDialog, TranscriptLibraryTable, TranscriptContinuationState, TranscriptContinuationLabels, TranscriptTail, TranscriptScrollCause, isTranscriptScrollCause, adaptTranscript, historySectionId, parseHistorySectionId } from './index.js'
 
 /** @type {string} */
 const earlierSectionId = historySectionId(0)
@@ -140,3 +140,15 @@ const badConsentStyle = { style: { color: 'red' } }
 // @ts-expect-error - panelProps data-* values must be strings
 const badPanelValue = { 'data-count': 1 }
 void [badDialogClass, badPublishHandler, badConsentStyle, badPanelValue]
+
+/* the view menu's parts: one value or a list, typed by the host's own set */
+/** @typedef {'project' | 'none'} HostView */
+/** @type {readonly import('./index.js').ViewOption<HostView>[]} */
+const viewOptions = [{ value: 'project', label: 'project', count: 2, ownCase: true }, { value: 'none', label: 'nothing' }]
+/** @type {HostView} */
+const hostView = 'project'
+ViewMenuOne({ label: 'group by', options: viewOptions, value: hostView, onChange: (/** @type {HostView} */ value) => void value })
+ViewMenuMany({ label: 'columns', options: viewOptions, value: [hostView], onChange: (/** @type {readonly HostView[]} */ values) => void values })
+// @ts-expect-error - a part of many holds a list, never one value
+ViewMenuMany({ label: 'columns', options: viewOptions, value: hostView, onChange: () => {} })
+TranscriptRowTitle({ title: 'sample', harness: 'claude-code' })

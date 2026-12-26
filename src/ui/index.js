@@ -30,6 +30,13 @@ export { DataTableToolbar, DataTablePaginationControls } from './DataTableContro
    grouping helpers visible to the component manifest; the typedef aliases carry the
    generic types a host imports from ./ui. */
 export { TranscriptLibraryTable, groupPageRows, groupKeysFor } from './TranscriptLibraryTable.jsx'
+/* the first cell of a one-line row, and the one menu for how a list is shown */
+export { default as TranscriptRowTitle } from './TranscriptRowTitle.jsx'
+export { default as ViewMenu, ViewMenuOne, ViewMenuMany } from './ViewMenu.jsx'
+/**
+ * @template {string} Value
+ * @typedef {import('./ViewMenu.jsx').ViewOption<Value>} ViewOption
+ */
 /**
  * @template {import('./closed-value.js').ClosedValue<string, string>} GroupBy
  * @template {import('./closed-value.js').ClosedValue<string, string>} ColumnId

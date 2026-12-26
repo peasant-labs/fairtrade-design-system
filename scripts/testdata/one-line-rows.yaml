@@ -1,0 +1,30 @@
+# The one-line transcript row and the view menu beside it, measured in a real layout in both themes by
+# scripts/journey/one-line-rows.journey.mjs.
+#
+# rowCases: `narrow` is whether the table is too narrow for its columns at this size. Wide, everything in a
+#   row sits on the title's baseline. Narrow, a state and the figures each take a line under the title.
+# menuCases: `icon` is whether the button shows only its icon.
+# mutations: CSS that must break the named case for the named reason.
+story: components-transcriptlibrarytable--one-line-per-row
+button: { name: view, narrowed: 'view: 1 of 2 projects' }
+head: turns
+column: { label: who can read, reader: Acme Platform }
+project: Tide-Tables
+rowCases:
+  - {name: a row is one line on a desktop, viewport: {width: 1440, height: 900}, narrow: false}
+  - {name: a title on two lines, viewport: {width: 1024, height: 768}, narrow: false}
+  - {name: a row on a phone, viewport: {width: 390, height: 844}, touch: true, narrow: true}
+  - {name: a row on a small phone, viewport: {width: 320, height: 568}, touch: true, narrow: true}
+menuCases:
+  - {name: the view menu on a desktop, viewport: {width: 1440, height: 900}, icon: false}
+  - {name: the view menu on a phone, viewport: {width: 390, height: 844}, touch: true, icon: true}
+  - {name: the view menu on a small phone, viewport: {width: 320, height: 568}, touch: true, icon: true}
+mutations:
+  - {name: a state lines up by its icon, case: a row is one line on a desktop, css: '.trow-status .pub-state-text { align-self: center !important; }', expected: "off the title's line"}
+  - {name: the figures sit in the middle of a tall row, case: a title on two lines, css: '.libt-one-line .tbl-td { vertical-align: middle !important; }', expected: "off the title's line"}
+  - {name: the state stays beside a title on a phone, case: a row on a phone, css: '.trow-line { flex-wrap: nowrap !important; }', expected: the state is not under the title}
+  - {name: the figures lose their words, case: a row on a phone, css: '.libt-unit { display: none !important; }', expected: the figures read}
+  - {name: a figure with nothing to say stays, case: a row on a phone, css: '.libt-row > [data-unsaid] { display: block !important; }', expected: the figures read}
+  - {name: the figures start under the mark, case: a row on a phone, css: '.libt-row > :first-child { margin-inline-start: 0 !important; }', expected: the figures start at}
+  - {name: the menu runs past the window, case: the view menu on a phone, css: '.libt-pick-panel { max-block-size: none !important; min-height: 1000px; }', expected: the panel ends at}
+  - {name: a project's name loses its case, case: the view menu on a desktop, css: '.vmenu-own { text-transform: lowercase !important; }', expected: "a project's name is drawn"}

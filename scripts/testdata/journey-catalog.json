@@ -749,6 +749,38 @@
   },
   {
     "project": "dark",
+    "title": "one-line-rows.journey.mjs › one-line rows: a row is one line on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "one-line-rows.journey.mjs › one-line rows: a row on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "one-line-rows.journey.mjs › one-line rows: a row on a small phone"
+  },
+  {
+    "project": "dark",
+    "title": "one-line-rows.journey.mjs › one-line rows: a title on two lines"
+  },
+  {
+    "project": "dark",
+    "title": "one-line-rows.journey.mjs › one-line rows: every mutation names a case"
+  },
+  {
+    "project": "dark",
+    "title": "one-line-rows.journey.mjs › one-line rows: the view menu on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "one-line-rows.journey.mjs › one-line rows: the view menu on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "one-line-rows.journey.mjs › one-line rows: the view menu on a small phone"
+  },
+  {
+    "project": "dark",
     "title": "page-frame.journey.mjs › page frame analytics overview desktop"
   },
   {
@@ -2574,6 +2606,38 @@
   {
     "project": "light",
     "title": "minimap-layout.journey.mjs › minimap layout mutation: separator never collapses"
+  },
+  {
+    "project": "light",
+    "title": "one-line-rows.journey.mjs › one-line rows: a row is one line on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "one-line-rows.journey.mjs › one-line rows: a row on a phone"
+  },
+  {
+    "project": "light",
+    "title": "one-line-rows.journey.mjs › one-line rows: a row on a small phone"
+  },
+  {
+    "project": "light",
+    "title": "one-line-rows.journey.mjs › one-line rows: a title on two lines"
+  },
+  {
+    "project": "light",
+    "title": "one-line-rows.journey.mjs › one-line rows: every mutation names a case"
+  },
+  {
+    "project": "light",
+    "title": "one-line-rows.journey.mjs › one-line rows: the view menu on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "one-line-rows.journey.mjs › one-line rows: the view menu on a phone"
+  },
+  {
+    "project": "light",
+    "title": "one-line-rows.journey.mjs › one-line rows: the view menu on a small phone"
   },
   {
     "project": "light",

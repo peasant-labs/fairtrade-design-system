@@ -39,9 +39,9 @@ export function keepInsideSides(panel, trigger) {
  *
  * @param {HTMLElement} panel
  * @param {HTMLElement} trigger
- * @param {HTMLElement} row the panel's first row; its rows share one height.
+ * @param {ArrayLike<Element>} rows the panel's rows, in order. Captions between them are not rows.
  */
-export function keepInsideHeight(panel, trigger, row) {
+export function keepInsideHeight(panel, trigger, rows) {
   panel.style.maxBlockSize = ''
   panel.dataset.side = PanelSide.Bottom.wire
   const box = panel.getBoundingClientRect(), button = trigger.getBoundingClientRect(), root = document.documentElement
@@ -52,7 +52,9 @@ export function keepInsideHeight(panel, trigger, row) {
   if (above > under) panel.dataset.side = PanelSide.Top.wire
   const room = Math.max(under, above)
   if (box.height <= room) return
-  const { top, height } = row.getBoundingClientRect(), start = top - panel.getBoundingClientRect().top
-  const rows = Math.max(1, Math.floor((room - start) / height - 0.5))
-  panel.style.maxBlockSize = `${start + (rows + 0.5) * height}px`
+  const top = panel.getBoundingClientRect().top
+  const middles = Array.from(rows, (row) => { const at = row.getBoundingClientRect(); return at.top + at.height / 2 - top })
+  // the last row whose middle fits, and never less than the first row and half of the second
+  const fitting = middles.filter((middle, index) => index > 0 && middle <= room)
+  panel.style.maxBlockSize = `${fitting[fitting.length - 1] ?? middles[1] ?? room}px`
 }

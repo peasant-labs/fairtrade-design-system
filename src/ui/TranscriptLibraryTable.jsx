@@ -31,6 +31,7 @@ export { groupPageRows, groupKeysFor } from './groupPageRows.js'
  * @property {string} label
  * @property {import('./table/column-align.js').ColumnAlign} align
  * @property {boolean} [numeric] pair counts and durations with tabular figures.
+ * @property {(row: Row) => string | null} [unit] with `oneLine`, the word that follows the cell when the table is too narrow for column heads: "turns" after 20. An empty one adds nothing. Null leaves the cell out of that line, for a row that has nothing to say in this column.
  * @property {(row: Row) => import('react').ReactNode} render
  */
 
@@ -91,7 +92,12 @@ export { groupPageRows, groupKeysFor } from './groupPageRows.js'
  * @property {(index: number) => void} [onPageChange]
  * @property {(size: import('@peasant-labs/schema').PageSize) => void} [onPageSizeChange]
  * @property {import('react').ReactNode} [emptyState]
+ * @property {boolean} [oneLine] each row is one line: every cell sits on the title's own line, and a table too narrow for its columns puts the other cells on one line under the title.
+ * @property {(row: Row) => import('react').ReactNode} [rowMore] what belongs to a row but not on its line, such as its helper threads. It draws under the row, across every column. Nothing draws for null or undefined.
+ * @property {boolean} [tools] false when the host offers the grouping and the columns itself, in a `ViewMenu`; the table then draws no pickers and still reports a group the reader closes.
  */
+
+/** The role a table part states, or nothing where the browser's own is enough. @typedef {(name: string) => string | undefined} TableRole */
 
 /**
  * The resolved saved view the table renders: the host's saved view read against
@@ -143,6 +149,9 @@ export function TranscriptLibraryTable({
   emptyState,
   onPageChange,
   onPageSizeChange,
+  oneLine = false,
+  rowMore,
+  tools = true,
 }) {
   assertCaption(caption)
   assertRows(rows)
@@ -202,9 +211,14 @@ export function TranscriptLibraryTable({
     reportView({ groupBy: view.groupBy, visibleColumns: view.visibleColumns, collapsed })
   }
 
+  // A narrow one-line table is laid out as blocks, and a browser can drop a table's own roles when
+  // its parts stop being table boxes. Stating them keeps the rows and columns for a screen reader.
+  /** @type {TableRole} */
+  const role = (name) => (oneLine ? name : undefined)
+
   return (
-    <div className="libt">
-      {view && (
+    <div className={oneLine ? 'libt libt-one-line' : 'libt'}>
+      {view && tools && (
         <div className="libt-tools">
           <GroupByPicker
             options={view.groupByOptions}
@@ -225,24 +239,24 @@ export function TranscriptLibraryTable({
         </div>
       )}
       <div className="tbl-scroll" tabIndex={0} role="region" aria-label={caption}>
-        <table className="tbl libt-table">
+        <table className="tbl libt-table" role={role('table')}>
           <caption className="tbl-caption">{caption}</caption>
-          <thead>
-            <tr>
+          <thead role={role('rowgroup')}>
+            <tr role={role('row')}>
               {shownColumns.map((column) => {
                 const align = dataTableAlign(column)
                 return (
-                  <th key={column.id.wire} scope="col" className={alignClass('tbl-th', align)}>
+                  <th key={column.id.wire} scope="col" role={role('columnheader')} className={alignClass('tbl-th', align)}>
                     <span className="tbl-th-label">{column.label}</span>
                   </th>
                 )
               })}
             </tr>
           </thead>
-          <tbody>
+          <tbody role={role('rowgroup')}>
             {groups.length === 0 ? (
-              <tr data-row-kind="empty">
-                <td className="tbl-empty" colSpan={columnCount}>{emptyState ?? 'no transcripts'}</td>
+              <tr role={role('row')} data-row-kind="empty">
+                <td role={role('cell')} className="tbl-empty" colSpan={columnCount}>{emptyState ?? 'no transcripts'}</td>
               </tr>
             ) : (
               groups.map((group) => {
@@ -255,27 +269,39 @@ export function TranscriptLibraryTable({
                 return (
                   <Fragment key={group.id || '__ungrouped'}>
                     {group.id !== '' && (group.continued
-                      ? continuationRow(group, columnCount, expanded, toggle, headerAttrs, note)
-                      : headerRow(group, columnCount, expanded, toggle, headerAttrs, note))}
+                      ? continuationRow(group, columnCount, expanded, toggle, headerAttrs, note, role)
+                      : headerRow(group, columnCount, expanded, toggle, headerAttrs, note, role))}
                     {expanded && group.rows.map((row) => {
                       const key = readRowKey(rowKey, row)
-                      return (
-                        <tr key={`${group.id}::${key}`} className="libt-row" data-row-kind="row" data-row-key={key}>
+                      const more = typeof rowMore === 'function' ? rowMore(row) : null
+                      const line = (
+                        <tr key={`${group.id}::${key}`} role={role('row')} className={hasNote(more) ? 'libt-row libt-row-has-more' : 'libt-row'} data-row-kind="row" data-row-key={key}>
                           {shownColumns.map((column) => {
                             const align = dataTableAlign(column)
                             const content = column.render(row)
+                            const unit = oneLine && typeof column.unit === 'function' ? column.unit(row) : undefined
                             return (
-                              <td key={column.id.wire} className={alignClass('tbl-td', align)}>
+                              <td key={column.id.wire} role={role('cell')} className={alignClass('tbl-td', align)} data-unsaid={unit === null ? '' : undefined}>
                                 {column.numeric || align === 'right' || align === 'decimal'
                                   ? <span className="tnum">{content}</span>
                                   : content}
+                                {unit && <span className="libt-unit">{` ${unit}`}</span>}
                               </td>
                             )
                           })}
                         </tr>
                       )
+                      if (!hasNote(more)) return line
+                      return (
+                        <Fragment key={`${group.id}::${key}`}>
+                          {line}
+                          <tr role={role('row')} className="libt-more" data-row-kind="more">
+                            <td role={role('cell')} colSpan={columnCount}>{more}</td>
+                          </tr>
+                        </Fragment>
+                      )
                     })}
-                    {group.continues && continues && continuesRow(group, columnCount, safePage, currentPage, headerAttrs)}
+                    {group.continues && continues && continuesRow(group, columnCount, safePage, currentPage, headerAttrs, role)}
                   </Fragment>
                 )
               })
@@ -327,13 +353,14 @@ export function TranscriptLibraryTable({
  * @param {number} columnCount
  * @param {boolean} expanded
  * @param {((groupId: string) => void) | null} onToggle null when the table has no saved view to report to.
- * @param {import('./data-attributes.js').DataAttributes} [headerAttrs]
- * @param {import('react').ReactNode} [note]
+ * @param {import('./data-attributes.js').DataAttributes | undefined} headerAttrs
+ * @param {import('react').ReactNode} note
+ * @param {TableRole} role
  */
-function headerRow(group, columnCount, expanded, onToggle, headerAttrs, note) {
+function headerRow(group, columnCount, expanded, onToggle, headerAttrs, note, role) {
   return (
-    <tr {...headerAttrs} className="libt-group" data-row-kind="group">
-      <th scope="rowgroup" colSpan={columnCount} aria-label={hasNote(note) ? group.label : undefined}>
+    <tr {...headerAttrs} className="libt-group" data-row-kind="group" role={role('row')}>
+      <th role={role('rowheader')} scope="rowgroup" colSpan={columnCount} aria-label={hasNote(note) ? group.label : undefined}>
         <GroupHead note={note}><GroupToggle groupId={group.id} label={group.label} expanded={expanded} onToggle={onToggle} /></GroupHead>
       </th>
     </tr>
@@ -349,13 +376,14 @@ function headerRow(group, columnCount, expanded, onToggle, headerAttrs, note) {
  * @param {number} columnCount
  * @param {boolean} expanded
  * @param {((groupId: string) => void) | null} onToggle
- * @param {import('./data-attributes.js').DataAttributes} [headerAttrs]
- * @param {import('react').ReactNode} [note]
+ * @param {import('./data-attributes.js').DataAttributes | undefined} headerAttrs
+ * @param {import('react').ReactNode} note
+ * @param {TableRole} role
  */
-function continuationRow(group, columnCount, expanded, onToggle, headerAttrs, note) {
+function continuationRow(group, columnCount, expanded, onToggle, headerAttrs, note, role) {
   return (
-    <tr {...headerAttrs} className="libt-continuation" data-row-kind="continuation">
-      <th scope="rowgroup" colSpan={columnCount} aria-label={hasNote(note) ? `${group.label}, continued` : undefined}>
+    <tr {...headerAttrs} className="libt-continuation" data-row-kind="continuation" role={role('row')}>
+      <th role={role('rowheader')} scope="rowgroup" colSpan={columnCount} aria-label={hasNote(note) ? `${group.label}, continued` : undefined}>
         <GroupHead note={note}><GroupToggle groupId={group.id} label={`${group.label}, continued`} expanded={expanded} onToggle={onToggle} /></GroupHead>
       </th>
     </tr>
@@ -418,13 +446,14 @@ function GroupToggle({ groupId, label, expanded, onToggle }) {
  * @param {number} columnCount
  * @param {TranscriptLibraryPage | null} page
  * @param {number} currentPage
- * @param {import('./data-attributes.js').DataAttributes} [headerAttrs]
+ * @param {import('./data-attributes.js').DataAttributes | undefined} headerAttrs
+ * @param {TableRole} role
  */
-function continuesRow(group, columnCount, page, currentPage, headerAttrs) {
+function continuesRow(group, columnCount, page, currentPage, headerAttrs, role) {
   const where = page ? `on page ${currentPage + 1}` : 'on the next page'
   return (
-    <tr {...headerAttrs} className="libt-continues" data-row-kind="continues">
-      <td colSpan={columnCount}>{`${group.label} continues ${where}`}</td>
+    <tr {...headerAttrs} className="libt-continues" data-row-kind="continues" role={role('row')}>
+      <td role={role('cell')} colSpan={columnCount}>{`${group.label} continues ${where}`}</td>
     </tr>
   )
 }

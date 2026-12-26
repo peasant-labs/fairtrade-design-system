@@ -44,6 +44,10 @@ requiredCaseNames:
   - a note sits beside the group name and outside its toggle
   - groupHeaderProps ignores non-data props and preserves internal row attributes
   - groupHeaderProps is not called for the ungrouped group
+  - a one-line table states its roles and the word after each figure
+  - a table without one-line rows keeps its own markup
+  - what belongs to a row draws under it across every column
+  - a host with its own view menu draws no pickers and still closes a group
 
 requiredHelperNames:
   - groupKeysFor returns bare keys without duplicates in first-appearance order
@@ -88,6 +92,9 @@ requiredMutationNames:
   - continuesRow spreads headerAttrs after data-row-kind
   - groupHeaderProps is called for the ungrouped group
   - a note is drawn for no group
+  - every table states its roles
+  - a cell with nothing to say is not marked
+  - the table draws its pickers beside a view menu
 mutations:
   - name: a continued group renders a full header
     file: src/ui/TranscriptLibraryTable.jsx
@@ -161,13 +168,13 @@ mutations:
     expectedDiagnostic: "groupHeaderProps forwards data-* attributes to group header, continuation, and continues rows"
   - name: groupHeaderProps skips continuation header rows
     file: src/ui/TranscriptLibraryTable.jsx
-    find: "? continuationRow(group, columnCount, expanded, toggle, headerAttrs, note)"
-    replace: "? continuationRow(group, columnCount, expanded, toggle)"
+    find: "? continuationRow(group, columnCount, expanded, toggle, headerAttrs, note, role)"
+    replace: "? continuationRow(group, columnCount, expanded, toggle, undefined, null, role)"
     expectedDiagnostic: "groupHeaderProps forwards data-* attributes to group header, continuation, and continues rows"
   - name: groupHeaderProps skips continues marker rows
     file: src/ui/TranscriptLibraryTable.jsx
-    find: "continuesRow(group, columnCount, safePage, currentPage, headerAttrs)"
-    replace: "continuesRow(group, columnCount, safePage, currentPage)"
+    find: "continuesRow(group, columnCount, safePage, currentPage, headerAttrs, role)"
+    replace: "continuesRow(group, columnCount, safePage, currentPage, undefined, role)"
     expectedDiagnostic: "groupHeaderProps forwards data-* attributes to group header, continuation, and continues rows"
   - name: groupHeaderProps bypasses pickDataAttributes
     file: src/ui/TranscriptLibraryTable.jsx
@@ -176,18 +183,18 @@ mutations:
     expectedDiagnostic: "groupHeaderProps ignores non-data props and preserves internal row attributes"
   - name: headerRow spreads headerAttrs after data-row-kind
     file: src/ui/TranscriptLibraryTable.jsx
-    find: '<tr {...headerAttrs} className="libt-group" data-row-kind="group">'
-    replace: '<tr className="libt-group" data-row-kind="group" {...headerAttrs}>'
+    find: '<tr {...headerAttrs} className="libt-group" data-row-kind="group" role={role(''row'')}>'
+    replace: '<tr className="libt-group" data-row-kind="group" role={role(''row'')} {...headerAttrs}>'
     expectedDiagnostic: "groupHeaderProps ignores non-data props and preserves internal row attributes"
   - name: continuationRow spreads headerAttrs after data-row-kind
     file: src/ui/TranscriptLibraryTable.jsx
-    find: '<tr {...headerAttrs} className="libt-continuation" data-row-kind="continuation">'
-    replace: '<tr className="libt-continuation" data-row-kind="continuation" {...headerAttrs}>'
+    find: '<tr {...headerAttrs} className="libt-continuation" data-row-kind="continuation" role={role(''row'')}>'
+    replace: '<tr className="libt-continuation" data-row-kind="continuation" role={role(''row'')} {...headerAttrs}>'
     expectedDiagnostic: "groupHeaderProps ignores non-data props and preserves internal row attributes"
   - name: continuesRow spreads headerAttrs after data-row-kind
     file: src/ui/TranscriptLibraryTable.jsx
-    find: '<tr {...headerAttrs} className="libt-continues" data-row-kind="continues">'
-    replace: '<tr className="libt-continues" data-row-kind="continues" {...headerAttrs}>'
+    find: '<tr {...headerAttrs} className="libt-continues" data-row-kind="continues" role={role(''row'')}>'
+    replace: '<tr className="libt-continues" data-row-kind="continues" role={role(''row'')} {...headerAttrs}>'
     expectedDiagnostic: "groupHeaderProps ignores non-data props and preserves internal row attributes"
   - name: groupHeaderProps is called for the ungrouped group
     file: src/ui/TranscriptLibraryTable.jsx
@@ -199,3 +206,18 @@ mutations:
     find: "typeof groupNote === 'function' ? groupNote(group.id) : null"
     replace: "typeof groupNote === 'function' ? null : null"
     expectedDiagnostic: "a note sits beside the group name and outside its toggle"
+  - name: every table states its roles
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: "(oneLine ? name : undefined)"
+    replace: "name"
+    expectedDiagnostic: "role is not forwarded"
+  - name: a cell with nothing to say is not marked
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: "unit === null ? '' : undefined"
+    replace: "undefined"
+    expectedDiagnostic: "a one-line table states its roles and the word after each figure"
+  - name: the table draws its pickers beside a view menu
+    file: src/ui/TranscriptLibraryTable.jsx
+    find: "{view && tools && ("
+    replace: "{view && ("
+    expectedDiagnostic: "a host with its own view menu draws no pickers and still closes a group"
