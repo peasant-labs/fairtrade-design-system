@@ -17,6 +17,7 @@ requiredMutationNames:
   - the panel ignores the room there is
   - the panel always opens under its button
   - the panel cannot scroll
+  - the page buttons hold the table wide
   - a shortened panel looks complete
   - an empty mark is filled
   - an empty mark has no edge to see

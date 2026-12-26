@@ -26,6 +26,7 @@ mutations:
   - {name: the panel ignores the room there is, case: a long panel low in a desktop window scrolls, css: '.libt-pick-panel { max-block-size: none !important; }', expected: the panel ends at}
   - {name: the panel always opens under its button, case: a long panel at the end of a desktop window opens above, css: '.libt-pick-panel { inset-block: calc(100% + 4px) auto !important; }', expected: the panel is under the button}
   - {name: the panel cannot scroll, case: a long panel in a short window scrolls, css: '.libt-pick-panel { overflow: visible !important; }', expected: the last choice is at}
+  - {name: the page buttons hold the table wide, case: a long panel on a small phone scrolls, css: '.pgn { width: max-content !important; }', expected: the page is}
   - {name: a shortened panel looks complete, case: a long panel on a phone scrolls, css: '.libt-pick-panel { padding-block-start: 26px !important; }', expected: the panel ends between two rows}
   - {name: an empty mark is filled, case: a column that is not shown, css: '.libt-pick-row input { background: gray !important; }', expected: an empty mark is filled with}
   - {name: an empty mark has no edge to see, case: a grouping that is not chosen, css: '.libt-pick-row input { border-color: transparent !important; }', expected: the edge has a contrast of}

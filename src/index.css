@@ -1568,7 +1568,8 @@
      token-driven, square, hairline, both-theme-free. real <button> page targets (>=24px),
      tabular digits, 3px focus ring; the current page is the ONE amber mark (scarce). the
      prev/next edge buttons disable at the ends. no animation beyond a guarded hover fade. */
-  .pgn { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); width: max-content; max-width: 100%; font-family: var(--font-mono); }
+  /* fit-content, so a frame sized by its content is never held as wide as every page button on one line */
+  .pgn { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); width: fit-content; max-width: 100%; font-family: var(--font-mono); }
   .pgn-list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
 
   /* shared chassis: a square, hairline, lowercase mono control on the canvas */

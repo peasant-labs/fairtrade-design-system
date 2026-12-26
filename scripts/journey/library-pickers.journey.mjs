@@ -36,6 +36,9 @@ async function openPicker(browser, info, row) {
 
 async function panelFailures({ page, button, panel, viewport }, row) {
   const wrong = [], box = await panel.boundingBox(), trigger = await button.boundingBox()
+  // a table wider than the page takes its buttons out of the window, and their panels with them
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth)
+  if (wide > viewport.width) wrong.push(`the page is ${wide}px wide in a ${viewport.width}px window`)
   if (box.x < INSET - 1 || box.x + box.width > viewport.width - INSET + 1) wrong.push(`the panel runs from ${box.x} to ${box.x + box.width} across a ${viewport.width}px window`)
   if (box.y < INSET - 1 || box.y + box.height > viewport.height - INSET + 1) wrong.push(`the panel ends at ${box.y} and ${box.y + box.height} in a ${viewport.height}px window`)
   const side = box.y >= trigger.y + trigger.height ? PanelSide.Bottom : PanelSide.Top
