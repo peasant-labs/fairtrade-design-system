@@ -4,6 +4,7 @@ import {
   CircleCheck,
   CircleDashed,
   CircleFadingArrowUp, CircleHelp,
+  Clock,
   ExternalLink,
   GitPullRequest,
   Globe,
@@ -67,6 +68,8 @@ const STATE_META = {
   published: { icon: CircleCheck, text: ({ collectives, visibility }) => isPublic(visibility) ? 'published, public' : collectives ? `published to ${plural(collectives, 'collective', 'collectives')}` : visibilityWord(visibility) === 'private' ? 'published, private' : 'published', action: 'update' },
   'new-turns': { icon: CircleFadingArrowUp, text: () => 'needs update', action: 'update' },
   'auto-publish': { icon: Repeat, text: ({ collective }) => (collective ? `automatic publishing on, ${collective}` : 'automatic publishing on'), action: 'update' },
+  /* published, and every collective it was sent to has still to approve it: nobody there reads it yet */
+  'waits-approval': { icon: Clock, text: () => 'waits for approval', action: 'update' },
   'outside-lists': { icon: ListX, text: () => 'not published, outside your saved lists', action: 'publish' },
 }
 
@@ -149,10 +152,10 @@ export function PublishBar({ state, collectives, newTurns, collective, visibilit
 /**
  * A transcript's publish state. `auto-publish` states the rule for the project, not how this
  * transcript was published.
- * @typedef {'not-published'|'publishing'|'published'|'new-turns'|'auto-publish'|'outside-lists'} PublishState
+ * @typedef {'not-published'|'publishing'|'published'|'new-turns'|'auto-publish'|'outside-lists'|'waits-approval'} PublishState
  */
 /** Every PublishState, in order. @type {ReadonlyArray<PublishState>} */
-export const PUBLISH_STATES = Object.freeze(['not-published', 'publishing', 'published', 'new-turns', 'auto-publish', 'outside-lists'])
+export const PUBLISH_STATES = Object.freeze(['not-published', 'publishing', 'published', 'new-turns', 'auto-publish', 'outside-lists', 'waits-approval'])
 
 /**
  * @typedef {object} AccessItem

@@ -10,6 +10,7 @@ requiredLabelNames:
   - published publicly
   - automatic publishing on
   - outside your saved lists
+  - waiting for a collective
 requiredPopupNames:
   - the host names what the popup counts
   - full scan count with representative examples

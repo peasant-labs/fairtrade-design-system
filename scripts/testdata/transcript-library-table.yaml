@@ -20,7 +20,7 @@ groupByOptions:
 
 columns:
   - { id: transcript, label: transcript, align: start }
-  - { id: turns, label: turns, align: end, numeric: true }
+  - { id: turns, label: turns, align: end, numeric: true, unit: turns }
 
 alignColumns:
   - { id: start, label: start, align: start }
@@ -601,6 +601,64 @@ cases:
     expectedRows:
       - { kind: row, text: one session }
       - { kind: row, text: two session }
+
+  - name: a one-line table states its roles and the word after each figure
+    rows:
+      - { key: a1, title: alpha one, turns: 3, projects: [alpha] }
+      - { key: a2, title: alpha two, turns: 0, projects: [alpha] }
+    page: null
+    expectNoPager: true
+    oneLine: true
+    expectedRoles: [table, rowgroup, row, columnheader, columnheader, rowgroup, row, rowheader, row, cell, cell, row, cell, cell]
+    expectedUnits: [' turns']
+    expectedUnsaid: ['0']
+    expectedRows:
+      - { kind: group, text: 'project:alpha' }
+      - { kind: row, text: alpha one }
+      - { kind: row, text: alpha two }
+
+  - name: a table without one-line rows keeps its own markup
+    rows:
+      - { key: a1, title: alpha one, turns: 3, projects: [alpha] }
+    page: null
+    expectNoPager: true
+    expectedRoles: []
+    expectedUnits: []
+    expectedUnsaid: []
+    expectedRows:
+      - { kind: group, text: 'project:alpha' }
+      - { kind: row, text: alpha one }
+
+  - name: what belongs to a row draws under it across every column
+    rows:
+      - { key: a1, title: alpha one, turns: 3, projects: [alpha], more: 2 helper threads }
+      - { key: a2, title: alpha two, turns: 5, projects: [alpha] }
+    page: null
+    expectNoPager: true
+    expectedRenderedRows: 2
+    expectedRowKeys: [a1, a2]
+    expectedMoreSpans: ['2']
+    expectedRows:
+      - { kind: group, text: 'project:alpha' }
+      - { kind: row, text: alpha one }
+      - { kind: more, text: 2 helper threads }
+      - { kind: row, text: alpha two }
+
+  - name: a host with its own view menu draws no pickers and still closes a group
+    rows:
+      - { key: a1, title: alpha one, turns: 3, projects: [alpha] }
+    page: null
+    expectNoPager: true
+    tools: false
+    view: { groupBy: project, visibleColumns: [transcript], collapsed: [] }
+    expectPickers: false
+    expectColumns: [transcript]
+    clickGroup: project:alpha
+    expectedViewChanges:
+      - { groupBy: project, visibleColumns: [transcript], collapsed: ['project:alpha'] }
+    expectedRows:
+      - { kind: group, text: 'project:alpha' }
+      - { kind: row, text: alpha one }
 
 helpers:
   - name: groupKeysFor returns bare keys without duplicates in first-appearance order

@@ -1,0 +1,26 @@
+# Required-NAME manifest for one-line-rows.yaml: deletion protection.
+requiredRowCaseNames:
+  - a row is one line on a desktop
+  - a title on two lines
+  - a status in its own column
+  - a row on a phone
+  - a row on a small phone
+requiredMenuCaseNames:
+  - the view menu on a desktop
+  - the view menu on a phone
+  - the view menu on a small phone
+requiredMutationNames:
+  - a status in its own column lines up by its icon
+  - a status breaks in two
+  - a state lines up by its icon
+  - the figures sit in the middle of a tall row
+  - the state stays beside a title on a phone
+  - the figures lose their words
+  - a figure with nothing to say stays
+  - the figures spread across the row
+  - a nested row loses its place
+  - what belongs to a nested row stays behind
+  - what belongs to a row sits closer to one side
+  - the figures start under the mark
+  - the menu runs past the window
+  - a project's name loses its case

@@ -125,6 +125,9 @@ await withMountedSource(async ({ load, mount, React, window }) => {
           }
         },
       } : {}),
+      ...(row.oneLine ? { oneLine: true } : {}),
+      ...(row.tools === false ? { tools: false } : {}),
+      rowMore: (transcript) => transcript.more ?? null,
       ...(row.groupNotes ? { groupNote: (id) => row.groupNotes[id] } : {}),
       nextGroupKeys: row.nextGroupKeys ?? null,
       continuedGroupKeys: row.continuedGroupKeys ?? null,
@@ -217,6 +220,14 @@ await withMountedSource(async ({ load, mount, React, window }) => {
       }
       if (row.expectedExpanded) {
         assert.deepEqual(expandedStates(container), row.expectedExpanded, `${row.name}: every group toggle announces its expanded state`)
+      }
+      if (row.expectedRoles) {
+        assert.deepEqual([...container.querySelectorAll('.libt-table, .libt-table [role]')].map((part) => part.getAttribute('role')).filter(Boolean), row.expectedRoles, `${row.name}: the roles the table states`)
+        assert.deepEqual([...container.querySelectorAll('.libt-unit')].map((unit) => unit.textContent), row.expectedUnits, `${row.name}: the word after each figure`)
+        assert.deepEqual([...container.querySelectorAll('td[data-unsaid]')].map((cell) => cell.textContent), row.expectedUnsaid, `${row.name}: the cells a narrow row leaves out`)
+      }
+      if (row.expectedMoreSpans) {
+        assert.deepEqual([...container.querySelectorAll('.libt-more > td')].map((cell) => cell.getAttribute('colspan')), row.expectedMoreSpans, `${row.name}: it spans every column`)
       }
       if (row.expectScrollRegion) {
         const region = container.querySelector('.tbl-scroll')
@@ -332,6 +343,7 @@ function columnFor(def, closed, align) {
     label: def.label,
     align: align[def.align],
     numeric: def.numeric === true,
+    ...(def.unit ? { unit: (row) => (row.turns === 0 ? null : def.unit) } : {}),
     render: (row) => (def.id === 'turns' || def.id === 'end' || def.id === 'decimal' ? row.turns : row.title),
   }
 }

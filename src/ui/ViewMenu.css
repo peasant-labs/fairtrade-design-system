@@ -1,0 +1,21 @@
+/* ViewMenu styles, namespaced vmenu-. The button, the panel and its rows are the library pickers'
+   own (libt-pick-*), so a view menu and a picker beside each other look the same. */
+.vmenu { font-family: var(--font-mono); font-size: var(--fs-label); }
+.vmenu .libt-pick-ic { width: var(--ic-sm); height: var(--ic-sm); flex: none; }
+.vmenu-end .libt-pick-panel { left: auto; right: 0; }
+.vmenu-part + .vmenu-part { margin-top: var(--sp-1); border-top: var(--bd); }
+.vmenu-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-2); }
+.vmenu-head > .menu-cap { margin: 0; }
+.vmenu-bulk { display: flex; }
+.vmenu-own { text-transform: none; }
+@media (width < 768px) {
+  .vmenu-icon-on-phone .libt-pick-value {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  .vmenu-icon-on-phone .libt-pick-chev { display: none; }
+  .vmenu-icon-on-phone .libt-pick-btn { justify-content: center; min-width: var(--control-h); }
+}
+@media (width < 768px) and (pointer: coarse) {
+  .vmenu-icon-on-phone .libt-pick-btn { min-width: var(--target-comfortable); }
+}

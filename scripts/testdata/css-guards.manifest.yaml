@@ -3,6 +3,8 @@
 # mutation must make its guard fail, and the failure must contain expectedDiagnostic.
 requiredIconSizeExemptElements:
   - Background
+requiredNotShippedSheets:
+  - src/ui/graph/timelinePrimitives.css
 requiredIsolationFiles:
   - tokens.css
   - base.css
@@ -99,6 +101,8 @@ requiredMutationNames:
   - an icon renders below the icon tokens
   - a JSX icon drops below the icon floor
   - the app imports its fonts in CSS
+  - a component's sheet is left out of the bundle
+  - a sheet on the not-shipped list ships
   - a sticky bar blurs by default
   - a fixed literal stays on the allowlist
   - a disabled checkbox fades again
@@ -191,6 +195,17 @@ mutations:
     target: src/ui/graph/ChangeDetail.jsx
     append: "\nexport const plantedIcon = <Loader size={12} aria-hidden=\"true\" />\n"
     expectedDiagnostic: "sizes an icon <Loader size={12}>, below --ic-sm (14px)"
+  - name: a component's sheet is left out of the bundle
+    guard: lint
+    target: src/lib-components.css
+    find: "@import \"./ui/ViewMenu.css\";\n"
+    replace: ""
+    expectedDiagnostic: "src/ui/ViewMenu.css is imported by src/ui/ViewMenu.jsx but by no bundle"
+  - name: a sheet on the not-shipped list ships
+    guard: lint
+    target: src/lib-graph.css
+    append: "\n@import \"./ui/graph/timelinePrimitives.css\";\n"
+    expectedDiagnostic: "lists src/ui/graph/timelinePrimitives.css as not shipped, but it ships"
   - name: the app imports its fonts in CSS
     guard: lint
     target: src/site.css

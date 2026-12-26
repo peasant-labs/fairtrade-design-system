@@ -306,17 +306,21 @@ export function lintShippedSheets(overrides = {}, extraAllowEntries = []) {
  * test passes planted texts / allowlist entries through the SAME path.
  */
 export async function runCssLint(overrides = {}, extraAllowEntries = []) {
-  const { checkSourceOwnership, checkIconSizeLiterals, checkAppFontPath } = await import('./css-guards.mjs')
+  const { checkSourceOwnership, checkSheetsBundled, checkIconSizeLiterals, checkAppFontPath } = await import('./css-guards.mjs')
   const ownership = checkSourceOwnership(overrides)
+  const unbundled = checkSheetsBundled(overrides)
   const icons = checkIconSizeLiterals(overrides)
   const fonts = checkAppFontPath(overrides)
   const { files, violations, fresh, stale } = lintShippedSheets(overrides, extraAllowEntries)
   const report =
-    ownership.length || icons.length || fonts.length || fresh.length || stale.length
+    ownership.length || unbundled.length || icons.length || fonts.length || fresh.length || stale.length
       ? [
           'CSS lint FAILED in scripts/css-token-lint.mjs.',
           ...(ownership.length
             ? ['What went wrong: a surface rule has more than one source (keep it in its owner sheet only):', ...ownership.map((p) => `  - ${p}`)]
+            : []),
+          ...(unbundled.length
+            ? ['What went wrong: a component and the shipped bundles disagree about its stylesheet:', ...unbundled.map((p) => `  - ${p}`)]
             : []),
           ...(icons.length
             ? ['What went wrong: a JSX icon is sized below the icon tokens:', ...icons.map((p) => `  - ${p}`)]

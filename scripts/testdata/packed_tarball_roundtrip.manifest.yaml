@@ -13,6 +13,10 @@ requiredImportables:
   - TranscriptContinuationLabels
   - TranscriptTail
   - TranscriptLibraryTable
+  - TranscriptRowTitle
+  - ViewMenu
+  - ViewMenuOne
+  - ViewMenuMany
   - groupPageRows
   - groupKeysFor
   - ColumnAlign

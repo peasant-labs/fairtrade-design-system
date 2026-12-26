@@ -17,16 +17,18 @@ import { ChevronDown } from 'lucide-react'
 import { keepInsideHeight, keepInsideSides } from '../window-placement.js'
 
 /**
- * The one disclosure shell both pickers share: a trigger button, its label,
- * and a panel that only renders while open.
+ * The one disclosure shell the pickers and the view menu share: a trigger button,
+ * its label, and a panel that only renders while open.
  *
  * @param {object} props
  * @param {string} props.triggerLabel the trigger's visible and accessible text, including the current state.
  * @param {string} props.panelLabel the panel's accessible name.
  * @param {'group' | 'radiogroup'} props.role the panel role: a checkbox group or a single-choice radio group.
- * @param {import('react').ReactNode} props.children the choice rows.
+ * @param {import('react').ReactNode} props.children the choice rows, each one a `.libt-pick-row`.
+ * @param {string} [props.className] extra classes on the wrapper.
+ * @param {import('react').ElementType | null} [props.icon] the trigger's icon, drawn before its words.
  */
-function Disclosure({ triggerLabel, panelLabel, role, children }) {
+export function Disclosure({ triggerLabel, panelLabel, role, children, className = '', icon: Icon = null }) {
   const [open, setOpen] = useState(false)
   /** @type {import('react').RefObject<HTMLButtonElement | null>} */
   const triggerRef = useRef(null)
@@ -50,10 +52,9 @@ function Disclosure({ triggerLabel, panelLabel, role, children }) {
 
   useLayoutEffect(() => {
     const panel = panelRef.current, trigger = triggerRef.current
-    const row = /** @type {HTMLElement | null | undefined} */ (panel?.firstElementChild)
-    if (!open || !panel || !trigger || !row) return undefined
+    if (!open || !panel || !trigger) return undefined
     const place = () => {
-      keepInsideHeight(panel, trigger, row)
+      keepInsideHeight(panel, trigger, panel.querySelectorAll('.libt-pick-row'))
       keepInsideSides(panel, trigger)
     }
     place()
@@ -70,7 +71,7 @@ function Disclosure({ triggerLabel, panelLabel, role, children }) {
   }
 
   return (
-    <div className="libt-pick" ref={wrapRef} onKeyDown={onKeyDown}>
+    <div className={['libt-pick', className].filter(Boolean).join(' ')} ref={wrapRef} onKeyDown={onKeyDown}>
       <button
         ref={triggerRef}
         type="button"
@@ -79,6 +80,7 @@ function Disclosure({ triggerLabel, panelLabel, role, children }) {
         aria-controls={open ? panelId : undefined}
         onClick={() => setOpen((was) => !was)}
       >
+        {Icon && <Icon className="libt-pick-ic" aria-hidden="true" />}
         <span className="libt-pick-value">{triggerLabel}</span>
         <ChevronDown className="libt-pick-chev" aria-hidden="true" />
       </button>

@@ -177,7 +177,7 @@ export const BarStates = {
     await expect(canvas.getByText('published to 2 collectives')).toBeVisible()
     // what is already published is updated; `publishing` is busy but still carries its label
     const actions = canvas.getAllByRole('button').map((button) => button.textContent).filter(Boolean)
-    await expect(actions).toEqual(['publish', 'publish', 'update', 'update', 'update', 'publish'])
+    await expect(actions).toEqual(['publish', 'publish', 'update', 'update', 'update', 'publish', 'update'])
     await expect(canvas.queryByRole('button', { name: 'manage' })).toBeNull()
   },
 }

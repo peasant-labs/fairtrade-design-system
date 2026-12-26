@@ -42,7 +42,7 @@ const size = 25
 /** @type {readonly import('./TranscriptLibraryTable.jsx').TranscriptLibraryColumn<Row, HostColumnId>[]} */
 const columns = [
   { id: ColumnId.Transcript, label: 'transcript', align: ColumnAlign.Start, render: (row) => row.title },
-  { id: ColumnId.Turns, label: 'turns', align: ColumnAlign.End, numeric: true, render: (row) => row.turns },
+  { id: ColumnId.Turns, label: 'turns', align: ColumnAlign.End, numeric: true, unit: (row) => (row.turns === 0 ? null : 'turns'), render: (row) => row.turns },
 ]
 
 /** @type {import('./TranscriptLibraryTable.jsx').SavedView<HostGroupBy, HostColumnId>} */
@@ -80,6 +80,10 @@ const props = {
     const page = index
     void page
   },
+  oneLine: true,
+  tools: false,
+  rowDepth: (row) => (row.turns > 1 ? 0 : 1),
+  rowMore: (row) => (row.turns > 1 ? row.title : null),
   onPageSizeChange: (next) => {
     /** @type {import('@peasant-labs/schema').PageSize} */
     const perPage = next

@@ -114,6 +114,18 @@ function scriptsUnder(dir) {
  * @returns {string[]} repo-relative paths, entry order then import order
  */
 export function shippedSourceSheets() {
+  return collectSheets().all
+}
+
+/**
+ * The sheets `components.css` and the surface bundles reach through `@import`, and the
+ * sheets a library module imports, with the modules that import each. The build drops the
+ * CSS a module imports, so a sheet that is only in `imported` reaches no app.
+ *
+ * @param {Record<string, string>} [overrides]  source path → replacement text (for mutation tests)
+ * @returns {{all: string[], bundled: Set<string>, imported: Map<string, string[]>}}
+ */
+export function collectSheets(overrides = {}) {
   const entries = ['src/lib-components.css', ...SURFACE_BUNDLES.map((b) => `src/lib-${b.surface}.css`)]
   const seen = new Set()
   const out = []
@@ -125,19 +137,23 @@ export function shippedSourceSheets() {
       throw new Error(`css-source: ${rel} does not exist but is referenced by a shipped bundle @import or a src/ui side-effect CSS import (found while collecting the shipped source sheets for the CSS guards); the guards cannot lint a missing sheet, so fix the path in the @import or import statement that names it, or restore the file`)
     }
     out.push(rel)
-    for (const { text } of walkCss(readFileSync(abs, 'utf8')).statements) {
+    for (const { text } of walkCss(overrides[rel] ?? readFileSync(abs, 'utf8')).statements) {
       const m = text.match(/^@import\s+(?:url\()?\s*["']([^"']+)["']/)
       if (!m || !m[1].startsWith('.')) continue
       visit(relative(ROOT, resolve(dirname(abs), m[1])))
     }
   }
   for (const entry of entries) visit(entry)
+  const bundled = new Set(out)
+  const imported = new Map()
   for (const file of scriptsUnder('src/ui')) {
     for (const m of readFileSync(join(ROOT, file), 'utf8').matchAll(/^import\s+["'](\.{1,2}\/[^"']+\.css)["']/gm)) {
-      visit(relative(ROOT, resolve(dirname(join(ROOT, file)), m[1])))
+      const sheet = relative(ROOT, resolve(dirname(join(ROOT, file)), m[1]))
+      imported.set(sheet, [...(imported.get(sheet) ?? []), file])
+      visit(sheet)
     }
   }
-  return out
+  return { all: out, bundled, imported }
 }
 
 /** Parse exactly one strict YAML mapping document with unique keys. */

@@ -1531,6 +1531,25 @@
   .libt-pick-row:hover { background: var(--surface-hover); color: var(--ink); }
   .libt-pick-label { min-width: 0; overflow-wrap: anywhere; }
   .libt-pick-note { margin-inline-start: auto; color: var(--ink-3); font-size: var(--fs-label); }
+
+  /* one line per row (`oneLine`): the title, its state and every figure share one baseline. a table
+     too narrow for its columns drops their heads and puts the figures on one line under the title,
+     each with its own word, so nothing scrolls sideways. it measures itself, not the window; those
+     rules are after the phone rules below. */
+  .libt-one-line { width: 100%; }
+  .libt-unit { display: none; }
+  .libt-more > td { padding: 0 var(--sp-3) var(--sp-2); border-bottom: var(--bd); background: var(--surface); }
+  /* a row under another row moves in by a mark and its gap, so its mark is under the other's title */
+  .libt-one-line .libt-table > tbody > tr { --libt-in: calc(var(--libt-depth, 0) * (var(--ic-md) + var(--sp-3))); }
+  .libt-one-line .libt-row > .tbl-td:first-child { padding-inline-start: calc(var(--sp-3) + var(--libt-in)); }
+  .libt-one-line .libt-more > td { padding-inline-start: calc(var(--sp-3) + var(--libt-in) + var(--ic-md) + var(--sp-3)); }
+  .libt-row-has-more > .tbl-td { border-bottom: 0; }
+  .libt-one-line .tbl-scroll { container-type: inline-size; }
+  .libt-one-line .tbl-td { padding-block: var(--sp-2); vertical-align: baseline; }
+  /* a state lines up by its words, not by its icon, and stays in one piece */
+  .libt-one-line .pub-state-text { align-self: baseline; white-space: nowrap; }
+  /* a column of figures is as wide as its figures; the title gets what is left */
+  .libt-one-line :is(.tbl-th, .tbl-td).tbl-right { width: 1px; white-space: nowrap; }
   .libt-continues > td {
     padding: var(--sp-1) var(--sp-3);
     border-bottom: var(--bd);
@@ -3099,6 +3118,24 @@
   .txn-sticky-model { display: none; }
   .txn-anno-row { flex-wrap: wrap; }
   .txn-anno-preview { flex-basis: 100%; }
+}
+/* A one-line library table that is too narrow for columns (its wide rules are with .libt above). It
+   comes after the phone rules for .tbl-td, which it takes over. */
+@container (width < 44rem) {
+  .libt-one-line :is(.libt-table, .tbl-caption, tbody) { display: block; }
+  .libt-one-line thead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .libt-one-line tbody > tr { display: block; }
+  .libt-one-line tbody > tr > :is(th, td) { display: block; position: static; }
+  .libt-one-line tbody > .libt-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-4); padding: var(--sp-3); padding-inline-start: calc(var(--sp-3) + var(--libt-in)); border-bottom: var(--bd); }
+  .libt-one-line tbody > .libt-row-has-more { padding-bottom: var(--sp-2); border-bottom: 0; }
+  .libt-one-line .libt-row > .tbl-td { flex: none; width: auto; height: auto; max-width: 100%; padding: 0; border: 0; color: var(--ink-3); font-size: var(--fs-label); }
+  .libt-one-line .libt-row > .tbl-td:first-child { flex: 1 0 100%; }
+  .libt-one-line .libt-row > [data-unsaid] { display: none; }
+  .libt-one-line .libt-unit { display: inline; white-space: pre; }
+  .libt-one-line .pub-state-text { white-space: normal; }
+  /* the figures start where the title does, not under its mark */
+  .libt-one-line .libt-row:has(> :first-child .trow) { padding-inline-start: calc(var(--sp-3) + var(--libt-in) + var(--ic-md) + var(--sp-3)); }
+  .libt-one-line .libt-row > :first-child:has(.trow) { flex-basis: calc(100% + var(--ic-md) + var(--sp-3)); max-width: none; margin-inline-start: calc(-1 * (var(--ic-md) + var(--sp-3))); }
 }
 /* Keep consent prose distinct from the checkbox row without changing sheet insets. */
 .pub-dialog .pub-auto { gap: var(--sp-2); }
