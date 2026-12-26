@@ -301,7 +301,8 @@ export const LightTheme = {
    keep or revert button, even with a toggle handler present. */
 /* a host that sends only the first findings names what it counts and how many there are in all */
 export const ShortenedListWithHostUnit = {
-  args: { matches: MATCHES, total: 3, availableLevels: ['standard'], readOnly: true, unit: { one: 'detail hidden', many: 'details hidden' }, found: 63 },
+  decorators: frame('wide'),
+  args: { matches: MATCHES.map((match) => ({ ...match, kept: false })), total: 3, availableLevels: ['standard'], readOnly: true, unit: { one: 'detail hidden', many: 'details hidden' }, found: 63 },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector('.rdx-summary-total')?.textContent).toBe(`showing ${MATCHES.length} of 63 details hidden`)
   },
