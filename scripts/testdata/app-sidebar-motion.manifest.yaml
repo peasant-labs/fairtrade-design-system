@@ -9,6 +9,11 @@ requiredMotionNames:
 requiredViewportCaseNames:
   - notice and zen stay within the viewport
   - notice and compact tools stay within the viewport
+requiredKeyHintCaseNames:
+  - a computer shows the search key
+  - a narrow window on a computer shows the search key
+  - a phone hides the search key
+  - a tablet hides the search key
 requiredPagePadCaseNames:
   - desktop page and notice share the page padding
   - phone page and notice share the page padding

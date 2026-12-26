@@ -129,6 +129,22 @@
   },
   {
     "project": "dark",
+    "title": "app-sidebar.journey.mjs › a computer shows the search key"
+  },
+  {
+    "project": "dark",
+    "title": "app-sidebar.journey.mjs › a narrow window on a computer shows the search key"
+  },
+  {
+    "project": "dark",
+    "title": "app-sidebar.journey.mjs › a phone hides the search key"
+  },
+  {
+    "project": "dark",
+    "title": "app-sidebar.journey.mjs › a tablet hides the search key"
+  },
+  {
+    "project": "dark",
     "title": "app-sidebar.journey.mjs › app sidebar desktop indicator follows the current item motion-allowed"
   },
   {
@@ -550,6 +566,58 @@
   {
     "project": "dark",
     "title": "focus-specimen.journey.mjs › focus specimen mutations light"
+  },
+  {
+    "project": "dark",
+    "title": "library-pickers.journey.mjs › library pickers: a column that is not shown"
+  },
+  {
+    "project": "dark",
+    "title": "library-pickers.journey.mjs › library pickers: a grouping that is not chosen"
+  },
+  {
+    "project": "dark",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel at the end of a desktop window opens above"
+  },
+  {
+    "project": "dark",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel fits a desktop window"
+  },
+  {
+    "project": "dark",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel in a short window scrolls"
+  },
+  {
+    "project": "dark",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel low in a desktop window scrolls"
+  },
+  {
+    "project": "dark",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel low in a short window opens above and scrolls"
+  },
+  {
+    "project": "dark",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel on a phone held sideways scrolls"
+  },
+  {
+    "project": "dark",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel on a phone scrolls"
+  },
+  {
+    "project": "dark",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel on a small phone scrolls"
+  },
+  {
+    "project": "dark",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel that only just fits above is whole"
+  },
+  {
+    "project": "dark",
+    "title": "library-pickers.journey.mjs › library pickers: a short panel stays under its button"
+  },
+  {
+    "project": "dark",
+    "title": "library-pickers.journey.mjs › library pickers: every mutation names a case"
   },
   {
     "project": "dark",
@@ -1801,6 +1869,22 @@
   },
   {
     "project": "light",
+    "title": "app-sidebar.journey.mjs › a computer shows the search key"
+  },
+  {
+    "project": "light",
+    "title": "app-sidebar.journey.mjs › a narrow window on a computer shows the search key"
+  },
+  {
+    "project": "light",
+    "title": "app-sidebar.journey.mjs › a phone hides the search key"
+  },
+  {
+    "project": "light",
+    "title": "app-sidebar.journey.mjs › a tablet hides the search key"
+  },
+  {
+    "project": "light",
     "title": "app-sidebar.journey.mjs › app sidebar desktop indicator follows the current item motion-allowed"
   },
   {
@@ -2222,6 +2306,58 @@
   {
     "project": "light",
     "title": "focus-specimen.journey.mjs › focus specimen mutations light"
+  },
+  {
+    "project": "light",
+    "title": "library-pickers.journey.mjs › library pickers: a column that is not shown"
+  },
+  {
+    "project": "light",
+    "title": "library-pickers.journey.mjs › library pickers: a grouping that is not chosen"
+  },
+  {
+    "project": "light",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel at the end of a desktop window opens above"
+  },
+  {
+    "project": "light",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel fits a desktop window"
+  },
+  {
+    "project": "light",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel in a short window scrolls"
+  },
+  {
+    "project": "light",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel low in a desktop window scrolls"
+  },
+  {
+    "project": "light",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel low in a short window opens above and scrolls"
+  },
+  {
+    "project": "light",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel on a phone held sideways scrolls"
+  },
+  {
+    "project": "light",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel on a phone scrolls"
+  },
+  {
+    "project": "light",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel on a small phone scrolls"
+  },
+  {
+    "project": "light",
+    "title": "library-pickers.journey.mjs › library pickers: a long panel that only just fits above is whole"
+  },
+  {
+    "project": "light",
+    "title": "library-pickers.journey.mjs › library pickers: a short panel stays under its button"
+  },
+  {
+    "project": "light",
+    "title": "library-pickers.journey.mjs › library pickers: every mutation names a case"
   },
   {
     "project": "light",

@@ -1,0 +1,23 @@
+# Required-NAME manifest for library-pickers.yaml: deletion protection.
+requiredPanelCaseNames:
+  - a long panel fits a desktop window
+  - a long panel low in a desktop window scrolls
+  - a long panel at the end of a desktop window opens above
+  - a long panel that only just fits above is whole
+  - a long panel in a short window scrolls
+  - a long panel low in a short window opens above and scrolls
+  - a long panel on a phone scrolls
+  - a long panel on a phone held sideways scrolls
+  - a long panel on a small phone scrolls
+  - a short panel stays under its button
+requiredMarkCaseNames:
+  - a column that is not shown
+  - a grouping that is not chosen
+requiredMutationNames:
+  - the panel ignores the room there is
+  - the panel always opens under its button
+  - the panel cannot scroll
+  - the page buttons hold the table wide
+  - a shortened panel looks complete
+  - an empty mark is filled
+  - an empty mark has no edge to see

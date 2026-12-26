@@ -1,0 +1,32 @@
+# The two pickers above the transcript library table, measured in a real layout in both themes by
+# scripts/journey/library-pickers.journey.mjs.
+#
+# panelCases: `top` is the space above the table in pixels, which puts the button high or low in the window.
+#   side     where the open panel is, compared with its button.
+#   scrolls  whether the panel is shorter than its choices. It then ends halfway through a row, and its
+#            last choice can be reached either way.
+# markCases: a mark that is not chosen, in each picker.
+# mutations: CSS that must break the named case for the named reason.
+story: components-transcriptlibrarytable--many-columns
+panelCases:
+  - {name: a long panel fits a desktop window, picker: columns, viewport: {width: 1440, height: 900}, top: 100, side: bottom, scrolls: false}
+  - {name: a long panel low in a desktop window scrolls, picker: columns, viewport: {width: 1440, height: 900}, top: 300, side: bottom, scrolls: true}
+  - {name: a long panel at the end of a desktop window opens above, picker: columns, viewport: {width: 1440, height: 900}, top: 780, side: top, scrolls: false}
+  - {name: a long panel that only just fits above is whole, picker: columns, viewport: {width: 1440, height: 900}, top: 694, side: top, scrolls: false}
+  - {name: a long panel in a short window scrolls, picker: columns, viewport: {width: 1440, height: 480}, top: 60, side: bottom, scrolls: true}
+  - {name: a long panel low in a short window opens above and scrolls, picker: columns, viewport: {width: 1440, height: 480}, top: 340, side: top, scrolls: true}
+  - {name: a long panel on a phone scrolls, picker: columns, viewport: {width: 390, height: 844}, touch: true, top: 200, side: bottom, scrolls: true}
+  - {name: a long panel on a phone held sideways scrolls, picker: columns, viewport: {width: 844, height: 390}, touch: true, top: 40, side: bottom, scrolls: true}
+  - {name: a long panel on a small phone scrolls, picker: columns, viewport: {width: 320, height: 568}, touch: true, top: 80, side: bottom, scrolls: true}
+  - {name: a short panel stays under its button, picker: group by, viewport: {width: 1440, height: 900}, top: 300, side: bottom, scrolls: false}
+markCases:
+  - {name: a column that is not shown, picker: columns, mark: checkbox}
+  - {name: a grouping that is not chosen, picker: group by, mark: radio}
+mutations:
+  - {name: the panel ignores the room there is, case: a long panel low in a desktop window scrolls, css: '.libt-pick-panel { max-block-size: none !important; }', expected: the panel ends at}
+  - {name: the panel always opens under its button, case: a long panel at the end of a desktop window opens above, css: '.libt-pick-panel { inset-block: calc(100% + 4px) auto !important; }', expected: the panel is under the button}
+  - {name: the panel cannot scroll, case: a long panel in a short window scrolls, css: '.libt-pick-panel { overflow: visible !important; }', expected: the last choice is at}
+  - {name: the page buttons hold the table wide, case: a long panel on a small phone scrolls, css: '.pgn { width: max-content !important; }', expected: the page is}
+  - {name: a shortened panel looks complete, case: a long panel on a phone scrolls, css: '.libt-pick-panel { padding-block-start: 26px !important; }', expected: the panel ends between two rows}
+  - {name: an empty mark is filled, case: a column that is not shown, css: '.libt-pick-row input { background: gray !important; }', expected: an empty mark is filled with}
+  - {name: an empty mark has no edge to see, case: a grouping that is not chosen, css: '.libt-pick-row input { border-color: transparent !important; }', expected: the edge has a contrast of}

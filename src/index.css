@@ -1512,9 +1512,13 @@
     background: var(--surface-elev);
     border: var(--bd-strong);
     box-shadow: var(--overlay-shadow);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
+  .libt-pick-panel[data-side="top"] { top: auto; bottom: calc(100% + var(--sp-1)); }
   .libt-pick-row {
     display: flex;
+    flex: none;
     align-items: center;
     gap: var(--sp-2);
     box-sizing: border-box;
@@ -1525,9 +1529,6 @@
     cursor: pointer;
   }
   .libt-pick-row:hover { background: var(--surface-hover); color: var(--ink); }
-  .libt-pick-box { width: var(--ic-md); height: var(--ic-md); flex: none; accent-color: var(--amber); margin: 0; }
-  .libt-pick-box:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
-  .libt-pick-box:disabled { cursor: default; }
   .libt-pick-label { min-width: 0; overflow-wrap: anywhere; }
   .libt-pick-note { margin-inline-start: auto; color: var(--ink-3); font-size: var(--fs-label); }
   .libt-continues > td {
@@ -1568,7 +1569,8 @@
      token-driven, square, hairline, both-theme-free. real <button> page targets (>=24px),
      tabular digits, 3px focus ring; the current page is the ONE amber mark (scarce). the
      prev/next edge buttons disable at the ends. no animation beyond a guarded hover fade. */
-  .pgn { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); width: max-content; max-width: 100%; font-family: var(--font-mono); }
+  /* fit-content, so a frame sized by its content is never held as wide as every page button on one line */
+  .pgn { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); width: fit-content; max-width: 100%; font-family: var(--font-mono); }
   .pgn-list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
 
   /* shared chassis: a square, hairline, lowercase mono control on the canvas */

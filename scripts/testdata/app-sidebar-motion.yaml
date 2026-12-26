@@ -31,6 +31,12 @@ viewportCases:
     story: in-use-appsidebar--transcript-viewport
     viewport: {width: 1280, height: 633}
     controls: drawer
+# The search item's key hint, on a computer and on touch screens. Its button and its name are always there.
+keyHintCases:
+  - {name: a computer shows the search key, story: in-use-appsidebar--local, viewport: {width: 1440, height: 900}, touch: false, search: search, hint: true}
+  - {name: a narrow window on a computer shows the search key, story: in-use-appsidebar--local, viewport: {width: 390, height: 844}, touch: false, search: search, hint: true}
+  - {name: a phone hides the search key, story: in-use-appsidebar--local, viewport: {width: 390, height: 844}, touch: true, search: search, hint: false}
+  - {name: a tablet hides the search key, story: in-use-appsidebar--local, viewport: {width: 1024, height: 768}, touch: true, search: search, hint: false}
 # The page's inline padding and the notice slot's --asb-page-pad at each width. The slot sits beside
 # the page inside .asb-main and reads the same value, so a host's notice lines up with the page.
 pagePadCases:

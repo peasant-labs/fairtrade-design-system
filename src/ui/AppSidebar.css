@@ -276,8 +276,9 @@ span.asb-item { cursor: default; }
 }
 .asb-theme:focus-visible .asb-tip, .asb-settings:focus-visible .asb-tip { opacity: 1; }
 
-/* the search item's key hint: the shared key box, at the row's end */
+/* the search item's key hint: the shared key box, at the row's end. a touch screen has no key to press */
 .asb-kbd { flex: none; margin-left: auto; }
+@media (pointer: coarse) and (hover: none) { .asb-kbd { display: none; } }
 .asb-account {
   display: flex;
   align-items: center;

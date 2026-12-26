@@ -6,14 +6,15 @@
    `aria-expanded`, and every choice inside is a native checkbox or radio, so a
    screen reader announces its state and Tab reaches it in declaration order.
    Escape closes the open panel and returns focus to its trigger, and a pointer
-   press outside the picker closes it.
+   press outside the picker closes it. An open panel stays inside the window.
 
    Nothing here reads or writes storage, a URL, or history. Every change is
    reported to the host through the picker's callback; the host owns the URL
    `groupBy` and the device `visibleColumns` and `collapsed`. */
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { keepInsideHeight, keepInsideSides } from '../window-placement.js'
 
 /**
  * The one disclosure shell both pickers share: a trigger button, its label,
@@ -31,6 +32,8 @@ function Disclosure({ triggerLabel, panelLabel, role, children }) {
   const triggerRef = useRef(null)
   /** @type {import('react').RefObject<HTMLDivElement | null>} */
   const wrapRef = useRef(null)
+  /** @type {import('react').RefObject<HTMLDivElement | null>} */
+  const panelRef = useRef(null)
   const panelId = useId()
 
   // A pointer press outside the picker closes it without moving focus: the person
@@ -43,6 +46,19 @@ function Disclosure({ triggerLabel, panelLabel, role, children }) {
     }
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [open])
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current, trigger = triggerRef.current
+    const row = /** @type {HTMLElement | null | undefined} */ (panel?.firstElementChild)
+    if (!open || !panel || !trigger || !row) return undefined
+    const place = () => {
+      keepInsideHeight(panel, trigger, row)
+      keepInsideSides(panel, trigger)
+    }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
   }, [open])
 
   /** @param {import('react').KeyboardEvent<HTMLDivElement>} event */
@@ -67,7 +83,7 @@ function Disclosure({ triggerLabel, panelLabel, role, children }) {
         <ChevronDown className="libt-pick-chev" aria-hidden="true" />
       </button>
       {open && (
-        <div className="libt-pick-panel" id={panelId} role={role} aria-label={panelLabel}>
+        <div ref={panelRef} className="libt-pick-panel" id={panelId} role={role} aria-label={panelLabel}>
           {children}
         </div>
       )}
@@ -92,7 +108,7 @@ export function GroupByPicker({ options, value, onChange }) {
         <label key={option.wire} className="libt-pick-row">
           <input
             type="radio"
-            className="libt-pick-box"
+            className="is-radio-dot"
             name={name}
             checked={option.wire === value.wire}
             onChange={() => onChange(option)}
@@ -128,7 +144,7 @@ export function ColumnPicker({ columns, visibleColumns, onChange }) {
           <label key={column.id.wire} className="libt-pick-row">
             <input
               type="checkbox"
-              className="libt-pick-box"
+              className="check-box"
               checked={fixed || shown.has(column.id.wire)}
               disabled={fixed}
               onChange={() => {

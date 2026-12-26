@@ -140,6 +140,20 @@ export const SavedViewCollapsed = {
   args: { page: { ...PAGE, index: 1 }, continuedGroupKeys: null, initialCollapsed: ['project:peasant-labs', 'project:fairtrade-design-system'] },
 }
 
+/* enough columns that their picker is taller than a short window */
+const MANY_COLUMNS = [
+  ...COLUMNS,
+  ...['project', 'model', 'branch', 'commit', 'files', 'tokens', 'duration', 'labels', 'visibility', 'started', 'last active'].map((label) => ({
+    id: closed(label, label), label, align: ColumnAlign.Start, render: () => '-',
+  })),
+]
+
+/** the pickers with fourteen columns to choose from: an open panel stays inside the window, and scrolls when it is taller. */
+export const ManyColumns = {
+  render: (args) => <SavedViewExample {...args} />,
+  args: { columns: MANY_COLUMNS, page: { ...PAGE, index: 1 }, continuedGroupKeys: null },
+}
+
 /** an empty page keeps the caption and the table semantics. */
 export const Empty = {
   args: { rows: [], page: { index: 1, size: PageSize.P25, total: 0 } },
