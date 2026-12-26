@@ -287,7 +287,10 @@ function CollectiveCard({ collective, href, onOpen }) {
  * @typedef {import('./types.js').ExploreSurfaceProps} ExploreSurfaceProps
  */
 
-/** @param {ExploreSurfaceProps} props */
+/**
+ * @deprecated Use `DiscoverList`: one short row for each transcript, with the day it was published.
+ * @param {ExploreSurfaceProps} props
+ */
 export default function Explore({
   data,
   className = '',

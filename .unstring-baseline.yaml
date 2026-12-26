@@ -112,7 +112,7 @@ rules:
     src/FeedbackTool.jsx: 1
     src/effects.jsx: 3
     src/mockups/inuse/CommonsApp.jsx: 8
-    src/mockups/inuse/CommonsExplore.jsx: 27
+    src/mockups/inuse/CommonsExplore.jsx: 20
     src/mockups/inuse/CommonsManage.jsx: 10
     src/mockups/inuse/CommonsPages.jsx: 1
     src/mockups/inuse/CommonsPullRequest.jsx: 2

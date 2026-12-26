@@ -137,8 +137,8 @@ Opening retains trigger focus. Unrelated background updates do not move focus.
 
 `HelperThreadRow` accepts individual display props `id`, `title`, `provider`,
 `inputSubmissionCount`, and `turnCount`. Titles remain verbatim; they truncate
-visually with the full text intact in the DOM. Absent input count shows
-`unknown input submissions`; measured zero stays zero; a count of one
+visually with the full text intact in the DOM. An absent input count
+is left out; measured zero stays zero; a count of one
 singularizes (`1 input submission`, `1 turn`). No count is inferred. An
 authorized `href` renders a real link. `onOpen(id, event)` can prevent its
 default navigation for an SPA. Without an href, an `onOpen` callback renders a

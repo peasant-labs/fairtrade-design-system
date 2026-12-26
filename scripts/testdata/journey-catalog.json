@@ -589,6 +589,22 @@
   },
   {
     "project": "dark",
+    "title": "discover-list.journey.mjs › discover list: on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "discover-list.journey.mjs › discover list: on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "discover-list.journey.mjs › discover list: on a small desktop"
+  },
+  {
+    "project": "dark",
+    "title": "discover-list.journey.mjs › discover list: on a small phone"
+  },
+  {
+    "project": "dark",
     "title": "flow-graph-layout.journey.mjs › flow graph in a narrow column"
   },
   {
@@ -2462,6 +2478,22 @@
   {
     "project": "light",
     "title": "disabled-buttons.journey.mjs › disabled buttons tour first step light"
+  },
+  {
+    "project": "light",
+    "title": "discover-list.journey.mjs › discover list: on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "discover-list.journey.mjs › discover list: on a phone"
+  },
+  {
+    "project": "light",
+    "title": "discover-list.journey.mjs › discover list: on a small desktop"
+  },
+  {
+    "project": "light",
+    "title": "discover-list.journey.mjs › discover list: on a small phone"
   },
   {
     "project": "light",

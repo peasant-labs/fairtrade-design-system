@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, CircleUserRound } from 'lucide-react'
-import { TranscriptDetailView, ProfileView, getExploreFixture } from './CommonsExplore.jsx'
-import { Explore } from '../../ui/commons/index.js'
+import { TranscriptDetailView, ProfileView } from './CommonsExplore.jsx'
+import DiscoverDemo from './DiscoverDemo.jsx'
 import { PublishView, ContributeView } from './CommonsManage.jsx'
 import HelperGroupsDemo from './HelperGroupsDemo.jsx'
 import { PullRequestView } from './CommonsPullRequest.jsx'
@@ -113,7 +113,7 @@ export default function CommonsApp({ theme }) {
         {view === 'pull-request' && <PullRequestView />}
         {view === 'explore' && (helperExample
           ? <HelperGroupsDemo scenario={helperExample} />
-          : <Explore data={getExploreFixture()} />)}
+          : <DiscoverDemo onNavigate={onNavigate} />)}
         {view === 'explore-transcript' && <TranscriptDetailView theme={theme} onNavigate={onNavigate} />}
         {view === 'profile' && <ProfileView theme={theme} onNavigate={onNavigate} />}
         {view === 'publish' && <PublishView theme={theme} onNavigate={onNavigate} />}

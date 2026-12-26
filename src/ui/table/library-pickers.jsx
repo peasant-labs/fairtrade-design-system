@@ -27,8 +27,9 @@ import { keepInsideHeight, keepInsideSides } from '../window-placement.js'
  * @param {import('react').ReactNode} props.children the choice rows, each one a `.libt-pick-row`.
  * @param {string} [props.className] extra classes on the wrapper.
  * @param {import('react').ElementType | null} [props.icon] the trigger's icon, drawn before its words.
+ * @param {import('react').ReactNode} [props.triggerMark] what stays beside the icon where the words are hidden, such as a count. Hide it from screen readers: the words already say it.
  */
-export function Disclosure({ triggerLabel, panelLabel, role, children, className = '', icon: Icon = null }) {
+export function Disclosure({ triggerLabel, triggerMark, panelLabel, role, children, className = '', icon: Icon = null }) {
   const [open, setOpen] = useState(false)
   /** @type {import('react').RefObject<HTMLButtonElement | null>} */
   const triggerRef = useRef(null)
@@ -82,6 +83,7 @@ export function Disclosure({ triggerLabel, panelLabel, role, children, className
       >
         {Icon && <Icon className="libt-pick-ic" aria-hidden="true" />}
         <span className="libt-pick-value">{triggerLabel}</span>
+        {triggerMark}
         <ChevronDown className="libt-pick-chev" aria-hidden="true" />
       </button>
       {open && (

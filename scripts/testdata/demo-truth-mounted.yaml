@@ -100,7 +100,7 @@ cases:
   - name: village calendar dates
     query: app=commons&commons=explore
     width: 1440
-    root: .cex-root
+    root: .cex-discover
     text: ['jun 14, 2026']
     absent: ['Jun 14']
-    tabular: .cex-date
+    tabular: .cex-published

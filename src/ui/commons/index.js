@@ -34,6 +34,8 @@ export {
 /** @typedef {import('./types.js').CollectiveRole} CollectiveRole */
 /** @typedef {import('./types.js').ViewerRole} ViewerRole */
 /** @typedef {import('./types.js').ExploreSurfaceProps} ExploreSurfaceProps */
+/** @typedef {import('./DiscoverList.jsx').DiscoverFilters} DiscoverFilters */
+/** @typedef {import('./DiscoverList.jsx').DiscoverTranscript} DiscoverTranscript */
 
 /* ── Explore surface payloads (JSDoc re-exports; erased at build) ─────────────── */
 /** @typedef {import('./types.js').TagPayload} TagPayload */
@@ -56,6 +58,11 @@ export {
 
 /* ── Explore surface component ─────────────────────────────────────────────── */
 export { default as Explore } from './Explore.jsx'
+
+/* ── discover ──────────────────────────────────────────────────────────────── */
+export { default as DiscoverList, DEFAULT_DISCOVER_FILTERS } from './DiscoverList.jsx'
+export { ALL_DISCOVER_ORDERS, DiscoverOrder, parseDiscoverOrder } from './discover-order.js'
+
 /* Manage surface components. */
 export { Manage } from './Manage.jsx'
 export { PublishView, CollectivesView, CollectiveDetailView, CollectiveSettingsView, ContributeView } from './Manage.jsx'

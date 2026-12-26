@@ -1,0 +1,19 @@
+# Required-NAME manifest for discover-list-layout.yaml: deletion protection.
+requiredCaseNames:
+  - on a desktop
+  - on a small desktop
+  - on a phone
+  - on a small phone
+requiredMutationNames:
+  - a long name never breaks
+  - the button falls under the field
+  - the button is squeezed
+  - a date sits beside its title on a phone
+  - this year is said on a phone
+  - the search field stops halfway
+  - the column names are drawn
+  - a name is as loud as a title
+  - a long title is printed in full
+  - a cut title has no button
+  - a long title squeezes the names
+  - a long name hangs from its last line

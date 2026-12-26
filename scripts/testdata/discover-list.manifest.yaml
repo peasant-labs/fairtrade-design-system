@@ -1,0 +1,66 @@
+# Required-NAME manifest for discover-list.yaml: deletion protection, and the production mutations
+# scripts/parts-mutations.mjs re-runs to prove the gate goes red.
+requiredCaseNames:
+  - a row says who, which project and the day it was published
+  - a page on which nobody named a project has no project column
+  - a search is reported once, after the last key, from page one
+  - a search waits for a choice made meanwhile
+  - the host's own search fills the field and is not reported back
+  - an order starts again from page one
+  - a harness and a topic add up on the button
+  - every harness takes the harness filter off
+  - another page keeps the search and the filters
+  - nothing matches
+  - clearing keeps the order
+  - an empty commons has nothing to clear
+  - a list on one page has no pager
+  - a plain click goes through the host's router and a new tab does not
+  - a host without counts or topics offers the order alone
+requiredOrderNames:
+  - a known order
+  - an order this version does not know
+  - no order
+requiredMutationNames:
+  - an empty project column stays
+  - every key is reported
+  - a filter keeps the page
+  - an anonymous publisher gets an at sign
+  - the date is the day it was recorded
+  - the host's own search is ignored
+  - an unknown order is passed on as nothing
+mutations:
+  - name: an empty project column stays
+    file: src/ui/commons/DiscoverList.jsx
+    find: 'transcripts.some((row) => row.project)'
+    replace: 'transcripts.length > 0'
+    expectedDiagnostic: 'has no project column: columns'
+  - name: every key is reported
+    file: src/ui/commons/DiscoverList.jsx
+    find: 'const SEARCH_DELAY_MS = 250'
+    replace: 'const SEARCH_DELAY_MS = 0'
+    expectedDiagnostic: "a search is reported once, after the last key, from page one: asked"
+  - name: a filter keeps the page
+    file: src/ui/commons/DiscoverList.jsx
+    find: 'onFiltersChange({ ...filters, ...part, page: 1 })'
+    replace: 'onFiltersChange({ ...filters, ...part })'
+    expectedDiagnostic: 'an order starts again from page one: asked'
+  - name: an anonymous publisher gets an at sign
+    file: src/ui/commons/DiscoverList.jsx
+    find: ': row.publisher}</span>'
+    replace: ': `@${row.publisher}`}</span>'
+    expectedDiagnostic: 'must not say "@anonymous"'
+  - name: the date is the day it was recorded
+    file: src/ui/commons/DiscoverList.jsx
+    find: '<PublishedDay at={row.publishedAt} />'
+    replace: '<PublishedDay at={row.sessionStart ?? row.publishedAt} />'
+    expectedDiagnostic: 'must say "sep 28, 2026"'
+  - name: the host's own search is ignored
+    file: src/ui/commons/DiscoverList.jsx
+    find: '    setDraft(filters.query)'
+    replace: ''
+    expectedDiagnostic: "the host's own search fills the field and is not reported back: the field"
+  - name: an unknown order is passed on as nothing
+    file: src/ui/commons/discover-order.js
+    find: ' ?? DiscoverOrder.Newest'
+    replace: ''
+    expectedDiagnostic: 'an order this version does not know'

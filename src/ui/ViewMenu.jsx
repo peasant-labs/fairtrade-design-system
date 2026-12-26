@@ -25,15 +25,17 @@ import './ViewMenu.css'
  * @param {import('react').ReactNode} props.children the parts: `ViewMenuOne` and `ViewMenuMany`.
  * @param {string} [props.label] the button's word, and the panel's name.
  * @param {string} [props.value] what the button says about a choice that hides something, such as "2 of 4 projects".
+ * @param {number} [props.count] how many choices are on that hide something. The button says "2 on" in place of a `value`, and keeps the number beside its icon on a phone. Zero says nothing.
  * @param {import('react').ElementType} [props.icon]
  * @param {boolean} [props.alignEnd] true when the button is at the end of its line: the panel then lines up with the button's end.
  * @param {boolean} [props.iconOnPhone] true to show only the icon on a phone, where the button shares its line; the words stay its name.
  * @param {string} [props.className]
  */
-export default function ViewMenu({ children, label = 'view', value, icon = SlidersHorizontal, alignEnd = false, iconOnPhone = false, className = '' }) {
+export default function ViewMenu({ children, label = 'view', value, count = 0, icon = SlidersHorizontal, alignEnd = false, iconOnPhone = false, className = '' }) {
   const classes = ['vmenu', alignEnd && 'vmenu-end', iconOnPhone && 'vmenu-icon-on-phone', className].filter(Boolean).join(' ')
+  const said = count > 0 ? `${formatInteger(count)} on` : value
   return (
-    <Disclosure className={classes} icon={icon} triggerLabel={value ? `${label}: ${value}` : label} panelLabel={label} role="group">
+    <Disclosure className={classes} icon={icon} triggerLabel={said ? `${label}: ${said}` : label} triggerMark={count > 0 && <span className="vmenu-count tnum" aria-hidden="true">{formatInteger(count)}</span>} panelLabel={label} role="group">
       {children}
     </Disclosure>
   )

@@ -1,0 +1,85 @@
+# What a reader does with the public transcript list, and what the host then receives. Checked on the
+# real component by scripts/discover-list.render.test.mjs.
+#
+# rows:   the page the host read. A row without `profile` has a publisher who can't be named.
+# cases:  `filters` is what the host holds (only what differs from the defaults), `steps` what the
+#         reader does, `asked` the filters reported, in order (only what differs from the defaults),
+#         `went` the links the host's own router received, and `shows` / `absent` text on the page,
+#         `columns` the list's columns.
+rows:
+  - {id: first, title: Port the canvas, harness: claude-code, publisher: alice-dev, project: Tide-Tables, publishedAt: '2026-10-02T09:00:00Z', profile: true}
+  # recorded in june, published in september: its row says september
+  - {id: second, title: null, harness: gemini-cli, publisher: anonymous, project: null, publishedAt: '2026-09-28T09:00:00Z', sessionStart: '2026-06-15T09:00:00Z', profile: false}
+harnesses: [{harness: claude-code, count: 1204}, {harness: codex, count: 311}]
+topics: [{name: Debugging, count: 33}, {name: greenfield, count: 17}]
+cases:
+  - name: a row says who, which project and the day it was published
+    shows: [Port the canvas, '@alice-dev', Tide-Tables, 'oct 2, 2026', untitled, anonymous, 'sep 28, 2026', '1,543 transcripts']
+    absent: [jun, '@anonymous']
+    links: [/transcripts/first, /users/alice-dev, /transcripts/second]
+    columns: [transcript, published by, project, published]
+  - name: a page on which nobody named a project has no project column
+    rows: [{id: only, title: Port the canvas, harness: claude-code, publisher: alice-dev, project: null, publishedAt: '2026-10-02T09:00:00Z', profile: true}]
+    columns: [transcript, published by, published]
+  - name: a search is reported once, after the last key, from page one
+    filters: {page: 3}
+    steps: [{type: ret}, {type: retry}, {wait: true}]
+    asked: [{query: retry}]
+  - name: a search waits for a choice made meanwhile
+    steps: [{type: retry}, {menu: filters}, {choose: most turns}, {wait: true}]
+    asked: [{order: turns}, {order: turns, query: retry}]
+  - name: the host's own search fills the field and is not reported back
+    steps: [{host: {query: ingest}}, {wait: true}]
+    field: ingest
+    asked: []
+  - name: an order starts again from page one
+    filters: {page: 3}
+    steps: [{menu: filters}, {choose: most tokens}]
+    asked: [{order: tokens}]
+  - name: a harness and a topic add up on the button
+    steps: [{menu: filters}, {choose: codex}, {choose: Debugging}]
+    asked: [{harness: codex}, {harness: codex, topics: [Debugging]}]
+    button: 'filters: 2 on'
+  - name: every harness takes the harness filter off
+    filters: {harness: codex, topics: [Debugging]}
+    steps: [{menu: 'filters: 2 on'}, {choose: every harness}]
+    asked: [{topics: [Debugging]}]
+    button: 'filters: 1 on'
+  - name: another page keeps the search and the filters
+    filters: {query: retry, harness: codex}
+    steps: [{press: page 2}]
+    asked: [{query: retry, harness: codex, page: 2}]
+  - name: nothing matches
+    filters: {query: nothing}
+    rows: []
+    total: 0
+    shows: [no transcripts match, clear search and filters]
+    absent: [0 transcripts]
+  - name: clearing keeps the order
+    filters: {query: nothing, order: turns, topics: [Debugging]}
+    rows: []
+    total: 0
+    steps: [{press: clear search and filters}]
+    field: ''
+    asked: [{order: turns}]
+  - name: an empty commons has nothing to clear
+    rows: []
+    total: 0
+    shows: [no transcripts have been published yet]
+    absent: [clear search]
+  - name: a list on one page has no pager
+    total: 2
+    shows: [2 transcripts]
+    absent: [next]
+  - name: a plain click goes through the host's router and a new tab does not
+    steps: [{click: Port the canvas}, {click: Port the canvas, meta: true}, {click: '@alice-dev'}]
+    went: [/transcripts/first, /users/alice-dev]
+  - name: a host without counts or topics offers the order alone
+    bare: true
+    steps: [{menu: filters}]
+    shows: [newest]
+    absent: [every harness, Debugging]
+orders:
+  - {name: a known order, raw: tokens, wire: tokens}
+  - {name: an order this version does not know, raw: loudest, wire: recent}
+  - {name: no order, raw: null, wire: recent}

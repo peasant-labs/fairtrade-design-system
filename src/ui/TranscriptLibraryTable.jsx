@@ -93,6 +93,7 @@ export { groupPageRows, groupKeysFor } from './groupPageRows.js'
  * @property {(size: import('@peasant-labs/schema').PageSize) => void} [onPageSizeChange]
  * @property {import('react').ReactNode} [emptyState]
  * @property {boolean} [oneLine] each row is one line: every cell sits on the title's own line, and a table too narrow for its columns puts the other cells on one line under the title.
+ * @property {boolean} [hideHead] with `oneLine`, the column names are for screen readers only, for a list whose cells say themselves what they are.
  * @property {(row: Row) => number} [rowDepth] with `oneLine`, how many rows a row is under: 1 for a session another row's session started. The row, its figures and what belongs to it move in by that many marks.
  * @property {(row: Row) => import('react').ReactNode} [rowMore] what belongs to a row but not on its line, such as its helper threads. It draws under the row, across every column. Nothing draws for null or undefined.
  * @property {boolean} [tools] false when the host offers the grouping and the columns itself, in a `ViewMenu`; the table then draws no pickers and still reports a group the reader closes.
@@ -161,6 +162,7 @@ export function TranscriptLibraryTable({
   onPageChange,
   onPageSizeChange,
   oneLine = false,
+  hideHead = false,
   rowDepth,
   rowMore,
   tools = true,
@@ -229,7 +231,7 @@ export function TranscriptLibraryTable({
   const role = (name) => (oneLine ? name : undefined)
 
   return (
-    <div className={oneLine ? 'libt libt-one-line' : 'libt'}>
+    <div className={['libt', oneLine && 'libt-one-line', oneLine && hideHead && 'libt-no-head'].filter(Boolean).join(' ')}>
       {view && tools && (
         <div className="libt-tools">
           <GroupByPicker
