@@ -1,7 +1,7 @@
 // @ts-check
 import { AlertTriangle } from 'lucide-react'
 import { formatInteger } from '../format.js'
-import SessionRecords from './SessionRecords.jsx'
+import { sessionRecords } from './SessionRecords.jsx'
 import TurnStrip, { MAX_CELLS, MIN_STEPS } from './TurnStrip.jsx'
 
 /* The first of the graphs: how the session ended, what it did, and what else was recorded about it.
@@ -97,11 +97,12 @@ export default function SessionOverview({ insight, session, tokens, onJump, usua
     { key: 'commands', n: counts.commands, unit: counts.commands === 1 ? 'command' : 'commands' },
     { key: 'failed', n: counts.failed, unit: 'failed' },
   ].filter((tally) => tally.n > 0)
+  const records = sessionRecords({ session, tokens })
   const tables = [
     insight.files.length > 0 && <div key="files"><Heading className="txn-ov-label">files edited most</Heading><Files insight={insight} /></div>,
     insight.commands.length > 0 && <div key="commands"><Heading className="txn-ov-label">commands run</Heading><Commands insight={insight} onJump={onJump} /></div>,
     !!usual && usual.length > 0 && <div key="usual"><Heading className="txn-ov-label">compared with your usual session</Heading><p className="txn-ov-says">the <span className="txn-ov-key" aria-hidden="true" /> mark is your usual.</p><NextToUsual rows={usual} /></div>,
-    <div key="records"><Heading className="txn-ov-label">also recorded</Heading><div className="txn-ov-records"><SessionRecords session={session} tokens={tokens} /></div></div>,
+    records.length > 0 && <div key="records"><Heading className="txn-ov-label">also recorded</Heading><div className="txn-ov-records">{records}</div></div>,
   ].filter(Boolean)
   return (
     <>

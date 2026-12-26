@@ -44,6 +44,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const status = Object.values(WholeDocumentStatus).find((entry) => entry.wire === row.whole)
     return React.createElement(TranscriptViewer, {
       viewModel, capabilities: CAPABILITIES, showSearchTrigger: true, ...row.props,
+      ...(row.bare ? { viewModel: { ...viewModel, session: { id: viewModel.session.id, harness: viewModel.session.harness, title: viewModel.session.title } } } : {}),
       ...(row.otherSession ? { viewModel: { ...viewModel, session: { ...viewModel.session, id: 'another-session' } } } : {}),
       ...(row.loaded ? { directory: row.otherSession ? { ...directory, sessionId: 'another-session' } : directory, segments: row.arrived ? pieces : [row.recorded ? { ...pieces[0], turns: rows } : pieces[0]], onLoadSegment: () => {}, ...(row.window === false ? {} : { onLoadWindow: (turn) => { asked.push(turn) } }) } : {}),
       ...(status ? { wholeDocument: { status, viewModel: status === WholeDocumentStatus.Ready ? (row.recorded ? stored : viewModel) : null, load: () => asked.push('whole') } } : {}),
