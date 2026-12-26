@@ -625,7 +625,7 @@ export const PhoneHeader = {
       const lineHeight = parseFloat(titleStyle.lineHeight)
       expect(title.getBoundingClientRect().height).toBeLessThanOrEqual(lineHeight * 2 + 1)
       expect(getComputedStyle(crumb).display).toBe('none')
-      expect(hint === null || getComputedStyle(hint.closest('.txn-foot-meta')).display).toBe('none')
+      if (hint !== null) expect(getComputedStyle(hint.closest('.txn-foot-meta')).display).toBe('none')
       expect(getComputedStyle(tabs.closest('.txn-foot-tabs')).display).not.toBe('none')
     } else {
       // the phone breakpoint: the title clamps at two lines, the derived trail and the hint row leave.
