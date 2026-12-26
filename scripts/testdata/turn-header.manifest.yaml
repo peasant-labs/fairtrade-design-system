@@ -1,0 +1,15 @@
+# Required-NAME manifest for turn-header.yaml: deletion protection for the widths, the kinds of turn
+# and the mutations the turn header check covers.
+requiredCaseNames:
+  - a 390px phone
+  - a 360px phone
+  - a 320px phone
+requiredTurnNames:
+  - prompt
+  - reply
+  - reply with a saved label
+  - subagent reply
+requiredMutationNames:
+  - the copy link stays small on touch
+  - the role word stays on a narrow phone
+  - two buttons share a spot

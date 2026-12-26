@@ -1,0 +1,52 @@
+# The turn header on touch phones, checked by scripts/journey/turn-header.journey.mjs in both themes.
+# The story shows one turn of each kind in a session past turn 100, with an age like `10h ago`, notes
+# on, and a host's own icon button at the end of the line.
+#   cases      one phone width each: every header keeps one line, except the kinds in `mayWrap`; every
+#              button in it reaches `target` in both directions, no two of them overlap, a press at any
+#              corner lands on its own button, and the role, number, age and button names are all there.
+#   turns      what each header must offer. `heading` is what a screen reader hears; `shown` is what is
+#              on screen; `buttons` are the accessible names, in order.
+#   mutations  each injects CSS at `width`, and the check must report `expect`.
+story: in-use-transcript-transcriptviewer--turn-header-phone
+height: 844
+target: 44
+cases:
+  - {name: a 390px phone, width: 390}
+  - {name: a 360px phone, width: 360}
+  - {name: a 320px phone, width: 320}
+turns:
+  - name: prompt
+    index: 0
+    heading: user turn 138
+    shown: ['#138', 10h ago]
+    buttons: [copy link to turn 138, add a note to turn 138]
+  - name: reply
+    index: 1
+    heading: assistant turn 138a
+    shown: ['#138a', 10h ago]
+    buttons: [copy link to turn 138a, add a note to turn 138a, label turn 138a]
+  # a saved label's words stay readable, so this header may take a second line
+  - name: reply with a saved label
+    index: 2
+    mayWrap: true
+    heading: assistant turn 138b
+    shown: ['#138b', 10h ago, 'good, reusable']
+    buttons: [copy link to turn 138b, add a note to turn 138b, label turn 138b]
+  - name: subagent reply
+    index: 4
+    heading: subagent turn 138d
+    shown: ['#138d', 10h ago]
+    buttons: [copy link to turn 138d, add a note to turn 138d, label turn 138d]
+mutations:
+  - name: the copy link stays small on touch
+    width: 390
+    css: '.txn-anchor:not(.txn-note-add) { inline-size: 24px !important; block-size: 24px !important; }'
+    expect: 'reply: copy link to turn 138a is 24x24px'
+  - name: the role word stays on a narrow phone
+    width: 360
+    css: '.txn-turnhead-ledger > .txn-rolelabel { display: inline-flex !important; }'
+    expect: 'reply: the header takes 2 lines'
+  - name: two buttons share a spot
+    width: 390
+    css: '.txn-note-add { margin-inline-start: -20px !important; }'
+    expect: 'reply: copy link to turn 138a overlaps add a note to turn 138a'

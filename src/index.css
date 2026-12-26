@@ -2572,7 +2572,7 @@
 
   /* the copy-anchor + label buttons in the header */
   .txn-anchor, .txn-labelbtn { display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 1px solid transparent; color: var(--ink-4); cursor: pointer; font-family: var(--font-mono); }
-  .txn-anchor { width: var(--target-min); height: var(--target-min); }
+  .txn-anchor { flex: none; width: var(--target-min); height: var(--target-min); }
   .txn-anchor:hover { color: var(--ink-2); border-color: var(--rule-strong); }
   .txn-labelbtn { min-height: var(--target-min); padding: 0 var(--sp-2); font-size: var(--fs-label); text-transform: lowercase; border-color: var(--rule-strong); }
   .txn-labelbtn:hover { color: var(--amber-bright); border-color: var(--amber-dim); }
@@ -4390,7 +4390,7 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
    rhythm stay. */
 .txn-ledger .txn-phase { max-inline-size: var(--txn-reader-width); margin-inline: auto; }
 
-.txn-turnhead-ledger { gap: var(--sp-2); margin-bottom: var(--sp-1); }
+.txn-turnhead-ledger { container: txn-turnhead / inline-size; gap: var(--sp-2); margin-bottom: var(--sp-1); }
 .txn-turn.txn-turn-ledger { padding-block: var(--sp-3); }
 .txn-mobile-controls { display: none; }
 .txn-copy-toast { position: fixed; z-index: var(--z-toast); right: var(--sp-4); bottom: calc(var(--target-comfortable) * 2 + var(--sp-4)); }
@@ -4445,8 +4445,15 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
   .txn-ledger .txn-turn-rule { margin-block: var(--sp-2); }
   .txn-turn.txn-turn-ledger { margin-top: var(--sp-1); padding-block: var(--sp-2); }
   .txn-ledger .txn-roleico { inline-size: var(--sp-5); block-size: var(--sp-5); }
+  /* an icon button is mostly room for a finger, so it needs no gap before it as well */
+  .txn-turnhead-ledger > .txn-anchor { margin-inline-start: calc(-1 * var(--sp-1)); }
   .txn-turnhead, .txn-body, .txn-turn, .txn-turnwrap { min-width: 0; overflow-wrap: anywhere; }
 }
+/* In a narrow turn a three-digit number, its age and three icon buttons leave no room for the role's
+   word. The icon before it says the role, and the hidden heading names it for a screen reader. */
+@container txn-turnhead (width < 18.8rem) { .txn-turnhead-ledger > .txn-rolelabel { display: none; } }
+/* a host's own button after them needs its room too */
+@container txn-turnhead (width < 20rem) { .txn-turnhead-ledger:has(> .txn-anchor ~ :not(.txn-anchor)) > .txn-rolelabel { display: none; } }
 .txn-roleico {
   display: inline-flex; align-items: center; justify-content: center;
   inline-size: var(--target-min); block-size: var(--target-min);
@@ -4986,7 +4993,7 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
   .txn-stream[data-notes] .txn-noterow { grid-template-columns: minmax(0, 1fr); }
   .txn-notes { block-size: auto; padding-block: var(--sp-3); padding-inline-start: var(--sp-4); }
 }
-@media (pointer: coarse) { .txn-note-head button, .txn-note-size button, .txn-note-add { inline-size: var(--target-comfortable); block-size: var(--target-comfortable); } }
+@media (pointer: coarse) { .txn-note-head button, .txn-note-size button, .txn-anchor { inline-size: var(--target-comfortable); block-size: var(--target-comfortable); } }
 
 /* ---- the graphs: one session drawn seven ways ----
    Marks say what they are in shape, pattern or text before colour. Amber is the pick and nothing

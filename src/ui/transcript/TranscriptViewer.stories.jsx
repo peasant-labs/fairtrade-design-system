@@ -1,5 +1,7 @@
 import { longSessionNotes, longSessionViewModel } from '../../mockups/inuse/longSession.js'
 import { NoteReader } from './transcript-notes.js'
+import { Role } from '@peasant-labs/schema'
+import { Tag } from 'lucide-react'
 import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test'
 import TranscriptViewer from './TranscriptViewer.jsx'
 import { frame } from '../story-frame.jsx'
@@ -642,6 +644,40 @@ export const PhoneHeader = {
       // the built sheet may merge this selector into an :is(...) list, so match inside the rule body
       expect(cssText).toMatch(/\.txn-hint[^{}]*{[^}]*display:\s*none/)
     }
+  },
+}
+
+/* The turn header in a long session on a phone: three-digit turn numbers, a two-digit age, notes, and
+   a host's own icon button at the end of the line. The button does what a host's does on a phone: it
+   is as wide as a finger needs, and its empty half rests in the card's edge padding. One turn also
+   carries a saved label, whose words may start a second line. The sizes are measured on touch phones
+   by scripts/journey/turn-header.journey.mjs. */
+const headerTurn = (index, role, label, more = {}) => ({ index, role, label, depth: 0, time: '10h ago', content: 'Keep the cursor opaque to clients.', toolCalls: [], annotations: [], ...(role === Role.Assistant ? { provider: 'claude-code' } : {}), ...more })
+const headerTurns = [
+  headerTurn(0, 'user', '138'),
+  headerTurn(1, 'assistant', '138a'),
+  headerTurn(2, 'assistant', '138b', { content: 'The cursor is a pair of timestamp and id.' }),
+  headerTurn(3, 'assistant', '138c', { content: 'I will encode the pair and never document its shape.' }),
+  headerTurn(4, 'assistant', '138d', { depth: 1, agentName: 'docs-writer', content: 'Documenting the resume contract.' }),
+  headerTurn(5, 'system', '139', { content: 'session resumed, worktree changed on disk' }),
+]
+const headerLabelled = 2
+const hostLabelStyle = { inlineSize: 'var(--control-h-sm)', paddingInline: 0, marginInlineEnd: 'calc(var(--ic-sm) - var(--control-h-sm))' }
+const hostLabelButton = (turn) => turn.role === Role.Assistant && (
+  <>
+    {turn.index === headerLabelled && <span className="chip" data-saved-label="">good, reusable</span>}
+    <button type="button" className="btn btn-ghost btn-sm" style={hostLabelStyle} aria-label={`label turn ${turn.label}`}><Tag aria-hidden="true" /></button>
+  </>
+)
+export const TurnHeaderPhone = {
+  name: 'turn header phone',
+  decorators: [readingFrame],
+  parameters: { viewport: { defaultViewport: 'phone' } },
+  args: {
+    ...ledgerArgs,
+    viewModel: { ...ledgerViewModel, session: { ...ledgerViewModel.session, turnCount: headerTurns.length, toolCallCount: 0 }, turns: headerTurns, tasks: [], diffs: [], files: [], timeline: undefined, checkpoints: [] },
+    notes: { ...readingArgs.notes, items: [] },
+    renderTurnActions: hostLabelButton,
   },
 }
 
