@@ -176,16 +176,15 @@ groupCases:
   - name: no flagged turn draws no mark
     flaggedTurns: []
     expect: {flaggedRows: 0, groupMark: false}
+# `copyNeverSays` lists words that no INTEGRITY_COPY value may carry: the check can be wrong.
+copyNeverSays: [suspicious, warning, tamper, flagged, fake]
 cssCases:
-  - name: the badge keeps ink text and a warning edge
+  - name: the badge keeps ink text and a strong grey edge
     selector: ".txn-integrity-badge"
-    includes: ["border: var(--stroke-hairline) solid var(--warning)", "color: var(--ink)", "border-radius: 0"]
+    includes: ["border: var(--stroke-hairline) solid var(--rule-strong)", "color: var(--ink)", "border-radius: 0"]
   - name: the badge keeps the control height and width
     selector: ".txn-integrity-badge"
-    includes: ["block-size: var(--control-h)", "min-inline-size: var(--control-h)"]
-  - name: the warning glyph is the warning colour
-    selector: ".txn-integrity-warn"
-    includes: ["color: var(--warning)"]
+    includes: ["min-block-size: var(--control-h)", "min-inline-size: var(--control-h)"]
   - name: the open badge takes the elevated fill
     selector: '.txn-integrity-badge[aria-expanded="true"]'
     includes: ["background: var(--surface-2)"]
@@ -195,9 +194,9 @@ cssCases:
   - name: the panel is capped between the phone gutters
     selector: ".txn-integrity-panel"
     includes: ["inline-size: var(--measure-read)", "max-inline-size: calc(100vw - 2 * var(--sp-4))"]
-  - name: a flagged card is drawn with a dashed warning outline
+  - name: a flagged card is drawn with a dashed grey outline
     selector: ".txn-turnwrap.is-flagged > .txn-turn"
-    includes: ["outline: var(--stroke-hairline) dashed var(--warning)", "outline-offset: calc(var(--stroke-hairline) * -1)", "border-color: transparent"]
-  - name: the mark icon is the warning colour
-    selector: ".txn-integrity-mark .lucide"
-    includes: ["color: var(--warning)"]
+    includes: ["outline: var(--stroke-hairline) dashed var(--ink-3)", "outline-offset: calc(var(--stroke-hairline) * -1)", "border-color: transparent"]
+  - name: the mark's words are quiet ink
+    selector: ".txn-integrity-mark"
+    includes: ["color: var(--ink-2)"]

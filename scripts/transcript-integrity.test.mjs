@@ -114,9 +114,9 @@ await withMountedSource(async (ctx) => {
       report.check(root.querySelectorAll('button').length === 1, `${label}: the badge is the one control, with no separate help button`)
       report.check(badge.getAttribute('type') === 'button' && badge.getAttribute('aria-label') === INTEGRITY_COPY.helpName && badge.getAttribute('title') === INTEGRITY_COPY.helpName, `${label}: the badge is a button named by helpName`)
       const parts = [...badge.children].map((n) => (n.tagName.toLowerCase() === 'svg' ? `svg:${n.getAttribute('aria-hidden')}` : `${n.className}:${text(n)}`))
-      const expectedParts = ['svg:true', `txn-integrity-label:${INTEGRITY_COPY.badgeLabel}`, 'svg:true']
-      report.check(show(parts) === show(expectedParts), `${label}: the badge reads warning glyph, label, help glyph, received ${show(parts)}`)
-      report.check(badge.firstElementChild?.classList.contains('txn-integrity-warn') && badge.lastElementChild?.classList.contains('txn-integrity-q'), `${label}: the warning glyph leads and the help glyph follows`)
+      const expectedParts = [`txn-integrity-label:${INTEGRITY_COPY.badgeLabel}`, 'svg:true']
+      report.check(show(parts) === show(expectedParts), `${label}: the badge reads its label, then the help glyph, received ${show(parts)}`)
+      report.check(badge.lastElementChild?.classList.contains('txn-integrity-q'), `${label}: the help glyph follows the label`)
       report.check(INTEGRITY_COPY.helpName.toLowerCase().includes(INTEGRITY_COPY.badgeLabel.toLowerCase()), `${label}: the accessible name contains the visible label`)
       report.check(badge.getAttribute('aria-expanded') === 'false', `${label}: the badge starts closed`)
       report.check(byId(mounted.container, badge.getAttribute('aria-controls')) === panel && panel.hidden, `${label}: aria-controls resolves to the hidden panel`)
@@ -194,7 +194,7 @@ await withMountedSource(async (ctx) => {
       report.check(heading?.textContent.endsWith(INTEGRITY_COPY.turnName), `${row.name}: the heading text must end with turnName, received ${show(heading?.textContent)}`)
       report.check(marks.length === 1, `${row.name}: exactly one visible mark, received ${marks.length}`)
       const mark = marks[0]
-      report.check(mark?.getAttribute('aria-hidden') === 'true' && text(mark) === INTEGRITY_COPY.turnMark && mark.querySelector('svg')?.getAttribute('aria-hidden') === 'true', `${row.name}: the mark is aria-hidden and reads turnMark`)
+      report.check(mark?.getAttribute('aria-hidden') === 'true' && text(mark) === INTEGRITY_COPY.turnMark && mark.childElementCount === 0, `${row.name}: the mark is aria-hidden and reads turnMark, with no icon`)
       report.check(!!mark && !!mounted.container.querySelector(row.markWithin)?.contains(mark), `${row.name}: the mark must sit inside ${row.markWithin}`)
       if (row.markWithin.includes('.txn-turnwork')) report.check(mark?.parentElement?.firstElementChild === mark, `${row.name}: the mark leads its work block`)
     } else {
@@ -228,7 +228,8 @@ await withMountedSource(async (ctx) => {
   report.check(values.every(([, v]) => typeof v === 'string' && v.length > 0), 'every INTEGRITY_COPY value must be a non-empty string')
   for (const [key, value] of values) {
     report.check(!/[\u00b7\u2014\u2013]/.test(value), `copy has no middle dot or em dash: ${key}`)
-    report.check(!/token|timestamp|hash|parent|chain|usage|duration|commit|rule \w+|version/i.test(value) && !new RegExp(SERVICE_NAME, 'i').test(value), `copy names no rule or field: ${key}`)
+    report.check(!/token|timestamp|hash|parent|chain|usage|duration|commit|rule \w+|(?<!earlier )version/i.test(value) && !new RegExp(SERVICE_NAME, 'i').test(value), `copy names no rule or field: ${key}`)
+    report.check(!fixture.copyNeverSays.some((word) => value.toLowerCase().includes(word)), `copy makes no accusation: ${key}`)
   }
 })
 

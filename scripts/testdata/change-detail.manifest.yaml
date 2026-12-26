@@ -4,12 +4,30 @@ requiredCaseNames:
   - a change with only possible sessions offers nothing to publish
   - a change without sessions offers nothing to publish
   - a long branch opens with the first sessions
+  - several possible sessions make no claim about the files
+  - nobody counted anything
+  - one file changed
+  - connections were added and removed
+  - one connection was added
+  - connections were only removed
+  - one rule break
+  - several rule breaks
+  - a file row says that it opens a diff
 requiredMutationNames:
   - publishing is one more quiet button
   - a session with two bindings counts twice
   - the marks lose their colour
   - a possible binding outranks a proven one
   - a possibly related session is published
+  - an unknown token count is shown as zero
+  - no change in connections is said anyway
+  - one connection is counted as several
+  - the strip is drawn with nothing in it
+  - one file is counted as several
+  - a change without sessions counts them
+  - possible sessions are said to have worked on the change
+  - one rule break is counted as several
+  - a file row does not say that it opens
 mutations:
   - name: publishing is one more quiet button
     file: src/ui/graph/ChangeDetail.jsx
@@ -36,3 +54,48 @@ mutations:
     find: "sessions.filter((session) => session.binding === ChangeBinding.Bound).map("
     replace: "sessions.map("
     expectedDiagnostic: "the publish press must be"
+  - name: an unknown token count is shown as zero
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "{outputTokens > 0 && ("
+    replace: "{("
+    expectedDiagnostic: "the totals must be"
+  - name: no change in connections is said anyway
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "  if (added === 0 && removed === 0) return null\n"
+    replace: ""
+    expectedDiagnostic: "the totals must be"
+  - name: one connection is counted as several
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "(added || removed) === 1 ? 'connection'"
+    replace: "added + removed === -1 ? 'connection'"
+    expectedDiagnostic: "the totals must be"
+  - name: the strip is drawn with nothing in it
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "{(connections || outputTokens > 0 || payload.costUsd != null) && <div"
+    replace: "{<div"
+    expectedDiagnostic: "a strip with no totals must not be drawn"
+  - name: one file is counted as several
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "${n === 1 ? 'file' : 'files'}"
+    replace: "files"
+    expectedDiagnostic: "the sentence must be"
+  - name: a change without sessions counts them
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "{sessions.length > 0 && <>{' '}<button"
+    replace: "{<>{' '}<button"
+    expectedDiagnostic: "the sentence must be"
+  - name: possible sessions are said to have worked on the change
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "  if (proven === 0) return 'may be related.'\n"
+    replace: ""
+    expectedDiagnostic: "the sentence must be"
+  - name: one rule break is counted as several
+    file: src/ui/graph/ChangeDetail.jsx
+    find: "payload.violations.length === 1 ? 'rule break' : 'rule breaks'"
+    replace: "'rule breaks'"
+    expectedDiagnostic: "the signals must be"
+  - name: a file row does not say that it opens
+    file: src/ui/graph/ChangeDetail.jsx
+    find: ", show diff`}"
+    replace: "`}"
+    expectedDiagnostic: "the file buttons must be"

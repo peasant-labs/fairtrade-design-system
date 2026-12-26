@@ -8,7 +8,7 @@ import {
   Tag,
   Check,
   MessageSquare,
-  FileDiff,
+  Waypoints,
   Hash,
   CornerDownRight,
   X,
@@ -24,8 +24,8 @@ import { formatCost, formatCount, formatDate } from '../format.js'
 
 /* ChangeDetail — the lifted "one line of work, told in full" surface, lifted from the demo
    GraphMap.jsx ChangeDetailView and parameterised onto the cooked ChangeDetailPayload: a
-   deterministic caption with clickable proof-jump fragments, a signal band, the lines-of-work
-   totals, per-file LAZY diffs (the separate ChangeDiffPayload, fetched on expand) with per-hunk
+   one sentence whose numbers jump to the files and the sessions, a signal band, the totals that
+   somebody counted, per-file LAZY diffs (the separate ChangeDiffPayload, fetched on expand) with per-hunk
    conversation attribution rendered onto the kit <DiffView>, and an inline annotation chip + popover.
 
    tokens only, square, hairline, lowercase chrome, both themes free. amber is scarce (the proof
@@ -45,7 +45,7 @@ function titleFromBranch(branch) {
 /* one page of sessions, the size the session lists use; a longer branch folds the rest. */
 const SESSIONS_SHOWN = 25
 /* what a caption number can jump to */
-const PROOF = Object.freeze({ files: 'files', sessions: 'sessions', connections: 'conn' })
+const PROOF = Object.freeze({ files: 'files', sessions: 'sessions' })
 /* one session can carry several bindings to a branch; it is still one session, and a proven
    binding outranks a possible one. */
 function distinctSessions(work) {
@@ -56,11 +56,20 @@ function distinctSessions(work) {
   return [...byId.values()]
 }
 
+const fileCount = (n) => `${n} ${n === 1 ? 'file' : 'files'}`
+/* what changed between the files, or null when nothing did */
+function connectionCount(added, removed) {
+  if (added === 0 && removed === 0) return null
+  const noun = (added || removed) === 1 ? 'connection' : 'connections'
+  if (added === 0) return `${removed} ${noun} removed`
+  return `${added} ${noun} added${removed === 0 ? '' : `, ${removed} removed`}`
+}
 const sessionCount = (n) => `${n} ${n === 1 ? 'session' : 'sessions'}`
-/* the proven sessions are the change's own; the possible ones are named beside them, never counted in. */
-function workCount(proven, possible) {
-  if (possible === 0) return sessionCount(proven)
-  return proven === 0 ? `${possible} possibly related ${possible === 1 ? 'session' : 'sessions'}` : `${sessionCount(proven)}, ${possible} possibly related`
+/* What the counted sessions have to do with the change. A proven session has a commit in the branch and
+   edited at least one of the changed files, not all of them; a possible one is never counted as proven. */
+function sessionClaim(proven, possible) {
+  if (proven === 0) return 'may be related.'
+  return possible === 0 ? 'worked on this.' : `worked on this, ${possible} more may be related.`
 }
 
 /**
@@ -94,7 +103,7 @@ function DiffFile({ file, diff, open, onToggle }) {
   const convos = diff ? new Set(diff.hunks.map((h) => h.sessionId).filter(Boolean)).size : null
   return (
     <div className="gmp-file">
-      <button type="button" className="gmp-file-head" aria-expanded={open} onClick={onToggle}>
+      <button type="button" className="gmp-file-head" aria-expanded={open} aria-label={`${file.path} ${STATUS_LABEL[status] ?? status}, show diff`} onClick={onToggle}>
         {open ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />}
         <span className="mono gmp-file-path">{file.path}</span>
         <span className={'chip gmp-file-status ' + (STATUS_TONE[status] ?? '')}>{STATUS_LABEL[status] ?? status}</span>
@@ -185,8 +194,10 @@ export default function ChangeDetail({
   const sessions = distinctSessions(payload.work)
   const boundIds = sessions.filter((session) => session.binding === ChangeBinding.Bound).map((session) => session.sessionId)
   const shownSessions = allSessions ? sessions : sessions.slice(0, SESSIONS_SHOWN)
-  const newConn = payload.newEdges.length
-  const removedConn = payload.removedEdges.length
+  const connections = connectionCount(payload.newEdges.length, payload.removedEdges.length)
+  /* outputTokens is the schema's wire int64 (bigint); token counts never approach
+     Number.MAX_SAFE_INTEGER, so Number() is a safe conversion. 0 is read as not counted. */
+  const outputTokens = Number(payload.outputTokens)
 
   const toggleFile = (path) => setOpenFiles((o) => ({ ...o, [path]: !o[path] }))
 
@@ -223,24 +234,16 @@ export default function ChangeDetail({
         </div>
         <div className="gmp-detail-title">{displayTitle}</div>
 
-        {/* deterministic caption with clickable proof-jump fragments. ("requests" is dropped —
-            no wire backing; see the ChangeDetailPayload delta table.) */}
         <p className="gmp-caption">
-          this line of work touched{' '}
           <button type="button" className={'gmp-frag' + (jumpTarget === PROOF.files ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.files, firstFilePath)}>
-            {payload.filesChanged} files
+            {fileCount(payload.filesChanged)}
           </button>{' '}
-          across{' '}
-          <button type="button" className={'gmp-frag' + (jumpTarget === PROOF.sessions ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.sessions)}>
-            {workCount(boundIds.length, sessions.length - boundIds.length)}
-          </button>
-          , reshaping{' '}
-          <button type="button" className={'gmp-frag' + (jumpTarget === PROOF.connections ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.connections)}>
-            +{newConn}/−{removedConn} connections
-          </button>
-          .
+          changed.
+          {sessions.length > 0 && <>{' '}<button type="button" className={'gmp-frag' + (jumpTarget === PROOF.sessions ? ' gmp-frag-on' : '')} onClick={() => jumpTo(PROOF.sessions)}>
+            {sessionCount(boundIds.length || sessions.length)}
+          </button>{' '}
+          {sessionClaim(boundIds.length, sessions.length - boundIds.length)}</>}
         </p>
-        <span className="gmp-caption-hint mono">click any number to jump to its proof</span>
       </div>
 
       {/* signal band — recurring frictions + the rule-break count (neutral facts, never a verdict). */}
@@ -253,36 +256,34 @@ export default function ChangeDetail({
           ))}
           {payload.violations.length > 0 && (
             <span className="gmp-signal gmp-signal-warn">
-              <TriangleAlert size={14} aria-hidden="true" /> <b className="tnum">{payload.violations.length}</b> rule breaks
+              <TriangleAlert size={14} aria-hidden="true" /> <b className="tnum">{payload.violations.length}</b> {payload.violations.length === 1 ? 'rule break' : 'rule breaks'}
             </span>
           )}
         </div>
       )}
 
-      {/* lines-of-work totals */}
-      <div className="gmp-totals">
-        <span className="metaitem tnum">
-          <FileDiff size={14} aria-hidden="true" /> {payload.filesChanged} files touched
-        </span>
-        <span className="metaitem tnum">
-          <span className="gmp-add">+{newConn}</span>/<span className="gmp-del">−{removedConn}</span> connections
-        </span>
-        <span className="metaitem tnum">
-          {/* outputTokens is the schema's wire int64 (bigint); token counts never
-              approach Number.MAX_SAFE_INTEGER, so Number() is a safe conversion —
-              formatCount does real division/toFixed arithmetic bigint doesn't support. */}
-          <Hash size={14} aria-hidden="true" /> sessions wrote {formatCount(Number(payload.outputTokens))} tokens
-        </span>
+      {/* only what somebody counted; the sentence above already says how many files */}
+      {(connections || outputTokens > 0 || payload.costUsd != null) && <div className="gmp-totals">
+        {connections && (
+          <span className="metaitem tnum">
+            <Waypoints size={14} aria-hidden="true" /> {connections}
+          </span>
+        )}
+        {outputTokens > 0 && (
+          <span className="metaitem tnum">
+            <Hash size={14} aria-hidden="true" /> sessions wrote {formatCount(outputTokens)} tokens
+          </span>
+        )}
         {payload.costUsd != null && (
           <span className="metaitem tnum">
             <Coins size={14} aria-hidden="true" /> estimated cost {formatCost(payload.costUsd)}
           </span>
         )}
-      </div>
+      </div>}
 
       {/* files changed with lazy per-file diffs */}
       <div className="gmp-detail-sec">
-        <div className="sb-head gmp-detail-sechead">files changed, click a path to open its diff</div>
+        <div className="sb-head gmp-detail-sechead">files changed</div>
         <div className="gmp-files">
           {payload.files.map((f) => (
             <div key={f.path} ref={(el) => { fileRefs.current[f.path] = el }}>
@@ -309,8 +310,10 @@ export default function ChangeDetail({
                   {onOpenSession
                     ? <button type="button" className="gmp-change-session-name" onClick={() => onOpenSession(session.sessionId)}>{name}</button>
                     : <span className="gmp-change-session-name">{name}</span>}
-                  {session.binding === ChangeBinding.Candidate && <span className="gmp-change-session-maybe">possibly related</span>}
-                  {session.startMs != null && <span className="gmp-change-session-when tnum">{formatDate(Number(session.startMs))}</span>}
+                  {(session.binding === ChangeBinding.Candidate || session.startMs != null) && <span className="gmp-change-session-meta">
+                    {session.binding === ChangeBinding.Candidate && <span className="gmp-change-session-maybe">possibly related</span>}
+                    {session.startMs != null && <span className="gmp-change-session-when tnum">{formatDate(Number(session.startMs))}</span>}
+                  </span>}
                 </li>
               )
             })}

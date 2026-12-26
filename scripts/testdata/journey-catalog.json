@@ -197,6 +197,18 @@
   },
   {
     "project": "dark",
+    "title": "change-detail-layout.journey.mjs › change page on a desktop"
+  },
+  {
+    "project": "dark",
+    "title": "change-detail-layout.journey.mjs › change page on a phone"
+  },
+  {
+    "project": "dark",
+    "title": "change-detail-layout.journey.mjs › change page on a small phone"
+  },
+  {
+    "project": "dark",
     "title": "code-map-nodes.journey.mjs › code map boxes folders"
   },
   {
@@ -510,6 +522,10 @@
   {
     "project": "dark",
     "title": "flow-graph-layout.journey.mjs › flow graph in a narrow column"
+  },
+  {
+    "project": "dark",
+    "title": "flow-graph-layout.journey.mjs › flow graph in a short box on a small phone"
   },
   {
     "project": "dark",
@@ -1150,6 +1166,14 @@
   {
     "project": "dark",
     "title": "transcript-integrity.journey.mjs › transcript integrity phone ledger folded mark"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-integrity.journey.mjs › transcript integrity small phone flagged header"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-integrity.journey.mjs › transcript integrity small phone ledger folded mark"
   },
   {
     "project": "dark",
@@ -1845,6 +1869,18 @@
   },
   {
     "project": "light",
+    "title": "change-detail-layout.journey.mjs › change page on a desktop"
+  },
+  {
+    "project": "light",
+    "title": "change-detail-layout.journey.mjs › change page on a phone"
+  },
+  {
+    "project": "light",
+    "title": "change-detail-layout.journey.mjs › change page on a small phone"
+  },
+  {
+    "project": "light",
     "title": "code-map-nodes.journey.mjs › code map boxes folders"
   },
   {
@@ -2158,6 +2194,10 @@
   {
     "project": "light",
     "title": "flow-graph-layout.journey.mjs › flow graph in a narrow column"
+  },
+  {
+    "project": "light",
+    "title": "flow-graph-layout.journey.mjs › flow graph in a short box on a small phone"
   },
   {
     "project": "light",
@@ -2798,6 +2838,14 @@
   {
     "project": "light",
     "title": "transcript-integrity.journey.mjs › transcript integrity phone ledger folded mark"
+  },
+  {
+    "project": "light",
+    "title": "transcript-integrity.journey.mjs › transcript integrity small phone flagged header"
+  },
+  {
+    "project": "light",
+    "title": "transcript-integrity.journey.mjs › transcript integrity small phone ledger folded mark"
   },
   {
     "project": "light",

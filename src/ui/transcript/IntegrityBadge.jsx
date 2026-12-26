@@ -1,9 +1,9 @@
-import { CircleHelp, TriangleAlert } from 'lucide-react'
+import { CircleHelp } from 'lucide-react'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { INTEGRITY_COPY } from './integrity.js'
 
-/* IntegrityBadge: the transcript's integrity flag: one outlined badge button (the warning glyph,
-   the label and a (?) glyph) that discloses a short explanation, and a visually hidden status
+/* IntegrityBadge: the transcript's integrity flag: one outlined badge button (the label and
+   a (?) glyph) that discloses a short explanation, and a visually hidden status
    line. DUMB: the host decides whether the flag exists; the badge draws the same panel either
    way, and the panel holds no link. The badge is the only control: it is named by the help
    question, which contains its visible label. It toggles a panel that stays in the DOM (hidden
@@ -134,7 +134,6 @@ export default function IntegrityBadge({ headingLevel = 2, folded = false }) {
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        <TriangleAlert size={14} aria-hidden="true" className="txn-integrity-warn" />
         <span className="txn-integrity-label">{INTEGRITY_COPY.badgeLabel}</span>
         <CircleHelp size={14} aria-hidden="true" className="txn-integrity-q" />
       </button>
@@ -157,17 +156,17 @@ export default function IntegrityBadge({ headingLevel = 2, folded = false }) {
 }
 
 /**
- * The flagged-turn mark: the warning glyph and a word. On a turn head or a system row the heading
+ * The flagged-turn mark: plain words. It takes no icon, because beside a turn's buttons an icon reads
+ * as one more action. On a turn head or a system row the heading
  * carries the accessible name, so the mark is `aria-hidden`; in a work group, which has no heading
  * of its own, it stays readable.
  * @param {object} props
- * @param {string} [props.text]  the word beside the glyph
+ * @param {string} [props.text]  the words
  * @param {boolean} [props.decorative=true]  hide the whole mark from assistive technology
  */
 export function IntegrityMark({ text = INTEGRITY_COPY.turnMark, decorative = true }) {
   return (
     <span className="txn-integrity-mark" aria-hidden={decorative ? 'true' : undefined}>
-      <TriangleAlert size={14} aria-hidden="true" />
       {text}
     </span>
   )

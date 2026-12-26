@@ -4360,6 +4360,8 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
   /* one user turn's actions read as one quiet block whose counts start on the prose edge */
   .txn-modelactions { border: 0; background: transparent; }
   .txn-modelactions-head { display: flex; align-items: center; gap: var(--sp-2); width: 100%; padding: var(--sp-2) 0; border: 0; background: transparent; color: var(--ink-3); font-family: var(--font-mono); font-size: var(--fs-label); text-transform: lowercase; text-align: start; cursor: pointer; }
+  /* an integrity mark goes under the summary where both do not fit on one line */
+  .txn-modelactions-head:has(.txn-integrity-mark) { flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); }
   .txn-modelactions-head:hover { color: var(--ink); }
   .txn-modelactions-head:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset-inset); }
   .txn-modelactions-summary { font-variant-numeric: tabular-nums; }
@@ -5101,16 +5103,17 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
     .txn-title-row > .txn-title { flex-basis: 100%; }
   }
   .txn-integrity { position: relative; display: inline-flex; align-items: center; }
-  /* the badge is the one control: ink label, warning edge and glyph, a (?) glyph after the label */
+  /* the badge is the one control: ink label, strong edge, a (?) glyph after the label. The label takes
+     a second line where the header is narrower than its words. */
   .txn-integrity-badge {
     display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); box-sizing: border-box;
-    block-size: var(--control-h); min-inline-size: var(--control-h); padding-inline: var(--sp-3);
-    border: var(--stroke-hairline) solid var(--warning); border-radius: 0; background: transparent;
+    min-block-size: var(--control-h); min-inline-size: var(--control-h); padding: var(--sp-1) var(--sp-3);
+    border: var(--stroke-hairline) solid var(--rule-strong); border-radius: 0; background: transparent;
     color: var(--ink); font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 400; text-transform: lowercase;
-    white-space: nowrap; cursor: pointer;
+    text-align: start; cursor: pointer;
   }
   .txn-integrity-badge .lucide { flex: none; inline-size: var(--ic-sm); block-size: var(--ic-sm); }
-  .txn-integrity-warn { color: var(--warning); }
+  .txn-integrity-label { text-wrap: balance; }
   .txn-integrity-q { color: var(--ink-2); }
   .txn-integrity-badge[aria-expanded="true"] { background: var(--surface-2); }
   .txn-integrity-badge:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
@@ -5127,22 +5130,20 @@ button.txn-note:hover .txn-note-peek { color: var(--ink); }
   .txn-integrity-heading { margin: 0 0 var(--sp-2); font-family: var(--font-mono); font-size: var(--fs-body); font-weight: 600; text-transform: lowercase; color: var(--ink); }
   @media (width < 480px) { .txn-integrity-panel { inline-size: calc(100vw - 2 * var(--sp-4)); } }
 
-  .txn-integrity-mark { display: inline-flex; align-items: center; gap: var(--sp-1); font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 400; text-transform: lowercase; color: var(--ink-2); }
-  .txn-integrity-mark .lucide { color: var(--warning); flex: none; inline-size: var(--ic-sm); block-size: var(--ic-sm); }
-  .txn-modelactions-head .txn-integrity-mark { margin-inline-start: var(--sp-3); }
+  .txn-integrity-mark { font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 400; text-transform: lowercase; color: var(--ink-2); }
   .txn-modelactions-turn > .txn-integrity-mark { display: flex; padding-block: var(--sp-1); }
 
   /* the dashed edge sits on the card's edge: over the border on a classic card, with no layout shift
      on a ledger card, which has none. The active inset bar stays inside it. */
   .txn-turnwrap.is-flagged > .txn-turn {
-    outline: var(--stroke-hairline) dashed var(--warning); outline-offset: calc(var(--stroke-hairline) * -1); border-color: transparent;
+    outline: var(--stroke-hairline) dashed var(--ink-3); outline-offset: calc(var(--stroke-hairline) * -1); border-color: transparent;
   }
   .txn-turnwrap.is-flagged > .txn-subtask .txn-turn {
-    outline: var(--stroke-hairline) dashed var(--warning); outline-offset: calc(var(--stroke-hairline) * -1);
+    outline: var(--stroke-hairline) dashed var(--ink-3); outline-offset: calc(var(--stroke-hairline) * -1);
   }
   .txn-turnwrap.is-flagged > .txn-systemrow,
   .txn-turnwrap.is-flagged > .txn-turnwork-solo,
   .txn-modelactions-turn.is-flagged {
-    outline: var(--stroke-hairline) dashed var(--warning); outline-offset: calc(var(--stroke-hairline) * -1);
+    outline: var(--stroke-hairline) dashed var(--ink-3); outline-offset: calc(var(--stroke-hairline) * -1);
   }
 }

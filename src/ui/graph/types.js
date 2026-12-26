@@ -61,13 +61,14 @@
        frictions[].kind, label, file, count, sessions
        linesAdded, linesRemoved
        filesChanged — authoritative changed-file count (passed through from the
-         matching ChangeSummary row; backs the caption/totals "N files touched")
-       outputTokens — SUM of output_tokens over bound sessions (backs "sessions wrote N tokens")
+         matching ChangeSummary row; backs "N files changed")
+       outputTokens — SUM of output_tokens over bound sessions (backs "sessions wrote N tokens";
+         0 is read as not counted and is not shown)
      PRESENT (optional):
        costUsd
      DERIVED (in the component, from the payload — no extra field):
        "N sessions" = the distinct sessions in work
-       "+N/−M connections" = newEdges.length / removedEdges.length
+       "N connections added, M removed" = newEdges.length / removedEdges.length
      ABSENT (no wire backing — the lifted component drops these demo affordances):
        per-caption "requests" count, per-file "conversations" count, per-hunk commit
          hash (the hunk carries the recorded session's id/title, not a commit hash)

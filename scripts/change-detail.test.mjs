@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Mounted-source gate for one change's page: publishing is the first and only amber exit, the
-   sessions behind the change are listed once each with coloured harness marks, and the page says
-   "sessions". Cases: scripts/testdata/change-detail.yaml (+ .manifest.yaml).
+   sessions behind the change are listed once each with coloured harness marks, the page says
+   "sessions", and each number is said once and only when somebody counted it. Cases: scripts/testdata/change-detail.yaml (+ .manifest.yaml).
    Run: pnpm test:change-detail; mutations: pnpm test:change-detail:mutations. */
 import { loadFixturePair, withMountedSource, createReport, click } from './mounted-parts.mjs'
 
@@ -15,11 +15,12 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 await withMountedSource(async ({ load, mount, React, window }) => {
   const ChangeDetail = (await load('/src/ui/graph/ChangeDetail.jsx')).default
   const { providerDisplayName } = await load('/src/ui/provider-policy.js')
-  for (const { name, host, work, generate, expect } of fixture.cases) {
+  for (const { name, host, change, work, generate, expect } of fixture.cases) {
     const calls = []
     const mounted = await mount(React.createElement(ChangeDetail, {
       payload: {
         ...fixture.payload,
+        ...change,
         work: work ?? Array.from({ length: generate }, (_, index) => ({ sessionId: `s${index}`, title: `Session ${index}`, harness: 'codex', binding: 'bound', tasks: [] })),
       },
       ...Object.fromEntries(host.map((callback) => [callback, (...args) => calls.push([callback, ...args])])),
@@ -28,7 +29,11 @@ await withMountedSource(async ({ load, mount, React, window }) => {
     const is = (what, actual, wanted) => report.check(same(actual, wanted), `${name}: ${what} must be ${JSON.stringify(wanted)}, received ${JSON.stringify(actual)}`)
     is('the exits', all('.gmp-exits button').map(text), expect.exits)
     is('the amber exits', all('.gmp-exits .btn-primary').map(text), expect.primary)
-    is('the caption count', text(all('.gmp-caption .gmp-frag')[1]), expect.caption)
+    is('the sentence', text(all('.gmp-caption')[0]), expect.sentence)
+    is('the totals', all('.gmp-totals > *').map(text), expect.totals)
+    report.check(expect.totals.length > 0 || all('.gmp-totals').length === 0, `${name}: a strip with no totals must not be drawn`)
+    if (expect.signals) is('the signals', all('.gmp-signal').map(text), expect.signals)
+    if (expect.files) is('the file buttons', all('.gmp-file-head').map((button) => [button.getAttribute('aria-expanded'), button.getAttribute('aria-label')]), expect.files)
     if (expect.sessions) {
       is('the sessions', all('.gmp-change-session').map((row) => [
         row.querySelector('[role="img"]')?.getAttribute('aria-label'),

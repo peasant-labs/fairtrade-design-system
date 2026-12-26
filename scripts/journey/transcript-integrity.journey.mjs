@@ -184,15 +184,15 @@ for (const row of fixture.cases) {
       const m = await page.evaluate(() => {
         const b = document.querySelector('#inuse .txn-integrity > button.txn-integrity-badge')
         const probe = document.createElement('i')
-        probe.style.color = 'var(--warning)'
+        probe.style.color = 'var(--rule-strong)'
         document.body.append(probe)
-        const warning = getComputedStyle(probe).color
+        const edge = getComputedStyle(probe).color
         probe.remove()
         const l = b.querySelector('.txn-integrity-label')
         const r = b.getBoundingClientRect()
         return {
           border: getComputedStyle(b).borderTopColor,
-          warning,
+          edge,
           icons: b.querySelectorAll('svg').length,
           text: b.textContent.trim(),
           name: b.getAttribute('aria-label'),
@@ -204,8 +204,8 @@ for (const row of fixture.cases) {
         }
       })
       expect(m.inHeader, `${context}: the badge belongs in the header`).toBe(true)
-      expect(m.border, `${context}: the badge border is the warning color ${JSON.stringify(m)}`).toBe(m.warning)
-      expect(m.icons, `${context}: the badge carries the warning glyph and the help glyph`).toBe(2)
+      expect(m.border, `${context}: the badge border is the strong grey edge ${JSON.stringify(m)}`).toBe(m.edge)
+      expect(m.icons, `${context}: the badge carries the help glyph alone`).toBe(1)
       expect(m.text, `${context}: the badge names the flag`).toBe(INTEGRITY_COPY.badgeLabel)
       expect(m.name, `${context}: the badge is named by the help question`).toBe(INTEGRITY_COPY.helpName)
       expect(m.buttons, `${context}: the badge is the one control`).toBe(1)
@@ -223,6 +223,9 @@ for (const row of fixture.cases) {
           const dashed = [...document.querySelectorAll('#inuse *')].filter((el) => getComputedStyle(el).outlineStyle === 'dashed')
           return { count: dashed.length, outlined: dashed.map((el) => el.className) }
         })
+        const head = page.locator('#inuse .txn-modelactions-head').filter({ has: page.locator('.txn-integrity-mark') }).first()
+        const step = () => head.evaluate((node) => node.lastElementChild.getBoundingClientRect().left - node.firstElementChild.getBoundingClientRect().right)
+        expect(await step(), `${context}: a group's summary and its mark stand one --sp-4 apart, so they never read as one sentence`).toBeCloseTo(baseline.sp4, 0)
         expect(outlines.count, `${context}: one dashed outline per flagged turn: the prose turn's card and the folded tool-only turn's row ${JSON.stringify(outlines)}`).toBe(FLAGGED_COUNT)
       }
 
@@ -241,7 +244,15 @@ for (const row of fixture.cases) {
     if (row.kind === 'classic-turns') {
       const marks = page.locator('#inuse .txn-integrity-mark')
       await expect(marks).toHaveCount(FLAGGED_COUNT)
-      for (const mark of await marks.all()) await expect(mark).toBeVisible()
+      for (const mark of await marks.all()) {
+        await expect(mark).toBeVisible()
+        /* the mark is words, not a control: nothing about it answers a pointer */
+        const look = () => mark.evaluate((node) => { const s = getComputedStyle(node); return [s.cursor === 'pointer', s.color, s.backgroundColor, s.textDecorationLine] })
+        const before = await look()
+        expect(before[0], `${context}: a turn mark must not look pressable`).toBe(false)
+        await mark.hover()
+        expect(await look(), `${context}: a turn mark must not change under the pointer`).toEqual(before)
+      }
       const cards = await page.evaluate(() =>
         [...document.querySelectorAll('#inuse .txn-turnwrap.is-flagged')].map((wrap) => {
           const card = wrap.querySelector(':scope > .txn-turn')
@@ -266,6 +277,18 @@ for (const row of fixture.cases) {
       await expect(mark).toHaveText(INTEGRITY_COPY.groupMark)
       const fit = await horizontalFit()
       expect(fit.scrollWidth, `${context}: the folded mark adds no horizontal scroll`).toBeLessThanOrEqual(fit.innerWidth)
+      /* the summary and the mark never squeeze each other into thin columns */
+      const mostLines = () => head.evaluate((node) => Math.max(...[...node.children].map((child) => {
+        const range = document.createRange()
+        range.selectNodeContents(child)
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size
+      })))
+      expect(await mostLines(), `${context}: the summary and the mark take two lines at most`).toBeLessThanOrEqual(2)
+      if (row.squeeze) {
+        const style = await page.addStyleTag({ content: row.squeeze })
+        expect(await mostLines(), `${context}: the line check must report a squeezed row`).toBeGreaterThan(2)
+        await style.evaluate((node) => node.remove())
+      }
       await capture()
     }
 

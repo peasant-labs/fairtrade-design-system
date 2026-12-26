@@ -24,7 +24,7 @@ import { Role } from '@peasant-labs/schema'
 import { turnsToFlow, computeLaneHeaders } from './turnsToFlow.js'
 import { useCanvasSync } from './useCanvasSync.js'
 import { useSameValue } from './useSameValue.js'
-import { NODE_DIMENSIONS, EDGE_DEFAULTS } from './constants.js'
+import { NODE_DIMENSIONS, EDGE_DEFAULTS, firstView } from './constants.js'
 import { TurnCardNode } from './nodes/TurnCardNode.jsx'
 import { ToolPillNode } from './nodes/ToolPillNode.jsx'
 import { SubagentBranchNode } from './nodes/SubagentBranchNode.jsx'
@@ -222,11 +222,8 @@ function TrajectoryGraphCanvas({
       setTimeout(() => {
         const first = nodes.find(isTurn)
         if (first) {
-          rf.setCenter(
-            first.position.x + NODE_DIMENSIONS.turnWidth / 2,
-            first.position.y + NODE_DIMENSIONS.turnBaseHeight,
-            { zoom: 1.05, duration: 300 },
-          )
+          const canvas = canvasRef.current
+          rf.setViewport(firstView(first.position, { width: canvas?.clientWidth ?? 0, height: canvas?.clientHeight ?? 0 }), { duration: 300 })
         } else {
           rf.fitView({ padding: 0.1, duration: 300 })
         }
@@ -269,6 +266,10 @@ function TrajectoryGraphCanvas({
 
   return (
     <div className={cls}>
+      <div className="tb-graph-bar">
+        <TrajectoryGraphLegend provider={provider} />
+        <GraphControls />
+      </div>
       <div className="tb-graph-flow" ref={canvasRef}>
         <ReactFlow
           nodes={nodes}
@@ -303,8 +304,6 @@ function TrajectoryGraphCanvas({
             className="tb-graph-minimap"
           />
         </ReactFlow>
-        <GraphControls />
-        <TrajectoryGraphLegend provider={provider} />
       </div>
     </div>
   )
