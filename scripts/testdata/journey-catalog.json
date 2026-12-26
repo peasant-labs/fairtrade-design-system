@@ -905,6 +905,10 @@
   },
   {
     "project": "dark",
+    "title": "session-tabs.journey.mjs › session tabs: every failure keeps its mark on a wide screen"
+  },
+  {
+    "project": "dark",
     "title": "session-tabs.journey.mjs › session tabs: lists in a message show their markers"
   },
   {
@@ -2690,6 +2694,10 @@
   {
     "project": "light",
     "title": "session-tabs.journey.mjs › session tabs: a long line stays in its card on a small phone"
+  },
+  {
+    "project": "light",
+    "title": "session-tabs.journey.mjs › session tabs: every failure keeps its mark on a wide screen"
   },
   {
     "project": "light",

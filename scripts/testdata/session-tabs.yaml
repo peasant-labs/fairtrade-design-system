@@ -6,14 +6,16 @@
 #   lists   an ordered, a nested and an unordered list in a message each show their markers, in order.
 #   cards   every highlight's text stays inside its card, also a line and a name with no place to break,
 #           and the text has the card's width.
+#           marks is the titles beside which the failed mark shows. failed is heard once for each failure.
 #   labels  no line of the effort graph is seen through a name or a time.
 cases:
   - {name: the zen switch keeps one place, kind: zen, query: transcript=positioned&read=short, width: 1440, trace: full trace, tabs: [highlights, full trace, diffs, files, annotations]}
   - {name: the zen switch keeps one place in a long session, kind: zen, query: transcript=ledger-long, width: 1280, trace: full trace, tabs: [highlights, full trace, diffs, files, annotations]}
   - {name: a file opens at its diff, kind: click, query: transcript=ledger-long, width: 1440, tab: files, row: last edited, opens: diffs}
   - {name: a failed command opens at its turn, kind: click, query: transcript=positioned&read=short, width: 1440, tab: highlights, row: Bash failed, opens: full trace, turn: turn-9}
-  - {name: a long line stays in its card on a phone, kind: cards, query: transcript=positioned&read=longlines, width: 390, tab: highlights, unbroken: 40}
-  - {name: a long line stays in its card on a small phone, kind: cards, query: transcript=positioned&read=longlines, width: 320, tab: highlights, unbroken: 40}
+  - {name: a long line stays in its card on a phone, kind: cards, query: transcript=positioned&read=longlines, width: 390, tab: highlights, unbroken: 40, marks: [Error]}
+  - {name: a long line stays in its card on a small phone, kind: cards, query: transcript=positioned&read=longlines, width: 320, tab: highlights, unbroken: 40, marks: [Error]}
+  - {name: every failure keeps its mark on a wide screen, kind: cards, query: transcript=positioned&read=longlines, width: 1440, tab: highlights, unbroken: 40, marks: [Bash failed, mcp__github_enterprise__create_pull_request_with_reviewers failed, Error]}
   - {name: names stay clear of the lines, kind: labels, query: transcript=positioned&read=files, width: 1440, graph: effort}
   - {name: lists in a message show their markers, kind: lists, query: transcript=positioned&read=outcomes, width: 1440, markers: [decimal, circle, disc]}
   - {name: what was done to a file stays in one piece on a phone, kind: counts, query: transcript=positioned&read=short, width: 390, tab: files}

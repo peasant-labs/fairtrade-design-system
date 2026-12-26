@@ -2845,12 +2845,14 @@
   .txn-hl-stat { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-4); }
   .txn-hl-side { display: inline-flex; align-items: center; gap: var(--sp-2); flex: none; color: var(--ink-4); }
   .txn-hl-time { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink-4); }
-  /* Beside the failed mark a phone has room for a word or two, so the text takes the line below the title. */
+  /* A phone has little room beside the title, so the text takes the line below it, and the failed mark
+     goes when the title already says it. */
   @container txn-hl (width < 30rem) {
     .txn-hl-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 2px var(--sp-3); }
     .txn-hl-ico { grid-row: 1 / span 2; }
     .txn-hl-text { display: contents; }
     .txn-hl-side { grid-area: 1 / 3; }
+    .txn-hl-said { display: none; }
     .txn-hl-sub, .txn-hl-stat { grid-column: 2 / -1; }
   }
 

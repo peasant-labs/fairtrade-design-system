@@ -116,7 +116,8 @@ function fileTurns() {
   ])
 }
 
-/** Two failures with text that has no place to break: a test runner's ruled line, and a long tool name. */
+/** Two failures with text that has no place to break, a test runner's ruled line and a long tool name,
+    and an error that no tool made. */
 function longLineTurns() {
   const at = (index) => new Date(START + index * 47_000).toISOString()
   const failed = (id, name, result) => [{ id: `call-${id}`, name, arguments: '{}', result, isError: true, exitCode: 1 }]
@@ -125,6 +126,8 @@ function longLineTurns() {
     { index: 1, role: 'assistant', depth: 0, entryType: 'text', content: 'Running the tests.', timestamp: at(1), toolCalls: failed('test', 'Bash', `F.. [100%]\n${'='.repeat(79)}\nFAILURES: one test failed`) },
     { index: 2, role: 'assistant', depth: 0, entryType: 'text', content: 'Opening the pull request.', timestamp: at(2), toolCalls: failed('pull', 'mcp__github_enterprise__create_pull_request_with_reviewers', 'The branch has no commits.') },
     { index: 3, role: 'assistant', depth: 0, entryType: 'text', content: 'Neither worked.', timestamp: at(3) },
+    { index: 4, role: 'assistant', depth: 0, entryType: 'error', content: 'The connection was closed.', timestamp: at(4) },
+    { index: 5, role: 'assistant', depth: 0, entryType: 'text', content: 'Back again. Nothing was sent.', timestamp: at(5) },
   ]
 }
 

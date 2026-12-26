@@ -234,6 +234,9 @@ const CONTINUATION_STATES = new Set(Object.values(TranscriptContinuationState))
 const PHASE_ICON = { exploration: FileSearch, debugging: AlertTriangle, implementation: Pencil, planning: ListTree, review: ShieldCheck }
 /* highlight kind → glyph. */
 const HIGHLIGHT_ICON = { request: Play, phase: Flag, error: AlertTriangle, checkpoint: GitCommitHorizontal, final: Sparkles }
+const FAILED_MARK = 'failed'
+/** Whether a highlight's title already ends in the word of its failed mark: "Bash failed", but not "Error". @param {string} title */
+const titleSaysFailed = (title) => title.toLowerCase().endsWith(` ${FAILED_MARK}`)
 /**
  * Whether the session's token total is a count. A server that has no count for a session can send 0,
  * and a session with a reply always used some, so 0 counts only once every turn is here and none of
@@ -2785,7 +2788,7 @@ export default function TranscriptViewer({
                         {h.stat && <span className="txn-hl-stat tnum">{h.stat}</span>}
                       </span>
                       <span className="txn-hl-side">
-                        {h.err && <span className="chip chip-err txn-pill"><AlertTriangle size={14} aria-hidden="true" /> failed</span>}
+                        {h.err && <span className={'chip chip-err txn-pill' + (titleSaysFailed(h.title) ? ' txn-hl-said' : '')} aria-hidden={titleSaysFailed(h.title) || undefined}><AlertTriangle size={14} aria-hidden="true" /> {FAILED_MARK}</span>}
                         {h.tokens && <span className="txn-tokbadge tnum"><Coins size={14} aria-hidden="true" /> {h.tokens}</span>}
                         {h.time && <span className="txn-hl-time">{h.time}</span>}
                         {!isStatic && <ChevronRight size={14} aria-hidden="true" />}

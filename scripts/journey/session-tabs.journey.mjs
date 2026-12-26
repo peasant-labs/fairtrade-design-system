@@ -62,9 +62,12 @@ const checks = {
     await tabOf(view, row.tab).click()
     await settled(page)
     const found = await view.locator('.txn-hl-card').evaluateAll((cards, long) => {
-      const out = [], squeezed = [], unbroken = { title: 0, sub: 0 }
+      const out = [], squeezed = [], marks = [], heard = [], unbroken = { title: 0, sub: 0 }
       for (const card of cards) {
         const box = card.getBoundingClientRect(), side = card.querySelector('.txn-hl-side').getBoundingClientRect()
+        const title = card.querySelector('.txn-hl-title'), mark = card.querySelector('.chip-err')
+        if (mark?.checkVisibility()) marks.push(title.textContent)
+        if (mark) heard.push([title, ...(mark.checkVisibility() && !mark.ariaHidden ? [mark] : [])].map((node) => node.textContent).join(' ').match(/\bfailed\b/g)?.length ?? 0)
         for (const part of Object.keys(unbroken)) {
           const node = card.querySelector(`.txn-hl-${part}`)
           if (!node) continue
@@ -75,11 +78,13 @@ const checks = {
           if (part === 'sub' && node.getBoundingClientRect().width < box.width * 0.7) squeezed.push(node.textContent.slice(0, 40))
         }
       }
-      return { out, squeezed, unbroken }
+      return { out, squeezed, marks, heard, unbroken }
     }, row.unbroken)
     expect(found.unbroken, `${context}: a title and a text have no place to break`).toEqual({ title: 1, sub: 1 })
     expect(found.out, `${context}: nothing runs past its card or under what is beside it`).toEqual([])
     expect(found.squeezed, `${context}: the text has the width of the card`).toEqual([])
+    expect(found.marks, `${context}: the failed mark is where it says something, or there is room`).toEqual(row.marks)
+    expect(found.heard, `${context}: a screen reader hears failed once for each`).toEqual([1, 1, 1])
   },
   async lists({ view, row, context }) {
     const lists = view.locator('.txn-stream .txn-md-list')

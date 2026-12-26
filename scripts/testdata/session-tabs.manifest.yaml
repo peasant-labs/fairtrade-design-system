@@ -8,3 +8,4 @@ requiredCaseNames:
   - what was done to a file stays in one piece on a phone
   - a long line stays in its card on a phone
   - a long line stays in its card on a small phone
+  - every failure keeps its mark on a wide screen
