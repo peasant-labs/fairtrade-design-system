@@ -3,6 +3,19 @@ requiredRowCaseNames:
   - a row is one line on a desktop
   - a title on two lines
   - a status in its own column
+  - a row in a narrow window
+  - a state with no room beside its title
+  - more columns than a narrow window holds
+  - every column on a laptop
+  - a project and a status on a desktop
+  - long words beside a sidebar at 1440
+  - long words beside a sidebar at 1280
+  - long words beside a sidebar at 1024
+  - long words beside a sidebar at 768
+  - tokens and status beside a sidebar at 1440
+  - tokens and status beside a sidebar at 1280
+  - tokens and status beside a sidebar at 1024
+  - tokens and status beside a sidebar at 768
   - a row on a phone
   - a row on a small phone
 requiredMenuCaseNames:
@@ -10,6 +23,11 @@ requiredMenuCaseNames:
   - the view menu on a phone
   - the view menu on a small phone
 requiredMutationNames:
+  - a state squeezes its title
+  - the columns squeeze the titles
+  - a long title squeezes a project's name
+  - a long title makes the table wider than its box
+  - a state leaves a title it fits beside
   - a status in its own column lines up by its icon
   - a status breaks in two
   - a state lines up by its icon

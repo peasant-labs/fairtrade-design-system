@@ -2,7 +2,11 @@
 # scripts/journey/one-line-rows.journey.mjs.
 #
 # rowCases: `narrow` is whether the table is too narrow for its columns at this size. Wide, everything in a
-#   row sits on the title's baseline. `add` is a column to choose in the view menu first. Narrow, a state and the figures each take a line under the title.
+#   row sits on the title's baseline. `add` lists columns to choose in the view menu first, and
+#   `figures` what the first row then reads. `long` puts the `long` words below into the row it names.
+#   Narrow, a state and the figures each take a line under the title.
+#   The windows of 1160, 1000, 744 and 488 give the table the room it has beside an app's sidebar in a
+#   window of 1440, 1280, 1024 and 768.
 # menuCases: `icon` is whether the button shows only its icon.
 # mutations: CSS that must break the named case for the named reason.
 story: components-transcriptlibrarytable--one-line-per-row
@@ -10,11 +14,28 @@ button: { name: view, narrowed: 'view: 1 of 2 projects' }
 head: turns
 column: { label: who can read, reader: Acme Platform }
 project: { name: Tide-Tables, rowsWithout: 4, rows: 6, clear: clear projects, all: select all projects }
+long:
+  row: what does due() do?
+  project: watering-for-gardens
+  title: Work out why the nightly export of the watering history takes four minutes on a small garden, write down every query it runs with its time, then change the slowest one so that it reads each zone once, and check the result against last week before touching the schedule or the numbers on the front page
 nested: { under: Skip watering zones, row: Read the rain gauge history }
 rowCases:
   - {name: a row is one line on a desktop, viewport: {width: 1440, height: 900}, narrow: false}
   - {name: a title on two lines, viewport: {width: 1024, height: 768}, narrow: false}
-  - {name: a status in its own column, viewport: {width: 1440, height: 900}, narrow: false, add: status, last: published to 1 collective}
+  - {name: a status in its own column, viewport: {width: 1440, height: 900}, narrow: false, add: [status], figures: ['1', '—', '4h ago', published to 1 collective]}
+  - {name: a row in a narrow window, viewport: {width: 744, height: 900}, narrow: false}
+  - {name: a state with no room beside its title, viewport: {width: 780, height: 900}, narrow: false, add: [project], figures: [orchard, '1', '—', '4h ago']}
+  - {name: more columns than a narrow window holds, viewport: {width: 744, height: 900}, narrow: true, add: [status], figures: [1 turn, 4h ago, published to 1 collective]}
+  - {name: every column on a laptop, viewport: {width: 1024, height: 768}, narrow: true, add: [project, who can read, status], figures: [orchard, Acme Platform, 1 turn, 4h ago, published to 1 collective]}
+  - {name: a project and a status on a desktop, viewport: {width: 1440, height: 900}, narrow: false, add: [project, status], figures: [orchard, '1', '—', '4h ago', published to 1 collective]}
+  - {name: long words beside a sidebar at 1440, viewport: {width: 1160, height: 900}, narrow: false, long: true, add: [project], figures: [orchard, '1', '—', '4h ago']}
+  - {name: long words beside a sidebar at 1280, viewport: {width: 1000, height: 900}, narrow: false, long: true, add: [project], figures: [orchard, '1', '—', '4h ago']}
+  - {name: long words beside a sidebar at 1024, viewport: {width: 744, height: 900}, narrow: true, long: true, add: [project], figures: [orchard, 1 turn, 4h ago]}
+  - {name: long words beside a sidebar at 768, viewport: {width: 488, height: 900}, narrow: true, long: true, add: [project], figures: [orchard, 1 turn, 4h ago]}
+  - {name: tokens and status beside a sidebar at 1440, viewport: {width: 1160, height: 900}, narrow: false, long: true, add: [tokens, status], figures: ['1', '—', '4h ago', '1,204', published to 1 collective]}
+  - {name: tokens and status beside a sidebar at 1280, viewport: {width: 1000, height: 900}, narrow: false, long: true, add: [tokens, status], figures: ['1', '—', '4h ago', '1,204', published to 1 collective]}
+  - {name: tokens and status beside a sidebar at 1024, viewport: {width: 744, height: 900}, narrow: true, long: true, add: [tokens, status], figures: [1 turn, 4h ago, '1,204 tokens', published to 1 collective]}
+  - {name: tokens and status beside a sidebar at 768, viewport: {width: 488, height: 900}, narrow: true, long: true, add: [tokens, status], figures: [1 turn, 4h ago, '1,204 tokens', published to 1 collective]}
   - {name: a row on a phone, viewport: {width: 390, height: 844}, touch: true, narrow: true}
   - {name: a row on a small phone, viewport: {width: 320, height: 568}, touch: true, narrow: true}
 menuCases:
@@ -22,6 +43,11 @@ menuCases:
   - {name: the view menu on a phone, viewport: {width: 390, height: 844}, touch: true, icon: true}
   - {name: the view menu on a small phone, viewport: {width: 320, height: 568}, touch: true, icon: true}
 mutations:
+  - {name: a state squeezes its title, case: a state with no room beside its title, css: '.trow-line { flex-wrap: nowrap !important; } .trow-status { flex: none !important; }', expected: takes room from its title}
+  - {name: the columns squeeze the titles, case: tokens and status beside a sidebar at 1024, css: '.libt-one-line .tbl-scroll { font-size: 1rem !important; }', expected: its title has only}
+  - {name: a long title squeezes a project's name, case: long words beside a sidebar at 1280, css: '.libt-name { width: auto !important; }', expected: the name watering-for-gardens breaks}
+  - {name: a long title makes the table wider than its box, case: tokens and status beside a sidebar at 1280, css: '.trow-title { white-space: nowrap !important; overflow: visible !important; min-width: max-content !important; }', expected: the table scrolls sideways}
+  - {name: a state leaves a title it fits beside, case: a row is one line on a desktop, css: '.trow-title { flex-basis: 100% !important; }', expected: where it fits beside it}
   - {name: a status in its own column lines up by its icon, case: a status in its own column, css: '.libt-one-line .pub-state-text { align-self: center !important; }', expected: "off the title's line"}
   - {name: a status breaks in two, case: a status in its own column, css: '.libt-one-line .pub-state-text { white-space: normal !important; max-width: 12ch; }', expected: takes more than one line}
   - {name: a state lines up by its icon, case: a row is one line on a desktop, css: '.libt-one-line .pub-state-text { align-self: center !important; }', expected: "off the title's line"}

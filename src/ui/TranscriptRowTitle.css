@@ -12,7 +12,7 @@
 /* the mark's box is as wide as the mark even when it is empty */
 .trow-mark { flex: none; width: var(--ic-md); }
 .trow-mark .pv-icon { vertical-align: -0.16em; }
-.trow-line { display: flex; flex: 1 1 auto; align-items: baseline; gap: 0 var(--sp-3); min-width: 0; }
+.trow-line { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-3); min-width: 0; }
 .trow-title { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--ink-strong); font-weight: 600; }
 .trow-title > a { color: inherit; text-decoration: none; }
 .trow-title > a:hover { text-decoration: underline; }
@@ -22,8 +22,8 @@
 .trow-more:hover { color: var(--ink-strong); }
 .trow-more:focus-visible { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
 @media (pointer: coarse) { .trow-more { min-height: var(--target-comfortable); } }
-.trow-status { flex: none; }
-@container (width < 44rem) {
-  .trow-line { flex-wrap: wrap; }
+/* it goes under the title when the two don't fit side by side */
+.trow-status { flex: 0 1 auto; min-width: 0; }
+@container (width < 44em) {
   .trow-title { flex-basis: 100%; }
 }
