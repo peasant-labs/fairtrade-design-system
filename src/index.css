@@ -1552,6 +1552,7 @@
   .libt-one-line .pub-state-text { align-self: baseline; white-space: nowrap; }
   /* a column of figures is as wide as its figures; the title gets what is left */
   .libt-one-line :is(.tbl-th, .tbl-td).tbl-right { width: 1px; white-space: nowrap; }
+  .libt-no-head thead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .libt-continues > td {
     padding: var(--sp-1) var(--sp-3);
     border-bottom: var(--bd);
@@ -3134,6 +3135,7 @@
   .libt-one-line .libt-row > .tbl-td:first-child { flex: 1 0 100%; }
   /* this year goes without saying where a row has little room */
   .cex-this-year { display: none; }
+  .cex-who, .cex-from { max-width: 100%; }
   .libt-one-line .libt-row > [data-unsaid] { display: none; }
   .libt-one-line .libt-unit { display: inline; white-space: pre; }
   .libt-one-line .pub-state-text { white-space: normal; }
@@ -3174,16 +3176,19 @@
   /* ---- discover: one search field and one filters menu over short rows ---- */
   .cex-discover { display: flex; flex-direction: column; gap: var(--sp-4); width: 100%; min-width: 0; }
   .cex-discover-tools { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
-  .cex-discover-search { flex: 0 1 28rem; min-width: 0; }
+  .cex-discover-search { flex: 1; min-width: 0; }
   .cex-discover-tools > .vmenu { flex: none; }
   .cex-discover-search .input { width: 100%; min-width: 0; }
   /* the page's title already names the list, so its caption is for screen readers */
   .cex-discover .tbl-caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .cex-who, .cex-from { overflow-wrap: anywhere; }
+  /* a long title takes no room from the names beside it: a name keeps its own width up to a cap, and breaks after that */
+  .cex-who, .cex-from { display: block; width: max-content; max-width: 20ch; overflow-wrap: anywhere; }
   .cex-who, .cex-from, .cex-published { font-family: var(--font-mono); font-size: var(--fs-label); }
+  /* the title is what a reader opens; who published it is a link in its cell's own quiet colour */
+  .cex-who > a { color: inherit; text-decoration: none; }
+  .cex-who > a:hover { color: var(--ink-strong); text-decoration: underline; }
   .cex-discover-none { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
   .cex-discover-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); color: var(--ink-3); font-family: var(--font-mono); font-size: var(--fs-label); }
-  @media (width < 768px) { .cex-discover-search { flex-basis: 100%; } }
 
   /* ---- explore head: title + deck + searchbar ---- */
   .cex-h2:has(+ .cex-discover) { margin-block-end: var(--sp-4); }

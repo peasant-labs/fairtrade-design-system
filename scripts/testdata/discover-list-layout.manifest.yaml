@@ -10,3 +10,9 @@ requiredMutationNames:
   - the button is squeezed
   - a date sits beside its title on a phone
   - this year is said on a phone
+  - the search field stops halfway
+  - the column names are drawn
+  - a name is as loud as a title
+  - a long title is printed in full
+  - a long title squeezes the names
+  - a long name hangs from its last line

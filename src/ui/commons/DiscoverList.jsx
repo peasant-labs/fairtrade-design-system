@@ -32,6 +32,7 @@ const EVERY_HARNESS = ''
 const SEARCH_DELAY_MS = 250
 
 const NO_UNIT = () => ''
+const UNTITLED = 'untitled'
 
 /**
  * What the reader asked for.
@@ -84,7 +85,7 @@ export default function DiscoverList({ transcripts, total, pageSize, filters, on
   const columns = [
     {
       id: Column.Transcript, label: Column.Transcript.label, align: ColumnAlign.Start,
-      render: (row) => <TranscriptRowTitle harness={row.harness} title={link(transcriptHref(row), row.title || 'untitled', onNavigate)} />,
+      render: (row) => <TranscriptRowTitle harness={row.harness} title={link(transcriptHref(row), row.title || UNTITLED, onNavigate)} titleText={row.title || UNTITLED} />,
     },
     {
       id: Column.PublishedBy, label: Column.PublishedBy.label, align: ColumnAlign.Start, unit: NO_UNIT,
@@ -127,6 +128,7 @@ export default function DiscoverList({ transcripts, total, pageSize, filters, on
       <TranscriptLibraryTable
         caption="transcripts"
         oneLine
+        hideHead
         tools={false}
         rows={transcripts}
         rowKey={(row) => row.id}

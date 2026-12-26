@@ -1,18 +1,29 @@
 # The public transcript list in a real layout, in both themes, measured by
-# scripts/journey/discover-list.journey.mjs. Its story has a title of two lines, a handle and a
-# project name longer than their columns, and a row with neither a profile nor a project.
+# scripts/journey/discover-list.journey.mjs. Its story has a title of many lines, a handle
+# and a project name longer than their columns, and a row with neither a profile nor a project.
 #
-# cases: `narrow` is whether the table is too narrow for its columns at this size.
+# cases: `narrow` is whether the table is too narrow for its columns at this size, and `cut` the rows
+#        whose title needs more than its two lines there.
+# said:  the words of the column names, the button under a long title and the filters button.
 # mutations: CSS that must break the named case for the named reason.
 story: commons-discoverlist--paged
+# how many letters a name has on a line before it breaks
+nameWidth: 20
+said: {columns: [transcript, published by, project, published], open: show full title, close: shorten title, twoFilters: 'filters: 2 on'}
 cases:
-  - {name: on a desktop, viewport: {width: 1440, height: 900}, narrow: false}
-  - {name: on a small desktop, viewport: {width: 1024, height: 768}, narrow: false}
-  - {name: on a phone, viewport: {width: 390, height: 844}, touch: true, narrow: true}
-  - {name: on a small phone, viewport: {width: 320, height: 568}, touch: true, narrow: true}
+  - {name: on a desktop, viewport: {width: 1440, height: 900}, narrow: false, cut: [5f60c1]}
+  - {name: on a small desktop, viewport: {width: 1024, height: 768}, narrow: false, cut: [7c2b90, 5f60c1]}
+  - {name: on a phone, viewport: {width: 390, height: 844}, touch: true, narrow: true, cut: [7c2b90, 5f60c1]}
+  - {name: on a small phone, viewport: {width: 320, height: 568}, touch: true, narrow: true, cut: [7c2b90, 5f60c1]}
 mutations:
-  - {name: a long name never breaks, case: on a small phone, css: '.cex-who, .cex-from { overflow-wrap: normal !important; white-space: nowrap !important; }', expected: runs past}
-  - {name: the button falls under the field, case: on a phone, css: '.cex-discover-tools { flex-wrap: wrap !important; }', expected: is not beside the search field}
+  - {name: a long name never breaks, case: on a small phone, css: '.cex-who, .cex-from { overflow-wrap: normal !important; white-space: nowrap !important; }', expected: scrolls sideways}
+  - {name: the button falls under the field, case: on a phone, css: '.cex-discover-tools { flex-wrap: wrap !important; } .cex-discover-search { flex-basis: 100% !important; }', expected: is not beside the search field}
   - {name: the button is squeezed, case: on a phone, css: '.cex-discover-tools > .vmenu { flex: 0 1 20px !important; }', expected: the filters button runs past the list}
   - {name: a date sits beside its title on a phone, case: on a phone, css: '.libt-one-line .libt-row > .tbl-td:first-child { flex: 0 1 50% !important; }', expected: is not under the title}
   - {name: this year is said on a phone, case: on a phone, css: '.cex-this-year { display: inline !important; }', expected: "this year's day reads"}
+  - {name: the search field stops halfway, case: on a desktop, css: '.cex-discover-search { flex: 0 1 28rem !important; }', expected: the search field leaves}
+  - {name: the column names are drawn, case: on a desktop, css: '.libt-no-head thead { position: static !important; clip-path: none !important; }', expected: the column names take}
+  - {name: a name is as loud as a title, case: on a desktop, css: '.cex-who > a { color: var(--amber) !important; }', expected: is not in the quiet colour}
+  - {name: a long title is printed in full, case: on a desktop, css: '.trow-short > :first-child { -webkit-line-clamp: none !important; line-clamp: none !important; }', expected: takes more than two lines}
+  - {name: a long title squeezes the names, case: on a small desktop, css: '.cex-who, .cex-from { width: auto !important; }', expected: breaks over}
+  - {name: a long name hangs from its last line, case: on a desktop, css: '.cex-who, .cex-from { display: inline-block !important; }', expected: does not start on the title}
