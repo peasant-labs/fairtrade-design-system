@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.20.1
+
+- keep the host's publishing words and hold rows while turns load (#508)
+
 ## 0.20.0
 
 - put the conversation first on the session page (#497)
