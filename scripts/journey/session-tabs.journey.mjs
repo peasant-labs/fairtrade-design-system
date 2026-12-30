@@ -55,6 +55,31 @@ const checks = {
     expect(found.length, `${context}: there are files`).toBeGreaterThan(0)
     for (const file of found) { expect(file.tall, context).toBeLessThan(1.5); expect(file.inside && file.beside, context).toBe(true) }
   },
+  async names({ page, view, row, context }) {
+    await openPlace(view, row.tab)
+    await settled(page)
+    const found = await view.locator('.txn-diffs').evaluate((list, { deep, widths }) => {
+      const paths = [...list.querySelectorAll('.txn-path')].map((path) => ({ name: path.querySelector('.txn-path-name'), folders: path.querySelector('.txn-path-folders') })).filter((path) => path.folders)
+      const size = (node) => { const box = node.getBoundingClientRect(); return { width: box.width, height: box.height } }
+      // a path deep enough that its folders are cut at every width
+      for (const { folders } of paths) folders.querySelector('bdi').textContent = deep
+      const whole = paths.map(({ name }) => { name.style.cssText = 'flex: none; white-space: nowrap; max-width: none'; const own = size(name); name.style.cssText = ''; return own })
+      const broken = [], uncut = []
+      for (const width of widths) {
+        list.style.inlineSize = `${width}px`
+        paths.forEach(({ name, folders }, at) => {
+          const now = size(name)
+          if (folders.scrollWidth <= folders.clientWidth) uncut.push(`${name.textContent} at ${width}`)
+          if (now.width < whole[at].width || now.height > whole[at].height) broken.push(`${name.textContent} at ${width}: ${now.width} x ${now.height}, whole ${whole[at].width} x ${whole[at].height}`)
+        })
+      }
+      return { names: paths.length, uncut, broken }
+    }, row)
+    expect(found.names, `${context}: there are paths with folders`).toBeGreaterThan(0)
+    expect(found.uncut, `${context}: the folders give way at every width`).toEqual([])
+    // a name even a little narrower than its text breaks after a letter
+    expect(found.broken, `${context}: the name keeps its whole width, on one line`).toEqual([])
+  },
   async cards({ page, view, row, context }) {
     await openPlace(view, row.tab)
     await settled(page)

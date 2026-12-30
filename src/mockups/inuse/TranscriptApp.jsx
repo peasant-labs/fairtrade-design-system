@@ -801,7 +801,7 @@ export default function TranscriptApp({ theme = 'dark' }) {
    descriptor when the reader jumps. The viewer itself asks for the adjacent segment
    on load-more, a press on a hollow timeline segment, or a window's covering run. */
 function SegmentsTranscriptDemo({ theme }) {
-  const { large, initialTurn, held, whole } = useMemo(() => {
+  const { large, initialTurn, held, whole, noted } = useMemo(() => {
     const params = new URLSearchParams(window.location.search)
     const raw = params.get('turn')
     return {
@@ -810,6 +810,8 @@ function SegmentsTranscriptDemo({ theme }) {
       held: params.get('held') === '1',
       // `whole=1`: the host can read the whole session, so the overview offers "load the rest"
       whole: params.get('whole') === '1',
+      // `notes=1`: the host keeps notes beside the turns; none is written yet
+      noted: params.get('notes') === '1',
     }
   }, [])
   const model = useMemo(() => (large ? buildLargeRunModel({ jump: initialTurn != null }) : buildSegmentsModel()), [large, initialTurn])
@@ -822,6 +824,7 @@ function SegmentsTranscriptDemo({ theme }) {
     return [large ? model.segments[1] : model.segments[0]].filter(Boolean)
   })
   const [windowDescriptor, setWindowDescriptor] = useState(null)
+  const notes = useMemo(() => (noted ? { items: [], save: async () => {} } : undefined), [noted])
   const [wholeRead, setWholeRead] = useState(WholeDocumentStatus.Idle)
   /* the demo holds the whole session already, so the read is ready as soon as it is asked for */
   const wholeDocument = useMemo(() => (whole
@@ -849,6 +852,7 @@ function SegmentsTranscriptDemo({ theme }) {
       onLoadSegment={loadSegment}
       wholeDocument={wholeDocument}
       showOverview={whole}
+      notes={notes}
       onLoadWindow={(anchor) => setWindowDescriptor(model.windowFor(anchor))}
       initialPosition={initialTurn != null ? { kind: 'turn', turnIndex: initialTurn } : undefined}
       showOutcome={false}

@@ -7,6 +7,7 @@ requiredCaseNames:
   - the closed filters strip counts upright
   - names stay clear of the lines
   - lists in a message show their markers
+  - a file's name stays whole while its folders give way
   - what was done to a file stays in one piece on a phone
   - a long line stays in its card on a phone
   - a long line stays in its card on a small phone

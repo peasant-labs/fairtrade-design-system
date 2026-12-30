@@ -142,6 +142,22 @@ for (const run of spec.themes) {
     }
   })
 
+  /* The ring is ours in whatever order a consumer imports a reset. */
+  test(`focus specimen keeps its ring after a reset ${run.name}`, async ({ page }, info) => {
+    test.skip(!rowRunsInProject(run, info.project.name), 'fixture theme runs in its matching project')
+    await open(page, run)
+    const rings = async () => (await measureAll(page)).map((m) => `${m.name}: ${spec.properties.filter((p) => p.startsWith('outline-')).map((p) => m.twin.values[p]).join(' ')}`)
+    const before = await rings()
+    for (const [css, kept] of [[spec.reset.css, true], [spec.reset.stronger, false]]) {
+      const style = await page.addStyleTag({ content: css })
+      await settled(page)
+      const after = await rings()
+      if (kept) expect(after, `the ring stays the same with ${css}`).toEqual(before)
+      else expect(after, `a reset that wins is seen: ${css}`).not.toEqual(before)
+      await style.evaluate((node) => node.remove())
+    }
+  })
+
   /* Each named mutation breaks the focus examples on a page that measures clean and must make the
      gate report the breach it names; once the last one is undone the page must measure clean. */
   test(`focus specimen mutations ${run.name}`, async ({ page }, info) => {

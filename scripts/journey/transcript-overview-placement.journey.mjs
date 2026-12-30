@@ -13,7 +13,7 @@ import { loadStrictYaml, assertExactNames } from '../css-source.mjs'
 import { assertMutationReported } from './mutations.mjs'
 import { settled } from './lib/settled.mjs'
 import { openPlace, openGraph } from './places.mjs'
-import { HoldAction, holdFailures } from './overview-hold.mjs'
+import { HoldAction, holdFailures, holdScreen } from './overview-hold.mjs'
 
 const FIXTURE = 'scripts/testdata/transcript-overview-placement.yaml'
 const MANIFEST = 'scripts/testdata/transcript-overview-placement.manifest.yaml'
@@ -200,7 +200,8 @@ test('transcript overview placement closed card', async ({ browser }, info) => {
 for (const hold of spec.holds) {
   test(`transcript overview placement holds the turn when ${hold.name}`, async ({ browser }, info) => {
     const theme = info.project.name
-    const { context, page } = await open(browser, viewportNamed(spec.mutationViewport), theme)
+    const { viewport, path } = holdScreen(spec, hold)
+    const { context, page } = await open(browser, viewport, theme, path)
     const failures = await holdFailures(page, hold, { theme })
     expect(failures, failures.join('\n')).toEqual([])
     await context.close()
