@@ -1297,6 +1297,14 @@
   },
   {
     "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view rows hold the place of a session with no turn here yet"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-details.journey.mjs › reading view rows hold the place of the turns after the ones here"
+  },
+  {
+    "project": "dark",
     "title": "transcript-details.journey.mjs › reading view the label box opens over a turn at the foot of the window"
   },
   {
@@ -3334,6 +3342,14 @@
   {
     "project": "light",
     "title": "transcript-details.journey.mjs › reading view a pick is listed under a narrow drawing"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view rows hold the place of a session with no turn here yet"
+  },
+  {
+    "project": "light",
+    "title": "transcript-details.journey.mjs › reading view rows hold the place of the turns after the ones here"
   },
   {
     "project": "light",

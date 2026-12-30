@@ -232,7 +232,8 @@ try {
       assert.equal(anchorCount(), fixture.expectedAnchorCounts.expanded, 'expanded anchors are the mounted checkboxes')
       for (const row of memberRows) {
         assert.ok(row.querySelector('.helper-thread-facts'), 'open member states its facts line')
-        assert.equal(row.querySelector('.helper-thread-sep')?.textContent, ',', 'facts are comma separated')
+        const said = [...row.querySelectorAll('.helper-thread-fact')].map((fact) => fact.textContent)
+        assert.ok(said.length > 1 && said.slice(0, -1).every((fact) => /\S,$/.test(fact)) && !said.at(-1).endsWith(','), `each comma closes the fact before it, got ${JSON.stringify(said)}`)
         assert.equal(row.querySelector('.helper-thread-marker'), null, 'no inset marker on a member row')
         assert.equal(row.closest('li.helper-tree-row') !== null, true, 'each member is one tree row')
         assert.ok(row.textContent.includes(`status for ${row.dataset.threadId}`), 'route data retained')

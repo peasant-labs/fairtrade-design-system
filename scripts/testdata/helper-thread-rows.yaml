@@ -17,6 +17,8 @@ cases:
   - {name: one-line rows on a phone, viewport: {width: 390, height: 844}, touch: true, oneLine: true}
   - {name: every column on a phone, viewport: {width: 390, height: 844}, touch: true, oneLine: false, scrolls: true}
 mutations:
+  - {name: a comma stands beside words that wrap, case: every column on a phone, css: '.helper-thread-fact > span { display: flex !important; align-items: center !important; }', expected: from its comma}
+  - {name: a gap parts a fact from its comma, case: beside a sidebar at 1024, css: '.helper-thread-sep { margin-inline-start: 8px !important; }', expected: from its comma}
   - {name: a title keeps to one line in a table with columns, case: beside a sidebar at 1024, css: '.helper-thread-open { white-space: nowrap !important; overflow: hidden !important; }', expected: wider than its box}
   - {name: a title is cut on a phone, case: one-line rows on a phone, css: '.helper-thread-open { white-space: nowrap !important; overflow: hidden !important; }', expected: is cut off}
   - {name: a long title fills its row, case: one-line rows on a phone, css: '.helper-thread-open { -webkit-line-clamp: none !important; line-clamp: none !important; }', expected: lines}

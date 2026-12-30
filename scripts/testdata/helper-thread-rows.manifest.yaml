@@ -6,6 +6,8 @@ requiredCaseNames:
   - one-line rows on a phone
   - every column on a phone
 requiredMutationNames:
+  - a comma stands beside words that wrap
+  - a gap parts a fact from its comma
   - a title keeps to one line in a table with columns
   - a title is cut on a phone
   - a long title fills its row

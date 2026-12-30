@@ -53,6 +53,12 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const shown = viewCount(await view.tabOf(name), name)
       report.check(shown === count, `${row.name}: the ${name} tab says ${shown ?? 'no number'}, not ${count ?? 'no number'}`)
     }
+    if (row.rail) {
+      const items = [...view.container.querySelectorAll('.txn-rail-left .txn-rail-turns > li')], held = items.filter((item) => item.querySelector('.txn-rail-turn-awaited'))
+      report.check(same([items.length - held.length, held.length], row.rail), `${row.name}: the rail lists ${items.length - held.length} user turns and holds ${held.length} places, not ${JSON.stringify(row.rail)}`)
+      report.check(items.slice(0, items.length - held.length).every((item) => !held.includes(item)), `${row.name}: the held places are not after the user turns`)
+      report.check(held.every((item) => item.getAttribute('aria-hidden') === 'true' && !item.querySelector('button, a, [tabindex]') && text(item) === ''), `${row.name}: a held place can be read out or pressed`)
+    }
     if (row.tokens !== undefined) {
       const fact = [...view.container.querySelectorAll('.txn-facts .txn-fact')].map(text).find((said) => said.endsWith('tokens')) ?? null
       report.check(fact === row.tokens, `${row.name}: the tokens say ${JSON.stringify(fact)}, not ${JSON.stringify(row.tokens)}`)

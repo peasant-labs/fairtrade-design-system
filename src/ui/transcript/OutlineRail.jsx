@@ -49,7 +49,23 @@ function scrollParent(node) {
    transcript never leaves the current card out of sight. Only the rail scrolls; the page and the
    trace stay where the reader put them. A rail shorter than the card, as while the page is still
    laying out, stops at the card's top. */
-function LedgerTurnCards({ viewModel, activeTurn, onJump, only, onClearOnly }) {
+const AWAITED_ROWS = 8
+const AWAITED_LINES = 3
+
+/** Rows that hold the place of user turns still on their way. How many user turns are coming isn't known,
+    only how many turns, so there are never more rows than turns and never more than fill the rail. */
+function AwaitedRows({ turns }) {
+  return Array.from({ length: Math.min(turns, AWAITED_ROWS) }, (_, row) => (
+    <li key={`awaited-${row}`} aria-hidden="true">
+      <span className="txn-rail-turn txn-rail-turn-awaited">
+        <span className="txn-rail-turn-top"><span><span className="txn-rail-bar" /></span></span>
+        <span className="txn-rail-turn-copy">{Array.from({ length: AWAITED_LINES }, (_line, line) => <span key={line} className="txn-rail-bar" />)}</span>
+      </span>
+    </li>
+  ))
+}
+
+function LedgerTurnCards({ viewModel, activeTurn, onJump, only, onClearOnly, awaited }) {
   const listRef = useRef(null)
   const turns = viewModel?.turns ?? []
   const tasks = viewModel?.tasks ?? []
@@ -99,6 +115,7 @@ function LedgerTurnCards({ viewModel, activeTurn, onJump, only, onClearOnly }) {
           </li>
         )
       })}
+      {!only && awaited > 0 && <AwaitedRows turns={awaited} />}
     </ul>
     </>
   )
@@ -113,9 +130,10 @@ function LedgerTurnCards({ viewModel, activeTurn, onJump, only, onClearOnly }) {
  * @param {(turnIndex: number) => void} [props.onJump]
  * @param {ReadonlySet<string> | null} [props.only]    the ids of the tasks to list, for a pick in a graph; ledger cards only
  * @param {() => void} [props.onClearOnly]
+ * @param {number} [props.awaited]   how many turns after the listed ones are on their way; ledger cards only
  * @param {boolean} [props.partial]   only a part of the session is loaded, so its task times add up to no total
  */
-export default function OutlineRail({ viewModel, tab, onJump = () => {}, presentation = PresentationValue.Classic, activeTurn, only = null, onClearOnly, partial = false }) {
+export default function OutlineRail({ viewModel, tab, onJump = () => {}, presentation = PresentationValue.Classic, activeTurn, only = null, onClearOnly, awaited = 0, partial = false }) {
   const files = viewModel?.files ?? []
   const highlights = viewModel?.highlights ?? []
   /* the cooked friction annotations: prefer the analytics-derived patterns, else the per-turn
@@ -210,7 +228,7 @@ export default function OutlineRail({ viewModel, tab, onJump = () => {}, present
      task with no first turn offers no destination, so it is skipped rather than sent to turn 0. */
   if (tab === TranscriptTab.Trace && presentation === PresentationValue.Ledger) {
     return (
-      <LedgerTurnCards viewModel={viewModel} activeTurn={activeTurn} onJump={onJump} only={only} onClearOnly={onClearOnly} />
+      <LedgerTurnCards viewModel={viewModel} activeTurn={activeTurn} onJump={onJump} only={only} onClearOnly={onClearOnly} awaited={awaited} />
     )
   }
 

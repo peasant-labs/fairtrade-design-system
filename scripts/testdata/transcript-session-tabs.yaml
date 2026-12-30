@@ -10,11 +10,13 @@
 #   tokens      the token fact under the title; null is no fact, because nobody counted.
 #   found       every row of the annotations tab, in order: its kind, its words, and what it was about.
 #   filtered    the turns left in the trace with only that filter ticked.
+#   rail        the user turns the rail lists, then how many rows hold the place of turns on their way.
 #   commands    each command in the trace: what its closed row says about how it ended, then what the
 #               opened one says. null is nothing.
 sessionCases:
   - name: a session that is all here
     read: short
+    rail: [2, 0]
     tokens: 97.7k tokens
     counts: {highlights: '3', diffs: '2', files: '4', annotations: '1'}
     heads:
@@ -26,6 +28,7 @@ sessionCases:
     files: [scripts/eviction.js 1 edit, scripts/fetch-set.js 1 edit, …/reader/eviction.js 1 read, …/reader/fetch-set.js 1 read]
   - name: a session with a part still missing
     read: loading
+    rail: [2, 8]
     counts: {highlights: 3+, diffs: 2+, files: 4+, annotations: 1+}
     heads:
       highlights: loading turns 12 of 72
@@ -34,8 +37,12 @@ sessionCases:
   # the opening part stays beside the far one, so both ends are here and the middle is not
   - name: a session opened far from its start
     read: far
+    rail: [3, 0]
     counts: {highlights: 2+, diffs: 3+, files: 6+, annotations: null}
     highlights: [initial request, final response]
+  - name: a session whose rest nobody asked for
+    read: open
+    rail: [1, 0]
   - name: a session with no edits
     read: noedits
     counts: {highlights: '2', diffs: '0', files: '4', annotations: null}
@@ -65,6 +72,7 @@ sessionCases:
       annotations: no errors, retries, re-edits or subagents in this session.
   - name: a session with nothing read yet
     read: waiting
+    rail: [0, 8]
     counts: {highlights: null, diffs: null, files: null, annotations: null}
     heads:
       highlights: no highlights in the loaded part of the session.

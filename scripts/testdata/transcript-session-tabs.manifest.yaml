@@ -4,6 +4,7 @@ requiredSessionCaseNames:
   - a session that is all here
   - a session with a part still missing
   - a session opened far from its start
+  - a session whose rest nobody asked for
   - a session with no edits
   - commands that ended in every way, and no token count
   - a prompt nobody answered used no tokens
@@ -46,6 +47,9 @@ requiredMutationNames:
   - carry a streak past a prompt
   - take silence for success
   - filter by an index nobody filled
+  - leave the list empty while the turns load
+  - hold places when nothing is on its way
+  - read a held place out
 mutations:
   - name: give the reader's empty lists to the tabs
     file: src/ui/transcript/TranscriptViewer.jsx
@@ -127,3 +131,18 @@ mutations:
     find: "loaded?.annotationsByTurn ?? vm?.filterIndex"
     replace: "vm?.filterIndex"
     expectedDiagnostic: "with only retries ticked the trace holds"
+  - name: leave the list empty while the turns load
+    file: src/ui/transcript/OutlineRail.jsx
+    find: "{!only && awaited > 0 && <AwaitedRows turns={awaited} />}"
+    replace: ""
+    expectedDiagnostic: "a session with nothing read yet: the rail lists"
+  - name: hold places when nothing is on its way
+    file: src/ui/transcript/TranscriptViewer.jsx
+    find: "const turnsAwaited = turnsLoading && ("
+    replace: "const turnsAwaited = ("
+    expectedDiagnostic: "a session whose rest nobody asked for: the rail lists"
+  - name: read a held place out
+    file: src/ui/transcript/OutlineRail.jsx
+    find: "<li key={`awaited-${row}`} aria-hidden=\"true\">"
+    replace: "<li key={`awaited-${row}`}>"
+    expectedDiagnostic: "a held place can be read out or pressed"

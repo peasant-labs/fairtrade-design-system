@@ -1,5 +1,8 @@
 label: automatic publishing
+settingsLink: change it in settings
 checkedSentence: "on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review, to this rule's collectives."
+# expected: the first line set as a hint. words: every line beside the switch, in order.
+# host: the host's own description, and a hint, that must read the same with the switch off and on.
 cases:
   - name: unchecked default consent
     checked: false
@@ -33,4 +36,43 @@ cases:
     hint: null
     readers: []
     accessFailure: can't load your collectives right now
+    expected: "on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review, to this rule's collectives."
+  - name: a host's hint stays when the switch is on
+    checked: true
+    hint: publishing adds a git hook to ledger for this.
+    expected: "on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review, to this rule's collectives."
+    words:
+      - "on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review, to this rule's collectives."
+      - publishing adds a git hook to ledger for this.
+  - name: a host's own words read the same off and on
+    checked: false
+    description: on every git push, publishes the sessions you start in ledger from now on, redacted and without asking.
+    hint: publishing adds a git hook to ledger for this.
+    settingsHref: '#settings'
+    expected: publishing adds a git hook to ledger for this.
+    words: &host
+      - on every git push, publishes the sessions you start in ledger from now on, redacted and without asking. they go to this rule's collectives.
+      - publishing adds a git hook to ledger for this.
+    wordsOn: *host
+  - name: a host's own words show when the popup opens switched on
+    checked: true
+    description: on every git push, publishes the sessions you start in ledger from now on, redacted and without asking.
+    hint: publishing adds a git hook to ledger for this.
+    settingsHref: '#settings'
+    expected: publishing adds a git hook to ledger for this.
+    words: *host
+  - name: a host's own words never leave out that a new transcript is private
+    checked: true
+    readers: []
+    description: on every git push, publishes the sessions you start in ledger from now on, redacted and without asking.
+    hint: publishing adds a git hook to ledger for this.
+    settingsHref: '#settings'
+    expected: publishing adds a git hook to ledger for this.
+    words:
+      - on every git push, publishes the sessions you start in ledger from now on, redacted and without asking. a new transcript is private to you, and an update keeps its readers.
+      - publishing adds a git hook to ledger for this.
+  - name: an empty description leaves the consent to the component
+    checked: true
+    description: ''
+    hint: null
     expected: "on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review, to this rule's collectives."
