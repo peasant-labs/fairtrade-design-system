@@ -156,7 +156,7 @@ graphs:
     hostGraph: true
     props: {showOverview: true}
     steps:
-      - {tabs: [overview, over time], ask: 'how did this session go?', drawn: false, shows: [how it ended, '#28b', '15', from start to end, files edited most, export.ts, 5 edits, commands run, pnpm test, 3 runs, also recorded, 28 prompts]}
+      - {tabs: [overview, over time], ask: 'how did this session go?', drawn: false, shows: [how it ended, '#28b', '15', from start to end, files edited most, export.ts, 5 edits, commands run, pnpm test, 3 runs, about this session, 28 prompts]}
       - {more: effort, behind: [effort, words, tools, network, turns ↔ topics, matrix, flow], tabs: [overview, effort, over time], ask: 'where did this session spend its effort?', says: 'export.ts was touched in prompts lasting 10m 20s, the longest of any file.'}
       - {tab: over time, tabs: [overview, over time], ask: 'when was each file worked on?', says: 'export.ts came back 5 times after #1.'}
       - {more: words, ask: 'what did the prompts keep asking about?', says: test is in 6 of 28 prompts.}

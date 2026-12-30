@@ -81,7 +81,7 @@ function ChoicePopup({ choices = CHOICES, state = 'ready', auto: autoStart = fal
       scan={{ ...SCAN, matchCount: 10 }}
       collectives={items}
       onToggleCollective={(id, checked) => setItems((list) => list.map((item) => (item.id === id ? { ...item, checked } : item)))}
-      autoPublish={{ checked: auto, onChange: setAuto, description: 'publish ledger’s new sessions every time you git push.', settingsHref: '#settings' }}
+      autoPublish={{ checked: auto, onChange: setAuto, description: 'on every git push, publishes the sessions you start in ledger from now on, redacted and without asking.', hint: 'publishing adds a git hook to ledger for this. your own hooks never change.', settingsHref: '#settings' }}
       onPublish={fn()}
       done={{ ...DONE, pullRequest: { number: 42, repository: 'acme/ingest-api', href: '#pull-request' } }}
       {...rest}

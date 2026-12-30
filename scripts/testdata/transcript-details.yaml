@@ -2,6 +2,9 @@
 # Checked by scripts/journey/transcript-details.journey.mjs.
 #   loading  while a segment is on its way the toolbar counts the turns that are here, and the bar
 #            shows the same share.
+#   rail     while the turns load, rows hold their place in the left list: `before` and `after` are the same
+#            session on its way and here. What the list shows keeps its place, a held row is as tall as a
+#            real row with as many lines, and it stays still. `press` brings the last of the turns in.
 #   label    the label box opens beside the button of its turn, names the turn by its own number and
 #            leaves the page behind it as it was.
 #   pick     the turns of a pick stand beside the drawing (or under it), and the zen switch covers
@@ -13,6 +16,8 @@
 #            is 64px narrower than its window; at 1100 it is compact, so it has no rails to close.
 cases:
   - {name: the toolbar counts the loaded turns, kind: loading, query: transcript=positioned&read=loading, width: 1440, text: loading turns 12 of 72, bar: loaded turns, share: 0.17}
+  - {name: rows hold the place of a session with no turn here yet, kind: rail, query: transcript=positioned&read=waiting, after: transcript=positioned&read=short, width: 1440}
+  - {name: rows hold the place of the turns after the ones here, kind: rail, query: transcript=positioned&read=loading, after: transcript=positioned&read=failed, press: .txn-read-action, width: 1440}
   - {name: the label box opens under its turn, kind: label, query: transcript=classic, width: 1440, turn: 1a}
   - {name: the label box opens over a turn at the foot of the window, kind: label, query: transcript=classic, width: 1440, height: 760, turn: 1a, atFoot: true}
   - {name: a pick is listed beside a wide drawing, kind: pick, query: transcript=ledger-long, width: 1600, beside: true, graph: effort, graphs: [overview, over time, words, tools, network, turns ↔ topics, matrix, flow]}

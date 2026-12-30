@@ -1153,6 +1153,8 @@ export default function TranscriptViewer({
     }
     return placeBoundaries(boundaries, visibleTurns.filter(isRenderedRow))
   }, [segmentMode, boundaries, visibleTurns, systemGroups])
+  /* the turns on their way after the last one here. While only a part before it is missing, the list already ends where it will. */
+  const turnsAwaited = turnsLoading && (regions.length === 0 || boundaryPlacement.trailing) ? totalConversationCount - heldConversationCount : 0
 
 
   /* A model-actions block is not a turn: only a turn that draws a card (prose, an image, or the
@@ -2544,7 +2546,7 @@ export default function TranscriptViewer({
               </button>
             </div>
             <div className="txn-rail-body" id="txn-rail-left-body">
-              <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} partial={segmentMode && !scope?.complete} tab="trace" presentation={presentation} activeTurn={activeTurn} onJump={(idx) => jumpTo(idx)} />
+              <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} awaited={turnsAwaited} partial={segmentMode && !scope?.complete} tab="trace" presentation={presentation} activeTurn={activeTurn} onJump={(idx) => jumpTo(idx)} />
             </div>
             </>)}
           </Collapsible>
@@ -3090,7 +3092,7 @@ export default function TranscriptViewer({
           <div className="txn-mobile-drawer-body">
             {mobileDrawer === 'filters' && directory?.complete === false && <p className="txn-scope">in the loaded part of the session</p>}
             {(mobileDrawer || exitingMobileDrawer) === 'outline'
-              ? <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} partial={segmentMode && !scope?.complete} tab="trace" presentation={presentation} activeTurn={activeTurn} onJump={(idx) => { jumpTo(idx); closeMobileDrawer() }} />
+              ? <OutlineRail viewModel={pickedSteps && wholeRead ? wholeRead : railViewModel} only={pickedSteps} onClearOnly={() => setGraphPick(null)} awaited={turnsAwaited} partial={segmentMode && !scope?.complete} tab="trace" presentation={presentation} activeTurn={activeTurn} onJump={(idx) => { jumpTo(idx); closeMobileDrawer() }} />
               : <FiltersRail tab={tab} filters={filters} onFiltersChange={setFilters} counts={counts} checkpoints={commits} filtersActive={filtersActive}
                 onClear={() => setFilters(DEFAULT_FILTERS)}
                 onJumpStart={() => { jumpTo(navigableTurns[0]?.index ?? 0, { switchTab: false }); closeMobileDrawer() }}

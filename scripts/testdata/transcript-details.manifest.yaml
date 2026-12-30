@@ -1,5 +1,7 @@
 requiredCaseNames:
   - the toolbar counts the loaded turns
+  - rows hold the place of a session with no turn here yet
+  - rows hold the place of the turns after the ones here
   - the label box opens under its turn
   - the label box opens over a turn at the foot of the window
   - a pick is listed beside a wide drawing

@@ -3986,8 +3986,8 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
 .helper-thread-facts {
   display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; color: var(--ink-3);
 }
+.helper-thread-fact { display: inline-flex; gap: var(--sp-2); align-items: center; min-width: 0; }
 .helper-thread-sep { color: var(--ink-4); }
-.helper-thread-provider { display: inline-flex; gap: var(--sp-2); align-items: center; }
 .helper-thread-route {
   font-family: var(--font-mono); font-size: var(--fs-label); line-height: var(--lh-mono);
   font-variant-numeric: tabular-nums; color: var(--ink-4);
@@ -4348,6 +4348,15 @@ a.helper-thread-open:hover, a.helper-thread-open:focus-visible { text-decoration
   color: var(--ink-3);
 }
 .txn-rail-turn[aria-current="true"] .txn-rail-turn-copy { color: var(--ink-2); }
+/* a row for a turn that is still on its way: the same lines as a real row, so it has the same height,
+   each drawn as a still bar */
+.txn-rail-turn-awaited { cursor: default; }
+.txn-rail-turn-awaited:hover { background: transparent; }
+.txn-rail-bar { display: inline-block; vertical-align: middle; block-size: var(--sp-2); inline-size: 100%; background: var(--rule); }
+/* on paper the rule outweighs the words beside it, so the bar takes the skeleton's fill */
+[data-theme="light"] .txn-rail-bar { background: var(--surface-hover); }
+.txn-rail-turn-top .txn-rail-bar { inline-size: var(--sp-6); }
+.txn-rail-turn-copy .txn-rail-bar:last-child { inline-size: 60%; }
 
 /* ---- ledger turns ----------------------------------------------------------------
    Prose-first turns read at the code measure: a square role well and the role word lead, the

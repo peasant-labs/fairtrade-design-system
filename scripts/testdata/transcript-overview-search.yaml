@@ -11,8 +11,9 @@ overview:
   - name: opened it shows the ending and the counts
     compact: true
     props: {showOverview: true, overviewOpen: true}
-    text: [overview, hide, how it ended, '#28b', Implemented bounded CSV streaming, '15', '7', '8', '2', 'planning #1–6', export.ts, 5 edits, pnpm test, 3 runs, '#18 failed', 3 others, also recorded]
-  - {name: with nothing else recorded there is no heading for it, compact: true, bare: true, props: {showOverview: true, overviewOpen: true}, text: [how it ended, commands run], absent: [also recorded]}
+    text: [overview, hide, how it ended, '#28b', Implemented bounded CSV streaming, '15', '7', '8', '2', 'planning #1–6', export.ts, 5 edits, pnpm test, 3 runs, '#18 failed', 3 others, about this session]
+    absent: [recorded]
+  - {name: with nothing else recorded there is no heading for it, compact: true, bare: true, props: {showOverview: true, overviewOpen: true}, text: [how it ended, commands run], absent: [about this session]}
   - {name: zen is for reading only, compact: true, props: {showOverview: true, zen: true}, text: null}
   - name: a part of a session states its size and no counts
     props: {showOverview: true}

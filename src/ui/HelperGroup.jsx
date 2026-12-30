@@ -1,4 +1,4 @@
-import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react'
 import { RefreshCw, Unlink } from 'lucide-react'
 import BrandMark from './BrandMark.jsx'
 import Checkbox from './Checkbox.jsx'
@@ -422,11 +422,11 @@ export function HelperThreadRow({ id, title, provider, inputSubmissionCount, tur
   }, [tree])
   useEffect(() => { tree?.scheduleMeasure() })
   const facts = []
-  if (provider) facts.push({ key: 'provider', node: <span className="helper-thread-provider"><BrandMark name={provider} />{provider}</span> })
-  if (inputSubmissionCount !== undefined) facts.push({ key: 'inputs', node: <span>{`${inputSubmissionCount} input submission${inputSubmissionCount === 1 ? '' : 's'}`}</span> })
-  facts.push({ key: 'turns', node: <span>{turnCount === undefined
+  if (provider) facts.push({ key: 'provider', mark: <BrandMark name={provider} />, words: provider })
+  if (inputSubmissionCount !== undefined) facts.push({ key: 'inputs', words: `${inputSubmissionCount} input submission${inputSubmissionCount === 1 ? '' : 's'}` })
+  facts.push({ key: 'turns', words: turnCount === undefined
     ? 'unknown turns'
-    : `${turnCount} turn${turnCount === 1 ? '' : 's'}`}</span> })
+    : `${turnCount} turn${turnCount === 1 ? '' : 's'}` })
   return <div ref={setRowElement} className="helper-thread-row" data-thread-id={id}>
     <div className="helper-thread-main">
       {onSelect && <Checkbox checked={selected} indeterminate={indeterminate} disabled={selectionDisabled}
@@ -438,10 +438,11 @@ export function HelperThreadRow({ id, title, provider, inputSubmissionCount, tur
               : <span className="helper-thread-title">{title}</span>}
         </div>
         <div className="helper-thread-facts">
-          {facts.map(({ key, node }, index) => <Fragment key={key}>
-            {index > 0 && <span className="helper-thread-sep" aria-hidden="true">,</span>}
-            {node}
-          </Fragment>)}
+          {/* the comma is set in the same text as the words before it, so no gap parts them and it wraps with them */}
+          {facts.map(({ key, mark, words }, index) => <span key={key} className="helper-thread-fact">
+            {mark}
+            <span>{words}{index < facts.length - 1 && <span className="helper-thread-sep" aria-hidden="true">,</span>}</span>
+          </span>)}
         </div>
         {/* Host-supplied row content lives INSIDE the content column, not across
             the row: anything that started at the row's left edge would run under

@@ -534,8 +534,9 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  *        as the host knows it. On a public one the popup never says that only the publisher can read it.
  *        An update without it has an audience nobody has read, so the popup says that who else can read it isn't known.
  * @param {{ checked: boolean, onChange: (checked: boolean) => void, description?: string, hint?: string, settingsHref?: string, readers?: number }} [props.autoPublish] - the
- *        "automatic publishing" switch. `description` says what it does while it is off; `hint` is one more line while
- *        off. While on, the consent sentence is always the component's own, and `settingsHref` links where to change it.
+ *        "automatic publishing" switch. `description` says what it does, off and on, so it is what a person agrees to:
+ *        it must name what is published and that nobody is asked first. The component adds who gets it. Without a
+ *        description the component says all of that itself once the switch is on. `hint` is one more line, in both states. `settingsHref` links, while on, where to change it.
  *        `readers` is how many collectives the rule publishes to; omit it when the rule takes the popup's own.
  * @param {string} [props.accessSummary] - update mode: the access change in words ("adds ML Reading Group, removes nothing").
  * @param {string} [props.primaryLabel] - replaces the derived primary label.
@@ -662,6 +663,7 @@ export function PublishDialog({
   const unknownReach = updating && visibilityWord(visibility) === null
   // the consent calls new transcripts private only when the rule is known to reach no collective
   const rulePrivate = !accessFailure && (autoPublish?.readers ?? readers.length) === 0
+  const ruleAudience = rulePrivate ? 'a new transcript is private to you, and an update keeps its readers.' : "they go to this rule's collectives."
 
   // A state change may disable or remove the focused close, checkbox or audience control.
   // Repair that handoff before paint; an enabled primary survives the busy state.
@@ -803,15 +805,15 @@ export function PublishDialog({
               <div className="pub-auto-row">
                 <div className="pub-auto-text">
                   <label className="pub-section-title" id={`${sectionId}-auto`} htmlFor={autoId}>automatic publishing</label>
-                  {/* on, the consent sentence is the component's own; off, what the switch does and the host's hint, if any */}
-                  {autoPublish.checked ? (
+                  {/* a host that says what the switch does is read in both states, so nothing it said goes away when the
+                      switch turns on. who gets the sessions is always the component's to say, so no host can leave it out.
+                      without a host's words the whole consent sentence is the component's own. */}
+                  {autoPublish.checked && !autoPublish.description ? (
                     <span className="pub-hint pub-consent">on: later pushes publish this repo's new sessions and updates to already-published sessions, redacted, without review{rulePrivate ? '. a new transcript is private to you, and an update keeps its readers.' : ", to this rule's collectives."}</span>
                   ) : (
-                    <>
-                      <span className="pub-auto-what">{autoPublish.description ?? "publish this repo's new sessions every time you git push."}</span>
-                      {autoPublish.hint ? <span className="pub-hint">{autoPublish.hint}</span> : null}
-                    </>
+                    <span className="pub-auto-what">{autoPublish.description ? `${autoPublish.description} ${ruleAudience}` : "publish this repo's new sessions every time you git push."}</span>
                   )}
+                  {autoPublish.hint ? <span className="pub-hint">{autoPublish.hint}</span> : null}
                   {autoPublish.checked && autoPublish.settingsHref ? <a className="pub-link pub-auto-link" href={autoPublish.settingsHref}>change it in settings</a> : null}
                 </div>
                 <Switch id={autoId} checked={autoPublish.checked} onChange={(next) => autoPublish.onChange(next)} disabled={publishing} stateMarker />

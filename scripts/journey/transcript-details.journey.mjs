@@ -19,6 +19,24 @@ const checks = {
     const track = await bar.boundingBox(), fill = await bar.locator('.pub-track-fill').boundingBox()
     expect(fill.width / track.width, `${context}: the bar shows the share that is loaded`).toBeCloseTo(row.share, 1)
   },
+  async rail({ page, view, row, context, go }) {
+    const rows = () => view.locator('.txn-rail-left .txn-rail-turns').evaluate((list) => [...list.querySelectorAll('.txn-rail-turn')].map((node) => {
+      const { x, y, width, height } = node.getBoundingClientRect(), copy = node.querySelector('.txn-rail-turn-copy')
+      return { held: node.matches('.txn-rail-turn-awaited'), box: { x, y: y - list.getBoundingClientRect().y, width }, height, lines: Math.round(copy.clientHeight / parseFloat(getComputedStyle(copy).lineHeight)), moves: node.getAnimations({ subtree: true }).length }
+    }))
+    const before = await rows(), held = before.filter((one) => one.held)
+    expect(held.length, `${context}: rows hold the place of the turns to come`).toBeGreaterThan(0)
+    expect(held.every((one) => one.moves === 0), `${context}: a held row stays still`).toBe(true)
+    await go(row.after)
+    if (row.press) { await view.locator(row.press).first().click(); await expect(view.locator('.txn-rail-left .txn-rail-turn:not(.txn-rail-turn-awaited)'), context).toHaveCount(before.length - held.length + 1); await settled(page) }
+    const after = await rows(), seen = JSON.stringify({ before, after })
+    expect(after.some((one) => one.held), `${context}: no held row stays once the turns are here ${seen}`).toBe(false)
+    const first = before.findIndex((one) => one.held)
+    expect(after.slice(0, first + 1).map((one) => one.box), `${context}: what the list showed keeps its place, and the next row takes the first held one ${seen}`).toEqual(before.slice(0, first + 1).map((one) => one.box))
+    const twin = after.find((one) => one.lines === held[0].lines)
+    expect(twin, `${context}: a real row has as many lines as a held one ${seen}`).toBeTruthy()
+    expect(held.every((one) => Math.abs(one.height - twin.height) <= 1), `${context}: a held row is as tall as a real one ${seen}`).toBe(true)
+  },
   async label({ page, view, row, context }) {
     const card = view.locator('.txn-turn').filter({ has: page.locator('.txn-turnnum', { hasText: new RegExp(`^#${row.turn}$`) }) })
     const button = card.locator('.txn-labelbtn')
@@ -94,12 +112,15 @@ for (const row of fixture.cases) {
   test(`reading view ${row.name}`, async ({ browser }, info) => {
     const window = await browser.newContext({ viewport: { width: row.width, height: row.height ?? 900 }, colorScheme: info.project.name })
     const page = await window.newPage()
-    await page.goto(`${origin}/?fb=off&app=transcript&${row.query}&theme=${info.project.name}#inuse`)
     const view = page.locator('#inuse')
-    await view.locator('.txn-app').scrollIntoViewIfNeeded()
-    await page.evaluate(() => document.fonts.ready)
-    await settled(page, { theme: info.project.name })
-    await checks[row.kind]({ page, view, row, context: `${row.name} (${info.project.name})` })
+    const go = async (query) => {
+      await page.goto(`${origin}/?fb=off&app=transcript&${query}&theme=${info.project.name}#inuse`)
+      await view.locator('.txn-app').scrollIntoViewIfNeeded()
+      await page.evaluate(() => document.fonts.ready)
+      await settled(page, { theme: info.project.name })
+    }
+    await go(row.query)
+    await checks[row.kind]({ page, view, row, go, context: `${row.name} (${info.project.name})` })
     await window.close()
   })
 }

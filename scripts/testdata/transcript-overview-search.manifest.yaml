@@ -37,6 +37,7 @@ requiredSearchNames:
 requiredMutationNames:
   - the card starts open
   - a heading stands over nothing recorded
+  - the overview says recorded again
   - the whole copy keeps its own indexes
   - a part is shown as the whole
   - the list ignores the kind
@@ -49,6 +50,11 @@ requiredMutationNames:
   - Shift and Enter goes forward
   - the page takes a key of an input method
 mutations:
+  - name: the overview says recorded again
+    file: src/ui/transcript/SessionOverview.jsx
+    find: ">about this session<"
+    replace: ">also recorded about this session<"
+    expectedDiagnostic: "opened it shows the ending and the counts: \"recorded\" must not show"
   - name: a heading stands over nothing recorded
     file: src/ui/transcript/SessionOverview.jsx
     find: "records.length > 0 && "

@@ -15,6 +15,13 @@ async function failures(page, row) {
     return {
       page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       table: scroller.scrollWidth - scroller.clientWidth,
+      commas: [...document.querySelectorAll('.helper-thread-sep')].map((comma) => {
+        const words = document.createRange()
+        words.setStart(comma.parentNode, 0)
+        words.setEndBefore(comma)
+        const at = comma.getBoundingClientRect(), before = [...words.getClientRects()].at(-1)
+        return { text: comma.parentNode.textContent, gap: before.top < at.bottom && at.top < before.bottom ? at.left - before.right : Infinity }
+      }),
       titles: [...document.querySelectorAll('.helper-thread-open')].map((title) => {
         const words = document.createRange()
         words.selectNodeContents(title)
@@ -27,6 +34,8 @@ async function failures(page, row) {
   if (seen.page > 0) wrong.push(`the page scrolls sideways by ${seen.page}px`)
   if (!row.scrolls && seen.table > 0) wrong.push(`the table is ${seen.table}px wider than its box`)
   if (row.scrolls && seen.table <= 0) wrong.push('the table fits its box, so it proves nothing about the page')
+  if (seen.commas.length === 0) wrong.push('no facts line has a comma, so it proves nothing about one')
+  for (const { text, gap } of seen.commas) if (gap > 1) wrong.push(`"${text}" is ${gap}px from its comma`)
   if (seen.titles.length !== fixture.titles) wrong.push(`${seen.titles.length} titles are on the page`)
   if (!seen.titles.some(({ uncut }) => uncut > 2.5)) wrong.push('every title fits on two lines, so none proves the cut')
   for (const { text, width, past, lines } of seen.titles) {

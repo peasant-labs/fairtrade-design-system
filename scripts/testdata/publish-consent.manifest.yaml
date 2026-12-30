@@ -6,17 +6,26 @@ requiredCaseNames:
   - no collective makes the consent private
   - a rule that reaches collectives never claims to be private
   - collectives that cannot load leave the audience unclaimed
+  - a host's hint stays when the switch is on
+  - a host's own words read the same off and on
+  - a host's own words show when the popup opens switched on
+  - a host's own words never leave out that a new transcript is private
+  - an empty description leaves the consent to the component
 requiredMutationNames:
   - checked hint suppresses canonical consent
   - checked sentence loses existing session updates
   - unchecked default claims selected collectives
   - the consent ignores the rule's own collectives
   - an unreadable audience is called private
+  - the host's words go once the switch is on
+  - the host's hint goes once the switch is on
+  - an empty description removes the consent
+  - a host's words hide who gets the sessions
 mutations:
   - name: checked hint suppresses canonical consent
     file: src/ui/Publish.jsx
-    find: "{autoPublish.checked ? ("
-    replace: "{autoPublish.checked && !autoPublish.hint ? ("
+    find: "{autoPublish.checked && !autoPublish.description ? ("
+    replace: "{autoPublish.checked && !autoPublish.hint && !autoPublish.description ? ("
     expectedDiagnostic: "peasant hint cannot suppress checked consent: exact consent"
   - name: checked sentence loses existing session updates
     file: src/ui/Publish.jsx
@@ -38,3 +47,23 @@ mutations:
     find: "const rulePrivate = !accessFailure && "
     replace: "const rulePrivate = "
     expectedDiagnostic: "collectives that cannot load leave the audience unclaimed: exact consent"
+  - name: the host's words go once the switch is on
+    file: src/ui/Publish.jsx
+    find: "{autoPublish.checked && !autoPublish.description ? ("
+    replace: "{autoPublish.checked ? ("
+    expectedDiagnostic: "a host's own words show when the popup opens switched on: the words"
+  - name: the host's hint goes once the switch is on
+    file: src/ui/Publish.jsx
+    find: "{autoPublish.hint ? <span"
+    replace: "{!autoPublish.checked && autoPublish.hint ? <span"
+    expectedDiagnostic: "a host's hint stays when the switch is on: the words"
+  - name: an empty description removes the consent
+    file: src/ui/Publish.jsx
+    find: "{autoPublish.checked && !autoPublish.description ? ("
+    replace: "{autoPublish.checked && autoPublish.description === undefined ? ("
+    expectedDiagnostic: "an empty description leaves the consent to the component: exact consent"
+  - name: a host's words hide who gets the sessions
+    file: src/ui/Publish.jsx
+    find: "autoPublish.description ? `${autoPublish.description} ${ruleAudience}`"
+    replace: "autoPublish.description ? autoPublish.description"
+    expectedDiagnostic: "a host's own words never leave out that a new transcript is private: the words"
