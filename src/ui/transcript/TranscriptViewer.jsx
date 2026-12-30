@@ -334,10 +334,16 @@ function NoteRow({ aside, children }) {
   return aside === undefined ? children : <div className="txn-noterow">{children}{aside}</div>
 }
 
+/** The first item of the transcript scroller, after the overview card when there is one. A row with
+    room for notes has no box of its own while they are closed, so its turn stands for it. */
+function firstRow(stream, card) {
+  const row = card ? card.nextElementSibling : stream.firstElementChild
+  return row?.matches('.txn-noterow') ? row.firstElementChild : row
+}
+
 /** Where the turns start in the transcript scroller: after the overview card, or at its first item. */
 function turnsStart(stream) {
-  const card = stream.querySelector(':scope > .txn-overview-card')
-  const first = card ? card.nextElementSibling : stream.firstElementChild
+  const first = firstRow(stream, stream.querySelector(':scope > .txn-overview-card'))
   return first instanceof HTMLElement ? first.offsetTop : 0
 }
 
@@ -346,7 +352,7 @@ function turnsStart(stream) {
 function overviewCardSpace(stream) {
   const card = stream?.querySelector(':scope > .txn-overview-card')
   if (!card) return 0
-  const next = card.nextElementSibling
+  const next = firstRow(stream, card)
   return next ? next.offsetTop - card.offsetTop : card.offsetHeight
 }
 
