@@ -1,7 +1,7 @@
 /* The overview card's hold check, shared by the placement journey and the source-mutation runner
  * (scripts/transcript-overview-hold.mutations.mjs), so both measure the same thing.
  *
- * The page is a phone viewer on the demo transcript, with the card opened. Scroll anchoring is turned off (Safari has
+ * The page is a viewer on the demo transcript, with the card opened when there is one to open. Scroll anchoring is turned off (Safari has
  * none), the stream is scrolled past the card, and each step of the action must leave the turn at
  * the top of the stream where it was. Returns the failure lines; an empty list is a pass.
  */
@@ -9,11 +9,19 @@ import { settled } from './lib/settled.mjs'
 import { openPlace } from './places.mjs'
 
 /** What a hold case does to the card. */
-export const HoldAction = Object.freeze({ Search: 'search', SearchAnchored: 'search-anchored', Fold: 'fold', TabReturn: 'tab-return', OpenScroll: 'open-scroll' })
+export const HoldAction = Object.freeze({ Search: 'search', SearchAnchored: 'search-anchored', Fold: 'fold', TabReturn: 'tab-return', OpenScroll: 'open-scroll', LoadRest: 'load-rest' })
 
 /** Where a hold case starts: past the card (its height and half the stream), with the first turn past
     the card on the reading line, or past a selected turn that is out of view. */
 export const HoldScroll = Object.freeze({ Past: 'past', Reading: 'reading', SelectedAway: 'selected-away' })
+
+/** The window and the demo address a hold case runs in: its own, or the fixture's. */
+export function holdScreen(spec, hold) {
+  const name = hold.viewport ?? spec.mutationViewport
+  const viewport = spec.viewports.find((row) => row.name === name)
+  if (!viewport) throw new Error(`${hold.name}: no viewport named ${name}`)
+  return { viewport, path: hold.path ?? spec.screen.path }
+}
 
 /** In the page: the first turn whose top is inside the stream, and its top in the viewer (the page
     around the demo can scroll, so the viewer is the frame). */
@@ -58,6 +66,10 @@ const STEPS = {
       await openPlace(page.locator('#inuse'), hold.back)
       await overview(page).waitFor({ state: 'attached' })
     },
+  ],
+  // the line that offers the rest leaves on a wide viewer, and becomes the closed card on a phone
+  [HoldAction.LoadRest]: (page) => [
+    async () => { await press(page, '#inuse .txn-whole button'); await page.locator('#inuse .txn-whole').waitFor({ state: 'detached' }) },
   ],
 }
 
@@ -118,7 +130,7 @@ const openScrollFailures = async (page, hold) => {
 }
 
 /**
- * @param {import('@playwright/test').Page} page  a phone viewer on the demo transcript, settled
+ * @param {import('@playwright/test').Page} page  a viewer on the hold's own screen (holdScreen), settled
  * @param {{name: string, action: string, scroll: string, tolerance: number, away?: string, back?: string}} hold
  * @param {{theme?: string}} [options]
  * @returns {Promise<string[]>}
@@ -127,8 +139,10 @@ export async function holdFailures(page, hold, { theme } = {}) {
   if (!Object.values(HoldAction).includes(hold.action)) return [`${hold.name}: unknown action ${hold.action}; use one of ${Object.values(HoldAction).join(', ')}`]
   if (!Object.values(HoldScroll).includes(hold.scroll)) return [`${hold.name}: scroll must be one of ${Object.values(HoldScroll).join(', ')}`]
   if (hold.action === HoldAction.OpenScroll) return openScrollFailures(page, hold)
-  await press(page, '#inuse .txn-ov-toggle')
-  await folded(page, false)
+  if (hold.action !== HoldAction.LoadRest) {
+    await press(page, '#inuse .txn-ov-toggle')
+    await folded(page, false)
+  }
   await page.addStyleTag({ content: '#inuse .txn-stream, #inuse .txn-stream * { overflow-anchor: none !important; }' })
   // the start is worked out from the card's full height, so it is the same place on a slow page
   await settled(page, { theme })

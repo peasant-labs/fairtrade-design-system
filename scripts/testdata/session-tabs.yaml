@@ -4,6 +4,8 @@
 #   click   a click in one tab ends in another with what was clicked in view.
 #   counts  what was done to a file is on one line, inside its cell, and its name is beside its icon.
 #   lists   an ordered, a nested and an unordered list in a message each show their markers, in order.
+#   names   with the folders of a `deep` path cut, the file's name keeps its whole width, on one line, at each
+#           of `widths` of the list.
 #   cards   every highlight's text stays inside its card, also a line and a name with no place to break,
 #           and the text has the card's width.
 #           marks is the titles beside which the failed mark shows. failed is heard once for each failure.
@@ -22,4 +24,5 @@ cases:
   - {name: the closed filters strip counts upright, kind: strip, query: transcript=ledger-long, width: 1440, off: responses, says: '1'}
   - {name: names stay clear of the lines, kind: labels, query: transcript=positioned&read=files, width: 1440, graph: effort}
   - {name: lists in a message show their markers, kind: lists, query: transcript=positioned&read=outcomes, width: 1440, markers: [decimal, circle, disc]}
+  - {name: a file's name stays whole while its folders give way, kind: names, query: transcript=ledger-long, width: 1440, tab: diffs, widths: [440, 520, 600, 700, 800, 900], deep: home/wren/code/field-notes/almanac/tables/weather/by-day/by-field/weather/by-day/by-field/weather/by-day/by-field/weather/by-day/by-field/weather/by-day/by-field/weather/by-day/by-field/weather/by-day/by-field/weather/by-day/by-field/weather/by-day/by-field/}
   - {name: what was done to a file stays in one piece on a phone, kind: counts, query: transcript=positioned&read=short, width: 390, tab: files}

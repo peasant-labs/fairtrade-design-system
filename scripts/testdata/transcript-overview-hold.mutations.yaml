@@ -1,7 +1,7 @@
 # Source mutations of the transcript viewer that the overview card's hold cases must kill
 # (scripts/transcript-overview-hold.mutations.mjs). Each row rebuilds the demo with `find` replaced
 # by `replace` in src/ui/transcript/TranscriptViewer.jsx, runs the hold case named `hold` from
-# scripts/testdata/transcript-overview-placement.yaml on a 390px phone, and requires a failure line
+# scripts/testdata/transcript-overview-placement.yaml in that case's viewport, and requires a failure line
 # that contains `expect`.
 mutations:
   - name: the card hold is off
@@ -23,4 +23,9 @@ mutations:
     find: 'if (hold.expected != null && Math.abs(sc.scrollTop - hold.expected) < 1) { hold.expected = null; syncScrollChrome(sc); return }'
     replace: ''
     hold: search opens and closes on the reading line
+    expect: the turn moved
+  - name: a row without a box counts as the start of the turns
+    find: "return row?.matches('.txn-noterow') ? row.firstElementChild : row"
+    replace: 'return row'
+    hold: the rest is loaded above turns with notes
     expect: the turn moved

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Build a source-mutated demo per fixture row, serve it, and prove the named overview hold case
- * fails for its intended reason on a 390px phone. The hold check itself is
+ * fails for its intended reason in that case's viewport. The hold check itself is
  * scripts/journey/overview-hold.mjs, the same code the placement journey runs, so the journey's
  * hold cases are shown able to fail. Fixture: scripts/testdata/transcript-overview-hold.mutations.yaml
  * (+ .manifest.yaml). Uses Playwright's bundled Chromium. */
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 import { build } from 'vite'
 import { loadStrictYaml, assertExactNames } from './css-source.mjs'
-import { holdFailures } from './journey/overview-hold.mjs'
+import { holdFailures, holdScreen } from './journey/overview-hold.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -25,7 +25,6 @@ const PLACEMENT = 'scripts/testdata/transcript-overview-placement.yaml'
 const placement = loadStrictYaml(PLACEMENT)
 const fixture = loadStrictYaml(FIXTURE)
 assertExactNames(fixture.mutations.map((row) => row.name), loadStrictYaml(MANIFEST).requiredMutationNames, `${FIXTURE} mutations`)
-const phone = placement.viewports.find((row) => row.name === placement.mutationViewport)
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ttf': 'font/ttf', '.json': 'application/json' }
 
 const source = readFileSync(VIEWER, 'utf8')
@@ -37,6 +36,7 @@ try {
     assert.equal(source.split(mutation.find).length - 1, 1, `${mutation.name}: the mutation anchor must occur exactly once in ${VIEWER}`)
     const hold = placement.holds.find((row) => row.name === mutation.hold)
     assert.ok(hold, `${mutation.name}: no hold case named ${mutation.hold} in ${PLACEMENT}`)
+    const { viewport: screen, path } = holdScreen(placement, hold)
     const outDir = join(outputRoot, mutation.name.replace(/[^a-z0-9]+/gi, '-'))
     await build({
       root: ROOT, configFile: resolve(ROOT, 'vite.config.js'), logLevel: 'silent',
@@ -45,10 +45,10 @@ try {
     })
     const server = createStaticServer(outDir)
     await new Promise((done) => server.listen(0, '127.0.0.1', done))
-    const context = await browser.newContext({ viewport: { width: phone.width, height: phone.height }, hasTouch: phone.touch, isMobile: phone.touch, colorScheme: 'dark', reducedMotion: 'reduce' })
+    const context = await browser.newContext({ viewport: { width: screen.width, height: screen.height }, hasTouch: screen.touch, isMobile: screen.touch, colorScheme: 'dark', reducedMotion: 'reduce' })
     try {
       const page = await context.newPage()
-      await page.goto(`http://127.0.0.1:${server.address().port}/${placement.screen.path}&fb=off&theme=dark#inuse`)
+      await page.goto(`http://127.0.0.1:${server.address().port}/${path}&fb=off&theme=dark#inuse`)
       await page.locator('#inuse .txn-overview').waitFor()
       await page.evaluate(() => document.fonts.ready)
       const failures = await holdFailures(page, hold, { theme: 'dark' })

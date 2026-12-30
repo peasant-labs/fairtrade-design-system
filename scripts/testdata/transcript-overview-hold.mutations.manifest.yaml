@@ -5,3 +5,4 @@ requiredMutationNames:
   - the card hold corrects the wrong way while the search opens
   - a scroll while the card opens is undone
   - the card hold's own scroll counts as the reader's
+  - a row without a box counts as the start of the turns

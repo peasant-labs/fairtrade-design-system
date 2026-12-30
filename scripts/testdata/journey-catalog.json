@@ -633,6 +633,14 @@
   },
   {
     "project": "dark",
+    "title": "focus-specimen.journey.mjs › focus specimen keeps its ring after a reset dark"
+  },
+  {
+    "project": "dark",
+    "title": "focus-specimen.journey.mjs › focus specimen keeps its ring after a reset light"
+  },
+  {
+    "project": "dark",
     "title": "focus-specimen.journey.mjs › focus specimen light"
   },
   {
@@ -1046,6 +1054,10 @@
   {
     "project": "dark",
     "title": "session-tabs.journey.mjs › session tabs: a file opens at its diff"
+  },
+  {
+    "project": "dark",
+    "title": "session-tabs.journey.mjs › session tabs: a file's name stays whole while its folders give way"
   },
   {
     "project": "dark",
@@ -1593,11 +1605,27 @@
   },
   {
     "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the card folds and opens above turns with notes"
+  },
+  {
+    "project": "dark",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the card folds and the reader leaves the full trace"
   },
   {
     "project": "dark",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the reader scrolls while the card opens"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the rest is loaded"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the rest is loaded above turns with notes"
+  },
+  {
+    "project": "dark",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the rest is loaded above turns with notes on a phone"
   },
   {
     "project": "dark",
@@ -2681,6 +2709,14 @@
   },
   {
     "project": "light",
+    "title": "focus-specimen.journey.mjs › focus specimen keeps its ring after a reset dark"
+  },
+  {
+    "project": "light",
+    "title": "focus-specimen.journey.mjs › focus specimen keeps its ring after a reset light"
+  },
+  {
+    "project": "light",
     "title": "focus-specimen.journey.mjs › focus specimen light"
   },
   {
@@ -3094,6 +3130,10 @@
   {
     "project": "light",
     "title": "session-tabs.journey.mjs › session tabs: a file opens at its diff"
+  },
+  {
+    "project": "light",
+    "title": "session-tabs.journey.mjs › session tabs: a file's name stays whole while its folders give way"
   },
   {
     "project": "light",
@@ -3641,11 +3681,27 @@
   },
   {
     "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the card folds and opens above turns with notes"
+  },
+  {
+    "project": "light",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the card folds and the reader leaves the full trace"
   },
   {
     "project": "light",
     "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the reader scrolls while the card opens"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the rest is loaded"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the rest is loaded above turns with notes"
+  },
+  {
+    "project": "light",
+    "title": "transcript-overview-placement.journey.mjs › transcript overview placement holds the turn when the rest is loaded above turns with notes on a phone"
   },
   {
     "project": "light",

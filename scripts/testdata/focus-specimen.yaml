@@ -32,6 +32,13 @@ themes:
 rows:
   - {name: button focus, forced: '.btn-secondary[data-focus-visible]', twin: '.btn-secondary:not([data-focus-visible], :disabled)', twinText: secondary}
   - {name: input focus, forced: '.input[data-focus-visible]', twin: '.input[placeholder="default input"]'}
+# A browser reset that a consumer imports after the design system, in the same cascade layer and with
+# one pseudo-class, as Tailwind's `:-moz-focusring` is in Firefox. With its `css` on the page the
+# focused twins must still draw the ring they draw without it. `stronger` is a reset the ring cannot
+# outrank, so it must be reported: the check is proven to look at the ring.
+reset:
+  css: '@layer base { :focus-visible { outline: auto; } }'
+  stronger: '@layer base { html:root :focus-visible { outline: auto; } }'
 # Mutations: each changes a page that measures clean and must make the gate report `expect` (a
 # row name or `page`, then the breach), so the gate is proven to fail for the intended reason. A
 # mutation either injects `css`, or sets `attribute.name` to `attribute.value` on every element

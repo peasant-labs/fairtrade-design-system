@@ -244,8 +244,10 @@
   p, .turn .body, .empty p, .prose { letter-spacing: var(--tracking-prose); word-spacing: var(--word-spacing-prose); max-inline-size: var(--measure-prose); }
   .mono, code, pre, .tnum, .kbd, .bullets li, [data-tabular] { letter-spacing: 0; word-spacing: normal; }
   em, i { font-style: normal; font-weight: 600; }
-  /* [data-focus-visible] forces this ring on an element that is not focused, so a specimen shows the real style */
-  :focus-visible, [data-focus-visible] { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
+  /* [data-focus-visible] forces this ring on an element that is not focused, so a specimen shows the real style.
+     :root puts it above a browser reset of one pseudo-class in this layer (Tailwind's `:-moz-focusring`),
+     which a consumer may import after it */
+  :root :focus-visible, :root [data-focus-visible] { outline: var(--focus-ring-width) solid var(--focus-ring); outline-offset: var(--focus-ring-offset); }
   a { @apply text-amber; text-decoration: none; }
   /* in-prose links carry a non-colour cue (WCAG 1.4.1); chrome links stay clean */
   a.link, .prose a { text-decoration: underline dotted; text-underline-offset: 3px; }
@@ -2953,10 +2955,12 @@
   .txn-fg-head .lucide { width: var(--ic-sm); height: var(--ic-sm); flex: none; color: var(--ink-3); }
   .txn-fg-path { display: flex; min-width: 0; }
   .txn-fg-turn { gap: var(--sp-3); padding-inline-start: var(--sp-3); min-height: var(--control-h); font-family: var(--font-mono); font-size: var(--fs-label); color: var(--ink); }
-  /* the name stays whole; the folders before it give way from the left */
+  /* the name stays whole; the folders before it give way from the left, down to 2ch. a name that
+     shrinks with them, by however little, breaks after a letter */
   .txn-path { display: inline-flex; min-width: 0; max-width: 100%; }
-  .txn-path-folders { flex: 0 1000 auto; min-width: 2ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; color: var(--ink-3); }
-  .txn-path-name { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
+  .txn-path-folders { flex: 0 1 auto; min-width: 2ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; color: var(--ink-3); }
+  .txn-path-name { flex: none; max-width: 100%; overflow-wrap: anywhere; color: var(--ink); }
+  .txn-path-folders + .txn-path-name { max-width: calc(100% - 2ch); }
   .txn-fg-head .txn-churn { margin-left: auto; flex: none; }
 
   .txn-diffentry { border-top: var(--bd); }

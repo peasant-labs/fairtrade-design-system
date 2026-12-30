@@ -10,6 +10,10 @@ requiredHoldNames:
   - search opens and closes with the selected turn out of view
   - the reader scrolls while the card opens
   - search opens and closes on the reading line
+  - the card folds and opens above turns with notes
+  - the rest is loaded
+  - the rest is loaded above turns with notes
+  - the rest is loaded above turns with notes on a phone
 requiredMutationNames:
   - the card sticks to the top of the scroller
   - the card is not first in the scroller

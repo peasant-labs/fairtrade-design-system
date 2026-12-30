@@ -44,6 +44,11 @@ closed: {viewport: phone, height: 56, scale: 200, show: show overview, hide: hid
 #   tab-return  (above) also passes with the restore's card term removed: an uncontrolled viewer
 #               saves its reading place when it leaves the full trace, so the card's space is the same
 #               when it comes back. The term matters only on a host-controlled tab change.
+#   load-rest   a session read in parts, on a viewer of any width: load the rest while reading further
+#               down. The line that offers it leaves (or becomes the closed card) and the text stays.
+# A hold runs on the demo at `path`, by default the screen's, in `viewport`, by default the mutations'.
+# A host with notes wraps each row for the note beside it, and that wrapper has no box while the notes
+# are closed; the cases with `notes` in their path have one.
 # scripts/testdata/transcript-overview-hold.mutations.yaml names the source change each case kills.
 holds:
   - {name: the card folds and opens, action: fold, scroll: past, tolerance: 2}
@@ -52,6 +57,10 @@ holds:
   - {name: search opens and closes with the selected turn out of view, action: search, scroll: selected-away, tolerance: 2}
   - {name: the reader scrolls while the card opens, action: open-scroll, scroll: past, tolerance: 2}
   - {name: search opens and closes on the reading line, action: search-anchored, scroll: reading, tolerance: 2}
+  - {name: the card folds and opens above turns with notes, action: fold, scroll: past, tolerance: 2, path: '?app=transcript&transcript=ledger-long'}
+  - {name: the rest is loaded, action: load-rest, scroll: past, tolerance: 2, viewport: desktop, path: '?app=transcript&transcript=segments&whole=1'}
+  - {name: the rest is loaded above turns with notes, action: load-rest, scroll: past, tolerance: 2, viewport: desktop, path: '?app=transcript&transcript=segments&whole=1&notes=1'}
+  - {name: the rest is loaded above turns with notes on a phone, action: load-rest, scroll: past, tolerance: 2, viewport: phone, path: '?app=transcript&transcript=segments&whole=1&notes=1'}
 # Mutations run at `mutationViewport`. Each changes the measured page and must make the gate report
 # `expect`, proving it fails for the intended reason.
 mutationViewport: phone
