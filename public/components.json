@@ -1429,6 +1429,7 @@
         "KeyLeftIn",
         "TooLarge",
         "NewMessages",
+        "NewMessagesTextOnly",
         "WaitingForAgent",
         "NothingToReview",
         "OnlyYou",

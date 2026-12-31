@@ -10,7 +10,7 @@ const FIXTURE = 'scripts/testdata/publish-review.yaml'
 const MANIFEST = 'scripts/testdata/publish-review.manifest.yaml'
 const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { popup: 'requiredPopupNames' })
 const report = createReport('publish review')
-for (const row of fixture.popup) assertFields(row, ['name', 'state', 'review', 'lines', 'absent', 'buttons', 'primary', 'presses'], `publish review row ${row.name}`, ['mode', 'agent', 'scan', 'collectives'])
+for (const row of fixture.popup) assertFields(row, ['name', 'state', 'review', 'lines', 'absent', 'buttons', 'primary', 'presses'], `publish review row ${row.name}`, ['mode', 'agent', 'scan', 'collectives', 'harvest', 'missing'])
 const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim()
 
 await withMountedSource(async ({ load, mount, window, React }) => {
@@ -21,7 +21,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const record = (name) => () => calls.push([name])
       const mounted = await mount(React.createElement(PublishDialog, {
         open: true, title: fixture.title, state: row.state, mode: row.mode, scan: row.scan,
-        review: { ...row.review, agent: { ...fixture.agent, ...row.agent, onSelect: record('onAgent') }, onShowRedacted: record('onShowRedacted'), onReview: record('onReview'), onChange: record('onChange'), onReviewImages: record('onReviewImages') },
+        review: { ...row.review, ...(row.harvest ? { onHarvest: record('onHarvest') } : {}), agent: { ...fixture.agent, ...row.agent, onSelect: record('onAgent') }, onShowRedacted: record('onShowRedacted'), onReview: record('onReview'), onChange: record('onChange'), onReviewImages: record('onReviewImages') },
         collectives: row.collectives ?? fixture.collectives, noticeHref: fixture.notice,
         onToggleCollective: record('onToggleCollective'), onRescan: record('onRescan'), onClose: record('onClose'), onPublish: record('onPublish'),
       }))
@@ -40,6 +40,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
           const node = button(name)
           report.check(!!node && node.disabled === (state === 'disabled'), `${row.name}: the button ${JSON.stringify(name)} must be ${state}`)
         }
+        for (const name of row.missing ?? []) report.check(!button(name), `${row.name}: the button ${JSON.stringify(name)} must not be offered`)
         const amber = [...dialog.querySelectorAll('.dlg-foot .btn-primary')].map(text)
         report.check(JSON.stringify(amber) === JSON.stringify([row.primary]), `${row.name}: the one amber button must be ${JSON.stringify(row.primary)}, received ${JSON.stringify(amber)}`)
       }

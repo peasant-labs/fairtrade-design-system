@@ -1,4 +1,4 @@
-import { AlertTriangle, CircleCheck, CircleHelp, Clock, List, Loader, RotateCw, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, CircleCheck, CircleHelp, Clock, KeyRound, List, Loader, RotateCw, ShieldCheck } from 'lucide-react'
 import AgentMark from './agent-mark.jsx'
 import { ReviewCopy, counted, plural, remainingWords } from './privacy-review-words.js'
 import './Publish.css'
@@ -12,13 +12,14 @@ import './Publish.css'
  * The privacy review as the publish popup shows it.
  * @typedef {object} PublishReview
  * @property {import('./privacy-review-words.js').Counted} redacted - what is redacted now ({ count: 312, one: 'detail', many: 'details' }), without what the person left in.
- * @property {{ count: number, note?: string }} [leftIn] - already redacted details the person left in; `note` says what matters about them ("including a key").
+ * @property {{ count: number, keys?: number }} [leftIn] - already redacted details the person left in, and how many different keys are among them.
  * @property {ReadonlyArray<import('./privacy-review-words.js').Counted>} remaining - what is still to review, one entry per kind, most urgent first. Empty when nothing is left.
  * @property {boolean} [started] - some of it is reviewed, so the button says "continue review".
  * @property {{ redacted?: number, leftIn?: number, images?: { included: number } }} [reviewed] - the person's answers so far. Omit it when there was nothing to review.
  * @property {import('./privacy-review-words.js').Counted} [blocked] - what holds publishing back until it is reviewed ({ count: 2, one: 'possible password', many: 'possible passwords' }). The host decides; while it is set publish is off.
- * @property {{ size: string, limit: string, images?: number }} [tooLarge] - the transcript is over the size limit, in the host's words ("212 MB"). Publish is off. `images` offers to review them.
- * @property {number} [newMessages] - messages recorded after this scan.
+ * @property {{ size: string, limit: string, images?: number }} [tooLarge] - the transcript is over the size limit. Both sizes are the host's, in words ("212 MB"). Publish is off. `images` offers to review them.
+ * @property {number} [newMessages] - messages recorded since the session was last harvested. A re-scan reads only what is harvested, so it does not pick them up.
+ * @property {() => void} [onHarvest] - `harvest again` beside the new messages. Omit it when the app cannot do it.
  * @property {{ brand?: string, waiting?: boolean, onSelect: () => void }} [agent] - the person's own agent: its BrandMark name, whether its suggestions are awaited, and what the line's button opens.
  * @property {() => void} [onShowRedacted] - `show` beside the redacted count.
  * @property {() => void} [onReview] - `start review` or `continue review`.
@@ -79,7 +80,7 @@ export function ReviewNotices({ review, verb }) {
         <p className="pub-line pub-line-alert pub-review-hold" role="status">
           <AlertTriangle aria-hidden="true" />
           <span className="pub-line-text">
-            this transcript is too large to publish. it is {tooLarge.size} and the limit is {tooLarge.limit}.{' '}
+            this transcript is too large to publish ({tooLarge.size}), and the limit is {tooLarge.limit}.{' '}
             {tooLarge.images ? `most of it is the ${plural(tooLarge.images, 'image', 'images')}. redact some and try again, or publish a shorter part of the session.` : 'publish a shorter part of the session.'}
           </span>
         </p>
@@ -90,10 +91,11 @@ export function ReviewNotices({ review, verb }) {
         </p>
       ) : null}
       {newMessages ? (
-        <p className="pub-line pub-line-box" role="status">
+        <div className="pub-line pub-line-box">
           <Clock aria-hidden="true" />
-          <span className="pub-line-text">{newMessages === 1 ? '1 new message came in after this scan. it won’t' : `${newMessages} new messages came in after this scan. they won’t`} be published unless you re-scan.</span>
-        </p>
+          <span className="pub-line-text" role="status">{newMessages === 1 ? '1 new message came in since you last harvested. it won’t' : `${newMessages} new messages came in since you last harvested. they won’t`} be published unless you harvest again.</span>
+          {review.onHarvest && <button type="button" className="btn btn-secondary btn-sm pub-failure-action" onClick={review.onHarvest}>harvest again</button>}
+        </div>
       ) : null}
     </>
   )
@@ -118,7 +120,8 @@ export function ReviewSection({ review, titleId, onRescan, disabled }) {
       </div>
       <ul className="pub-rows">
         <Row icon={ShieldCheck} action={review.onShowRedacted && <RowButton aria-label="show what is redacted" onClick={review.onShowRedacted} disabled={disabled}>show</RowButton>}>
-          {counted(redacted)} redacted{leftIn?.count ? `, ${leftIn.count} left in${leftIn.note ? ` (${leftIn.note})` : ''}` : ''}
+          {counted(redacted)} redacted{leftIn?.count ? `, ${leftIn.count} left in` : ''}
+          {leftIn?.count && leftIn.keys ? <> (includes <span className="pub-row-key"><KeyRound aria-hidden="true" /> {leftIn.keys === 1 ? 'a key' : `${leftIn.keys} keys`}</span>)</> : null}
         </Row>
         {left ? (
           <Row icon={List}>{remainingWords(remaining)} to review (not redacted)</Row>
