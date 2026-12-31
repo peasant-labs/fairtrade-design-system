@@ -182,6 +182,12 @@
 .prv-mark-other { border-block-end: var(--stroke-emphasis) dotted var(--ink-3); pointer-events: auto; cursor: pointer; }
 .prv-mark-struck::after { content: ""; position: absolute; inset-inline: 0; inset-block-start: 50%; border-block-start: var(--stroke-emphasis) solid var(--del-rail); }
 .prv-mark-tag { background: var(--del-bg); }
+/* the files the agent loaded: a rule between the kinds, and the line a reader sees */
+.prv-files { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); padding-block-start: var(--sp-3); border-block-start: var(--bd); }
+.prv-files > .prv-pick { align-self: stretch; }
+.prv-files b { margin-inline-end: var(--sp-1); color: var(--ink-strong); }
+.prv-files-out { display: flex; align-items: baseline; gap: var(--sp-2); max-inline-size: var(--txn-reader-width); margin: var(--sp-3) auto 0; overflow-wrap: anywhere; }
+.prv-files-out > .lucide { flex: none; inline-size: var(--ic-sm); block-size: var(--ic-sm); transform: translateY(.125em); }
 .prv-turn-images { display: flex; flex-direction: column; gap: var(--sp-2); max-inline-size: var(--txn-reader-width); margin: var(--sp-3) auto 0; padding: var(--sp-2) var(--sp-3); border: var(--bd); }
 
 /* ── images ─────────────────────────────────────────────────────────────── */

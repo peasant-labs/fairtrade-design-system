@@ -25,6 +25,14 @@ suggested:
   - {id: a1, group: agent, agent: claude, text: Ilse Tamarin, reason: a person’s full name, place: 'user #2', count: 6, at: {turnIndex: 4}}
   - {id: a2, group: agent, agent: claude, text: My brother lost his job on Monday., reason: private talk about family, place: 'user #3', at: {turnIndex: 9}}
   - {id: a3, group: agent, agent: claude, image: img-9, text: image 9, reason: a person’s face, place: 'tool result #1a', at: {turnIndex: 1}}
+# the files the agent loaded by itself: one more item, after the images
+files:
+  group: {id: files, label: files your agent loaded}
+  step: {id: files, group: files, at: {turnIndex: 0}}
+  kinds:
+    - {id: instructions, label: instructions, names: [CLAUDE.md]}
+    - {id: memory, label: memory, count: 2}
+  long: [CLAUDE.md, AGENTS.md, planting-rules.md, frost-and-weather-notes-for-the-north-beds.md, style.md, testing.md, release.md]
 # which turn's tool made how many of the images
 imageTurns:
   - {turnIndex: 1, count: 14, source: browser tool}

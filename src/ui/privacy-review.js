@@ -7,7 +7,7 @@
    redacted: it holds the person's answers, and the host acts on them. */
 
 import { ReviewChoice, ReviewPane } from './privacy-review-values.js'
-import { plural, positionWords } from './privacy-review-words.js'
+import { joinWords, plural, positionWords } from './privacy-review-words.js'
 
 /**
  * One kind of thing to review, in the host's words.
@@ -27,12 +27,19 @@ import { plural, positionWords } from './privacy-review-words.js'
  */
 
 /**
+ * One kind of file the person's agent loaded by itself, with a choice of its own.
+ * @typedef {import('./privacy-review-words.js').LoadedFiles & { id: string, setting?: import('./privacy-review-values.js').ReviewChoiceWire }} ReviewFiles
+ * `id` is also the key of its answer, so it differs from every step's id. `setting` is what an "always" setting decided; the person can still choose otherwise here.
+ */
+
+/**
  * One thing to decide on.
  * @typedef {object} ReviewStep
  * @property {string} id
  * @property {string} group - a ReviewGroup id.
  * @property {string} [text] - the text to redact or leave in, exactly as recorded. For an image, what it is ("a face in image 9").
  * @property {boolean} [images] - this step is every image from tools together; its words come from the images.
+ * @property {ReadonlyArray<ReviewFiles>} [files] - this step is the instruction and memory files the agent loaded; its words come from them. `redact` leaves a kind out, `leave-in` includes it. A kind without an answer or a setting is left out.
  * @property {string} [image] - the id of the one image this step is about.
  * @property {string} [place] - where it is, in words ("user #1").
  * @property {number} [count] - how many places it is in, this one included.
@@ -146,8 +153,18 @@ function imagesReviewed(data, value) {
   return reviewed.size > 0 && (data.images ?? []).every((image) => reviewed.has(image.id))
 }
 
+/** What holds for one kind of file: the person's answer, or else the setting. @param {PrivacyReviewValue} value @param {ReviewFiles} kind */
+export const fileChoice = (value, kind) => value.answers[kind.id]?.choice ?? kind.setting
+
+/** The person answered for one of the kinds, whatever a setting says. @param {PrivacyReviewValue} value @param {ReviewStep} step */
+export const answeredFiles = (value, step) => !!step.files?.some((kind) => value.answers[kind.id])
+
 /** @param {ReviewData} data @param {PrivacyReviewValue} value @param {ReviewStep} step */
-export const isDecided = (data, value, step) => (step.images ? imagesReviewed(data, value) : value.answers[step.id] !== undefined)
+export function isDecided(data, value, step) {
+  if (step.images) return imagesReviewed(data, value)
+  if (step.files) return step.files.every((kind) => fileChoice(value, kind) !== undefined)
+  return value.answers[step.id] !== undefined
+}
 
 /**
  * The step that is open. A finished review opens again by itself when a new step arrives.
@@ -173,6 +190,17 @@ export function redactedImageCount(data, value) {
   return (data.images ?? []).filter((image) => redacted.has(image.id)).length
 }
 
+/** @param {string | undefined} choice */
+const fileResult = (choice) => (choice === ReviewChoice.LeaveIn.wire ? 'included' : 'left out')
+
+/** "left out", "left out by your settings", or "instructions included, memory left out". @param {PrivacyReviewValue} value @param {ReviewStep} step */
+function filesResult(value, step) {
+  const kinds = step.files ?? []
+  const results = kinds.map((kind) => fileResult(fileChoice(value, kind)))
+  if (new Set(results).size > 1) return kinds.map((kind, index) => `${kind.label} ${results[index]}`).join(', ')
+  return answeredFiles(value, step) ? results[0] : `${results[0]} by your settings`
+}
+
 /**
  * What a decided step says beside itself.
  * @param {ReviewData} data
@@ -181,6 +209,7 @@ export function redactedImageCount(data, value) {
  */
 export function resultWords(data, value, step) {
   if (step.images) return imageWords(data.images?.length ?? 0, redactedImageCount(data, value))
+  if (step.files) return filesResult(value, step)
   const answer = value.answers[step.id]
   if (!answer) return ''
   if (answer.choice === ReviewChoice.Redact.wire) return answer.always ? 'redacted from now on' : ReviewChoice.Redact.label
@@ -188,7 +217,16 @@ export function resultWords(data, value, step) {
 }
 
 /** What a step is called. @param {ReviewData} data @param {ReviewStep} step */
-export const stepText = (data, step) => (step.images ? `${plural(data.images?.length ?? 0, 'image', 'images')} from tools` : step.text ?? '')
+export function stepText(data, step) {
+  if (step.images) return `${plural(data.images?.length ?? 0, 'image', 'images')} from tools`
+  return step.files ? joinWords(step.files.map((kind) => kind.label)) : step.text ?? ''
+}
+
+/** What a finished step's line is called: short, so its result keeps the room. @param {ReviewData} data @param {ReviewStep} step */
+export function lineText(data, step) {
+  if (step.images) return 'images'
+  return step.files && step.files.length > 1 ? 'files' : stepText(data, step)
+}
 
 /** @param {ReviewData} data @param {PrivacyReviewValue} value */
 function whereWords(data, value) {
@@ -200,12 +238,15 @@ function whereWords(data, value) {
 
 /**
  * The counts the publish popup shows. It counts and decides nothing: what blocks publishing is the
- * host's to add.
+ * host's to add. The agent's files are not in what remains: until someone decides they are left out,
+ * so nothing about them is waiting to go out.
  * @param {ReviewData} data
  * @param {PrivacyReviewValue} value
  */
 export function reviewCounts(data, value) {
-  const steps = orderedSteps(data)
+  const all = orderedSteps(data)
+  const steps = all.filter((step) => !step.files)
+  const files = all.flatMap((step) => step.files ?? [])
   const left = steps.filter((step) => !isDecided(data, value, step))
   const imageTotal = data.images?.length ?? 0
   const remaining = data.groups.flatMap((group) => {
@@ -216,12 +257,19 @@ export function reviewCounts(data, value) {
   const leftIn = new Set(value.leftIn)
   return {
     remaining,
-    started: left.length < steps.length,
+    started: left.length < steps.length || all.some((step) => answeredFiles(value, step)),
     reviewed: steps.length === 0 ? undefined : {
       redacted: answers.filter((choice) => choice === ReviewChoice.Redact.wire).length,
       leftIn: answers.filter((choice) => choice === ReviewChoice.LeaveIn.wire).length,
       ...(steps.some((step) => step.images) ? { images: { included: imageTotal - redactedImageCount(data, value) } } : {}),
     },
+    files: files.length === 0 ? undefined : files.map((kind) => ({
+      label: kind.label,
+      names: kind.names,
+      count: kind.count,
+      included: fileChoice(value, kind) === ReviewChoice.LeaveIn.wire,
+      bySettings: !value.answers[kind.id] && kind.setting !== undefined,
+    })),
     leftIn: {
       count: (data.redacted ?? []).reduce((sum, detail) => sum + (leftIn.has(detail.id) ? detail.count : 0), 0),
       keys: (data.redacted ?? []).filter((detail) => detail.asksFirst && leftIn.has(detail.id)).length,
@@ -309,6 +357,26 @@ export function chooseStep(data, value, id, choice, { always } = {}) {
   return change(data, advance(data, next, id), step ? resultWords(data, next, step) : undefined)
 }
 
+/**
+ * Leave one kind of the agent's files out, or include it. The same answer again takes it back. It goes
+ * on once every kind is answered; when it already was, the person is changing it and stays.
+ * @param {ReviewData} data
+ * @param {PrivacyReviewValue} value
+ * @param {string} id - the step.
+ * @param {string} kindId
+ * @param {import('./privacy-review-values.js').ReviewChoiceWire} choice
+ * @returns {ReviewChange}
+ */
+export function chooseFiles(data, value, id, kindId, choice) {
+  const step = orderedSteps(data).find((entry) => entry.id === id)
+  const kind = step?.files?.find((entry) => entry.id === kindId)
+  if (!step || !kind) return { value, said: '' }
+  const takeBack = value.answers[kindId]?.choice === choice
+  const next = remember(value, { answers: withAnswers(value.answers, { [kindId]: takeBack ? null : { choice } }), openId: id })
+  const goesOn = !isDecided(data, value, step) && isDecided(data, next, step)
+  return change(data, goesOn ? advance(data, next, id) : next, takeBack ? 'undone' : `${kind.label} ${fileResult(choice)}`)
+}
+
 /** Stop redacting it in future transcripts; it stays redacted here.
  * @param {ReviewData} data @param {PrivacyReviewValue} value @param {string} id @returns {ReviewChange} */
 export function stopAlways(data, value, id) {
@@ -328,7 +396,7 @@ export function clearStep(data, value, id) {
     const answers = withAnswers(value.answers, Object.fromEntries(steps.filter((entry) => entry.image).map((entry) => [entry.id, null])))
     return change(data, remember(value, { answers, images: NO_IMAGES, imagesBefore: null, openId: id, pane }), 'undone')
   }
-  const answers = withAnswers(value.answers, { [id]: null })
+  const answers = withAnswers(value.answers, Object.fromEntries((step.files ?? [step]).map((entry) => [entry.id, null])))
   return change(data, remember(value, { answers, images: imagesFromAnswers([step], value.images, answers), openId: id, pane }), 'undone')
 }
 

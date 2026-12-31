@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import TranscriptViewer from './transcript/TranscriptViewer.jsx'
+import { FilesLeftOut } from './ReviewFiles.jsx'
 import { ReviewStrip } from './ReviewImages.jsx'
 import { ReviewChoice } from './privacy-review-values.js'
-import { openStep } from './privacy-review.js'
+import { fileChoice, openStep } from './privacy-review.js'
 import { plural } from './privacy-review-words.js'
 import { lineBoxes, markRanges, tagTurns } from './review-marks.js'
 import './PrivacyReview.css'
@@ -164,6 +165,10 @@ export default function ReviewTranscript({ data, value, onOpen, onOpenImage, vis
     })
     return groups
   }, [images])
+  /* what a reader sees where the agent's files were, for the kinds that stay out */
+  const filesOut = useMemo(() => new Map(steps.flatMap((step) => (step.files && step.at
+    ? [[step.at.turnIndex, step.files.filter((kind) => fileChoice(value, kind) !== ReviewChoice.LeaveIn.wire)]]
+    : []))), [steps, value])
   const redactedImages = useMemo(() => new Set(value.images.redacted), [value.images.redacted])
   const aboutImages = !!open?.images || !!open?.image
   const panel = useCallback((turn) => {
@@ -171,6 +176,7 @@ export default function ReviewTranscript({ data, value, onOpen, onOpenImage, vis
     return (
       <>
         {renderTurnPanel?.(turn)}
+        <FilesLeftOut files={filesOut.get(turn.index) ?? []} />
         {own && (
           <div className="prv-turn-images">
             <span className="prv-label tnum">{own[0].image.source ?? 'tools'}, {plural(own.length, 'image', 'images')}</span>
@@ -179,7 +185,7 @@ export default function ReviewTranscript({ data, value, onOpen, onOpenImage, vis
         )}
       </>
     )
-  }, [byTurn, renderTurnPanel, redactedImages, narrow, aboutImages, turnIndex, open?.image, onOpenImage])
+  }, [byTurn, filesOut, renderTurnPanel, redactedImages, narrow, aboutImages, turnIndex, open?.image, onOpenImage])
 
   return (
     <div className="prv-tx" ref={rootRef} data-quiet={open ? 'true' : undefined}>
@@ -193,7 +199,7 @@ export default function ReviewTranscript({ data, value, onOpen, onOpenImage, vis
         onOpenToolsChange={setOpenTools}
         activeTurn={turnIndex}
         initialPosition={turnIndex === undefined ? null : { kind: 'turn', turnIndex, requestKey: `review:${openId}` }}
-        renderTurnPanel={byTurn.size || renderTurnPanel ? panel : undefined}
+        renderTurnPanel={byTurn.size || filesOut.size || renderTurnPanel ? panel : undefined}
       />
       {/* the marks repeat the open step and the list, which a keyboard and a screen reader use */}
       <div className="prv-marks" aria-hidden="true">

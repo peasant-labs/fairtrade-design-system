@@ -25,6 +25,9 @@ export const positionWords = (number, total) => `${number} of ${total} to review
 /** @param {string} text */
 export const leaveInName = (text) => `leave in, ${text}`
 
+/** @param {{ label: string }} kind @param {boolean} include */
+export const fileAnswerName = (kind, include) => `${include ? 'include' : 'leave out'} ${kind.label}`
+
 /**
  * A counted thing in the host's words.
  * @typedef {object} Counted
@@ -62,4 +65,35 @@ export function remainingWords(items) {
   if (left.length <= NAMED_KINDS) return joinWords(left.map(counted))
   const rest = left.slice(NAMED_BEFORE_REST).reduce((sum, item) => sum + item.count, 0)
   return joinWords([...left.slice(0, NAMED_BEFORE_REST).map(counted), `${rest} more`])
+}
+
+/* a long list of files names this many, and counts the others */
+const NAMED_FILES = 3
+
+/**
+ * Files of one kind that the person's agent loaded by itself.
+ * @typedef {object} LoadedFiles
+ * @property {string} label - what they are, in the host's words ("instructions", "memory").
+ * @property {ReadonlyArray<string>} [names] - their names. Only the last part of a path is ever shown.
+ * @property {number} [count] - how many there are; without it, as many as there are names. A file that is better not named is only counted.
+ */
+
+/** The files of one kind: "CLAUDE.md", "2 files" or "CLAUDE.md, AGENTS.md, style.md and 9 more".
+ * @param {LoadedFiles} files @param {number} [limit] */
+export function fileWords({ names = [], count = names.length }, limit = NAMED_FILES) {
+  const shown = names.slice(0, limit).map((name) => name.replace(/^.*[\\/]/s, ''))
+  const others = Math.max(count, names.length) - shown.length
+  if (!shown.length) return plural(others, 'file', 'files')
+  return `${shown.join(', ')}${others ? ` and ${others} more` : ''}`
+}
+
+/**
+ * What a reader sees where the files were: "instructions left out (CLAUDE.md)", or
+ * "instructions and memory left out (CLAUDE.md, 2 memory files)" where both were.
+ * @param {ReadonlyArray<LoadedFiles>} kinds
+ */
+export function leftOutWords(kinds) {
+  /** @param {LoadedFiles} kind */
+  const own = (kind) => (kind.names?.length || kinds.length === 1 ? fileWords(kind) : plural(kind.count ?? 0, `${kind.label} file`, `${kind.label} files`))
+  return `${joinWords(kinds.map((kind) => kind.label))} left out (${kinds.map(own).join(', ')})`
 }

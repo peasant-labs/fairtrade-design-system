@@ -199,6 +199,62 @@ popup:
     primary: publish to 2 collectives
     presses:
       - {press: publish to 2 collectives, calls: []}
+  - name: instructions and memory left out
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: [{count: 1, one: link, many: links}]
+      started: true
+      files: [{label: instructions, names: [CLAUDE.md], included: false}, {label: memory, count: 2, included: false}]
+    lines: [instructions and memory left out]
+    absent: [CLAUDE.md, your settings, includes]
+    buttons: {publish without reviewing: enabled, continue review: enabled}
+    primary: continue review
+    presses:
+      - {press: change whether instructions and memory go along, calls: [[onReviewFiles]]}
+  - name: instructions included
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: []
+      reviewed: {redacted: 5, images: {included: 71}}
+      files: [{label: instructions, names: [/garden/mossgate/CLAUDE.md], included: true}, {label: memory, count: 1, included: false}]
+    lines: ['includes instructions (CLAUDE.md), memory left out']
+    absent: [/garden, your settings]
+    buttons: {publish to 2 collectives: enabled}
+    primary: publish to 2 collectives
+    presses: []
+  - name: both included, a long list
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: []
+      files: [{label: instructions, names: [CLAUDE.md, AGENTS.md, planting-rules.md, style.md], count: 12, included: true}, {label: memory, count: 2, included: true}]
+    lines: ['includes instructions (CLAUDE.md, AGENTS.md, planting-rules.md and 9 more) and memory (2 files)']
+    absent: [style.md, left out]
+    buttons: {publish to 2 collectives: enabled}
+    primary: publish to 2 collectives
+    presses: []
+  - name: left out by the settings
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: []
+      files: [{label: instructions, names: [CLAUDE.md], included: false, bySettings: true}, {label: memory, count: 2, included: false, bySettings: true}]
+    lines: [instructions and memory left out by your settings]
+    absent: [includes, CLAUDE.md]
+    buttons: {publish to 2 collectives: enabled}
+    primary: publish to 2 collectives
+    presses: []
+  - name: files the popup cannot read
+    state: ready
+    review: {redacted: *redacted, remaining: [], files: [{label: instructions}]}
+    scan: {matches: []}
+    lines: [not scanned yet, so publish is off. re-scan to check it.]
+    absent: [instructions]
+    buttons: {publish to 2 collectives: disabled}
+    primary: publish to 2 collectives
+    presses: []
   - name: publishing
     state: publishing
     review: {redacted: *redacted, remaining: []}

@@ -8,11 +8,12 @@ import Checkbox from './Checkbox.jsx'
 import Dialog from './Dialog.jsx'
 import RedactedList from './RedactedList.jsx'
 import { ReviewImageDialog, ReviewImageGrid, ReviewStrip } from './ReviewImages.jsx'
+import { FilesAnswer } from './ReviewFiles.jsx'
 import ReviewToggle from './review-toggle.jsx'
 import { ReviewChoice, ReviewPane } from './privacy-review-values.js'
 import { ReviewCopy, ReviewLabel, plural, positionWords } from './privacy-review-words.js'
 import {
-  chooseGroup, chooseStep, clearStep, finishImages, groupHas, imageWords, includeImages, includesImages, isDecided,
+  answeredFiles, chooseGroup, chooseStep, clearStep, finishImages, groupHas, imageWords, includeImages, includesImages, isDecided, lineText,
   leaveDetailIn, moveStep, openStep, openStepById, orderedSteps, redactImage, redactedImageCount, resultWords,
   reviewCounts, showPane, skipStep, stepText, stopAlways, undoReview,
 } from './privacy-review.js'
@@ -82,7 +83,7 @@ const AgentTag = ({ brand, named = false }) => <span className="prv-agent"><Agen
 
 function StepRow({ data, value, step, number, onOpen, onUndo }) {
   const decided = isDecided(data, value, step)
-  const text = decided && step.images ? 'images' : stepText(data, step)
+  const text = decided ? lineText(data, step) : stepText(data, step)
   return (
     <li className={decided ? 'prv-row is-done' : 'prv-row'}>
       <button type="button" className="prv-row-open" onClick={onOpen}>
@@ -90,7 +91,7 @@ function StepRow({ data, value, step, number, onOpen, onUndo }) {
         <span className="prv-row-text">{step.agent !== undefined && <AgentTag brand={step.agent} />}{text}</span>{' '}
         {decided ? <span className="prv-label tnum">{resultWords(data, value, step)}</span> : <ChevronRight className="prv-row-go" aria-hidden="true" />}
       </button>
-      {decided && <Button type="button" variant="ghost" size="sm" className="prv-row-undo" aria-label={`undo, ${text}`} onClick={onUndo}>undo</Button>}
+      {decided && (!step.files || answeredFiles(value, step)) && <Button type="button" variant="ghost" size="sm" className="prv-row-undo" aria-label={`undo, ${text}`} onClick={onUndo}>undo</Button>}
     </li>
   )
 }
@@ -146,7 +147,7 @@ function StepCard({ data, value, step, number, total, kind, narrow, act, onAlway
         <span className="prv-label">{kind}</span>
       </div>
       <p className={text.length > LONG_TEXT ? 'prv-value is-long' : 'prv-value'}>{text}</p>
-      {step.images ? <ImagesAnswer data={data} value={value} narrow={narrow} act={act} /> : (
+      {step.images ? <ImagesAnswer data={data} value={value} narrow={narrow} act={act} /> : step.files ? <FilesAnswer data={data} value={value} step={step} act={act} /> : (
         <>
           {picture >= 0 && <ReviewStrip images={[{ image: data.images[picture], number: picture + 1 }]} redacted={new Set(value.images.redacted)} limit={1} />}
           {where && <p className="prv-text">{where}</p>}
@@ -163,7 +164,7 @@ function StepCard({ data, value, step, number, total, kind, narrow, act, onAlway
         </>
       )}
       <div className="prv-card-foot">
-        {step.images || step.image ? <span /> : (
+        {step.images || step.image || step.files ? <span /> : (
           <Checkbox labelClassName="prv-always" checked={!!answer?.always} onChange={(checked) => (checked ? onAlways(step) : act(stopAlways(data, value, step.id)))}>{ReviewLabel.Always}</Checkbox>
         )}
         <span className="prv-buttons">
@@ -384,7 +385,7 @@ export default function PrivacyReview({ data, value, onChange, renderTranscript,
     } else if (event.key === 'u') {
       event.preventDefault()
       act(undoReview(data, value), { card: true })
-    } else if (choice && open && !open.images) {
+    } else if (choice && open && !open.images && !open.files) {
       event.preventDefault()
       const same = value.answers[open.id]?.choice === choice.wire
       act(same ? skipStep(data, value) : chooseStep(data, value, open.id, choice.wire), { card: true })

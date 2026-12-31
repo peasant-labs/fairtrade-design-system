@@ -34,6 +34,15 @@ requiredCaseNames:
   - one image large
   - suggestions that arrive are counted and said
   - waiting for the agent can stop
+  - the files the agent loaded are one item
+  - undo twice after choosing files
+  - a decided choice about files can change
+  - undo on the finished line clears both files answers
+  - a setting decides about files and can be overruled
+  - a setting can include the files
+  - only memory was loaded
+  - a long list of files unfolds and shows no folder
+  - the answer keys do not answer for the files
   - a phone shows one step and the list behind a button
   - nothing to review
 requiredTagNames:
@@ -44,6 +53,12 @@ requiredTagNames:
   - markup stays text
   - another case is another word
   - nothing redacted
+requiredLeftOutNames:
+  - instructions
+  - memory
+  - one file that is not named
+  - both in one place
+  - never a folder
 requiredMutationNames:
   - "an answer does not go on"
   - "the same answer again is kept"
@@ -69,6 +84,12 @@ requiredMutationNames:
   - "suggestions arrive unsaid"
   - "include none goes back to the right"
   - "a key left in is not counted"
+  - "one kind of file decides for both"
+  - "a setting beats the person's answer"
+  - "files nobody decided about read as included"
+  - "changing a decided file moves on"
+  - "the default for files is not said"
+  - "a key answers for the files"
 mutations:
   - name: "an answer does not go on"
     file: src/ui/privacy-review.js
@@ -152,7 +173,7 @@ mutations:
     expectedDiagnostic: "the keys redact and leave in: after 1. key r"
   - name: "a finished step cannot be undone on its line"
     file: src/ui/PrivacyReview.jsx
-    find: "{decided && <Button type=\"button\" variant=\"ghost\""
+    find: "{decided && (!step.files || answeredFiles(value, step)) && <Button type=\"button\" variant=\"ghost\""
     replace: "{false && <Button type=\"button\" variant=\"ghost\""
     expectedDiagnostic: "undo on a finished line opens it again: 2. undo, rain-barrel-73 is not on the page"
   - name: "a phone keeps the whole list"
@@ -190,3 +211,33 @@ mutations:
     find: "filter((detail) => detail.asksFirst && leftIn.has(detail.id))"
     replace: "filter((detail) => !detail && leftIn.has(detail))"
     expectedDiagnostic: "counts: a key left in must be counted"
+  - name: "one kind of file decides for both"
+    file: src/ui/privacy-review.js
+    find: "step.files.every((kind) =>"
+    replace: "step.files.some((kind) =>"
+    expectedDiagnostic: "the files the agent loaded are one item: after 2."
+  - name: "a setting beats the person's answer"
+    file: src/ui/privacy-review.js
+    find: "value.answers[kind.id]?.choice ?? kind.setting"
+    replace: "kind.setting ?? value.answers[kind.id]?.choice"
+    expectedDiagnostic: "a setting decides about files and can be overruled: after 2."
+  - name: "files nobody decided about read as included"
+    file: src/ui/privacy-review.js
+    find: "included: fileChoice(value, kind) === ReviewChoice.LeaveIn.wire"
+    replace: "included: fileChoice(value, kind) !== ReviewChoice.Redact.wire"
+    expectedDiagnostic: "the files the agent loaded are one item: after opening, the popup"
+  - name: "changing a decided file moves on"
+    file: src/ui/privacy-review.js
+    find: "!isDecided(data, value, step) && isDecided(data, next, step)"
+    replace: "isDecided(data, next, step)"
+    expectedDiagnostic: "a decided choice about files can change: after 1."
+  - name: "the default for files is not said"
+    file: src/ui/ReviewFiles.jsx
+    find: " if you don’t choose, they’re left out."
+    replace: ""
+    expectedDiagnostic: "the files the agent loaded are one item: after 1."
+  - name: "a key answers for the files"
+    file: src/ui/PrivacyReview.jsx
+    find: " && !open.files) {"
+    replace: ") {"
+    expectedDiagnostic: "the answer keys do not answer for the files: after 1."

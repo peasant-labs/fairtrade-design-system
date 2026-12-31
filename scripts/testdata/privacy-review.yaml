@@ -6,11 +6,12 @@
 #   tick   a checkbox by its accessible name
 #   arrive the host hands over more to review
 #   key    a key, with focus in the list of steps (or `in: grid`, the image grid)
+# `counts` is what privacyReviewCounts then tells the popup about the agent's files.
 # In `see`: title, open (the open step's words, null when none), done (the progress in words),
 # results (finished step to its result), said (the announcement), pressed (every pressed button of
 # the review's two answers), focus (step, continue or back), always (the open step's
 # box for all future transcripts), dialog (its title, null when closed),
-# has / absent (words on the page).
+# has / absent (words on the page), missing (a button that must not be offered).
 start: &start {title: 1 of 6 to review, open: rain-barrel-73, done: 0 of 6 done, results: {}}
 cases:
   - name: redact goes on to the next step
@@ -215,6 +216,69 @@ cases:
     do:
       - {press: stop waiting, calls: [stopWaiting]}
       - {press: use your agent to review, calls: [stopWaiting, ask]}
+  - name: the files the agent loaded are one item
+    data: files
+    see: {title: 1 of 7 to review, done: 0 of 7 done, has: [files your agent loaded, instructions and memory]}
+    counts: {files: [[instructions, false, false], [memory, false, false]], started: false}
+    do:
+      - {press: 4 instructions and memory, see: {title: 4 of 7 to review, open: instructions and memory, pressed: [], focus: step, has: ['your agent loaded files that you may want to keep private. if you don’t choose, they’re left out.', CLAUDE.md, 2 files], absent: [by your settings, 'redact in all future transcripts']}}
+      - {press: leave out instructions, see: {title: 4 of 7 to review, open: instructions and memory, pressed: [leave out], focus: leave out, said: 'instructions left out. 4 of 7 to review, instructions and memory'}, counts: {files: [[instructions, false, false], [memory, false, false]], started: true}}
+      - {press: include memory, see: {title: 5 of 7 to review, open: ilse (at) mossgate.example, focus: step, results: {files: 'instructions left out, memory included'}, said: 'memory included. 5 of 7 to review, ilse (at) mossgate.example'}, counts: {files: [[instructions, false, false], [memory, true, false]], started: true}}
+  - name: undo twice after choosing files
+    data: files
+    start: {openId: files}
+    do:
+      - {press: include instructions}
+      - {press: include memory, see: {done: 1 of 7 done, results: {files: included}}}
+      - {key: u, see: {open: instructions and memory, pressed: [include], done: 0 of 7 done, results: {}}}
+      - {key: u, see: {open: instructions and memory, pressed: [], done: 0 of 7 done, results: {}}}
+  - name: a decided choice about files can change
+    data: files
+    start: {openId: files, answers: {instructions: {choice: redact}, memory: {choice: redact}}}
+    see: {pressed: [leave out, leave out], done: 1 of 7 done, absent: [if you don’t choose]}
+    do:
+      - {press: include instructions, see: {open: instructions and memory, pressed: [include, leave out], focus: include, done: 1 of 7 done}}
+      - {press: include instructions, see: {open: instructions and memory, pressed: [leave out], done: 0 of 7 done, said: 'undone. 4 of 7 to review, instructions and memory'}}
+      - {press: skip, see: {open: ilse (at) mossgate.example}}
+  - name: undo on the finished line clears both files answers
+    data: files
+    start: {answers: {instructions: {choice: leave-in}, memory: {choice: leave-in}}}
+    see: {results: {files: included}}
+    do:
+      - {press: 'undo, files', see: {open: instructions and memory, pressed: [], results: {}, done: 0 of 7 done, focus: step}}
+  - name: a setting decides about files and can be overruled
+    data: files left out by settings
+    see: {title: 1 of 7 to review, done: 1 of 7 done, results: {files: left out by your settings}, missing: ['undo, files']}
+    counts: {files: [[instructions, false, true], [memory, false, true]], started: false}
+    do:
+      - {press: files left out by your settings, see: {open: instructions and memory, pressed: [leave out, leave out], has: [left out by your settings], absent: [if you don’t choose]}}
+      - {press: include memory, see: {open: instructions and memory, pressed: [leave out, include], focus: include}, counts: {files: [[instructions, false, true], [memory, true, false]], started: true}}
+      - {press: include memory, see: {pressed: [leave out, leave out], done: 1 of 7 done}, counts: {files: [[instructions, false, true], [memory, false, true]], started: false}}
+  - name: a setting can include the files
+    data: files included by settings
+    see: {results: {files: included by your settings}}
+    counts: {files: [[instructions, true, true], [memory, true, true]], started: false}
+    do: []
+  - name: only memory was loaded
+    data: only memory
+    start: {openId: files}
+    see: {open: memory, has: [2 files], absent: [CLAUDE.md, instructions]}
+    do:
+      - {press: leave out memory, see: {open: ilse (at) mossgate.example, results: {memory: left out}}}
+  - name: a long list of files unfolds and shows no folder
+    data: a long list of files
+    start: {openId: files}
+    see: {has: ['CLAUDE.md, AGENTS.md, planting-rules.md and 4 more'], absent: [release.md, /home/gardener]}
+    do:
+      - {press: show every name, see: {has: [release.md], absent: [and 4 more, /home/gardener]}}
+      - {press: show fewer names, see: {absent: [release.md]}}
+  - name: the answer keys do not answer for the files
+    data: files
+    start: {openId: files}
+    do:
+      - {key: l, see: {open: instructions and memory, pressed: [], done: 0 of 7 done}}
+      - {key: r, see: {open: instructions and memory, pressed: [], done: 0 of 7 done}}
+      - {key: ArrowDown, see: {open: ilse (at) mossgate.example}}
   - name: a phone shows one step and the list behind a button
     phone: true
     see: {open: rain-barrel-73, absent: [continue to publish, redact all]}
@@ -234,3 +298,10 @@ tags:
   - {name: markup stays text, text: '<b>clover</b>', redacted: [clover], expected: '<b>clover [redacted]</b>'}
   - {name: another case is another word, text: Clover and clover, redacted: [clover], expected: 'Clover and clover [redacted]'}
   - {name: nothing redacted, text: clover, redacted: [], expected: clover}
+# the line a reader sees where the files were
+leftOut:
+  - {name: instructions, files: [{label: instructions, names: [CLAUDE.md]}], expected: instructions left out (CLAUDE.md)}
+  - {name: memory, files: [{label: memory, count: 2}], expected: memory left out (2 files)}
+  - {name: one file that is not named, files: [{label: memory, count: 1}], expected: memory left out (1 file)}
+  - {name: both in one place, files: [{label: instructions, names: [CLAUDE.md, AGENTS.md]}, {label: memory, count: 2}], expected: 'instructions and memory left out (CLAUDE.md, AGENTS.md, 2 memory files)'}
+  - {name: never a folder, files: [{label: instructions, names: [/home/gardener/CLAUDE.md, 'C:\\garden\\AGENTS.md']}], expected: 'instructions left out (CLAUDE.md, AGENTS.md)'}
