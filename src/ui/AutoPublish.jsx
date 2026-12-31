@@ -194,7 +194,7 @@ export function AutoPublishReport({ repository, time, collectives, sessions, onO
       <ul className="apb-sessions">
         {sessions.map((session) => <SessionRow key={session.id} session={session} shared={collectives.length > 0} onOpen={onOpen} onUnshare={onUnshare} onUndo={onUndo} />)}
       </ul>
-      <p className="apb-text apb-report-foot">names, places, faces and private talk weren’t checked.{settingsHref ? <> <a className="apb-link" href={settingsHref}>automatic publishing settings</a></> : null}</p>
+      <p className="apb-text apb-report-foot">unstructured private info, like names or faces, wasn’t checked.{settingsHref ? <> <a className="apb-link" href={settingsHref}>automatic publishing settings</a></> : null}</p>
     </section>
   )
 }

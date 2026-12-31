@@ -147,6 +147,8 @@ export { AutoPublishSetting, AutoPublishWarning, AutoPublishReport, UnshareDialo
 /** @typedef {import('./privacy-review.js').ReviewGroup} ReviewGroup */
 /** @typedef {import('./privacy-review.js').ReviewStep} ReviewStep */
 /** @typedef {import('./privacy-review.js').ReviewFiles} ReviewFiles */
+/** @typedef {import('./privacy-review.js').ReviewFileText} ReviewFileText */
+/** @typedef {import('./privacy-review.js').ReviewSpot} ReviewSpot */
 /** @typedef {import('./privacy-review.js').ReviewImage} ReviewImage */
 /** @typedef {import('./privacy-review.js').RedactedDetail} RedactedDetail */
 /** @typedef {import('./privacy-review.js').RedactedCategory} RedactedCategory */

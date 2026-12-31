@@ -5,6 +5,7 @@ import Checkbox from './Checkbox.jsx'
 import Dialog from './Dialog.jsx'
 import ReviewToggle from './review-toggle.jsx'
 import { imageWords } from './privacy-review.js'
+import { ReviewLabel } from './privacy-review-words.js'
 import './PrivacyReview.css'
 
 /* ReviewImages: the images of a privacy review. A strip of a few in the open step and in the
@@ -51,7 +52,7 @@ export function ReviewStrip({ images, first, redacted, limit, current = false, o
   const few = images.slice(0, limit)
   const shown = wanted && !few.includes(wanted) ? [...few.slice(0, -1), wanted] : few
   return (
-    <div className={current ? 'prv-strip is-current' : 'prv-strip'}>
+    <div className={current ? 'prv-strip is-current' : 'prv-strip'} data-review-spot={current || undefined}>
       {shown.map(({ image, number }) => {
         const off = redacted.has(image.id)
         const picture = <><Picture image={image} number={number} />{off && <Veil words={false} />}</>
@@ -106,7 +107,7 @@ export function ReviewImageGrid({ images, redacted, onRedact, onOpen, onBack }) 
   return (
     <section className="prv-pane" aria-label="images one by one">
       <header className="prv-pane-head">
-        <Button size="sm" icon={ArrowLeft} type="button" className="prv-back" onClick={onBack}>back to the transcript</Button>
+        <Button size="sm" icon={ArrowLeft} type="button" className="prv-back" onClick={onBack}>{ReviewLabel.BackToTranscript}</Button>
         <div className="prv-buttons" role="group" aria-label="which images to show">
           <ReviewToggle pressed={!onlyRedacted} onClick={() => setOnlyRedacted(false)}>all {images.length}</ReviewToggle>
           <ReviewToggle pressed={onlyRedacted} onClick={() => setOnlyRedacted(true)}>redacted {count}</ReviewToggle>

@@ -9,12 +9,14 @@ import Dialog from './Dialog.jsx'
 import RedactedList from './RedactedList.jsx'
 import { ReviewImageDialog, ReviewImageGrid, ReviewStrip } from './ReviewImages.jsx'
 import { FilesAnswer } from './ReviewFiles.jsx'
+import ReviewPlaces from './ReviewPlaces.jsx'
 import ReviewToggle from './review-toggle.jsx'
 import { ReviewChoice, ReviewPane } from './privacy-review-values.js'
 import { ReviewCopy, ReviewLabel, plural, positionWords } from './privacy-review-words.js'
 import {
-  answeredFiles, chooseGroup, chooseStep, clearStep, finishImages, groupHas, imageWords, includeImages, includesImages, isDecided, lineText,
-  leaveDetailIn, moveStep, openStep, openStepById, orderedSteps, redactImage, redactedImageCount, resultWords,
+  answeredFiles, chooseGroup, choosePlaces, chooseStep, clearStep, coversAll, finishImages, groupHas, hasPlaces,
+  imageNumber, imagesOf, imagesOut, imageWords, includeImages, includesImages, isDecided, leaveDetailIn,
+  lineText, moveStep, openStep, openStepById, orderedSteps, redactedImageCount, redactImage, resultWords,
   reviewCounts, showPane, skipStep, stepText, stopAlways, undoReview,
 } from './privacy-review.js'
 import './PrivacyReview.css'
@@ -30,8 +32,8 @@ import './PrivacyReview.css'
 /** More steps than this in one group show a few around the open one. */
 const FOLD_ABOVE = 8
 const FOLDED_ROWS = 4
-/** More steps than this draw one continuous bar instead of a part each. */
-const BAR_PARTS = 20
+/** More steps than this give the bar a piece for each kind, so every piece can still be hit. */
+const BAR_PARTS = 12
 /** Longer text than this is set a size smaller, so it stays readable as one thing. */
 const LONG_TEXT = 30
 /** Below this width of its own the review takes the phone layout. */
@@ -49,6 +51,9 @@ const PHONE_WIDTH = 768
  * @property {(id: string) => void} onOpenImage
  * @property {boolean} visible
  * @property {boolean} narrow
+ * @property {string | null} placeId - of a text in many places, the one the person points at.
+ * @property {boolean} pointing - the person points at the open step, or has the keyboard in it.
+ * @property {import('react').RefObject<HTMLElement | null>} cardRef - the open step.
  */
 
 /**
@@ -60,21 +65,61 @@ const PHONE_WIDTH = 768
  * @property {() => void} [onStopWaiting]
  */
 
-function Progress({ total, done, openIndex, extra }) {
-  const continuous = total > BAR_PARTS
+/* what a piece of the bar stands for: a step, or a whole kind once there are too many steps to hit */
+function barPieces(data, value, steps) {
+  if (steps.length <= BAR_PARTS) {
+    return steps.map((step, index) => {
+      const kind = data.groups.find((group) => group.id === step.group)
+      const decided = isDecided(data, value, step)
+      return { id: step.id, opens: step.id, holds: [step.id], size: 1, part: decided ? 1 : 0, name: [index + 1, kind?.one ?? kind?.label, stepText(data, step), decided ? resultWords(data, value, step) : null].filter(Boolean).join(', ') }
+    })
+  }
+  return data.groups.flatMap((group) => {
+    const own = steps.filter((step) => step.group === group.id)
+    if (!own.length) return []
+    const left = own.filter((step) => !isDecided(data, value, step))
+    return [{ id: group.id, opens: (left[0] ?? own[0]).id, holds: own.map((step) => step.id), size: own.length, part: 1 - left.length / own.length, name: `${group.label}, ${own.length - left.length} of ${own.length} done` }]
+  })
+}
+
+/* the bar is one stop for the keyboard; the left and right arrows go along it */
+function ProgressBar({ data, value, steps, openId, onOpen }) {
+  const [at, setAt] = useState(null)
+  const pieces = barPieces(data, value, steps)
+  const current = pieces.findIndex((piece) => piece.holds.includes(openId))
+  const stop = Math.min(at ?? Math.max(0, current), pieces.length - 1)
+  const done = steps.filter((step) => isDecided(data, value, step)).length
+  const onKeyDown = (event) => {
+    const to = { ArrowRight: stop + 1, ArrowLeft: stop - 1, Home: 0, End: pieces.length - 1 }[event.key]
+    if (to === undefined || !pieces[to]) return
+    event.preventDefault()
+    setAt(to)
+    event.currentTarget.children[to].focus()
+  }
+  return (
+    <div className="prv-bar" role="toolbar" aria-label={`review progress, ${done} of ${steps.length} done`} onKeyDown={onKeyDown} onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setAt(null) }}>
+      {pieces.map((piece, index) => (
+        <button
+          type="button" key={piece.id} className="prv-bar-part" style={{ flexGrow: piece.size }} tabIndex={index === stop ? 0 : -1}
+          aria-label={piece.name} title={piece.name} aria-current={index === current ? 'step' : undefined}
+          onFocus={() => setAt(index)} onClick={() => onOpen(piece.opens)}
+        >
+          <span className="prv-bar-piece"><span className="prv-bar-done" style={{ inlineSize: `${piece.part * 100}%` }} /></span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function Progress({ data, value, steps, openId, extra, onOpen }) {
+  const openIndex = steps.findIndex((step) => step.id === openId)
   return (
     <div className="prv-head">
       <div className="prv-head-row">
-        <h2 className="prv-title tnum">{openIndex >= 0 ? positionWords(openIndex + 1, total) : total ? `all ${total} reviewed` : 'nothing to review'}</h2>
+        <h2 className="prv-title tnum">{openIndex >= 0 ? positionWords(openIndex + 1, steps.length) : steps.length ? `all ${steps.length} reviewed` : 'nothing to review'}</h2>
         {extra}
       </div>
-      {total > 0 && (
-        <div className={continuous ? 'prv-bar is-one' : 'prv-bar'} role="progressbar" aria-label="review progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done.filter(Boolean).length} aria-valuetext={`${done.filter(Boolean).length} of ${total} done`}>
-          {continuous
-            ? <span className="prv-bar-part is-done" style={{ inlineSize: `${(done.filter(Boolean).length / total) * 100}%` }} />
-            : done.map((ready, index) => <span key={index} className={['prv-bar-part', ready ? 'is-done' : '', index === openIndex ? 'is-current' : ''].filter(Boolean).join(' ')} />)}
-        </div>
-      )}
+      {steps.length > 0 && <ProgressBar data={data} value={value} steps={steps} openId={openId} onOpen={onOpen} />}
     </div>
   )
 }
@@ -96,41 +141,40 @@ function StepRow({ data, value, step, number, onOpen, onUndo }) {
   )
 }
 
-function ImagesAnswer({ data, value, narrow, act }) {
-  const images = useMemo(() => data.images ?? [], [data.images])
-  const redacted = redactedImageCount(data, value)
+function ImagesAnswer({ data, value, step, narrow, act }) {
+  const numbered = useMemo(() => imagesOf(data, step).map((image, index) => ({ image, number: index + 1 })), [data, step])
+  const off = useMemo(() => new Set(imagesOut(data, value)), [data, value])
   const inGrid = value.pane === ReviewPane.Images.wire
-  const touched = redacted > 0 || value.images.reviewed.length > 0
-  const numbered = useMemo(() => images.map((image, index) => ({ image, number: index + 1 })), [images])
-  const off = useMemo(() => new Set(value.images.redacted), [value.images.redacted])
+  const touched = numbered.some(({ image }) => value.images.redacted.includes(image.id) || value.images.reviewed.includes(image.id))
+  const start = step.own ? 'pictures you pasted or attached. if you don’t choose, they’re left out.' : 'screenshots and pictures your agent’s tools made.'
   // focus goes on with the review when it moves on, and stays on the button when it does not
   const include = (all) => {
-    const change = includeImages(data, value, all)
+    const change = includeImages(data, value, step, all)
     act(change, { card: openStep(data, change.value)?.id !== openStep(data, value)?.id })
   }
   return (
     <>
-      <p className="prv-text">{touched ? `${imageWords(images.length, redacted)}.` : 'screenshots and pictures your agent’s tools made.'} images you pasted into your own messages aren’t published.</p>
+      <p className="prv-text">{touched ? `${imageWords(numbered.length, redactedImageCount(data, value, step))}.` : start}</p>
       {!narrow && !inGrid && <ReviewStrip images={numbered} redacted={off} limit={4} />}
       <div className="prv-pick">
-        <Button type="button" variant="redact" pressed={includesImages(data, value, false)} onClick={() => include(false)}>include none</Button>
-        <Button type="button" variant="include" pressed={includesImages(data, value, true)} onClick={() => include(true)}>include all</Button>
+        <Button type="button" variant="redact" pressed={includesImages(data, value, step, false)} onClick={() => include(false)}>include none</Button>
+        <Button type="button" variant="include" pressed={includesImages(data, value, step, true)} onClick={() => include(true)}>include all</Button>
         <ReviewToggle wide pressed={inGrid} onClick={() => act(showPane(value, inGrid ? ReviewPane.Transcript.wire : ReviewPane.Images.wire))}>review one by one</ReviewToggle>
       </div>
-      {inGrid && <Button type="button" variant="primary" onClick={() => act(finishImages(data, value), { card: true })}>done with images</Button>}
+      {inGrid && <Button type="button" variant="primary" onClick={() => act(finishImages(data, value, step), { card: true })}>done with images</Button>}
     </>
   )
 }
 
 /* where a piece of text is: "a person’s full name, in user #2 and 5 other places." */
 function placeWords(step) {
-  const others = (step.count ?? 1) - 1
+  const others = (step.count ?? step.places?.length ?? 1) - 1
   const where = step.place ? `in ${step.place}${others > 0 ? ` and ${others} other ${others === 1 ? 'place' : 'places'}` : ''}` : others > 0 ? `in ${others + 1} places` : ''
   const words = [step.reason, where].filter(Boolean).join(', ')
   return words && `${words}.`
 }
 
-function StepCard({ data, value, step, number, total, kind, narrow, act, onAlways, cardRef }) {
+function StepCard({ data, value, step, number, total, kind, narrow, act, onAlways, onPoint, onPlace, cardRef }) {
   const answer = value.answers[step.id]
   const text = stepText(data, step)
   const decided = isDecided(data, value, step)
@@ -139,32 +183,43 @@ function StepCard({ data, value, step, number, total, kind, narrow, act, onAlway
   const picture = step.image ? (data.images ?? []).findIndex((image) => image.id === step.image) : -1
   const choose = (choice) => act(chooseStep(data, value, step.id, choice.wire), { card: true })
   const where = placeWords(step)
+  const many = hasPlaces(step)
+  const choosing = value.choosing?.id === step.id
+  const covers = (choice) => !choosing && coversAll(value, step, choice.wire)
   return (
-    <div className="prv-card" ref={cardRef} tabIndex={-1} role="group" aria-label={`${positionWords(number, total)}: ${kind}, ${text}`}>
+    <div
+      className="prv-card" ref={cardRef} tabIndex={-1}
+      onPointerEnter={() => onPoint({ over: step.id })} onPointerLeave={() => onPoint({ over: null })}
+      onFocus={(event) => { if (event.target.matches(':focus-visible')) onPoint({ keys: step.id }) }}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) onPoint({ keys: null }) }}
+      role="group" aria-label={`${positionWords(number, total)}: ${kind}, ${text}`}
+    >
       <div className="prv-card-head">
         <span className="prv-number is-current tnum">{number}</span>
         {step.agent !== undefined && <AgentTag brand={step.agent} named />}
         <span className="prv-label">{kind}</span>
       </div>
       <p className={text.length > LONG_TEXT ? 'prv-value is-long' : 'prv-value'}>{text}</p>
-      {step.images ? <ImagesAnswer data={data} value={value} narrow={narrow} act={act} /> : step.files ? <FilesAnswer data={data} value={value} step={step} act={act} /> : (
+      {step.images ? <ImagesAnswer data={data} value={value} step={step} narrow={narrow} act={act} /> : step.files ? <FilesAnswer data={data} value={value} step={step} act={act} /> : (
         <>
-          {picture >= 0 && <ReviewStrip images={[{ image: data.images[picture], number: picture + 1 }]} redacted={new Set(value.images.redacted)} limit={1} />}
+          {picture >= 0 && <ReviewStrip images={[{ image: data.images[picture], number: imageNumber(data, step.image) }]} redacted={new Set(imagesOut(data, value))} limit={1} />}
           {where && <p className="prv-text">{where}</p>}
-          {step.common && (
+          {step.common && !choosing && (
             <p className="prv-note prv-box">
               <AlertTriangle aria-hidden="true" />
-              <span>this is a common word. redacting it covers all {step.count ?? 1} places, like “{step.common.example}”.</span>
+              <span>this is a common word. redacting it covers all {step.count ?? step.places?.length ?? 1} places, like “{step.common.example}”.</span>
             </p>
           )}
           <div className="prv-pick">
-            <Button type="button" variant="redact" pressed={answer?.choice === ReviewChoice.Redact.wire} onClick={() => choose(ReviewChoice.Redact)}>redact</Button>
-            <Button type="button" variant="include" pressed={answer?.choice === ReviewChoice.LeaveIn.wire} onClick={() => choose(ReviewChoice.LeaveIn)}>leave in</Button>
+            <Button type="button" variant="redact" pressed={covers(ReviewChoice.Redact)} onClick={() => choose(ReviewChoice.Redact)}>{many ? `redact all ${step.places.length}` : 'redact'}</Button>
+            <Button type="button" variant="include" pressed={covers(ReviewChoice.LeaveIn)} onClick={() => choose(ReviewChoice.LeaveIn)}>{many ? 'leave all in' : 'leave in'}</Button>
+            {many && <ReviewToggle wide pressed={choosing || (!!answer && !covers(ReviewChoice.Redact) && !covers(ReviewChoice.LeaveIn))} onClick={() => act(choosePlaces(data, value, step))}>{ReviewLabel.Choose}</ReviewToggle>}
           </div>
+          {choosing && <ReviewPlaces data={data} value={value} step={step} act={act} onShow={onPlace} />}
         </>
       )}
       <div className="prv-card-foot">
-        {step.images || step.image || step.files ? <span /> : (
+        {step.images || step.image || step.files || choosing ? <span /> : (
           <Checkbox labelClassName="prv-always" checked={!!answer?.always} onChange={(checked) => (checked ? onAlways(step) : act(stopAlways(data, value, step.id)))}>{ReviewLabel.Always}</Checkbox>
         )}
         <span className="prv-buttons">
@@ -183,8 +238,9 @@ function StepGroup({ data, value, group, steps, openId, renderCard, act }) {
   const at = Math.max(0, steps.findIndex((step) => step.id === openId))
   const from = folds && !unfolded ? Math.max(0, Math.min(at - 1, steps.length - FOLDED_ROWS)) : 0
   const shown = folds && !unfolded ? steps.slice(from, from + FOLDED_ROWS) : steps
-  const several = steps.length > 1
-  const heading = several ? group.label : group.one ?? group.label
+  // the images have an answer of their own for each kind
+  const several = steps.length > 1 && !steps.some((step) => step.images)
+  const heading = steps.length > 1 ? group.label : group.one ?? group.label
   const id = useId()
   return (
     <section className="prv-group" aria-labelledby={id}>
@@ -236,7 +292,7 @@ function QuietTail({ data, value, agent, act }) {
       {total > 0 && (
         <p className="prv-text">
           {left ? `${plural(total - left, 'detail is', 'details are')} redacted, and you left ${left} in.` : `${plural(total, 'detail was', 'details were')} already redacted.`}{' '}
-          <button type="button" className="prv-link" onClick={() => act(showPane(value, listing ? ReviewPane.Transcript.wire : ReviewPane.Redacted.wire), { pane: !listing })}>{listing ? 'back to the transcript' : 'show them'}</button>
+          <button type="button" className="prv-link" onClick={() => act(showPane(value, listing ? ReviewPane.Transcript.wire : ReviewPane.Redacted.wire), { pane: !listing })}>{listing ? ReviewLabel.BackToTranscript : 'show them'}</button>
         </p>
       )}
       <p className="prv-text">{agent ? <AgentOffer /> : `${ReviewCopy.NotChecked}.`}</p>
@@ -266,9 +322,31 @@ function AlwaysDialog({ step, onClose, onAll, onHere }) {
       {step.common && (
         <p className="prv-note prv-box is-risk">
           <AlertTriangle aria-hidden="true" />
-          <span>this is a common word. it is in this transcript {step.count ?? 1} times, like “{step.common.example}”. your later transcripts will have gaps wherever someone writes it.</span>
+          <span>this is a common word. it is in this transcript {step.count ?? step.places?.length ?? 1} times, like “{step.common.example}”. your later transcripts will have gaps wherever someone writes it.</span>
         </p>
       )}
+    </Dialog>
+  )
+}
+
+/* publishing while the agent still reads would go without what it has not suggested yet */
+function StillReadingDialog({ onClose, onContinue }) {
+  return (
+    <Dialog
+      open
+      size="wide"
+      className="prv-dialog prv-dialog-small"
+      labelId="prv-reading-title"
+      title={ReviewLabel.StillReading}
+      onClose={onClose}
+      footer={(
+        <div className="prv-dialog-foot">
+          <Button type="button" onClick={onContinue}>{ReviewLabel.Anyway}</Button>
+          <Button type="button" variant="primary" onClick={onClose}>{ReviewLabel.Wait}</Button>
+        </div>
+      )}
+    >
+      <p className="prv-text">if you publish now, you won’t see its suggestions.</p>
     </Dialog>
   )
 }
@@ -314,13 +392,19 @@ export default function PrivacyReview({ data, value, onChange, renderTranscript,
   const phone = usePhone(rootRef, phoneProp)
   const [listOpen, setListOpen] = useState(false)
   const [asking, setAsking] = useState(null)
+  const [leaving, setLeaving] = useState(false)
+  const [pointed, setPointed] = useState({ over: null, keys: null })
+  const onPoint = (change) => setPointed((now) => ({ ...now, ...change }))
+  const [place, setPlace] = useState({ step: null, id: null })
   const [largeId, setLargeId] = useState(null)
   const [said, setSaid] = useState({ turn: 0, words: '' })
   const steps = useMemo(() => orderedSteps(data), [data])
-  const done = steps.map((step) => isDecided(data, value, step))
   const open = openStep(data, value)
   const openId = open?.id ?? null
-  const openIndex = open ? steps.indexOf(open) : -1
+  const out = useMemo(() => imagesOut(data, value), [data, value])
+  // the grid shows the images of the open step; one large image goes through its own kind
+  const gridImages = imagesOf(data, open?.images ? open : {})
+  const largeImages = imagesOf(data, data.images?.find((image) => image.id === largeId) ?? {})
   const { pane } = value
   // with no step open there is nothing to dock, so a phone shows the list
   const showsList = !phone || listOpen || (!open && pane === ReviewPane.Transcript.wire)
@@ -394,7 +478,7 @@ export default function PrivacyReview({ data, value, onChange, renderTranscript,
 
   const card = (step) => {
     const group = data.groups.find((entry) => entry.id === step.group)
-    return <StepCard key={step.id} data={data} value={value} step={step} number={steps.indexOf(step) + 1} total={steps.length} kind={group?.one ?? group?.label ?? ''} narrow={phone} act={act} onAlways={setAsking} cardRef={cardRef} />
+    return <StepCard key={step.id} data={data} value={value} step={step} number={steps.indexOf(step) + 1} total={steps.length} kind={group?.one ?? group?.label ?? ''} narrow={phone} act={act} onAlways={setAsking} onPoint={onPoint} onPlace={(id) => setPlace({ step: step.id, id })} cardRef={cardRef} />
   }
   const listToggle = phone && open ? (
     <Button type="button" size="sm" icon={listOpen ? X : List} aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>{listOpen ? 'close' : ReviewLabel.ShowAll}</Button>
@@ -402,7 +486,7 @@ export default function PrivacyReview({ data, value, onChange, renderTranscript,
 
   const column = (
     <div className="prv-column" onKeyDown={onKeyDown}>
-      <Progress total={steps.length} done={done} openIndex={openIndex} extra={listToggle} />
+      <Progress data={data} value={value} steps={steps} openId={openId} extra={listToggle} onOpen={(id) => act(openStepById(data, value, id), { card: true })} />
       {showsList && (
         <>
           <div className="prv-scroll" ref={listRef} tabIndex={0} role="region" aria-label="what to review">
@@ -414,7 +498,7 @@ export default function PrivacyReview({ data, value, onChange, renderTranscript,
             <QuietTail data={data} value={value} agent={agent} act={act} />
           </div>
           <div className="prv-column-foot">
-            <button type="button" ref={continueRef} className={`btn ${open ? 'btn-secondary' : 'btn-primary'}`} onClick={onContinue}>{ReviewLabel.Continue}</button>
+            <button type="button" ref={continueRef} className={`btn ${open ? 'btn-secondary' : 'btn-primary'}`} onClick={() => (agent?.waiting ? setLeaving(true) : onContinue())}>{ReviewLabel.Continue}</button>
           </div>
         </>
       )}
@@ -430,10 +514,10 @@ export default function PrivacyReview({ data, value, onChange, renderTranscript,
           {/* the transcript keeps its place and what is loaded while another pane covers it */}
           <section className="prv-pane" aria-label="transcript" hidden={pane !== ReviewPane.Transcript.wire}>
             <header className={phone ? 'prv-sr' : 'prv-pane-head'}><h3 className="prv-label tnum">transcript{messages === undefined ? '' : `, ${plural(messages, 'message', 'messages')}`}</h3></header>
-            {renderTranscript({ data, value, onOpen: (id) => act(openStepById(data, value, id), { card: true }), onOpenImage: setLargeId, visible: pane === ReviewPane.Transcript.wire && !(phone && showsList), narrow: phone })}
+            {renderTranscript({ data, value, onOpen: (id) => act(openStepById(data, value, id), { card: true }), onOpenImage: setLargeId, visible: pane === ReviewPane.Transcript.wire && !(phone && showsList), narrow: phone, placeId: place.step === openId ? place.id : null, pointing: !phone && openId !== null && (pointed.over === openId || pointed.keys === openId), cardRef })}
           </section>
           {pane === ReviewPane.Images.wire && (
-            <ReviewImageGrid images={data.images ?? []} redacted={value.images.redacted} onRedact={(id, redact) => act(redactImage(data, value, id, redact))} onOpen={setLargeId} onBack={toTranscript} />
+            <ReviewImageGrid images={gridImages} redacted={out} onRedact={(id, redact) => act(redactImage(data, value, id, redact))} onOpen={setLargeId} onBack={toTranscript} />
           )}
           {pane === ReviewPane.Redacted.wire && (
             <RedactedList details={data.redacted ?? []} categories={categories} leftIn={value.leftIn} onLeaveIn={(id, leave) => act(leaveDetailIn(data, value, id, leave))} onBack={toTranscript} />
@@ -450,6 +534,7 @@ export default function PrivacyReview({ data, value, onChange, renderTranscript,
         </div>
       )}
       <p className="prv-sr" role="status"><span key={said.turn}>{said.words}</span></p>
+      {leaving && <StillReadingDialog onClose={() => setLeaving(false)} onContinue={() => { setLeaving(false); onContinue() }} />}
       {asking && (
         <AlwaysDialog
           step={asking}
@@ -458,7 +543,7 @@ export default function PrivacyReview({ data, value, onChange, renderTranscript,
           onHere={() => { setAsking(null); act(chooseStep(data, value, asking.id, ReviewChoice.Redact.wire, { always: false }), { card: true }) }}
         />
       )}
-      <ReviewImageDialog images={data.images ?? []} openId={largeId} redacted={value.images.redacted} onRedact={(id, redact) => act(redactImage(data, value, id, redact))} onOpen={setLargeId} onClose={() => setLargeId(null)} />
+      <ReviewImageDialog images={largeImages} openId={largeId} redacted={out} onRedact={(id, redact) => act(redactImage(data, value, id, redact))} onOpen={setLargeId} onClose={() => setLargeId(null)} />
     </div>
   )
 }

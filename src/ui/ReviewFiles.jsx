@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronUp, FileMinus } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, FileMinus } from 'lucide-react'
 import Button from './Button.jsx'
 import { ReviewChoice } from './privacy-review-values.js'
 import { chooseFiles, fileChoice, isDecided, openStep } from './privacy-review.js'
@@ -50,6 +50,49 @@ export function FilesAnswer({ data, value, step, act }) {
         <FileKind key={kind.id} kind={kind} choice={fileChoice(value, kind)} bySettings={kind.setting !== undefined && !value.answers[kind.id]} onChoose={(choice) => choose(kind, choice)} />
       ))}
     </>
+  )
+}
+
+/* a longer file folds to its first lines, or to this many characters when they are long ones */
+const SHOWN_LINES = 12
+const SHOWN_CHARACTERS = 1200
+
+/** @param {string} text */
+function foldText(text) {
+  const lines = text.replace(/\n+$/, '').split('\n')
+  const start = lines.slice(0, SHOWN_LINES).join('\n').slice(0, SHOWN_CHARACTERS)
+  return { lines: lines.length, start, folds: start.length < lines.join('\n').length }
+}
+
+function ShownFile({ kind, file, included, spot }) {
+  const [unfolded, setUnfolded] = useState(false)
+  const name = file.name ? fileWords({ label: kind.label, names: [file.name] }) : `${kind.label} file`
+  const state = included ? 'included' : 'left out'
+  const { lines, start, folds } = foldText(file.text)
+  return (
+    <section className="prv-file" aria-label={`${name}, ${state}`}>
+      <p className="prv-file-head" data-review-spot={spot || undefined}>
+        <b className="prv-as-is">{name}</b>
+        <span className="prv-label">{kind.label}</span>
+        <span className={included ? 'prv-file-state is-in' : 'prv-file-state'}>{included ? <Check aria-hidden="true" /> : <FileMinus aria-hidden="true" />}{state}</span>
+      </p>
+      <pre className="prv-file-text">{unfolded || !folds ? file.text : start}</pre>
+      {folds && (
+        <Button type="button" variant="ghost" size="sm" icon={unfolded ? ChevronUp : ChevronDown} aria-expanded={unfolded} aria-label={`${unfolded ? 'show less' : 'show the whole file'}, ${name}`} onClick={() => setUnfolded(!unfolded)}>
+          {unfolded ? 'show less' : <span className="tnum">show the whole file{lines > SHOWN_LINES ? `, ${lines} lines` : ''}</span>}
+        </Button>
+      )}
+    </section>
+  )
+}
+
+/** The files of one place in the transcript, opened there while their item is open.
+ * @param {{ files: ReadonlyArray<{ kind: import('./privacy-review.js').ReviewFiles, file: import('./privacy-review.js').ReviewFileText }>, value: import('./privacy-review.js').PrivacyReviewValue, first: boolean }} props `first` - the review scrolls and points to this place. */
+export function ShownFiles({ files, value, first }) {
+  return (
+    <div className="prv-files-shown">
+      {files.map(({ kind, file }, index) => <ShownFile key={`${kind.id}:${index}`} kind={kind} file={file} included={fileChoice(value, kind) === ReviewChoice.LeaveIn.wire} spot={first && index === 0} />)}
+    </div>
   )
 }
 

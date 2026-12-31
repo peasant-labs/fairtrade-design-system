@@ -41,7 +41,7 @@ function DetailRow({ detail, leftIn, onChange }) {
  * @param {ReadonlyArray<RedactedCategory>} props.categories - in the order they are shown, with the host's plain words ("keys", "paths", "emails").
  * @param {ReadonlyArray<string>} props.leftIn - the ids of the rows left in.
  * @param {(id: string, leaveIn: boolean) => void} props.onLeaveIn
- * @param {() => void} [props.onBack] - `back to the transcript`; without it no button is drawn.
+ * @param {() => void} [props.onBack] - `back to transcript`; without it no button is drawn.
  */
 export default function RedactedList({ details, categories, leftIn, onLeaveIn, onBack }) {
   const [only, setOnly] = useState(null)
@@ -59,7 +59,7 @@ export default function RedactedList({ details, categories, leftIn, onLeaveIn, o
   return (
     <section className="prv-pane" aria-label="already redacted">
       <header className="prv-pane-head">
-        {onBack && <Button size="sm" icon={ArrowLeft} type="button" className="prv-back" onClick={onBack}>back to the transcript</Button>}
+        {onBack && <Button size="sm" icon={ArrowLeft} type="button" className="prv-back" onClick={onBack}>{ReviewLabel.BackToTranscript}</Button>}
         <div className="prv-buttons" role="group" aria-label="type">
           <ReviewToggle pressed={only === null} onClick={() => setOnly(null)}>all {total(details)}</ReviewToggle>
           {categories.map((category) => (

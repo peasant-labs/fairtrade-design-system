@@ -3,10 +3,10 @@ import { Copy, Loader } from 'lucide-react'
 import AgentMark from './agent-mark.jsx'
 import Button from './Button.jsx'
 import Dialog from './Dialog.jsx'
-import { ReviewCopy, plural } from './privacy-review-words.js'
+import { ReviewCopy, ReviewLabel, plural } from './privacy-review-words.js'
 import './PrivacyReview.css'
 
-/* AgentReview: asking the person's own agent to read the transcript and suggest what to redact. The
+/* AgentReview: asking the person's own agent to read the transcript and suggest things to redact. The
    host writes the prompt and knows whether suggestions are awaited; these parts say so, and copy. */
 
 const COPIED = 'copied'
@@ -26,6 +26,9 @@ export function AgentReviewButton({ brand, onClick }) {
 /** What the check cannot see, and what to do about it. */
 export const AgentOffer = () => <><b>peasant</b> {ReviewCopy.AgentOffer}</>
 
+/* where the suggestions show up: beside the transcript, or on a phone, where there is no left, just the review */
+const InTheReview = () => <><span className="prv-if-wide">in the review on the left</span><span className="prv-if-narrow">in your review</span></>
+
 /**
  * The dialog's waiting line: nothing yet, or how many suggestions are here while the agent still reads.
  * @param {{ received?: number }} props
@@ -37,7 +40,7 @@ function AgentWaiting({ received = 0 }) {
       <span>
         {received
           ? `${plural(received, 'suggestion', 'suggestions')} so far. your agent is still reading.`
-          : 'waiting for your agent’s suggestions. they’ll show up in your review.'}
+          : <>waiting for your agent’s suggestions. they’ll show up <InTheReview />.</>}
       </span>
     </p>
   )
@@ -54,7 +57,7 @@ function AgentWaiting({ received = 0 }) {
  * @param {boolean} [props.waiting=false] - the prompt was copied and suggestions are awaited.
  * @param {number} [props.received=0] - the suggestions that have arrived so far.
  * @param {() => void} [props.onCopied] - the prompt is on the clipboard; the host starts waiting.
- * @param {() => void} props.onCarryOn - `carry on without them`: close this and go on with the review.
+ * @param {() => void} props.onCarryOn - `keep reviewing`: close this and go on with the review.
  */
 export function AgentReviewDialog({ open, onClose, agentName, prompt, waiting = false, received = 0, onCopied, onCarryOn }) {
   const [said, setSaid] = useState('')
@@ -84,7 +87,7 @@ export function AgentReviewDialog({ open, onClose, agentName, prompt, waiting = 
         <div className="prv-dialog-foot">
           <span className="prv-foot-start prv-said" role="status">{said}</span>
           {waiting
-            ? <><Button type="button" icon={Copy} onClick={copy}>copy again</Button><Button type="button" variant="primary" onClick={onCarryOn}>carry on without them</Button></>
+            ? <><Button type="button" icon={Copy} onClick={copy}>copy again</Button><Button type="button" variant="primary" onClick={onCarryOn}>{ReviewLabel.KeepReviewing}</Button></>
             : <Button type="button" variant="primary" icon={Copy} onClick={copy}>copy</Button>}
         </div>
       )}
@@ -95,7 +98,7 @@ export function AgentReviewDialog({ open, onClose, agentName, prompt, waiting = 
         {/* it scrolls and can be selected by hand where the clipboard is not allowed */}
         <pre className="prv-pre" tabIndex={0} aria-label="the prompt">{prompt}</pre>
       </div>
-      {waiting ? <AgentWaiting received={received} /> : <p className="prv-text">its suggestions will show up in your review.</p>}
+      {waiting ? <AgentWaiting received={received} /> : <p className="prv-text">its suggestions will show up <InTheReview />.</p>}
     </Dialog>
   )
 }

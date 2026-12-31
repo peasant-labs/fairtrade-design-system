@@ -2,7 +2,8 @@
 # or type a key for, and `see` is what the review then says. The data is the invented session of
 # privacy-review-data.yaml. `u` is undo; every kind of choice is made twice and undone twice.
 # In every pair of answers the red one is on the left.
-#   press  a button by its accessible name (in the open dialog when there is one)
+#   press  a button by its accessible name (in the open dialog when there is one); `redact all, the open
+#          step` is the step's own, and `redact all, possible passwords` its group's
 #   tick   a checkbox by its accessible name
 #   arrive the host hands over more to review
 #   key    a key, with focus in the list of steps (or `in: grid`, the image grid)
@@ -189,7 +190,7 @@ cases:
       - {press: show them, see: {has: [all 312, keys 4, paths 290, emails 18, readers see, show 33 more paths, <API_KEY>], absent: [plot-33]}}
       - {press: show 33 more paths, see: {has: [/home/gardener/seed-planner/beds/plot-33, show fewer paths]}}
       - {press: emails 18, see: {has: [nora@mossgate.example], absent: [sample-key-5e…08, show fewer paths]}}
-      - {press: back to the transcript, see: {absent: [readers see], focus: step}}
+      - {press: back to transcript, see: {absent: [readers see], focus: step}}
   - name: the image grid filters to the redacted ones
     start: {openId: img}
     do:
@@ -216,6 +217,73 @@ cases:
     do:
       - {press: stop waiting, calls: [stopWaiting]}
       - {press: use your agent to review, calls: [stopWaiting, ask]}
+  - name: undo twice after choosing places
+    data: places
+    start: {openId: s2}
+    see: {missing: [done choosing]}
+    do:
+      - {press: choose, see: {done: 0 of 6 done, open: clover, has: ['tick the ones to redact. 1 of 41 redacted.', show 33 more], pressed: [], said: 1 of 41 redacted}}
+      - {tick: 'tool result #2a NOTE_2="sow the clover first"', see: {has: ['tick the ones to redact. 2 of 41 redacted.'], said: 2 of 41 redacted}}
+      - {press: done choosing, see: {done: 1 of 6 done, open: 78 images from tools, results: {clover: 2 of 41 redacted}, said: '2 of 41 redacted. 3 of 6 to review, 78 images from tools', focus: step}}
+      - {key: u, see: {open: clover, done: 0 of 6 done, has: ['tick the ones to redact. 2 of 41 redacted.']}}
+      - {key: u, see: {open: clover, has: ['tick the ones to redact. 1 of 41 redacted.']}}
+      - {key: u, see: {open: clover, missing: [done choosing], done: 0 of 6 done}}
+  - name: select all and select none cover the folded places too
+    data: places
+    start: {openId: s2}
+    do:
+      - {press: choose}
+      - {press: select all, see: {has: [41 of 41 redacted.]}}
+      - {press: select none, see: {has: [0 of 41 redacted.]}}
+      - {press: done choosing, see: {results: {clover: left in}}}
+      - {key: u}
+      - {key: u, see: {has: [41 of 41 redacted.]}}
+      - {press: done choosing, see: {results: {clover: redacted}}}
+  - name: choosing again starts from the answer there is
+    data: places
+    start: {openId: s2}
+    do:
+      - {press: 'redact all 41', see: {results: {clover: redacted}}}
+      - {press: clover redacted}
+      - {press: choose, see: {has: [41 of 41 redacted.], done: 1 of 6 done}}
+      - {press: choose, see: {missing: [done choosing], pressed: [redact all 41]}}
+  - name: a place that comes later is redacted until the person chooses
+    data: places
+    start: {openId: s2}
+    do:
+      - {press: 'leave all in, the open step', see: {results: {clover: left in}}}
+      - {arrive: one more place, see: {results: {clover: 1 of 42 redacted}, done: 1 of 6 done}}
+  - name: the images a person attached are their own item and stay out
+    data: own images
+    start: {openId: own}
+    counts: {ownImages: 3, remaining: [{count: 2, one: possible password, many: possible passwords}, {count: 81, one: image, many: images}, {count: 2, one: email, many: emails}, {count: 1, one: link, many: links}]}
+    see: {title: 3 of 7 to review, open: 3 images you attached, has: ['pictures you pasted or attached. if you don’t choose, they’re left out.', 78 images from tools], absent: [aren’t published], pressed: []}
+    do:
+      - {press: include all, see: {open: 78 images from tools, results: {yours: all 3 included}}}
+      - {press: include none, see: {results: {yours: all 3 included, from tools: none included}}}
+      - {key: u, see: {open: 78 images from tools, results: {yours: all 3 included}}}
+      - {key: u, see: {open: 3 images you attached, done: 0 of 7 done, results: {}}}
+  - name: one attached image included leaves the others out
+    data: own images
+    start: {openId: own}
+    do:
+      - {press: review one by one, see: {has: ['tick the ones to redact. none included.', all 3, image 3], absent: [image 4]}}
+      - {tick: redact image 2, see: {has: ['1 included, 2 redacted.'], said: image 2 included}}
+      - {press: done with images, see: {results: {yours: '1 included, 2 redacted'}, open: 78 images from tools}}
+      - {key: u}
+      - {key: u, see: {open: 3 images you attached, has: ['pictures you pasted or attached. if you don’t choose, they’re left out.'], done: 0 of 7 done}}
+  - name: a piece of the progress opens its step
+    do:
+      - {press: '5, email address, teo (at) farrow.example', see: {open: teo (at) farrow.example, title: 5 of 6 to review, done: 0 of 6 done, focus: step}}
+      - {press: redact}
+      - {press: '5, email address, teo (at) farrow.example, redacted', see: {open: teo (at) farrow.example, pressed: [redact]}}
+  - name: publishing while the agent still reads asks first
+    agent: {waiting: true}
+    do:
+      - {press: continue to publish, see: {dialog: your agent is still reading, has: ['if you publish now, you won’t see its suggestions.']}, calls: []}
+      - {press: wait, see: {dialog: null}, calls: []}
+      - {press: continue to publish}
+      - {press: publish anyway, see: {dialog: null}, calls: [continue]}
   - name: the files the agent loaded are one item
     data: files
     see: {title: 1 of 7 to review, done: 0 of 7 done, has: [files your agent loaded, instructions and memory]}
@@ -305,3 +373,46 @@ leftOut:
   - {name: one file that is not named, files: [{label: memory, count: 1}], expected: memory left out (1 file)}
   - {name: both in one place, files: [{label: instructions, names: [CLAUDE.md, AGENTS.md]}, {label: memory, count: 2}], expected: 'instructions and memory left out (CLAUDE.md, AGENTS.md, 2 memory files)'}
   - {name: never a folder, files: [{label: instructions, names: [/home/gardener/CLAUDE.md, 'C:\\garden\\AGENTS.md']}], expected: 'instructions left out (CLAUDE.md, AGENTS.md)'}
+# where a text is redacted only in some of its places: which ones are tagged, told by the words around them
+placeTags:
+  - name: only the chosen place is tagged
+    word: clover
+    text: sow the clover first, then clover again
+    places: [{id: a, at: {turnIndex: 0}, before: 'sow the ', after: ' first'}, {id: b, at: {turnIndex: 0}, before: 'then ', after: ' again'}]
+    leftIn: [a]
+    expected: sow the clover first, then clover [redacted] again
+  - name: the same words around them are told apart by order
+    word: clover
+    text: "bed, clover, bed, clover, bed, clover,"
+    places: [{id: a, at: {turnIndex: 0}, before: 'bed, ', after: ','}, {id: b, at: {turnIndex: 0}, before: 'bed, ', after: ','}, {id: c, at: {turnIndex: 0}, before: 'bed, ', after: ','}]
+    leftIn: [a, c]
+    expected: "bed, clover, bed, clover [redacted], bed, clover,"
+  - name: a place nobody named is redacted
+    word: clover
+    text: sow the clover first, and more clover here
+    places: [{id: a, at: {turnIndex: 0}, before: 'sow the ', after: ' first'}, {id: b, at: {turnIndex: 0}, before: 'some other ', after: ' words'}]
+    leftIn: [a]
+    expected: sow the clover first, and more clover [redacted] here
+  - name: a tool result keeps its own places
+    word: clover
+    text: the clover here
+    output: PIN=clover
+    places: [{id: a, at: {turnIndex: 0}, before: 'the ', after: ' here'}, {id: b, at: {turnIndex: 0, toolId: tool}, before: 'PIN=', after: ''}]
+    leftIn: [b]
+    expected: the clover [redacted] here
+    expectedOutput: PIN=clover
+# the line from the open step to its place, in one layout: its corners
+leaderPanes:
+  card: {left: 10, top: 100, right: 300, bottom: 200}
+  list: {left: 0, top: 50, right: 320, bottom: 500}
+  pane: {left: 320, top: 50, right: 900, bottom: 500}
+leaders:
+  - {name: under a word, from: {spot: {left: 400, top: 300, right: 450, bottom: 320}, block: false, before: false}, expected: [[300, 150], [332, 150], [332, 325], [450, 325]]}
+  - {name: to the side of an image strip, from: {spot: {left: 400, top: 300, right: 800, bottom: 400}, block: true, before: false}, expected: [[300, 150], [332, 150], [332, 350], [395, 350]]}
+  - {name: up when the place is above, from: {spot: {left: 400, top: -90, right: 450, bottom: -70}, block: false, before: false}, expected: [[300, 150], [332, 150], [332, 50]]}
+  - {name: down when the place is below, from: {spot: {left: 400, top: 700, right: 450, bottom: 720}, block: false, before: true}, expected: [[300, 150], [332, 150], [332, 500]]}
+  - {name: up when the place is not drawn and comes before, from: {spot: null, block: false, before: true}, expected: [[300, 150], [332, 150], [332, 50]]}
+  - {name: none when the step is out of sight, from: {card: {left: 10, top: 600, right: 300, bottom: 700}, spot: null, block: false, before: true}, expected: null}
+shownFiles:
+  labels: ['CLAUDE.md, included', 'instructions file, included', 'gardens.md, left out', 'beds.md, left out']
+  folded: cold hands

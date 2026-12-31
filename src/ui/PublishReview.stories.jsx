@@ -35,6 +35,7 @@ const story = (name) => {
 }
 
 export const NeedsReview = story('needs review')
+export const OwnImages = story('images of the person\'s own stay out until they choose')
 export const PartReviewed = story('part of it reviewed')
 export const Blocked = story('blocked by a possible password')
 export const Reviewed = story('everything reviewed')

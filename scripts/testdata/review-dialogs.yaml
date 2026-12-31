@@ -7,7 +7,7 @@ cases:
   - name: the agent dialog copies the host's prompt as it is
     part: AgentReviewDialog
     props: {open: true, agentName: Claude Code, prompt: "Read <this> session.\n  Don’t publish anything."}
-    say: ['paste this into Claude Code:', Read <this> session., its suggestions will show up in your review., 'peasant cannot natively identify names, places, faces or private talk.']
+    say: ['paste this into Claude Code:', Read <this> session., its suggestions will show up in the review on the left, in your review, 'peasant cannot natively identify unstructured private info, like names or faces. if you want, you can use your agent to read']
     absent: [waiting for, step]
     bold: peasant
     do:
@@ -23,10 +23,10 @@ cases:
   - name: the agent dialog waits
     part: AgentReviewDialog
     props: {open: true, agentName: Claude Code, prompt: Read this session., waiting: true}
-    say: [waiting for your agent’s suggestions. they’ll show up in your review., copy again]
+    say: [waiting for your agent’s suggestions. they’ll show up in the review on the left, in your review, copy again]
     absent: [peasant cannot natively]
     do:
-      - {press: carry on without them, calls: [[onCarryOn]]}
+      - {press: keep reviewing, calls: [[onCarryOn]]}
   - name: settings say what turning it on does
     part: AutoPublishSetting
     props: {repository: mossgate/seed-planner, collectives: *both}
@@ -72,7 +72,7 @@ cases:
         - {id: shed, title: Rename the tool shed page, images: 0}
         - {id: calendar, title: Try a darker calendar, images: 12, checking: true}
     icon: lucide-triangle-alert
-    say: ['3 sessions were published automatically when you pushed to mossgate/seed-planner at 14:02.', the collectives Allotment Tools and Mossgate Garden can read them., 1 possible password was published. 9 images., no images., still checking. 12 images., 'names, places, faces and private talk weren’t checked.', automatic publishing settings]
+    say: ['3 sessions were published automatically when you pushed to mossgate/seed-planner at 14:02.', the collectives Allotment Tools and Mossgate Garden can read them., 1 possible password was published. 9 images., no images., still checking. 12 images., 'unstructured private info, like names or faces, wasn’t checked.', automatic publishing settings]
     absent: [1 possible passwords, 0 images]
     do:
       - {press: open the transcript Rename the tool shed page, calls: [[onOpen, shed]]}

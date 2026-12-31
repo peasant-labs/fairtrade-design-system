@@ -10,7 +10,7 @@ const FIXTURE = 'scripts/testdata/publish-review.yaml'
 const MANIFEST = 'scripts/testdata/publish-review.manifest.yaml'
 const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { popup: 'requiredPopupNames' })
 const report = createReport('publish review')
-for (const row of fixture.popup) assertFields(row, ['name', 'state', 'review', 'lines', 'absent', 'buttons', 'primary', 'presses'], `publish review row ${row.name}`, ['mode', 'agent', 'scan', 'collectives', 'harvest', 'missing'])
+for (const row of fixture.popup) assertFields(row, ['name', 'state', 'review', 'lines', 'absent', 'buttons', 'primary', 'presses'], `publish review row ${row.name}`, ['mode', 'agent', 'scan', 'collectives', 'harvest', 'missing', 'icon'])
 const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim()
 
 await withMountedSource(async ({ load, mount, window, React }) => {
@@ -40,6 +40,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
           const node = button(name)
           report.check(!!node && node.disabled === (state === 'disabled'), `${row.name}: the button ${JSON.stringify(name)} must be ${state}`)
         }
+        if (row.icon) report.check(!!dialog.querySelector(`.pub-row > .${row.icon}[aria-hidden="true"]`), `${row.name}: the line must have the icon ${row.icon}`)
         for (const name of row.missing ?? []) report.check(!button(name), `${row.name}: the button ${JSON.stringify(name)} must not be offered`)
         const amber = [...dialog.querySelectorAll('.dlg-foot .btn-primary')].map(text)
         report.check(JSON.stringify(amber) === JSON.stringify([row.primary]), `${row.name}: the one amber button must be ${JSON.stringify(row.primary)}, received ${JSON.stringify(amber)}`)
