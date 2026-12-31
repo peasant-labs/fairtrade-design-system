@@ -402,6 +402,9 @@
   .pub-picker-row .pub-access-members { grid-column: 1; grid-row: 2; }
   .pub-picker-row .pub-picker-add { grid-column: 2; grid-row: 1 / span 2; }
   .pub-foot-note { flex-basis: 100%; }
+  /* the notice's action goes under its words */
+  .pub-review-new { display: grid; grid-template-columns: var(--ic-md) minmax(0, 1fr); }
+  .pub-review-new > .btn { grid-column: 2; justify-self: start; }
   /* the longest line keeps its words whole and drops its action under them */
   .pub-row-stack { grid-template-columns: var(--ic-md) minmax(0, 1fr); }
   .pub-row-stack > .pub-row-action { grid-column: 2; justify-self: start; margin-inline-start: calc(-1 * var(--sp-3)); }
