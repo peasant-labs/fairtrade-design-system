@@ -233,7 +233,7 @@ function WholeFlow() {
         collectives={chosen}
         onToggleCollective={(id, checked) => setChosen((items) => items.map((item) => (item.id === id ? { ...item, checked } : item)))}
         noticeHref="#privacy" onPublish={() => setPublished(true)}
-        done={{ url: 'https://online.example/t/frost-dates', collectives: chosen.filter((item) => item.checked).map((item) => item.name) }}
+        done={{ url: 'https://village.example/t/frost-dates', collectives: chosen.filter((item) => item.checked).map((item) => item.name) }}
       />
       <AgentReviewDialog open={asking} onClose={() => setAsking(false)} agentName="Claude Code" prompt={prompt} waiting={waiting} onCopied={() => setWaiting(true)} onCarryOn={() => setAsking(false)} />
     </div>
