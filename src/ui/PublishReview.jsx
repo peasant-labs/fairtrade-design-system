@@ -91,11 +91,11 @@ export function ReviewNotices({ review, verb }) {
         </p>
       ) : null}
       {newMessages ? (
-        <div className="pub-line pub-line-box">
+        <p className="pub-line pub-line-box pub-review-new">
           <Clock aria-hidden="true" />
           <span className="pub-line-text" role="status">{newMessages === 1 ? '1 new message came in since you last harvested. it won’t' : `${newMessages} new messages came in since you last harvested. they won’t`} be published unless you harvest again.</span>
           {review.onHarvest && <button type="button" className="btn btn-secondary btn-sm pub-failure-action" onClick={review.onHarvest}>harvest again</button>}
-        </div>
+        </p>
       ) : null}
     </>
   )
