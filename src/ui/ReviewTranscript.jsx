@@ -42,7 +42,7 @@ function shownPlace(step, placeId) {
 }
 
 /* the marks, one box per line of text, placed over the viewer's own scroller */
-function useMarks({ rootRef, marks, openId, revision }) {
+function useMarks({ rootRef, marks, openId, turnIndex, revision }) {
   const [boxes, setBoxes] = useState([])
   const findOpen = useRef(() => null)
   useLayoutEffect(() => {
@@ -66,7 +66,10 @@ function useMarks({ rootRef, marks, openId, revision }) {
       if (text) return { rect: text.inside.reduce((rect, box) => cutTo(rect, box.getBoundingClientRect()), text.whole.getBoundingClientRect()), range: text.whole, inside: text.inside, block: false }
       // the images or a file of the open step, or a turn whose text the viewer draws differently
       const block = stream.querySelector('[data-review-spot]') ?? entry?.turn
-      return block ? { rect: block.getBoundingClientRect(), block: true } : null
+      if (block) return { rect: block.getBoundingClientRect(), block: true }
+      // nothing in the turn to point at: the line goes to the turn, and the viewer has already placed it
+      const turn = turnIndex === undefined ? null : stream.querySelector(`.txn-turnwrap[data-turn="${turnIndex}"]`)
+      return turn ? { rect: turn.getBoundingClientRect(), block: true, placed: true } : null
     }
     const measure = () => {
       found ??= collect()
@@ -106,7 +109,7 @@ function useMarks({ rootRef, marks, openId, revision }) {
     resize?.observe(stream)
     window.addEventListener('scroll', later, true)
     return () => { cancelAnimationFrame(frame); mutations.disconnect(); resize?.disconnect(); window.removeEventListener('scroll', later, true) }
-  }, [rootRef, marks, openId, revision])
+  }, [rootRef, marks, openId, turnIndex, revision])
   return { boxes, findOpen }
 }
 
@@ -209,7 +212,7 @@ export default function ReviewTranscript({ data, value, onOpen, onOpenImage, vis
     setOpenTools((previous) => ({ ...previous, [toolId]: true }))
   }
 
-  const { boxes, findOpen } = useMarks({ rootRef, marks, openId, revision: `${visible}:${redactedKey}:${leftInKey}` })
+  const { boxes, findOpen } = useMarks({ rootRef, marks, openId, turnIndex, revision: `${visible}:${redactedKey}:${leftInKey}` })
 
   /* the viewer brings the turn in; in a long turn the text itself can still be out of sight */
   useEffect(() => {
@@ -222,7 +225,7 @@ export default function ReviewTranscript({ data, value, onOpen, onOpenImage, vis
       const stream = rootRef.current?.querySelector('.txn-stream')
       const top = viewerRef.current?.getScrollTop()
       const found = findOpen.current()
-      if (stream && found && top !== undefined && top === last) {
+      if (stream && found && !found.placed && top !== undefined && top === last) {
         const pane = stream.getBoundingClientRect()
         // a long tool result scrolls by itself: first the text into its box, then the box into the pane
         for (const box of found.inside ?? []) {
@@ -260,6 +263,8 @@ export default function ReviewTranscript({ data, value, onOpen, onOpenImage, vis
     }
     return places
   }, [open, redacted])
+  // without their text, the line about them is the place
+  const filesLine = open?.files && !filesShown.has(turnIndex) ? turnIndex : null
   const redactedImages = useMemo(() => new Set(imagesOut(data, value)), [data, value])
   // the images the open step is about: its own kind, or the kind the one image is of
   const aboutOwn = open?.images ? !!open.own : open?.image ? !!images.find((image) => image.id === open.image)?.own : null
@@ -267,7 +272,7 @@ export default function ReviewTranscript({ data, value, onOpen, onOpenImage, vis
     return (
       <>
         {renderTurnPanel?.(turn)}
-        <FilesLeftOut files={filesOut.get(turn.index) ?? []} />
+        <FilesLeftOut files={filesOut.get(turn.index) ?? []} data-review-spot={turn.index === filesLine || undefined} />
         {filesShown.has(turn.index) && <ShownFiles files={filesShown.get(turn.index)} value={value} first={turn.index === turnIndex} />}
         {[true, false].map((mine) => {
           const own = (byTurn.get(turn.index) ?? []).filter(({ image }) => !!image.own === mine)
@@ -280,7 +285,7 @@ export default function ReviewTranscript({ data, value, onOpen, onOpenImage, vis
         })}
       </>
     )
-  }, [byTurn, filesOut, filesShown, value, renderTurnPanel, redactedImages, narrow, aboutOwn, turnIndex, open?.image, onOpenImage])
+  }, [byTurn, filesOut, filesShown, filesLine, value, renderTurnPanel, redactedImages, narrow, aboutOwn, turnIndex, open?.image, onOpenImage])
 
   return (
     <div className="prv-tx" ref={rootRef} data-quiet={open ? 'true' : undefined}>

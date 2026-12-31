@@ -190,6 +190,8 @@ export const FilesLong = {
     await userEvent.click(card.querySelector('[aria-expanded]'))
     await waitFor(() => expect(card).toHaveTextContent(long.at(-1)))
     await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
+    /* without the files' text the line goes to where they were loaded */
+    await waitFor(() => expect(canvasElement.querySelector('.prv-leader > polyline')?.getAttribute('points').split(' ')).toHaveLength(4))
   },
 }
 
