@@ -1482,6 +1482,7 @@
       "props": {},
       "stories": [
         "NeedsReview",
+        "OwnImages",
         "PartReviewed",
         "Blocked",
         "Reviewed",

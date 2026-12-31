@@ -14,6 +14,7 @@ import './Publish.css'
  * @property {import('./privacy-review-words.js').Counted} redacted - what is redacted now ({ count: 312, one: 'detail', many: 'details' }), without what the person left in.
  * @property {{ count: number, keys?: number }} [leftIn] - already redacted details the person left in, and how many different keys are among them.
  * @property {ReadonlyArray<import('./privacy-review-words.js').Counted>} remaining - what is still to review, one entry per kind, most urgent first. Empty when nothing is left.
+ * @property {number} [ownImages] - how many of the images still to review are the person's own. They stay out until the person includes them, so the line says so.
  * @property {boolean} [started] - some of it is reviewed, so the button says "continue review".
  * @property {{ redacted?: number, leftIn?: number, images?: { included: number } }} [reviewed] - the person's answers so far. Omit it when there was nothing to review.
  * @property {import('./privacy-review-words.js').Counted} [blocked] - what holds publishing back until it is reviewed ({ count: 2, one: 'possible password', many: 'possible passwords' }). The host decides; while it is set publish is off.
@@ -140,7 +141,7 @@ export function ReviewSection({ review, titleId, onRescan, disabled }) {
           {leftIn?.count && leftIn.keys ? <> (includes <span className="pub-row-key"><KeyRound aria-hidden="true" /> {leftIn.keys === 1 ? 'a key' : `${leftIn.keys} keys`}</span>)</> : null}
         </Row>
         {left ? (
-          <Row icon={List}>{remainingWords(remaining)} to review (not redacted)</Row>
+          <Row icon={List}>{remainingWords(remaining)} to review {review.ownImages ? `(not redacted, but ${review.ownImages === 1 ? 'the image you attached stays' : `the ${review.ownImages} images you attached stay`} out)` : '(not redacted)'}</Row>
         ) : reviewed ? (
           <Row icon={CircleCheck} tone="ok" action={review.onChange && <RowButton aria-label="change what you reviewed" onClick={review.onChange} disabled={disabled}>change</RowButton>}>{reviewedWords(reviewed)}</Row>
         ) : (

@@ -1,5 +1,6 @@
 requiredPopupNames:
   - needs review
+  - images of the person's own stay out until they choose
   - part of it reviewed
   - blocked by a possible password
   - everything reviewed
@@ -37,6 +38,7 @@ requiredMutationNames:
   - "a folder is shown"
   - "included files read as left out"
   - "files it cannot read are let through"
+  - "own images that stay out are not said"
 mutations:
   - name: "a possible password no longer holds publishing"
     file: src/ui/PublishReview.jsx
@@ -60,8 +62,8 @@ mutations:
     expectedDiagnostic: "needs review: the one amber button"
   - name: "what is left does not say it is not redacted"
     file: src/ui/PublishReview.jsx
-    find: "to review (not redacted)"
-    replace: "to review"
+    find: "'(not redacted)'}"
+    replace: "''}"
     expectedDiagnostic: "needs review: the popup must say"
   - name: "new messages are not said"
     file: src/ui/PublishReview.jsx
@@ -113,3 +115,8 @@ mutations:
     find: " && typeof kind.included === 'boolean'"
     replace: ""
     expectedDiagnostic: "files the popup cannot read: "
+  - name: "own images that stay out are not said"
+    file: src/ui/PublishReview.jsx
+    find: "{review.ownImages ? "
+    replace: "{false ? "
+    expectedDiagnostic: "images of the person's own stay out until they choose: the popup must say"
