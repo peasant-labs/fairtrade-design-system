@@ -10,6 +10,19 @@ export const ReviewCopy = Object.freeze({
   Redacted: '[redacted]',
 })
 
+/** What the parts call themselves, for whatever looks one up by its name. */
+export const ReviewLabel = Object.freeze({
+  AllSteps: 'all steps',
+  Always: 'redact in all future transcripts',
+  Continue: 'continue to publish',
+  KeyQuestion: 'leave this key in?',
+  OnlyHere: 'redact it only here',
+})
+/** @param {string} text */
+export const alwaysQuestion = (text) => `redact “${text}” in all future transcripts?`
+/** @param {string} text */
+export const leaveInName = (text) => `leave in, ${text}`
+
 /**
  * A counted thing in the host's words.
  * @typedef {object} Counted
