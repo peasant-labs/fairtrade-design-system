@@ -70,7 +70,7 @@
         "AutoPublishSetting",
         "AutoPublishWarning",
         "AutoPublishReport",
-        "TakeBackDialog"
+        "UnshareDialog"
       ],
       "doc": "",
       "props": {},
@@ -81,9 +81,11 @@
         "WarningTyped",
         "HomeReport",
         "HomeReportCalm",
-        "HomeReportTaken",
+        "HomeReportUnshared",
         "HomeReportDismissed",
-        "TakingBack"
+        "Unsharing",
+        "UnsharingPublic",
+        "Deleting"
       ]
     },
     {
@@ -1335,6 +1337,7 @@
         "CommonWord",
         "AlwaysQuestion",
         "AlwaysQuestionCommonWord",
+        "AlwaysQuestionLongWord",
         "RedactedInPlace",
         "Images",
         "ImagesOneByOne",
@@ -1501,6 +1504,7 @@
         "KeyLeftIn",
         "TooLarge",
         "NewMessages",
+        "NewMessagesTextOnly",
         "WaitingForAgent",
         "NothingToReview",
         "OnlyYou",

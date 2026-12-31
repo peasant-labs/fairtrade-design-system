@@ -66,11 +66,11 @@ popup:
     state: ready
     review:
       redacted: {count: 309, one: detail, many: details}
-      leftIn: {count: 3, note: including a key}
+      leftIn: {count: 3, keys: 1}
       remaining: []
       started: true
       reviewed: {redacted: 5, images: {included: 0}}
-    lines: ['309 details redacted, 3 left in (including a key)', 'reviewed: 5 redacted, no images included']
+    lines: ['309 details redacted, 3 left in (includes a key)', 'reviewed: 5 redacted, no images included']
     absent: [0 left in]
     buttons: {publish to 2 collectives: enabled}
     primary: publish to 2 collectives
@@ -81,26 +81,52 @@ popup:
       redacted: *redacted
       remaining: [{count: 78, one: image, many: images}]
       started: true
-      tooLarge: {size: 212 MB, limit: 200 MB, images: 78}
-    lines: ['this transcript is too large to publish. it is 212 MB and the limit is 200 MB. most of it is the 78 images. redact some and try again, or publish a shorter part of the session.']
+      tooLarge: {size: 212 MB, limit: 128 MB, images: 78}
+    lines: ['this transcript is too large to publish (212 MB), and the limit is 128 MB. most of it is the 78 images. redact some and try again, or publish a shorter part of the session.']
     absent: [without reviewing]
     buttons: {publish to 2 collectives: disabled, review 78 images: enabled}
     primary: review 78 images
     presses:
       - {press: publish to 2 collectives, calls: []}
       - {press: review 78 images, calls: [[onReviewImages]]}
-  - name: new messages since the scan
+  - name: new messages since the last harvest
     state: ready
+    harvest: true
     review:
       redacted: *redacted
       remaining: [{count: 78, one: image, many: images}]
       newMessages: 6
-    lines: [6 new messages came in after this scan. they won’t be published unless you re-scan.]
+    lines: [6 new messages came in since you last harvested. they won’t be published unless you harvest again.]
     absent: [before you publish]
     buttons: {publish without reviewing: enabled, start review: enabled}
     primary: start review
     presses:
+      - {press: harvest again, calls: [[onHarvest]]}
       - {press: re-scan, calls: [[onRescan]]}
+  - name: new messages the app cannot harvest
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: []
+      newMessages: 1
+    lines: [1 new message came in since you last harvested. it won’t be published unless you harvest again.]
+    absent: [1 new messages]
+    buttons: {publish to 2 collectives: enabled}
+    missing: [harvest again]
+    primary: publish to 2 collectives
+    presses: []
+  - name: two keys left in
+    state: ready
+    review:
+      redacted: {count: 308, one: detail, many: details}
+      leftIn: {count: 4, keys: 2}
+      remaining: []
+      reviewed: {redacted: 5}
+    lines: ['308 details redacted, 4 left in (includes 2 keys)']
+    absent: [a key]
+    buttons: {publish to 2 collectives: enabled}
+    primary: publish to 2 collectives
+    presses: []
   - name: waiting for the agent
     state: ready
     agent: {waiting: true}

@@ -23,18 +23,21 @@ export function AgentReviewButton({ brand, onClick }) {
   return <button type="button" className="btn btn-secondary btn-sm" onClick={onClick}><AgentMark brand={brand} /> use your agent to review</button>
 }
 
+/** What the check cannot see, and what to do about it. */
+export const AgentOffer = () => <><b>peasant</b> {ReviewCopy.AgentOffer}</>
+
 /**
- * The waiting line: nothing yet, or how many suggestions are here while the agent still reads.
- * @param {{ received?: number, long?: boolean }} props
+ * The dialog's waiting line: nothing yet, or how many suggestions are here while the agent still reads.
+ * @param {{ received?: number }} props
  */
-export function AgentWaiting({ received = 0, long = false }) {
+function AgentWaiting({ received = 0 }) {
   return (
     <p className="prv-note prv-waiting" role="status">
       <Loader className="prv-spin" aria-hidden="true" />
       <span>
         {received
           ? `${plural(received, 'suggestion', 'suggestions')} so far. your agent is still reading.`
-          : `waiting for your agent’s suggestions.${long ? ' they’ll show up as steps in your review.' : ''}`}
+          : 'waiting for your agent’s suggestions. they’ll show up in your review.'}
       </span>
     </p>
   )
@@ -86,13 +89,13 @@ export function AgentReviewDialog({ open, onClose, agentName, prompt, waiting = 
         </div>
       )}
     >
-      {!waiting && <p className="prv-text">{ReviewCopy.AgentOffer}</p>}
+      {!waiting && <p className="prv-text"><AgentOffer /></p>}
       <div className="prv-stack">
         <p className="prv-text">paste this into {agentName}:</p>
         {/* it scrolls and can be selected by hand where the clipboard is not allowed */}
         <pre className="prv-pre" tabIndex={0} aria-label="the prompt">{prompt}</pre>
       </div>
-      {waiting ? <AgentWaiting received={received} long /> : <p className="prv-text">its suggestions will show up as steps in your review. you decide on each one.</p>}
+      {waiting ? <AgentWaiting received={received} /> : <p className="prv-text">its suggestions will show up in your review.</p>}
     </Dialog>
   )
 }

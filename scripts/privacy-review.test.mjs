@@ -16,7 +16,7 @@ for (const row of fixture.cases) {
   assertFields(row, ['name', 'do'], `privacy review case ${row.name}`, ['start', 'data', 'phone', 'agent', 'see'])
   if (row.see) assertFields(row.see, [], `privacy review case ${row.name} see`, SEE)
   for (const action of row.do) {
-    assertFields(action, [], `privacy review case ${row.name} action`, ['press', 'tick', 'key', 'in', 'meta', 'see', 'calls'])
+    assertFields(action, [], `privacy review case ${row.name} action`, ['press', 'tick', 'key', 'arrive', 'in', 'meta', 'see', 'calls'])
     if (action.see) assertFields(action.see, [], `privacy review case ${row.name} see`, SEE)
   }
 }
@@ -40,6 +40,9 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   report.check(tagged.every((turn, index) => (turns[index].toolCalls.some((call) => String(call.output).includes('clover')) ? turn !== turns[index] : turn === turns[index])), 'tag turns: a turn without the text must be handed back as it is')
   report.check(tagged.some((turn) => turn.toolCalls.some((call) => String(call.output).includes('STATION_PIN=clover [redacted]'))), 'tag turns: a tool result must be tagged too')
 
+  const { keys } = ui.privacyReviewCounts(session.REVIEW_DATA, ui.startPrivacyReview({ leftIn: session.REVIEW_REDACTED.slice(0, 3).map((detail) => detail.id) })).leftIn
+  report.check(keys === 2, `counts: a key left in must be counted, expected 2, received ${keys}`)
+
   const datasets = {
     undefined: session.REVIEW_DATA,
     suggested: session.withSuggestions(),
@@ -50,7 +53,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const imageSets = { every: ids, 'all but the last': ids.slice(0, -1) }
 
   for (const row of fixture.cases) {
-    const data = datasets[row.data]
+    let data = datasets[row.data]
     if (!data) throw new Error(`${row.name}: unknown data ${row.data}`)
     const calls = []
     let value = ui.startPrivacyReview({ ...row.start, ...(row.start?.images ? { images: { reviewed: imageSets[row.start.images], redacted: [] } } : {}) })
@@ -93,13 +96,20 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         if (!(field in see)) continue
         report.check(same(read(), see[field]), `${row.name}: after ${at}, ${field} must be ${JSON.stringify(see[field])}, received ${JSON.stringify(read())}`)
       }
+      for (const pair of scope().querySelectorAll('.prv-pick')) report.check(pair.firstElementChild.classList.contains('btn-redact'), `${row.name}: after ${at}, the red answer must be on the left`)
       const page = text(body)
       for (const words of see.has ?? []) report.check(page.includes(words), `${row.name}: after ${at}, the page must say ${JSON.stringify(words)}`)
       for (const words of see.absent ?? []) report.check(!page.includes(words), `${row.name}: after ${at}, the page must not say ${JSON.stringify(words)}`)
     }
     if (row.see) look(row.see, 'opening')
     for (const [index, action] of row.do.entries()) {
-      const at = `${index + 1}. ${action.press ?? action.tick ?? `key ${action.key}`}`
+      const at = `${index + 1}. ${action.press ?? action.tick ?? (action.arrive ? `arrive ${action.arrive}` : `key ${action.key}`)}`
+      if (action.arrive) {
+        data = datasets[action.arrive]
+        await mounted.rerender(element())
+        look(action.see, at)
+        continue
+      }
       const places = { page: () => body, grid: () => mounted.container.querySelector('.prv-grid') }
       const target = action.press ? button(action.press) : action.tick ? box(action.tick)
         : action.in ? places[action.in]() : mounted.container.querySelector('.prv-card') ?? mounted.container.querySelector('.prv-column .prv-scroll')

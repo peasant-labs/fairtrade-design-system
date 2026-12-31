@@ -8,11 +8,14 @@ requiredCaseNames:
   - the warning with no collective
   - the report names a possible password that went out
   - the report stays calm when nothing of that kind went out
-  - a session taken back says so
+  - an unshared session says who can read it now
+  - an unshared public session never says only you
+  - a report with no collective offers to delete
   - a dismissed report can come back
-  - taking back removes it unless deleting is chosen
+  - unsharing is chosen until the person picks delete
+  - unsharing a public transcript leaves it public
+  - an unknown audience is not promised
   - a session in no collective can only be deleted
-  - more than two collectives are counted
 requiredMutationNames:
   - "the prompt is not copied as it is"
   - "a failed copy is not said"
@@ -23,6 +26,10 @@ requiredMutationNames:
   - "a deleted session offers undo"
   - "deleting is chosen from the start"
   - "the setting does not say nobody is asked"
+  - "a public transcript is called private"
+  - "deleting looks like unsharing"
+  - "a collective is named without saying so"
+  - "the subagent transcripts are not said"
 mutations:
   - name: "the prompt is not copied as it is"
     file: src/ui/AgentReview.jsx
@@ -58,14 +65,34 @@ mutations:
     file: src/ui/AutoPublish.jsx
     find: "(!deleted && onUndo && "
     replace: "(onUndo && "
-    expectedDiagnostic: "a session taken back says so: undo, Rename the tool shed page must not be offered"
+    expectedDiagnostic: "an unshared session says who can read it now: undo unsharing the transcript Rename the tool shed page must not be offered"
   - name: "deleting is chosen from the start"
     file: src/ui/AutoPublish.jsx
-    find: "useState(collectives ? TakeBack.Remove.wire : TakeBack.Delete.wire)"
-    replace: "useState(TakeBack.Delete.wire)"
-    expectedDiagnostic: "taking back removes it unless deleting is chosen: after 1."
+    find: "useState(collectives ? UnshareChoice.Unshare.wire : UnshareChoice.Delete.wire)"
+    replace: "useState(UnshareChoice.Delete.wire)"
+    expectedDiagnostic: "unsharing is chosen until the person picks delete: after 1."
   - name: "the setting does not say nobody is asked"
     file: src/ui/AutoPublish.jsx
     find: "in this repository, without asking you first."
     replace: "in this repository."
     expectedDiagnostic: "settings say what turning it on does: when it opens"
+  - name: "a public transcript is called private"
+    file: src/ui/AutoPublish.jsx
+    find: "staysPublic === undefined ? null : staysPublic ?"
+    replace: "staysPublic === undefined ? null : false ?"
+    expectedDiagnostic: "an unshared public session never says only you"
+  - name: "deleting looks like unsharing"
+    file: src/ui/AutoPublish.jsx
+    find: "variant={deletes ? 'danger' : 'primary'}"
+    replace: "variant=\"primary\""
+    expectedDiagnostic: "unsharing is chosen until the person picks delete: after 3."
+  - name: "a collective is named without saying so"
+    file: src/ui/AutoPublish.jsx
+    find: "${names.length === 1 ? 'the collective' : 'the collectives'} "
+    replace: ""
+    expectedDiagnostic: "the report names a possible password that went out: when it opens"
+  - name: "the subagent transcripts are not said"
+    file: src/ui/AutoPublish.jsx
+    find: "{subagents > 0 && "
+    replace: "{false && "
+    expectedDiagnostic: "unsharing is chosen until the person picks delete: when it opens"

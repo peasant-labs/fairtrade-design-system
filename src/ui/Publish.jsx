@@ -316,13 +316,14 @@ function CollectiveChoices({ choices, onToggle, disabled }) {
           <input className="input is-input" type="search" autoComplete="off" aria-label="filter collectives" placeholder="filter collectives" value={query} onChange={(event) => setQuery(event.target.value)} />
         </div>
       )}
-      <ul className="pub-choices" aria-label="who can read it">
+      <ul className="pub-choices" aria-label="collectives that can read it">
         {shown.map((choice, index) => {
           const note = choice.pending === 'removal' ? 'loses access when you update' : choice.note
           const noteId = `${baseId}-note-${index}`
           return (
             <li key={choice.id}>
               <Checkbox labelClassName="pub-choice" checked={choice.checked} disabled={disabled} aria-label={choice.name} aria-describedby={note ? noteId : undefined} onChange={(checked) => onToggle?.(choice.id, checked)}>
+                <Users className="pub-access-icon" aria-hidden="true" />
                 <span className="pub-access-main">
                   <span className="pub-access-name">{choice.name}</span>
                   {note && <span className="pub-access-note" id={noteId}>{note}</span>}

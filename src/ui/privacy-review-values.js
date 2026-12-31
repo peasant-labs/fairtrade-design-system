@@ -22,12 +22,11 @@ export const ReviewPane = Object.freeze({
 /** @typedef {ReviewChoiceValue['wire']} ReviewChoiceWire */
 /** @typedef {ReviewPaneValue['wire']} ReviewPaneWire */
 
-/** How an automatically published session is taken back. The label is what its row says afterwards;
- *  a removal also names the collectives. */
-export const TakeBack = Object.freeze({
-  Remove: closed('remove-shares', 'removed'),
+/** What happens to a session that was published automatically. The label is what its row says afterwards. */
+export const UnshareChoice = Object.freeze({
+  Unshare: closed('unshare', 'unshared'),
   Delete: closed('delete-session', 'deleted'),
 })
 
-/** @typedef {(typeof TakeBack)[keyof typeof TakeBack]} TakeBackValue */
-/** @typedef {TakeBackValue['wire']} TakeBackWire */
+/** @typedef {(typeof UnshareChoice)[keyof typeof UnshareChoice]} UnshareChoiceValue */
+/** @typedef {UnshareChoiceValue['wire']} UnshareChoiceWire */

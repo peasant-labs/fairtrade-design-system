@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, List, X } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, ChevronUp, List, Loader, X } from 'lucide-react'
 import AgentMark from './agent-mark.jsx'
-import { AgentReviewButton, AgentWaiting } from './AgentReview.jsx'
+import { AgentOffer, AgentReviewButton } from './AgentReview.jsx'
 import { Kbd } from './Avatar.jsx'
 import Button from './Button.jsx'
 import Checkbox from './Checkbox.jsx'
@@ -10,7 +10,7 @@ import RedactedList from './RedactedList.jsx'
 import { ReviewImageDialog, ReviewImageGrid, ReviewStrip } from './ReviewImages.jsx'
 import ReviewToggle from './review-toggle.jsx'
 import { ReviewChoice, ReviewPane } from './privacy-review-values.js'
-import { ReviewCopy, ReviewLabel, plural } from './privacy-review-words.js'
+import { ReviewCopy, ReviewLabel, plural, positionWords } from './privacy-review-words.js'
 import {
   chooseGroup, chooseStep, clearStep, finishImages, groupHas, imageWords, includeImages, includesImages, isDecided,
   leaveDetailIn, moveStep, openStep, openStepById, orderedSteps, redactImage, redactedImageCount, resultWords,
@@ -55,17 +55,16 @@ const PHONE_WIDTH = 768
  * @typedef {object} ReviewAgent
  * @property {string} [brand] - its BrandMark name; without a known one the bot icon is drawn.
  * @property {boolean} [waiting] - the prompt was copied and suggestions are awaited.
- * @property {number} [received] - the suggestions here so far.
  * @property {() => void} onAsk - `use your agent to review`.
  * @property {() => void} [onStopWaiting]
  */
 
-function Progress({ total, done, openIndex, extra, children }) {
+function Progress({ total, done, openIndex, extra }) {
   const continuous = total > BAR_PARTS
   return (
     <div className="prv-head">
       <div className="prv-head-row">
-        <h2 className="prv-title tnum">{openIndex >= 0 ? `step ${openIndex + 1} of ${total}` : total ? `all ${total} reviewed` : 'nothing to review'}</h2>
+        <h2 className="prv-title tnum">{openIndex >= 0 ? positionWords(openIndex + 1, total) : total ? `all ${total} reviewed` : 'nothing to review'}</h2>
         {extra}
       </div>
       {total > 0 && (
@@ -75,7 +74,6 @@ function Progress({ total, done, openIndex, extra, children }) {
             : done.map((ready, index) => <span key={index} className={['prv-bar-part', ready ? 'is-done' : '', index === openIndex ? 'is-current' : ''].filter(Boolean).join(' ')} />)}
         </div>
       )}
-      {children}
     </div>
   )
 }
@@ -114,8 +112,8 @@ function ImagesAnswer({ data, value, narrow, act }) {
       <p className="prv-text">{touched ? `${imageWords(images.length, redacted)}.` : 'screenshots and pictures your agent’s tools made.'} images you pasted into your own messages aren’t published.</p>
       {!narrow && !inGrid && <ReviewStrip images={numbered} redacted={off} limit={4} />}
       <div className="prv-pick">
-        <Button type="button" variant="include" pressed={includesImages(data, value, true)} onClick={() => include(true)}>include all</Button>
         <Button type="button" variant="redact" pressed={includesImages(data, value, false)} onClick={() => include(false)}>include none</Button>
+        <Button type="button" variant="include" pressed={includesImages(data, value, true)} onClick={() => include(true)}>include all</Button>
         <ReviewToggle wide pressed={inGrid} onClick={() => act(showPane(value, inGrid ? ReviewPane.Transcript.wire : ReviewPane.Images.wire))}>review one by one</ReviewToggle>
       </div>
       {inGrid && <Button type="button" variant="primary" onClick={() => act(finishImages(data, value), { card: true })}>done with images</Button>}
@@ -141,7 +139,7 @@ function StepCard({ data, value, step, number, total, kind, narrow, act, onAlway
   const choose = (choice) => act(chooseStep(data, value, step.id, choice.wire), { card: true })
   const where = placeWords(step)
   return (
-    <div className="prv-card" ref={cardRef} tabIndex={-1} role="group" aria-label={`step ${number} of ${total}: ${kind}, ${text}`}>
+    <div className="prv-card" ref={cardRef} tabIndex={-1} role="group" aria-label={`${positionWords(number, total)}: ${kind}, ${text}`}>
       <div className="prv-card-head">
         <span className="prv-number is-current tnum">{number}</span>
         {step.agent !== undefined && <AgentTag brand={step.agent} named />}
@@ -214,6 +212,19 @@ function StepGroup({ data, value, group, steps, openId, renderCard, act }) {
   )
 }
 
+/* the agent is still reading: said at the end of the list, where what it suggests will be */
+function AgentReading({ onStop }) {
+  return (
+    <div className="prv-wait">
+      <p className="prv-note prv-waiting">
+        <Loader className="prv-spin" aria-hidden="true" />
+        <span>your agent is still reading. its suggestions will be added here.</span>
+      </p>
+      {onStop && <Button type="button" variant="ghost" size="sm" onClick={onStop}>stop waiting</Button>}
+    </div>
+  )
+}
+
 /* what was already redacted, and what no check covers */
 function QuietTail({ data, value, agent, act }) {
   const total = (data.redacted ?? []).reduce((sum, detail) => sum + detail.count, 0)
@@ -227,7 +238,7 @@ function QuietTail({ data, value, agent, act }) {
           <button type="button" className="prv-link" onClick={() => act(showPane(value, listing ? ReviewPane.Transcript.wire : ReviewPane.Redacted.wire), { pane: !listing })}>{listing ? 'back to the transcript' : 'show them'}</button>
         </p>
       )}
-      <p className="prv-text">{agent ? ReviewCopy.AgentOffer : `${ReviewCopy.NotChecked}.`}</p>
+      <p className="prv-text">{agent ? <AgentOffer /> : `${ReviewCopy.NotChecked}.`}</p>
       {agent && <AgentReviewButton brand={agent.brand} onClick={agent.onAsk} />}
     </div>
   )
@@ -240,7 +251,7 @@ function AlwaysDialog({ step, onClose, onAll, onHere }) {
       size="wide"
       className="prv-dialog prv-dialog-small"
       labelId="prv-always-title"
-      title={<>redact <span className="prv-as-is">“{step.text}”</span> in all future transcripts?</>}
+      title={ReviewLabel.AlwaysQuestion}
       onClose={onClose}
       footer={(
         <div className="prv-dialog-foot">
@@ -250,13 +261,13 @@ function AlwaysDialog({ step, onClose, onAll, onHere }) {
         </div>
       )}
     >
+      <p className="prv-text">peasant will redact <span className="prv-as-is">“{step.text}”</span> in everything you publish from now on, in every project. what you already published won’t change. you can remove it in settings, under “your own patterns”.</p>
       {step.common && (
         <p className="prv-note prv-box is-risk">
           <AlertTriangle aria-hidden="true" />
           <span>this is a common word. it is in this transcript {step.count ?? 1} times, like “{step.common.example}”. your later transcripts will have gaps wherever someone writes it.</span>
         </p>
       )}
-      <p className="prv-text">peasant will redact it in everything you publish from now on, in every project. what you already published won’t change. you can remove it in settings, under “your own patterns”.</p>
     </Dialog>
   )
 }
@@ -333,6 +344,14 @@ export default function PrivacyReview({ data, value, onChange, renderTranscript,
     target?.focus({ preventScroll: true })
   })
 
+  // suggestions arrive by themselves and make the count grow, so that is said, and nothing moves
+  const suggested = steps.filter((step) => step.agent !== undefined).length
+  const [heard, setHeard] = useState(suggested)
+  if (suggested !== heard) {
+    setHeard(suggested)
+    if (suggested > heard) setSaid(({ turn }) => ({ turn: turn + 1, words: `your agent added ${plural(suggested - heard, 'suggestion', 'suggestions')}. ${steps.length} to review` }))
+  }
+
   // the open step stays in sight in the list, whole when it fits, also when it grows
   useEffect(() => {
     const list = listRef.current
@@ -376,30 +395,21 @@ export default function PrivacyReview({ data, value, onChange, renderTranscript,
     const group = data.groups.find((entry) => entry.id === step.group)
     return <StepCard key={step.id} data={data} value={value} step={step} number={steps.indexOf(step) + 1} total={steps.length} kind={group?.one ?? group?.label ?? ''} narrow={phone} act={act} onAlways={setAsking} cardRef={cardRef} />
   }
-  const firstSuggestion = steps.find((step) => step.agent !== undefined && !isDecided(data, value, step))
   const listToggle = phone && open ? (
-    <Button type="button" size="sm" icon={listOpen ? X : List} aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>{listOpen ? 'close' : ReviewLabel.AllSteps}</Button>
+    <Button type="button" size="sm" icon={listOpen ? X : List} aria-expanded={listOpen} onClick={() => setListOpen(!listOpen)}>{listOpen ? 'close' : ReviewLabel.ShowAll}</Button>
   ) : null
 
   const column = (
     <div className="prv-column" onKeyDown={onKeyDown}>
-      <Progress total={steps.length} done={done} openIndex={openIndex} extra={listToggle}>
-        {agent?.waiting && (
-          <div className="prv-wait">
-            <AgentWaiting received={agent.received} />
-            {agent.received && firstSuggestion
-              ? <Button type="button" variant="ghost" size="sm" onClick={() => act(openStepById(data, value, firstSuggestion.id), { card: true })}>{agent.received === 1 ? 'show it' : 'show them'}</Button>
-              : agent.onStopWaiting && <Button type="button" variant="ghost" size="sm" onClick={agent.onStopWaiting}>stop waiting</Button>}
-          </div>
-        )}
-      </Progress>
+      <Progress total={steps.length} done={done} openIndex={openIndex} extra={listToggle} />
       {showsList && (
         <>
-          <div className="prv-scroll" ref={listRef} tabIndex={0} role="region" aria-label="steps">
+          <div className="prv-scroll" ref={listRef} tabIndex={0} role="region" aria-label="what to review">
             {data.groups.map((group) => {
               const own = steps.filter((step) => step.group === group.id)
               return own.length ? <StepGroup key={group.id} data={data} value={value} group={group} steps={own} openId={openId} renderCard={phone ? null : card} act={act} /> : null
             })}
+            {agent?.waiting && <AgentReading onStop={agent.onStopWaiting} />}
             <QuietTail data={data} value={value} agent={agent} act={act} />
           </div>
           <div className="prv-column-foot">
@@ -431,7 +441,7 @@ export default function PrivacyReview({ data, value, onChange, renderTranscript,
         {phone && !showsList && open && pane !== ReviewPane.Redacted.wire && <div className="prv-dock" onKeyDown={onKeyDown}>{card(open)}</div>}
       </div>
       {!phone && (
-        <div className="prv-keys" aria-label="keys in the list of steps" role="group">
+        <div className="prv-keys" aria-label="keys in the list to review" role="group">
           <span><Kbd>r</Kbd> redact</span>
           <span><Kbd>l</Kbd> leave in</span>
           <span><Kbd>up</Kbd> <Kbd>down</Kbd> move</span>

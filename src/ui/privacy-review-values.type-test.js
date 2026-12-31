@@ -1,5 +1,5 @@
 // @ts-check
-/* Contract type-test for the privacy review: a host may pass an answer, a pane or a take back as its
+/* Contract type-test for the privacy review: a host may pass an answer, a pane or an unshare as its
    wire value but never an unknown one, and what `privacyReviewCounts` returns fits the publish popup's
    `review` as it is. Enforced by `pnpm test:contract`. */
 
@@ -21,6 +21,6 @@ const unknownAnswer = startPrivacyReview({ answers: { s1: { choice: 'hide' } } }
 // @ts-expect-error - an unknown pane is refused
 const unknownPane = startPrivacyReview({ pane: 'video' })
 /** @type {import('./index.js').AutoPublishedSession} */
-// @ts-expect-error - a session is removed or deleted, nothing else
-const unknownTakeBack = { id: 'a', title: 'a session', images: 0, taken: 'archived' }
-void [popup, answered, unknownAnswer, unknownPane, unknownTakeBack]
+// @ts-expect-error - a session is unshared or deleted, nothing else
+const unknownUnshare = { id: 'a', title: 'a session', images: 0, unshared: 'archived' }
+void [popup, answered, unknownAnswer, unknownPane, unknownUnshare]

@@ -590,8 +590,8 @@ render the same system.
   `--amber-bright` and the border `--amber-dim`.
 - **Ghost:** transparent `--ink-3` text; hover raises to `--ink` on `--surface-hover`.
 - **Danger:** transparent `--clay` text with a `--rule-strong` border that turns clay on hover.
-  Reserved for deleting things, and for confirming a step that exposes something or cannot be taken
-  back (`leave it in` for a key, `take it back` for a published session).
+  Reserved for deleting things, and for confirming a step that exposes something (`leave it in` for a
+  key).
 - **Privacy decisions:** in a privacy review the two answers have a colour each, everywhere they
   appear. `redact` and `include none` are clay, although they delete nothing; `leave in` and `include`
   are olive. At rest both are outlined in their colour; the chosen one fills with it, takes `--canvas`

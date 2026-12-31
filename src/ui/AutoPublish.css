@@ -23,6 +23,9 @@
 .apb-form { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-4); margin-block-start: var(--sp-4); }
 .apb-form > .btn { align-self: flex-start; }
 
+.apb-facts dd + dd { margin-block-start: var(--sp-1); }
+.apb-collective > .lucide { width: var(--ic-sm); height: var(--ic-sm); margin-inline-end: var(--sp-2); vertical-align: -.1em; color: var(--ink-3); }
+
 /* a rule that is on */
 .apb-rule { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding-block-start: var(--sp-3); border-block-start: var(--bd); }
 .apb-rule > .lucide { flex: none; inline-size: var(--ic-md); block-size: var(--ic-md); color: var(--ink-3); }
@@ -37,8 +40,9 @@
 .apb-warning-title > .lucide { flex: none; inline-size: var(--ic-lg); block-size: var(--ic-lg); margin-block-start: calc((1lh - var(--ic-lg)) / 2); color: var(--clay); }
 .apb-risk { padding: var(--sp-3); border: 1px solid var(--clay); background: var(--danger-soft); font-weight: 700; }
 .apb-facts { margin: 0; border-block-start: var(--bd); }
-.apb-facts > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--sp-1) var(--sp-4); padding-block: var(--sp-3); border-block-end: var(--bd); }
-.apb-facts dt { grid-column: 1; font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 600; line-height: var(--lh-body); color: var(--ink-strong); }
+.apb-facts > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); column-gap: var(--sp-4); padding-block: var(--sp-3); border-block-end: var(--bd); }
+/* a label of two lines spans its answers, so it never pushes them apart */
+.apb-facts dt { grid-area: 1 / 1 / span 50; font-family: var(--font-mono); font-size: var(--fs-label); font-weight: 600; line-height: var(--lh-body); color: var(--ink-strong); }
 .apb-facts dd { grid-column: 2; margin: 0; letter-spacing: var(--tracking-prose); word-spacing: var(--word-spacing-prose); font-variant-numeric: tabular-nums; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink); overflow-wrap: anywhere; }
 .apb-field { display: flex; flex-direction: column; gap: var(--sp-2); }
 .apb-foot { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-2) var(--sp-3); }
@@ -69,6 +73,7 @@
 }
 @media (width < 768px) {
   .apb-facts > div { grid-template-columns: minmax(0, 1fr); }
+  .apb-facts dt { grid-row: auto; }
   .apb-facts dd { grid-column: 1; }
   /* the headline takes the full width, and dismiss goes under it */
   .apb-report-head { grid-template-columns: var(--ic-md) minmax(0, 1fr); }

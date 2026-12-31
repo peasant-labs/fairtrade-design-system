@@ -7,7 +7,7 @@
    redacted: it holds the person's answers, and the host acts on them. */
 
 import { ReviewChoice, ReviewPane } from './privacy-review-values.js'
-import { plural } from './privacy-review-words.js'
+import { plural, positionWords } from './privacy-review-words.js'
 
 /**
  * One kind of thing to review, in the host's words.
@@ -195,7 +195,7 @@ function whereWords(data, value) {
   const open = openStep(data, value)
   if (!open) return 'everything is reviewed'
   const steps = orderedSteps(data)
-  return `step ${steps.indexOf(open) + 1} of ${steps.length}, ${stepText(data, open)}`
+  return `${positionWords(steps.indexOf(open) + 1, steps.length)}, ${stepText(data, open)}`
 }
 
 /**
@@ -222,7 +222,10 @@ export function reviewCounts(data, value) {
       leftIn: answers.filter((choice) => choice === ReviewChoice.LeaveIn.wire).length,
       ...(steps.some((step) => step.images) ? { images: { included: imageTotal - redactedImageCount(data, value) } } : {}),
     },
-    leftIn: { count: (data.redacted ?? []).reduce((sum, detail) => sum + (leftIn.has(detail.id) ? detail.count : 0), 0) },
+    leftIn: {
+      count: (data.redacted ?? []).reduce((sum, detail) => sum + (leftIn.has(detail.id) ? detail.count : 0), 0),
+      keys: (data.redacted ?? []).filter((detail) => detail.asksFirst && leftIn.has(detail.id)).length,
+    },
   }
 }
 

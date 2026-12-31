@@ -32,7 +32,7 @@ requiredCaseNames:
   - the already redacted list opens, filters and folds
   - the image grid filters to the redacted ones
   - one image large
-  - the first suggestion while the agent still reads
+  - suggestions that arrive are counted and said
   - waiting for the agent can stop
   - a phone shows one step and the list behind a button
   - nothing to review
@@ -66,6 +66,9 @@ requiredMutationNames:
   - "the redacted text is not marked for readers"
   - "the tag makes a link of the text"
   - "a key is left in without asking"
+  - "suggestions arrive unsaid"
+  - "include none goes back to the right"
+  - "a key left in is not counted"
 mutations:
   - name: "an answer does not go on"
     file: src/ui/privacy-review.js
@@ -172,3 +175,18 @@ mutations:
     find: "else if (detail.asksFirst) setAsking(detail)"
     replace: "else if (false) setAsking(detail)"
     expectedDiagnostic: "a key asks before it is left in: after 1."
+  - name: "suggestions arrive unsaid"
+    file: src/ui/PrivacyReview.jsx
+    find: "if (suggested > heard) setSaid("
+    replace: "if (suggested < heard) setSaid("
+    expectedDiagnostic: "suggestions that arrive are counted and said: after 1. arrive"
+  - name: "include none goes back to the right"
+    file: src/ui/PrivacyReview.jsx
+    find: "<Button type=\"button\" variant=\"redact\" pressed={includesImages(data, value, false)} onClick={() => include(false)}>include none</Button>\n"
+    replace: ""
+    expectedDiagnostic: "the red answer must be on the left"
+  - name: "a key left in is not counted"
+    file: src/ui/privacy-review.js
+    find: "filter((detail) => detail.asksFirst && leftIn.has(detail.id))"
+    replace: "filter((detail) => !detail && leftIn.has(detail))"
+    expectedDiagnostic: "counts: a key left in must be counted"

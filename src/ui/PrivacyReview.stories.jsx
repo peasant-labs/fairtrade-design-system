@@ -7,7 +7,7 @@ import { RedactedImage, ReviewImageDialog, ReviewImageGrid } from './ReviewImage
 import { AgentReviewButton, AgentReviewDialog } from './AgentReview.jsx'
 import { PublishDialog } from './Publish.jsx'
 import { ReviewChoice, ReviewPane } from './privacy-review-values.js'
-import { ReviewLabel, alwaysQuestion, leaveInName } from './privacy-review-words.js'
+import { ReviewLabel, leaveInName } from './privacy-review-words.js'
 import { openStepById, reviewCounts, showPane, startReview } from './privacy-review.js'
 import { frame } from './story-frame.jsx'
 import { REVIEW_DATA, REVIEW_REDACTED, REVIEW_SESSION, REVIEW_TRANSCRIPT, longReview, reviewImages, withSuggestions } from '../mockups/inuse/privacy-review-fixture.js'
@@ -78,7 +78,7 @@ export const AlwaysQuestion = {
   play: async ({ canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body)
     await userEvent.click(within(canvasElement).getByRole('checkbox', { name: ReviewLabel.Always }))
-    await waitFor(() => expect(page.getByRole('dialog', { name: alwaysQuestion(REVIEW_DATA.steps[0].text) })).toBeVisible())
+    await waitFor(() => expect(page.getByRole('dialog', { name: ReviewLabel.AlwaysQuestion })).toBeVisible())
   },
 }
 export const AlwaysQuestionCommonWord = {
@@ -88,6 +88,18 @@ export const AlwaysQuestionCommonWord = {
     const page = within(canvasElement.ownerDocument.body)
     await userEvent.click(within(canvasElement).getByRole('checkbox', { name: ReviewLabel.Always }))
     await waitFor(() => expect(page.getByRole('button', { name: ReviewLabel.OnlyHere })).toBeVisible())
+  },
+}
+/* 60 characters with nowhere to break */
+const LONG_WORD = 'thyme_rosemary_lavender_marigold_nasturtium_borage_chamomile'
+export const AlwaysQuestionLongWord = {
+  name: 'redact in all future transcripts, a long word',
+  render: () => <Review data={{ ...REVIEW_DATA, steps: REVIEW_DATA.steps.map((step) => (step.id === 's1' ? { ...step, text: LONG_WORD } : step)) }} />,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    await userEvent.click(within(canvasElement).getByRole('checkbox', { name: ReviewLabel.Always }))
+    const dialog = await page.findByRole('dialog', { name: ReviewLabel.AlwaysQuestion })
+    await waitFor(() => expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth))
   },
 }
 export const RedactedInPlace = {
@@ -109,7 +121,7 @@ export const ManyImages = {
 }
 export const AlreadyRedacted = { name: 'already redacted', render: () => <Review start={{ pane: ReviewPane.Redacted.wire, leftIn: ['r3'] }} /> }
 export const AgentWaits = { name: 'waiting for the agent', render: () => <Review agent={{ waiting: true }} /> }
-export const AgentFirst = { name: 'the first suggestion is here', render: () => <Review data={withSuggestions(1)} agent={{ waiting: true, received: 1 }} /> }
+export const AgentFirst = { name: 'the first suggestion is here', render: () => <Review data={withSuggestions(1)} agent={{ waiting: true }} /> }
 export const AgentSuggested = {
   name: 'steps suggested by the agent',
   render: () => <Review data={withSuggestions()} start={{ answers: REVIEWED, images: { reviewed: everyImage, redacted: [] } }} />,
@@ -130,7 +142,7 @@ export const PhoneFinished = phoneStory('everything reviewed', { start: { answer
 export const PhoneAllSteps = {
   ...phoneStory('all steps', { start: { answers: { s1: redact, s2: leave } } }),
   play: async ({ canvasElement }) => {
-    await userEvent.click(await within(canvasElement).findByRole('button', { name: ReviewLabel.AllSteps }))
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: ReviewLabel.ShowAll }))
     await waitFor(() => expect(within(canvasElement).getByRole('button', { name: ReviewLabel.Continue })).toBeVisible())
   },
 }
@@ -197,7 +209,6 @@ function WholeFlow() {
   const counts = reviewCounts(data, value)
   const secrets = counts.remaining.find((entry) => entry.one === 'possible password')
   const total = REVIEW_REDACTED.reduce((sum, detail) => sum + detail.count, 0)
-  const keysLeftIn = REVIEW_REDACTED.some((detail) => detail.asksFirst && value.leftIn.includes(detail.id))
   const review = (next) => { if (next) setValue(next.value); setPopup(false) }
   const ask = () => { setPopup(false); setAsking(true) }
   return (
@@ -212,7 +223,7 @@ function WholeFlow() {
         open={popup} onClose={() => setPopup(false)} title={session.title} state={published ? 'done' : 'ready'} onRescan={fn()}
         review={{
           redacted: { count: total - counts.leftIn.count, one: 'detail', many: 'details' },
-          leftIn: { ...counts.leftIn, note: keysLeftIn ? 'including a key' : undefined },
+          leftIn: counts.leftIn,
           remaining: counts.remaining, started: counts.started, reviewed: counts.reviewed, blocked: secrets,
           agent: { brand: 'claude', waiting, onSelect: ask },
           onShowRedacted: () => review(showPane(value, ReviewPane.Redacted.wire)),

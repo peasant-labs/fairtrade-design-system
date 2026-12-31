@@ -1,16 +1,17 @@
 import { useState } from 'react'
+import { Users } from 'lucide-react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
-import { AutoPublishReport, AutoPublishSetting, AutoPublishWarning, TakeBackDialog } from './AutoPublish.jsx'
+import { AutoPublishReport, AutoPublishSetting, AutoPublishWarning, UnshareDialog } from './AutoPublish.jsx'
 import Button from './Button.jsx'
 import Checkbox from './Checkbox.jsx'
 import { Field } from './Input.jsx'
-import { TakeBack } from './privacy-review-values.js'
+import { UnshareChoice } from './privacy-review-values.js'
 import { ReviewLabel } from './privacy-review-words.js'
 import { frame } from './story-frame.jsx'
 import { REVIEW_SESSION } from '../mockups/inuse/privacy-review-fixture.js'
 
 /* in use/Automatic publishing: the rule in settings, the warning before it is turned on, and the
-   report on home with a way to take a session back. */
+   report on home with a way to unshare a session. */
 const meta = {
   title: 'in use/Automatic publishing',
   component: AutoPublishReport,
@@ -30,7 +31,7 @@ function Setting({ start = false }) {
     <>
       <AutoPublishSetting repository={repository} collectives={names} on={on} onTurnOff={() => setOn(false)}>
         <Field label="git remote">{({ id }) => <input id={id} className="input is-input" readOnly value={`github.com:${repository}`} />}</Field>
-        <div role="group" aria-label="publish to" style={{ display: 'grid', gap: 'var(--sp-2)' }}><span className="label">publish to</span>{collectives.map((collective) => <Checkbox key={collective.id} defaultChecked>{collective.name}, {collective.members} members</Checkbox>)}</div>
+        <div role="group" aria-label="publish to these collectives" style={{ display: 'grid', gap: 'var(--sp-2)' }}><span className="label">publish to these collectives</span>{collectives.map((collective) => <Checkbox key={collective.id} defaultChecked><span className="apb-collective"><Users aria-hidden="true" />{collective.name}, {collective.members} members</span></Checkbox>)}</div>
         <Button type="button" variant="primary" onClick={() => setAsking(true)}>save rule</Button>
       </AutoPublishSetting>
       <AutoPublishWarning open={asking} onClose={() => setAsking(false)} repository={repository} collectives={collectives} onTurnOn={() => { setAsking(false); setOn(true) }} />
@@ -59,20 +60,28 @@ export const WarningTyped = {
 function Report({ sessions: start }) {
   const [sessions, setSessions] = useState(start)
   const [dismissed, setDismissed] = useState(false)
-  const [taking, setTaking] = useState(null)
-  const mark = (id, taken) => setSessions((items) => items.map((item) => (item.id === id ? { ...item, taken } : item)))
+  const [unsharing, setUnsharing] = useState(null)
+  const mark = (id, unshared) => setSessions((items) => items.map((item) => (item.id === id ? { ...item, unshared } : item)))
   return (
     <>
-      <AutoPublishReport repository={repository} time={report.time} collectives={names} sessions={sessions} onLook={fn()} onTakeBack={setTaking} onUndo={(id) => mark(id, undefined)} settingsHref="#settings" dismissed={dismissed} onDismiss={setDismissed} />
-      <TakeBackDialog open={taking !== null} onClose={() => setTaking(null)} title={sessions.find((item) => item.id === taking)?.title ?? ''} collectives={names.length} readers={report.readers} since={report.time} onTakeBack={(how) => { mark(taking, how); setTaking(null) }} />
+      <AutoPublishReport repository={repository} time={report.time} collectives={names} sessions={sessions} onOpen={fn()} onUnshare={setUnsharing} onUndo={(id) => mark(id, undefined)} settingsHref="#settings" dismissed={dismissed} onDismiss={setDismissed} />
+      <UnshareDialog open={unsharing !== null} onClose={() => setUnsharing(null)} title={sessions.find((item) => item.id === unsharing)?.title ?? ''} collectives={names.length} staysPublic={false} subagents={report.subagents} readers={report.readers} since={report.time} onUnshare={(how) => { mark(unsharing, how); setUnsharing(null) }} />
     </>
   )
 }
 export const HomeReport = { name: 'home, a possible password went out', render: () => <Report sessions={report.sessions} /> }
 export const HomeReportCalm = { name: 'home, nothing of that kind went out', render: () => <Report sessions={report.sessions.filter((item) => !item.found && !item.checking)} /> }
-export const HomeReportTaken = { name: 'home, sessions taken back', render: () => <Report sessions={report.sessions.map((item, index) => ({ ...item, taken: [TakeBack.Remove.wire, TakeBack.Delete.wire][index] }))} /> }
-export const HomeReportDismissed = { name: 'home, dismissed', render: () => <AutoPublishReport repository={repository} time={report.time} collectives={names} sessions={report.sessions} onTakeBack={fn()} dismissed onDismiss={fn()} /> }
-export const TakingBack = {
-  name: 'taking one back',
-  render: () => <TakeBackDialog open onClose={fn()} title={report.sessions[0].title} collectives={names.length} readers={report.readers} since={report.time} onTakeBack={fn()} />,
+export const HomeReportUnshared = { name: 'home, sessions unshared and deleted', render: () => <Report sessions={report.sessions.map((item, index) => ({ ...item, unshared: [UnshareChoice.Unshare.wire, UnshareChoice.Delete.wire][index] }))} /> }
+export const HomeReportDismissed = { name: 'home, dismissed', render: () => <AutoPublishReport repository={repository} time={report.time} collectives={names} sessions={report.sessions} onUnshare={fn()} dismissed onDismiss={fn()} /> }
+const unshare = { open: true, onClose: fn(), title: report.sessions[0].title, collectives: names.length, subagents: report.subagents, readers: report.readers, since: report.time, onUnshare: fn() }
+export const Unsharing = { name: 'unsharing one', render: () => <UnshareDialog {...unshare} staysPublic={false} /> }
+export const UnsharingPublic = { name: 'unsharing one that stays public', render: () => <UnshareDialog {...unshare} staysPublic /> }
+export const Deleting = {
+  name: 'unsharing one, delete chosen',
+  render: () => <UnshareDialog {...unshare} staysPublic={false} />,
+  play: async ({ canvasElement }) => {
+    const [, remove] = await within(canvasElement.ownerDocument.body).findAllByRole('radio')
+    await userEvent.click(remove)
+    await waitFor(() => expect(remove).toBeChecked())
+  },
 }

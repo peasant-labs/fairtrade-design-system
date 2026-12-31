@@ -63,8 +63,9 @@ prompt: |-
 report:
   time: '14:02'
   readers: 20
+  subagents: 3
   sessions:
-    - {id: watering, title: Add a watering reminder, images: 9, found: {count: 1, one: possible password, many: possible passwords}}
-    - {id: harvest, title: Print the harvest list, images: 31}
-    - {id: shed, title: Rename the tool shed page, images: 0}
-    - {id: calendar, title: Try a darker calendar, images: 12, checking: true}
+    - {id: watering, title: Add a watering reminder, staysPublic: false, images: 9, found: {count: 1, one: possible password, many: possible passwords}}
+    - {id: harvest, title: Print the harvest list, staysPublic: false, images: 31}
+    - {id: shed, title: Rename the tool shed page, staysPublic: false, images: 0}
+    - {id: calendar, title: Try a darker calendar, staysPublic: false, images: 12, checking: true}

@@ -1,24 +1,26 @@
 # The step-by-step privacy review, driven the way a person drives it: `do` is what they press, tick
 # or type a key for, and `see` is what the review then says. The data is the invented session of
 # privacy-review-data.yaml. `u` is undo; every kind of choice is made twice and undone twice.
+# In every pair of answers the red one is on the left.
 #   press  a button by its accessible name (in the open dialog when there is one)
 #   tick   a checkbox by its accessible name
+#   arrive the host hands over more to review
 #   key    a key, with focus in the list of steps (or `in: grid`, the image grid)
 # In `see`: title, open (the open step's words, null when none), done (the progress in words),
 # results (finished step to its result), said (the announcement), pressed (every pressed button of
 # the review's two answers), focus (step, continue or back), always (the open step's
 # box for all future transcripts), dialog (its title, null when closed),
 # has / absent (words on the page).
-start: &start {title: step 1 of 6, open: rain-barrel-73, done: 0 of 6 done, results: {}}
+start: &start {title: 1 of 6 to review, open: rain-barrel-73, done: 0 of 6 done, results: {}}
 cases:
   - name: redact goes on to the next step
     do:
-      - {press: redact, see: {title: step 2 of 6, open: clover, done: 1 of 6 done, results: {rain-barrel-73: redacted}, said: 'redacted. step 2 of 6, clover', focus: step}}
+      - {press: redact, see: {title: 2 of 6 to review, open: clover, done: 1 of 6 done, results: {rain-barrel-73: redacted}, said: 'redacted. 2 of 6 to review, clover', focus: step}}
   - name: the chosen answer again takes it back and stays
     do:
       - {press: redact}
       - {press: back, see: {open: rain-barrel-73, pressed: [redact]}}
-      - {press: redact, see: {title: step 1 of 6, open: rain-barrel-73, done: 0 of 6 done, results: {}, pressed: [], said: 'undone. step 1 of 6, rain-barrel-73', focus: step}}
+      - {press: redact, see: {title: 1 of 6 to review, open: rain-barrel-73, done: 0 of 6 done, results: {}, pressed: [], said: 'undone. 1 of 6 to review, rain-barrel-73', focus: step}}
   - name: the other answer replaces the first
     do:
       - {press: redact}
@@ -28,9 +30,9 @@ cases:
     do:
       - {press: redact}
       - {press: redact, see: {results: {rain-barrel-73: redacted, clover: redacted}}}
-      - {key: u, see: {title: step 2 of 6, open: clover, results: {rain-barrel-73: redacted}}}
+      - {key: u, see: {title: 2 of 6 to review, open: clover, results: {rain-barrel-73: redacted}}}
       - {key: u, see: *start}
-      - {key: u, see: {title: step 1 of 6, open: rain-barrel-73, done: 0 of 6 done, results: {}, said: nothing to undo}}
+      - {key: u, see: {title: 1 of 6 to review, open: rain-barrel-73, done: 0 of 6 done, results: {}, said: nothing to undo}}
   - name: undo twice after leave in
     do:
       - {press: leave in}
@@ -39,7 +41,7 @@ cases:
       - {key: u, see: *start}
   - name: undo twice after redact all
     do:
-      - {press: 'redact all, possible passwords', see: {title: step 3 of 6, open: 78 images from tools, results: {rain-barrel-73: redacted, clover: redacted}, said: '2 redacted. step 3 of 6, 78 images from tools', pressed: [redact all]}}
+      - {press: 'redact all, possible passwords', see: {title: 3 of 6 to review, open: 78 images from tools, results: {rain-barrel-73: redacted, clover: redacted}, said: '2 redacted. 3 of 6 to review, 78 images from tools', pressed: [redact all]}}
       - {press: 'redact all, email addresses', see: {results: {rain-barrel-73: redacted, clover: redacted, ilse (at) mossgate.example: redacted, teo (at) farrow.example: redacted}}}
       - {key: u, see: {results: {rain-barrel-73: redacted, clover: redacted}}}
       - {key: u, see: *start}
@@ -53,11 +55,11 @@ cases:
     do:
       - {press: leave in}
       - {press: 'redact all, possible passwords', see: {results: {rain-barrel-73: redacted, clover: redacted}}}
-      - {press: 'redact all, possible passwords', see: {open: clover, results: {rain-barrel-73: left in}, said: 'undone. step 2 of 6, clover'}}
+      - {press: 'redact all, possible passwords', see: {open: clover, results: {rain-barrel-73: left in}, said: 'undone. 2 of 6 to review, clover'}}
   - name: undo twice after include all
     start: {openId: img}
     do:
-      - {press: include all, see: {open: ilse (at) mossgate.example, results: {images: all 78 included}, said: 'all 78 included. step 4 of 6, ilse (at) mossgate.example', focus: step}}
+      - {press: include all, see: {open: ilse (at) mossgate.example, results: {images: all 78 included}, said: 'all 78 included. 4 of 6 to review, ilse (at) mossgate.example', focus: step}}
       - {press: images all 78 included}
       - {press: include none, see: {results: {images: none included}}}
       - {key: u, see: {open: 78 images from tools, pressed: [include all]}}
@@ -99,8 +101,8 @@ cases:
       - {key: u, see: {has: [312 details were already redacted., instances found], absent: [will be published]}}
   - name: undo twice after redacting in all future transcripts
     do:
-      - {tick: redact in all future transcripts, see: {dialog: 'redact “rain-barrel-73” in all future transcripts?', done: 0 of 6 done}}
-      - {press: redact in all, see: {dialog: null, open: clover, results: {rain-barrel-73: redacted from now on}, said: 'redacted from now on. step 2 of 6, clover', has: ['this is a common word. redacting it covers all 41 places, like “sow the clover first”.']}}
+      - {tick: redact in all future transcripts, see: {dialog: redact in all future transcripts?, done: 0 of 6 done}}
+      - {press: redact in all, see: {dialog: null, open: clover, results: {rain-barrel-73: redacted from now on}, said: 'redacted from now on. 2 of 6 to review, clover', has: ['this is a common word. redacting it covers all 41 places, like “sow the clover first”.']}}
       - {tick: redact in all future transcripts, see: {has: ['this is a common word. it is in this transcript 41 times, like “sow the clover first”.']}}
       - {press: redact in all, see: {results: {rain-barrel-73: redacted from now on, clover: redacted from now on}}}
       - {key: u, see: {results: {rain-barrel-73: redacted from now on}}}
@@ -115,8 +117,8 @@ cases:
       - {key: u, see: {open: clover, results: {}}}
   - name: closing the question changes nothing
     do:
-      - {tick: redact in all future transcripts}
-      - {press: cancel, see: {title: step 1 of 6, open: rain-barrel-73, done: 0 of 6 done, results: {}, dialog: null}}
+      - {tick: redact in all future transcripts, see: {has: ['peasant will redact “rain-barrel-73” in everything you publish from now on, in every project.']}}
+      - {press: cancel, see: {title: 1 of 6 to review, open: rain-barrel-73, done: 0 of 6 done, results: {}, dialog: null}}
   - name: unticking keeps it redacted here
     start: {openId: s1, answers: {s1: {choice: redact, always: true}}}
     do:
@@ -129,11 +131,11 @@ cases:
   - name: undo on a finished line opens it again
     do:
       - {press: redact}
-      - {press: 'undo, rain-barrel-73', see: {title: step 1 of 6, open: rain-barrel-73, done: 0 of 6 done, results: {}, said: 'undone. step 1 of 6, rain-barrel-73', focus: step}}
+      - {press: 'undo, rain-barrel-73', see: {title: 1 of 6 to review, open: rain-barrel-73, done: 0 of 6 done, results: {}, said: 'undone. 1 of 6 to review, rain-barrel-73', focus: step}}
   - name: skip leaves it undecided and comes round again
     start: {openId: l1}
     do:
-      - {press: skip, see: {title: step 1 of 6, open: rain-barrel-73, done: 0 of 6 done, focus: step}}
+      - {press: skip, see: {title: 1 of 6 to review, open: rain-barrel-73, done: 0 of 6 done, focus: step}}
   - name: up and down move without deciding
     do:
       - {key: ArrowDown, see: {open: clover, done: 0 of 6 done, focus: step}}
@@ -160,11 +162,11 @@ cases:
   - name: images a new scan adds are to review
     start: {answers: {s1: {choice: redact}, s2: {choice: leave-in}, m1: {choice: redact}, m2: {choice: redact}, l1: {choice: leave-in}}, images: all but the last}
     do: []
-    see: {title: step 3 of 6, open: 78 images from tools, done: 5 of 6 done, pressed: [redact all]}
+    see: {title: 3 of 6 to review, open: 78 images from tools, done: 5 of 6 done, pressed: [redact all]}
   - name: a suggestion reopens a finished review
     data: suggested
     start: {answers: {s1: {choice: redact}, s2: {choice: leave-in}, m1: {choice: redact}, m2: {choice: redact}, l1: {choice: leave-in}}, images: every}
-    see: {title: step 7 of 9, open: Ilse Tamarin, done: 6 of 9 done, has: ['a person’s full name, in user #2 and 5 other places.', suggested by your agent]}
+    see: {title: 7 of 9 to review, open: Ilse Tamarin, done: 6 of 9 done, has: ['a person’s full name, in user #2 and 5 other places.', suggested by your agent]}
     do: []
   - name: a suggested image and the images are one decision
     data: suggested
@@ -201,15 +203,15 @@ cases:
       - {key: ArrowLeft, in: page, see: {dialog: image 78 of 78, pressed: [redact]}}
       - {press: include, see: {pressed: [include]}}
       - {press: close, see: {dialog: null, has: [all 78 included.]}}
-  - name: the first suggestion while the agent still reads
-    data: first suggestion
-    agent: {waiting: true, received: 1}
-    see: {open: rain-barrel-73, has: [1 suggestion so far. your agent is still reading.]}
+  - name: suggestions that arrive are counted and said
+    agent: {waiting: true}
+    see: {title: 1 of 6 to review, said: '', has: [your agent is still reading. its suggestions will be added here.], absent: [suggested by your agent]}
     do:
-      - {press: show it, see: {open: Ilse Tamarin, focus: step}}
+      - {arrive: first suggestion, see: {title: 1 of 7 to review, open: rain-barrel-73, said: your agent added 1 suggestion. 7 to review, has: [suggested by your agent, your agent is still reading. its suggestions will be added here.]}}
+      - {arrive: suggested, see: {title: 1 of 9 to review, said: your agent added 2 suggestions. 9 to review}}
   - name: waiting for the agent can stop
     agent: {waiting: true}
-    see: {has: [waiting for your agent’s suggestions.]}
+    see: {has: [your agent is still reading. its suggestions will be added here.]}
     do:
       - {press: stop waiting, calls: [stopWaiting]}
       - {press: use your agent to review, calls: [stopWaiting, ask]}
@@ -217,7 +219,7 @@ cases:
     phone: true
     see: {open: rain-barrel-73, absent: [continue to publish, redact all]}
     do:
-      - {press: all steps, see: {open: null, has: [continue to publish, redact all]}}
+      - {press: show all, see: {open: null, has: [continue to publish, redact all]}}
       - {press: 4 ilse (at) mossgate.example, see: {open: ilse (at) mossgate.example, absent: [continue to publish]}}
   - name: nothing to review
     data: nothing
