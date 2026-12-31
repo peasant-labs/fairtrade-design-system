@@ -1,7 +1,7 @@
 # The publish popup with a privacy review: what each state says, which buttons it has, and what they
 # call. The stories (src/ui/PublishReview.stories.jsx) draw the same rows.
 title: Fix the frost dates in the planting calendar
-notice: https://online.example/privacy
+notice: https://village.example/privacy
 agent: {brand: claude}
 collectives:
   - {id: tools, name: Allotment Tools, members: 14, note: linked to mossgate/seed-planner, checked: true}
