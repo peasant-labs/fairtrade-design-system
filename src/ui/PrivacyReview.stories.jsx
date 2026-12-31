@@ -103,6 +103,8 @@ export const PointedAt = {
   render: () => <Review />,
   play: async ({ canvasElement }) => {
     await waitFor(() => expect(canvasElement.querySelector('.prv-mark-open')).not.toBeNull(), { timeout: 5000 })
+    /* a phone draws no line */
+    if (canvasElement.querySelector('.is-phone')) return
     await userEvent.hover(canvasElement.querySelector('.prv-card'))
     await waitFor(() => expect(canvasElement.querySelector('.prv-leader > polyline')).not.toBeNull())
   },
@@ -190,6 +192,7 @@ export const FilesLong = {
     await userEvent.click(card.querySelector('[aria-expanded]'))
     await waitFor(() => expect(card).toHaveTextContent(long.at(-1)))
     await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth)
+    if (canvasElement.querySelector('.is-phone')) return
     /* without the files' text the line goes to where they were loaded */
     await waitFor(() => expect(canvasElement.querySelector('.prv-leader > polyline')?.getAttribute('points').split(' ')).toHaveLength(4))
   },
