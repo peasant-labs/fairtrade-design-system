@@ -141,7 +141,7 @@ export { FilesLeftOut } from './ReviewFiles.jsx'
 export { default as RedactedList } from './RedactedList.jsx'
 export { AgentReviewButton, AgentReviewDialog } from './AgentReview.jsx'
 export { startReview as startPrivacyReview, reviewCounts as privacyReviewCounts, showPane as showReviewPane, openStepById as openReviewStep } from './privacy-review.js'
-export { ReviewChoice, ReviewPane, UnshareChoice } from './privacy-review-values.js'
+export { AutoPublishLeftOut, ReviewChoice, ReviewPane, UnshareChoice } from './privacy-review-values.js'
 export { AutoPublishSetting, AutoPublishWarning, AutoPublishReport, UnshareDialog } from './AutoPublish.jsx'
 /** @typedef {import('./privacy-review.js').ReviewData} ReviewData */
 /** @typedef {import('./privacy-review.js').ReviewGroup} ReviewGroup */

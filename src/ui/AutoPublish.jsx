@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { AlertTriangle, CircleCheck, Loader, Repeat, RotateCcw, Users, X } from 'lucide-react'
 import Button from './Button.jsx'
 import { Radio } from './Checkbox.jsx'
+import CopyIconButton from './CopyIconButton.jsx'
 import Dialog from './Dialog.jsx'
 import { UnshareChoice } from './privacy-review-values.js'
 import { ReviewLabel, counted, joinWords, plural } from './privacy-review-words.js'
@@ -23,28 +24,39 @@ const readersAfter = (staysPublic) => (staysPublic === undefined ? null : staysP
 
 /**
  * AutoPublishSetting: the settings card for one repository's rule. Off, it says what turning it on
- * does and holds the host's form; on, it says where sessions go and turns it off.
+ * does and holds the host's form; on, it says where sessions go and turns it off. A saved rule that
+ * the person's own hook keeps from running says so, with the lines to add.
  *
  * @param {object} props
  * @param {string} [props.repository] - in its own case ("mossgate/seed-planner"); needed when it is on.
  * @param {ReadonlyArray<string>} [props.collectives] - the names of the collectives it publishes to.
  * @param {boolean} [props.on=false] - the rule is active and its hook runs. A paused rule, or one whose hook is missing or blocked by the person's own, is not on.
+ * @param {string} [props.since] - on: when it was turned on, in words. The card then says what happens with older sessions.
+ * @param {{ lines: string, hook?: string }} [props.ownHook] - the rule is saved, but the repository's own hook is in the way: the exact lines to add to it, and which hook ('pre-push').
  * @param {() => void} [props.onTurnOff]
  * @param {import('react').ReactNode} [props.children] - the host's form, shown while it is off.
  */
-export function AutoPublishSetting({ repository, collectives = [], on = false, onTurnOff, children }) {
+export function AutoPublishSetting({ repository, collectives = [], on = false, since, ownHook, onTurnOff, children }) {
   const titleId = useId()
+  const saved = on || !!ownHook
   return (
     <section className="apb-card" aria-labelledby={titleId}>
-      <h3 className="apb-title" id={titleId}>{on ? 'automatic publishing' : 'enable automatic publishing'}</h3>
-      {on ? (
+      <h3 className="apb-title" id={titleId}>{saved ? 'automatic publishing' : 'enable automatic publishing'}</h3>
+      {saved ? (
         <div className="apb-rule">
-          <Repeat aria-hidden="true" />
+          {ownHook ? <AlertTriangle aria-hidden="true" /> : <Repeat aria-hidden="true" />}
           <span className="apb-main">
             <span className="apb-name">{repository}</span>
-            <span className="apb-label">{collectives.length ? <>publishes to <span className="apb-as-is">{theCollectives(collectives)}</span> on git push</> : 'publishes on git push, only you can read them'}</span>
+            <span className="apb-label">{ownHook ? 'saved, not running yet' : collectives.length ? <>publishes to <span className="apb-as-is">{theCollectives(collectives)}</span> on git push</> : 'publishes on git push, only you can read them'}</span>
           </span>
           {onTurnOff && <Button type="button" size="sm" aria-label={`turn off automatic publishing for ${repository}`} onClick={onTurnOff}>turn off</Button>}
+          {ownHook && (
+            <div className="apb-rule-more">
+              <p className="apb-text">this repository has its own {ownHook.hook ?? 'pre-push'} hook. nothing is published automatically until you add these lines to it:</p>
+              <div className="apb-lines"><pre>{ownHook.lines}</pre><CopyIconButton value={ownHook.lines} label="copy the lines" /></div>
+            </div>
+          )}
+          {!ownHook && since && <p className="apb-text apb-rule-more">only sessions you started after <span className="apb-as-is">{since}</span> are published automatically. publish an older one once, and every git push after that updates it.</p>}
         </div>
       ) : (
         <>

@@ -40,6 +40,54 @@ cases:
     absent: [enable automatic publishing]
     do:
       - {press: turn off automatic publishing for mossgate/seed-planner, calls: [[onTurnOff]]}
+  - name: settings say what happens with older sessions
+    part: AutoPublishSetting
+    props: {repository: mossgate/seed-planner, collectives: *both, on: true, since: 12 December}
+    say: ['only sessions you started after 12 December are published automatically. publish an older one once, and every git push after that updates it.']
+    absent: [saved]
+    do: []
+  - name: settings give the lines for a hook of the person's own
+    part: AutoPublishSetting
+    props: {repository: mossgate/seed-planner, collectives: *both, on: true, since: 12 December, ownHook: {lines: "# a <note>\nexample-publish --on pre-push"}}
+    say: ['saved, not running yet', 'this repository has its own pre-push hook. nothing is published automatically until you add these lines to it:', '# a <note> example-publish --on pre-push']
+    absent: [enable automatic publishing, publishes to, only sessions you started]
+    do:
+      - {press: copy the lines, calls: [[clipboard, "# a <note>\nexample-publish --on pre-push"]]}
+      - {press: turn off automatic publishing for mossgate/seed-planner, calls: [[clipboard, "# a <note>\nexample-publish --on pre-push"], [onTurnOff]]}
+  - name: the popup says a session started before
+    part: PublishDialog
+    props: {open: true, title: Fix the frost dates, state: ready, scan: {matches: []}, autoPublish: {checked: false, leftOut: started-earlier, since: 12 December, settingsHref: '#settings'}}
+    say: ['it’s on for this repository since 12 December, and this session started before that. publish it here once, and every git push after that updates it.', change it in settings]
+    absent: [every time you git push]
+    noSwitch: true
+    do: []
+  - name: the popup without a day still says it is on
+    part: PublishDialog
+    props: {open: true, title: Fix the frost dates, state: ready, scan: {matches: []}, autoPublish: {checked: false, leftOut: started-earlier}}
+    say: ['it’s on for this repository, but this session started before you turned it on.']
+    absent: [since, change it in settings]
+    noSwitch: true
+    do: []
+  - name: the popup says the folder is not known
+    part: PublishDialog
+    props: {open: true, title: Fix the frost dates, state: ready, scan: {matches: []}, autoPublish: {checked: false, leftOut: folder-unknown}}
+    say: ['peasant doesn’t know which folder this session ran in, so it’s never published automatically. you can still publish it here.']
+    absent: [it’s on for this repository]
+    noSwitch: true
+    do: []
+  - name: a reason the popup does not know leaves the switch
+    part: PublishDialog
+    props: {open: true, title: Fix the frost dates, state: ready, scan: {matches: []}, autoPublish: {checked: false, leftOut: something-new}}
+    say: [every time you git push]
+    absent: [it’s on for this repository]
+    noSwitch: false
+    do: []
+  - name: the popup says a hook of the person's own is in the way
+    part: PublishDialog
+    props: {open: true, title: Fix the frost dates, state: done, done: {url: 'https://village.example/t/1', collectives: [Mossgate Garden], ownHook: {settingsHref: '#settings'}}}
+    say: [published, 'automatic publishing isn’t running yet. the rule is saved, but this repository has its own pre-push hook. nothing is published automatically until you add peasant’s lines to it.', see the lines in settings]
+    absent: [What went wrong, stopped]
+    do: []
   - name: the warning names what it can miss and who reads
     part: AutoPublishWarning
     props: {open: true, repository: mossgate/seed-planner, collectives: [{name: Allotment Tools, members: 14}, {name: Mossgate Garden, members: 1}]}

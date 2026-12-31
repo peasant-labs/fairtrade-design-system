@@ -77,6 +77,11 @@
       "stories": [
         "SettingOff",
         "SettingOn",
+        "SettingSince",
+        "SettingOwnHook",
+        "PopupEarlier",
+        "PopupFolderUnknown",
+        "PopupOwnHook",
         "Warning",
         "WarningTyped",
         "HomeReport",

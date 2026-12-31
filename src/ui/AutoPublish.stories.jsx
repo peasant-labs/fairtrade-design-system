@@ -5,7 +5,8 @@ import { AutoPublishReport, AutoPublishSetting, AutoPublishWarning, UnshareDialo
 import Button from './Button.jsx'
 import Checkbox from './Checkbox.jsx'
 import { Field } from './Input.jsx'
-import { UnshareChoice } from './privacy-review-values.js'
+import { PublishDialog } from './Publish.jsx'
+import { AutoPublishLeftOut, UnshareChoice } from './privacy-review-values.js'
 import { ReviewLabel } from './privacy-review-words.js'
 import { frame } from './story-frame.jsx'
 import { REVIEW_SESSION } from '../mockups/inuse/privacy-review-fixture.js'
@@ -21,7 +22,7 @@ const meta = {
 }
 export default meta
 
-const { session: { repository }, collectives, report } = REVIEW_SESSION
+const { session: { repository, title }, collectives, report, automatic } = REVIEW_SESSION
 const names = collectives.map((collective) => collective.name)
 
 function Setting({ start = false }) {
@@ -40,6 +41,24 @@ function Setting({ start = false }) {
 }
 export const SettingOff = { name: 'settings, before it is on', render: () => <Setting /> }
 export const SettingOn = { name: 'settings, on', render: () => <Setting start /> }
+/* with the day it was turned on, the card says what happens with older sessions */
+export const SettingSince = { name: 'settings, on, with older sessions', render: () => <AutoPublishSetting repository={repository} collectives={names} on since={automatic.since} onTurnOff={fn()} /> }
+export const SettingOwnHook = { name: 'settings, a hook of your own is in the way', render: () => <AutoPublishSetting repository={repository} collectives={names} ownHook={{ lines: automatic.lines }} onTurnOff={fn()} /> }
+
+/* the publish popup, where automatic publishing is on but doesn't cover this session */
+function Popup({ state = 'ready', ...rest }) {
+  return (
+    <PublishDialog
+      open onClose={fn()} title={title} state={state} onRescan={fn()} onPublish={fn()}
+      review={{ redacted: { count: 312, one: 'detail', many: 'details' }, remaining: [], started: true, reviewed: { redacted: 3, leftIn: 2, images: { included: 71 } }, onShowRedacted: fn(), onChange: fn() }}
+      collectives={collectives} onToggleCollective={fn()} noticeHref="#privacy" {...rest}
+    />
+  )
+}
+const leftOut = (reason, rest) => ({ checked: false, onChange: fn(), leftOut: reason.wire, ...rest })
+export const PopupEarlier = { name: 'popup, this session started before', render: () => <Popup autoPublish={leftOut(AutoPublishLeftOut.Earlier, { since: automatic.since, settingsHref: '#settings' })} /> }
+export const PopupFolderUnknown = { name: 'popup, the session’s folder isn’t known', render: () => <Popup autoPublish={leftOut(AutoPublishLeftOut.FolderUnknown)} /> }
+export const PopupOwnHook = { name: 'popup, published, a hook of your own is in the way', render: () => <Popup state="done" done={{ url: 'https://village.example/t/frost-dates', collectives: names, ownHook: { settingsHref: '#settings' } }} /> }
 export const Warning = {
   name: 'the warning',
   render: () => <AutoPublishWarning open onClose={fn()} repository={repository} collectives={collectives} onTurnOn={fn()} />,

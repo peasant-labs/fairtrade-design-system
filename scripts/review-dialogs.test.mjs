@@ -12,7 +12,7 @@ const { fixture } = loadFixturePair(FIXTURE, MANIFEST)
 const report = createReport('review dialogs')
 const CALLBACKS = ['onTurnOff', 'onTurnOn', 'onClose', 'onOpen', 'onUnshare', 'onUndo', 'onDismiss', 'onCopied', 'onCarryOn']
 for (const row of fixture.cases) {
-  assertFields(row, ['name', 'part', 'props', 'say', 'absent', 'do'], `review dialogs case ${row.name}`, ['icon', 'clipboard', 'bold', 'icons'])
+  assertFields(row, ['name', 'part', 'props', 'say', 'absent', 'do'], `review dialogs case ${row.name}`, ['icon', 'clipboard', 'bold', 'icons', 'noSwitch'])
   for (const action of row.do) assertFields(action, [], `review dialogs case ${row.name} action`, ['press', 'type', 'pick', 'calls', 'tone', 'disabled', 'missing', 'say'])
 }
 const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim()
@@ -31,6 +31,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     if (row.bold) report.check(text(scope().querySelector('b')) === row.bold, `${row.name}: ${row.bold} must be bold`)
     for (const line of row.absent) report.check(!text(scope()).includes(line), `${row.name}: it must not say ${JSON.stringify(line)}`)
     if (row.icons !== undefined) report.check(scope().querySelectorAll('dd > .lucide-users[aria-hidden="true"]').length === row.icons, `${row.name}: ${row.icons} collective icons must stand before the names`)
+    if (row.noSwitch !== undefined) report.check(!scope().querySelector('[role="switch"]') === row.noSwitch, `${row.name}: the switch must ${row.noSwitch ? 'not ' : ''}be there`)
     if (row.icon) report.check(scope().querySelector('.apb-report-icon')?.classList.contains(row.icon), `${row.name}: the report must lead with ${row.icon}`)
     for (const [index, action] of row.do.entries()) {
       const at = `after ${index + 1}. ${action.press ?? action.pick ?? `typing ${action.type}`}`

@@ -116,6 +116,12 @@ turns:
   - {index: 8, role: assistant, label: 2d, content: There is a new test with one garden in the valley and one on the hill above it.}
   - {index: 9, role: user, label: '3', content: 'Thank you, and sorry I was away. My brother lost his job on Monday. The other wrong date was reported by teo (at) farrow.example'}
   - {index: 10, role: assistant, label: 3a, content: That garden is right now too. These are the calendars at three screen sizes., tool: {id: tool-browser-3, name: Browser, preview: take pictures at three sizes, output: 24 pictures}}
+# automatic publishing: since when it is on, and invented lines for a hook of the person's own
+automatic:
+  since: 12 December
+  lines: |-
+    # publish new sessions with peasant
+    example-publish --on pre-push || true
 prompt: |-
   Read this session with me before I publish it. Look for names, places, faces and private talk, and send your suggestions back to my review. Don’t publish anything.
 report:

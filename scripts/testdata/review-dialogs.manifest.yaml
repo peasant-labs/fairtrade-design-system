@@ -4,6 +4,13 @@ requiredCaseNames:
   - the agent dialog waits
   - settings say what turning it on does
   - settings say where it goes once it is on
+  - settings say what happens with older sessions
+  - settings give the lines for a hook of the person's own
+  - the popup says a session started before
+  - the popup without a day still says it is on
+  - the popup says the folder is not known
+  - a reason the popup does not know leaves the switch
+  - the popup says a hook of the person's own is in the way
   - the warning names what it can miss and who reads
   - the warning with no collective
   - the report names a possible password that went out
@@ -32,6 +39,9 @@ requiredMutationNames:
   - "the subagent transcripts are not said"
   - "the warning promises every session"
   - "what stays out is not said"
+  - "a session that started before gets the switch"
+  - "a hook in the way is not said"
+  - "a blocked rule reads as running"
 mutations:
   - name: "the prompt is not copied as it is"
     file: src/ui/AgentReview.jsx
@@ -108,3 +118,18 @@ mutations:
     find: "<div><dt>what isn’t sent</dt><dd>sessions you started earlier, unless you already published them. sessions whose folder peasant doesn’t know.</dd></div>"
     replace: ""
     expectedDiagnostic: "the warning names what it can miss and who reads: when it opens"
+  - name: "a session that started before gets the switch"
+    file: src/ui/Publish.jsx
+    find: "const leftOut = LEFT_OUT[autoPublish?.leftOut]"
+    replace: "const leftOut = LEFT_OUT[autoPublish?.nothing]"
+    expectedDiagnostic: "the popup says a session started before: when it opens"
+  - name: "a hook in the way is not said"
+    file: src/ui/Publish.jsx
+    find: "{done.ownHook && ("
+    replace: "{false && ("
+    expectedDiagnostic: "the popup says a hook of the person's own is in the way: when it opens"
+  - name: "a blocked rule reads as running"
+    file: src/ui/AutoPublish.jsx
+    find: "{ownHook ? 'saved, not running yet' : collectives"
+    replace: "{collectives"
+    expectedDiagnostic: "settings give the lines for a hook of the person's own: when it opens"

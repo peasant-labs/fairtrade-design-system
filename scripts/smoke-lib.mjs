@@ -276,6 +276,7 @@ const expectedExports = [
   'AppSidebar',
   'AppSidebarLayout',
   'ApprovalBar',
+  'AutoPublishLeftOut',
   'AutoPublishReport',
   'AutoPublishSetting',
   'AutoPublishWarning',

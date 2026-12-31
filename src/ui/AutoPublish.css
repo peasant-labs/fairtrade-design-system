@@ -30,6 +30,11 @@
 .apb-rule { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding-block-start: var(--sp-3); border-block-start: var(--bd); }
 .apb-rule > .lucide { flex: none; inline-size: var(--ic-md); block-size: var(--ic-md); color: var(--ink-3); }
 
+.apb-rule-more { flex: 1 0 100%; display: flex; flex-direction: column; gap: var(--sp-2); min-inline-size: 0; }
+p.apb-rule-more { display: block; color: var(--ink-2); }
+.apb-lines { display: flex; align-items: flex-start; gap: var(--sp-2); padding: var(--sp-3); border: var(--bd); background: var(--surface-2); }
+.apb-lines > pre { flex: 1 1 auto; min-inline-size: 0; margin: 0; padding: 0; border: 0; background: none; font-family: var(--font-mono); font-size: var(--fs-label); line-height: var(--lh-mono); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+
 /* the warning */
 .apb-dialog .dlg-body { gap: var(--sp-5); }
 .dlg-overlay > .dialog.apb-warning { border: var(--stroke-emphasis) solid var(--clay); }
