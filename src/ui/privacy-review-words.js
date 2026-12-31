@@ -17,6 +17,7 @@ export const ReviewLabel = Object.freeze({
   Continue: 'continue to publish',
   KeyQuestion: 'leave this key in?',
   OnlyHere: 'redact it only here',
+  TurnOn: 'turn on',
 })
 /** @param {string} text */
 export const alwaysQuestion = (text) => `redact “${text}” in all future transcripts?`

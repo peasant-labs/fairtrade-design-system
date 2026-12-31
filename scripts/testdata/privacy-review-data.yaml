@@ -60,3 +60,11 @@ turns:
   - {index: 10, role: assistant, label: 3a, content: That garden is right now too. These are the calendars at three screen sizes., tool: {id: tool-browser-3, name: Browser, preview: take pictures at three sizes, output: 24 pictures}}
 prompt: |-
   Read this session with me before I publish it. Look for names, places, faces and private talk, and send your suggestions back to my review. Don’t publish anything.
+report:
+  time: '14:02'
+  readers: 20
+  sessions:
+    - {id: watering, title: Add a watering reminder, images: 9, found: {count: 1, one: possible password, many: possible passwords}}
+    - {id: harvest, title: Print the harvest list, images: 31}
+    - {id: shed, title: Rename the tool shed page, images: 0}
+    - {id: calendar, title: Try a darker calendar, images: 12, checking: true}

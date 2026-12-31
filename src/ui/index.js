@@ -140,7 +140,8 @@ export { RedactedImage, ReviewImageGrid, ReviewImageDialog } from './ReviewImage
 export { default as RedactedList } from './RedactedList.jsx'
 export { AgentReviewButton, AgentReviewDialog } from './AgentReview.jsx'
 export { startReview as startPrivacyReview, reviewCounts as privacyReviewCounts, showPane as showReviewPane, openStepById as openReviewStep } from './privacy-review.js'
-export { ReviewChoice, ReviewPane } from './privacy-review-values.js'
+export { ReviewChoice, ReviewPane, TakeBack } from './privacy-review-values.js'
+export { AutoPublishSetting, AutoPublishWarning, AutoPublishReport, TakeBackDialog } from './AutoPublish.jsx'
 /** @typedef {import('./privacy-review.js').ReviewData} ReviewData */
 /** @typedef {import('./privacy-review.js').ReviewGroup} ReviewGroup */
 /** @typedef {import('./privacy-review.js').ReviewStep} ReviewStep */
@@ -149,6 +150,8 @@ export { ReviewChoice, ReviewPane } from './privacy-review-values.js'
 /** @typedef {import('./privacy-review.js').RedactedCategory} RedactedCategory */
 /** @typedef {import('./privacy-review.js').PrivacyReviewValue} PrivacyReviewValue */
 /** @typedef {import('./PrivacyReview.jsx').ReviewAgent} ReviewAgent */
+/** @typedef {import('./AutoPublish.jsx').AutoPublishedSession} AutoPublishedSession */
+/** @typedef {import('./AutoPublish.jsx').AutoPublishCollective} AutoPublishCollective */
 export { SettingRow, SettingGroup, SettingStatus, SETTING_ROW_STATES } from './Settings.jsx'
 export { SettingsNav, SettingsLayout } from './SettingsNav.jsx'
 /** @typedef {import('./SettingsNav.jsx').SettingsNavSection} SettingsNavSection */

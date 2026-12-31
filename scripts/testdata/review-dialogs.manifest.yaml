@@ -2,9 +2,27 @@ requiredCaseNames:
   - the agent dialog copies the host's prompt as it is
   - the agent dialog says when it cannot copy
   - the agent dialog waits
+  - settings say what turning it on does
+  - settings say where it goes once it is on
+  - the warning names what it can miss and who reads
+  - the warning with no collective
+  - the report names a possible password that went out
+  - the report stays calm when nothing of that kind went out
+  - a session taken back says so
+  - a dismissed report can come back
+  - taking back removes it unless deleting is chosen
+  - a session in no collective can only be deleted
+  - more than two collectives are counted
 requiredMutationNames:
   - "the prompt is not copied as it is"
   - "a failed copy is not said"
+  - "another name turns it on"
+  - "the button does not wait for the name"
+  - "the report leads calmly over a possible password"
+  - "a session still being checked reads as checked"
+  - "a deleted session offers undo"
+  - "deleting is chosen from the start"
+  - "the setting does not say nobody is asked"
 mutations:
   - name: "the prompt is not copied as it is"
     file: src/ui/AgentReview.jsx
@@ -16,3 +34,38 @@ mutations:
     find: "words = COPY_FAILED"
     replace: "words = COPIED"
     expectedDiagnostic: "the agent dialog says when it cannot copy: after 1."
+  - name: "another name turns it on"
+    file: src/ui/AutoPublish.jsx
+    find: "typed.trim() === repository"
+    replace: "typed.trim().toLowerCase() === repository.toLowerCase()"
+    expectedDiagnostic: "the warning names what it can miss and who reads: after 3."
+  - name: "the button does not wait for the name"
+    file: src/ui/AutoPublish.jsx
+    find: "disabled={!matches}"
+    replace: "disabled={false}"
+    expectedDiagnostic: "the warning names what it can miss and who reads: after 1."
+  - name: "the report leads calmly over a possible password"
+    file: src/ui/AutoPublish.jsx
+    find: "const risky = sessions.some((session) => session.found?.count)"
+    replace: "const risky = false"
+    expectedDiagnostic: "the report names a possible password that went out: the report must lead with"
+  - name: "a session still being checked reads as checked"
+    file: src/ui/AutoPublish.jsx
+    find: "checking ? 'still checking.' : "
+    replace: ""
+    expectedDiagnostic: "the report names a possible password that went out: when it opens"
+  - name: "a deleted session offers undo"
+    file: src/ui/AutoPublish.jsx
+    find: "(!deleted && onUndo && "
+    replace: "(onUndo && "
+    expectedDiagnostic: "a session taken back says so: undo, Rename the tool shed page must not be offered"
+  - name: "deleting is chosen from the start"
+    file: src/ui/AutoPublish.jsx
+    find: "useState(collectives ? TakeBack.Remove.wire : TakeBack.Delete.wire)"
+    replace: "useState(TakeBack.Delete.wire)"
+    expectedDiagnostic: "taking back removes it unless deleting is chosen: after 1."
+  - name: "the setting does not say nobody is asked"
+    file: src/ui/AutoPublish.jsx
+    find: "in this repository, without asking you first."
+    replace: "in this repository."
+    expectedDiagnostic: "settings say what turning it on does: when it opens"

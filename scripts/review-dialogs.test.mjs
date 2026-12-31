@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-/* Mounted-source gate for the dialogs around a privacy review: what the agent dialog says, copies
-   and calls.
+/* Mounted-source gate for automatic publishing and for asking the person's agent: what the settings
+   card, the warning, the report on home, the take back dialog and the agent dialog say, and what
+   their buttons call. The warning turns on only for the exact repository name.
    Cases: scripts/testdata/review-dialogs.yaml (+ .manifest.yaml).
    Run: pnpm test:privacy-review; mutations: pnpm test:privacy-review:mutations. */
 import { loadFixturePair, withMountedSource, createReport, assertFields, click } from './mounted-parts.mjs'
@@ -9,10 +10,10 @@ const FIXTURE = 'scripts/testdata/review-dialogs.yaml'
 const MANIFEST = 'scripts/testdata/review-dialogs.manifest.yaml'
 const { fixture } = loadFixturePair(FIXTURE, MANIFEST)
 const report = createReport('review dialogs')
-const CALLBACKS = ['onClose', 'onCopied', 'onCarryOn']
+const CALLBACKS = ['onTurnOff', 'onTurnOn', 'onClose', 'onLook', 'onTakeBack', 'onUndo', 'onDismiss', 'onCopied', 'onCarryOn']
 for (const row of fixture.cases) {
-  assertFields(row, ['name', 'part', 'props', 'say', 'absent', 'do'], `review dialogs case ${row.name}`, ['clipboard'])
-  for (const action of row.do) assertFields(action, [], `review dialogs case ${row.name} action`, ['press', 'calls', 'say'])
+  assertFields(row, ['name', 'part', 'props', 'say', 'absent', 'do'], `review dialogs case ${row.name}`, ['icon', 'clipboard'])
+  for (const action of row.do) assertFields(action, [], `review dialogs case ${row.name} action`, ['press', 'type', 'pick', 'calls', 'disabled', 'missing', 'say'])
 }
 const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim()
 
@@ -28,11 +29,23 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const says = (lines, at) => { for (const line of lines) report.check(text(scope()).includes(line), `${row.name}: ${at}, it must say ${JSON.stringify(line)}`) }
     says(row.say, 'when it opens')
     for (const line of row.absent) report.check(!text(scope()).includes(line), `${row.name}: it must not say ${JSON.stringify(line)}`)
+    if (row.icon) report.check(scope().querySelector('.apb-report-icon')?.classList.contains(row.icon), `${row.name}: the report must lead with ${row.icon}`)
     for (const [index, action] of row.do.entries()) {
-      const at = `after ${index + 1}. ${action.press}`
-      const target = [...scope().querySelectorAll('button')].find((node) => (node.getAttribute('aria-label') ?? text(node)) === action.press)
-      report.check(!!target, `${row.name}: ${action.press} must be offered`)
+      const at = `after ${index + 1}. ${action.press ?? action.pick ?? `typing ${action.type}`}`
+      if (action.type !== undefined) {
+        const field = scope().querySelector('input')
+        await mounted.act(() => {
+          Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(field, action.type)
+          field.dispatchEvent(new window.Event('input', { bubbles: true }))
+        })
+        continue
+      }
+      const target = action.pick
+        ? [...scope().querySelectorAll('input[type="radio"]')].find((node) => text(node.closest('label')).startsWith(action.pick))
+        : [...scope().querySelectorAll('button')].find((node) => (node.getAttribute('aria-label') ?? text(node)) === action.press)
+      report.check(!!target === !action.missing, `${row.name}: ${action.press ?? action.pick} must ${action.missing ? 'not be offered' : 'be offered'}`)
       if (!target) continue
+      if (action.press) report.check(target.disabled === !!action.disabled, `${row.name}: ${at}, the button must be ${action.disabled ? 'disabled' : 'enabled'}`)
       await mounted.act(() => click(window, target))
       await mounted.settle()
       if (action.calls) report.check(JSON.stringify(calls) === JSON.stringify(action.calls), `${row.name}: ${at}, the host must have been called ${JSON.stringify(action.calls)}, received ${JSON.stringify(calls)}`)
@@ -41,4 +54,4 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     await mounted.unmount()
   }
 })
-report.finish('what the agent dialog says, copies and calls')
+report.finish('the setting, the warning, the report, the take back and the agent dialog')
