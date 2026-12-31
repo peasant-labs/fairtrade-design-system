@@ -302,6 +302,8 @@
 .pub-row > .lucide { width: var(--ic-md); height: var(--ic-md); color: var(--ink-3); }
 .pub-row-ok > .lucide { color: var(--olive); }
 .pub-row-text { letter-spacing: var(--tracking-prose); word-spacing: var(--word-spacing-prose); font-variant-numeric: tabular-nums; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink); overflow-wrap: anywhere; }
+.pub-row-key { white-space: nowrap; }
+.pub-row-key > .lucide { width: var(--ic-md); height: var(--ic-md); vertical-align: -.15em; color: var(--clay); }
 .pub-row-action { margin-inline-end: calc(-1 * var(--sp-3)); white-space: nowrap; }
 /* what holds publishing back: clay on its edge, its icon and its own soft ground */
 .pub-review-hold { border-color: var(--clay); background: var(--danger-soft); }

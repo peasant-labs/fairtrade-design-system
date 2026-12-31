@@ -5,7 +5,9 @@ requiredPopupNames:
   - everything reviewed
   - a key left in
   - too large
-  - new messages since the scan
+  - new messages since the last harvest
+  - new messages the app cannot harvest
+  - two keys left in
   - waiting for the agent
   - nothing to review
   - no collective chosen
@@ -24,6 +26,8 @@ requiredMutationNames:
   - "the line for the agent does not wait"
   - "what no check covers is not said"
   - "details left in are not counted"
+  - "a key left in is not named"
+  - "the size limit is not the host's"
   - "a review hides a running check"
 mutations:
   - name: "a possible password no longer holds publishing"
@@ -55,7 +59,7 @@ mutations:
     file: src/ui/PublishReview.jsx
     find: "{newMessages ? ("
     replace: "{false ? ("
-    expectedDiagnostic: "new messages since the scan: the popup must say"
+    expectedDiagnostic: "new messages since the last harvest: the popup must say"
   - name: "the line for the agent does not wait"
     file: src/ui/PublishReview.jsx
     find: "{agent.waiting ? <>"
@@ -71,6 +75,16 @@ mutations:
     find: "{leftIn?.count ? "
     replace: "{false ? "
     expectedDiagnostic: "a key left in: the popup must say"
+  - name: "a key left in is not named"
+    file: src/ui/PublishReview.jsx
+    find: "leftIn?.count && leftIn.keys ? "
+    replace: "false ? "
+    expectedDiagnostic: "a key left in: the popup must say"
+  - name: "the size limit is not the host's"
+    file: src/ui/PublishReview.jsx
+    find: "{tooLarge.limit}"
+    replace: "200 MB"
+    expectedDiagnostic: "too large: the popup must say"
   - name: "a review hides a running check"
     file: src/ui/Publish.jsx
     find: "const showsReview = reviewed && !unchecked && "
