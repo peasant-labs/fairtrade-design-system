@@ -18,7 +18,7 @@ const fixture = YAML.parse(source)
 
 function Popup({ row }) {
   const [collectives, setCollectives] = useState(row.collectives ?? fixture.collectives)
-  const review = row.review && { ...row.review, agent: { ...fixture.agent, ...row.agent, onSelect: fn() }, onShowRedacted: fn(), onReview: fn(), onChange: fn(), onReviewImages: fn(), ...(row.harvest ? { onHarvest: fn() } : {}) }
+  const review = row.review && { ...row.review, agent: { ...fixture.agent, ...row.agent, onSelect: fn() }, onShowRedacted: fn(), onReview: fn(), onChange: fn(), onReviewImages: fn(), onReviewFiles: fn(), ...(row.harvest ? { onHarvest: fn() } : {}) }
   return (
     <PublishDialog
       open onClose={fn()} title={fixture.title} mode={row.mode} state={row.state} scan={row.scan} review={review} onRescan={fn()}
@@ -42,6 +42,10 @@ export const KeyLeftIn = story('a key left in')
 export const TooLarge = story('too large')
 export const NewMessages = story('new messages since the last harvest')
 export const NewMessagesTextOnly = story('new messages the app cannot harvest')
+export const FilesLeftOut = story('instructions and memory left out')
+export const FilesIncluded = story('instructions included')
+export const FilesLongList = story('both included, a long list')
+export const FilesBySettings = story('left out by the settings')
 export const WaitingForAgent = story('waiting for the agent')
 export const NothingToReview = story('nothing to review')
 export const OnlyYou = story('no collective chosen')

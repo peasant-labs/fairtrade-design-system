@@ -1,6 +1,6 @@
-import { AlertTriangle, CircleCheck, CircleHelp, Clock, KeyRound, List, Loader, RotateCw, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, CircleCheck, CircleHelp, Clock, FileText, KeyRound, List, Loader, RotateCw, ShieldCheck } from 'lucide-react'
 import AgentMark from './agent-mark.jsx'
-import { ReviewCopy, counted, plural, remainingWords } from './privacy-review-words.js'
+import { ReviewCopy, counted, fileWords, joinWords, plural, remainingWords } from './privacy-review-words.js'
 import './Publish.css'
 
 /* PublishReview: the privacy part of the publish popup when the host runs a privacy review. Three
@@ -24,8 +24,12 @@ import './Publish.css'
  * @property {() => void} [onShowRedacted] - `show` beside the redacted count.
  * @property {() => void} [onReview] - `start review` or `continue review`.
  * @property {() => void} [onChange] - `change` beside a finished review.
+ * @property {ReadonlyArray<ReviewedFiles>} [files] - the instruction and memory files the person's agent loaded, one entry per kind. They never hold publishing back: one nobody decided about is left out.
+ * @property {() => void} [onReviewFiles] - `change` beside them: opens that item of the review.
  * @property {() => void} [onReviewImages] - `review 78 images` when the transcript is too large.
  */
+
+/** @typedef {import('./privacy-review-words.js').LoadedFiles & { included: boolean, bySettings?: boolean }} ReviewedFiles whether one kind of file goes along, and whether a setting decided that */
 
 const isCount = (value) => Number.isInteger(value) && value >= 0
 const isCounted = (item) => !!item && isCount(item.count) && typeof item.one === 'string' && typeof item.many === 'string'
@@ -37,8 +41,9 @@ const isCounted = (item) => !!item && isCount(item.count) && typeof item.one ===
  */
 export function isPublishReview(review) {
   if (!review || typeof review !== 'object') return false
-  const { redacted, remaining, blocked } = /** @type {PublishReview} */ (review)
+  const { redacted, remaining, blocked, files } = /** @type {PublishReview} */ (review)
   return isCounted(redacted) && Array.isArray(remaining) && remaining.every(isCounted) && (blocked === undefined || isCounted(blocked))
+    && (files === undefined || (Array.isArray(files) && files.every((kind) => typeof kind?.label === 'string' && typeof kind.included === 'boolean')))
 }
 
 /** The host holds publishing back. @param {PublishReview} review */
@@ -53,6 +58,17 @@ function reviewedWords(reviewed) {
     reviewed.images ? (reviewed.images.included ? `${plural(reviewed.images.included, 'image', 'images')} included` : 'no images included') : null,
   ].filter(Boolean)
   return `reviewed: ${parts.join(', ')}`
+}
+
+/* "instructions and memory left out", "includes instructions (CLAUDE.md), memory left out" */
+function filesWords(files) {
+  const included = files.filter((kind) => kind.included)
+  const out = files.filter((kind) => !kind.included)
+  const words = [
+    included.length ? `includes ${joinWords(included.map((kind) => `${kind.label} (${fileWords(kind)})`))}` : null,
+    out.length ? `${joinWords(out.map((kind) => kind.label))} left out` : null,
+  ].filter(Boolean).join(', ')
+  return files.every((kind) => kind.bySettings) ? `${words} by your settings` : words
 }
 
 /* one line: its icon, its words, and at most one action at the row's end */
@@ -102,11 +118,11 @@ export function ReviewNotices({ review, verb }) {
 }
 
 /**
- * What leaves the machine, in three lines.
+ * What leaves the machine, in three lines, and one more when the agent loaded files of its own.
  * @param {{ review: PublishReview, titleId: string, onRescan?: () => void, disabled: boolean }} props
  */
 export function ReviewSection({ review, titleId, onRescan, disabled }) {
-  const { redacted, leftIn, remaining, reviewed, agent } = review
+  const { redacted, leftIn, remaining, reviewed, agent, files } = review
   const left = leftToReview(review)
   return (
     <section className="pub-section pub-review-section" aria-labelledby={titleId}>
@@ -130,6 +146,9 @@ export function ReviewSection({ review, titleId, onRescan, disabled }) {
         ) : (
           <Row icon={CircleCheck} tone="ok">nothing to review</Row>
         )}
+        {files?.length ? (
+          <Row icon={FileText} action={review.onReviewFiles && <RowButton aria-label={`change whether ${joinWords(files.map((kind) => kind.label))} go along`} onClick={review.onReviewFiles} disabled={disabled}>change</RowButton>}>{filesWords(files)}</Row>
+        ) : null}
         <Row icon={CircleHelp} stack action={agent && (
           <RowButton onClick={agent.onSelect} disabled={disabled}>
             {agent.waiting ? <><Loader className="pub-spin" aria-hidden="true" /> waiting for your agent</> : <><AgentMark brand={agent.brand} /> use your agent</>}
