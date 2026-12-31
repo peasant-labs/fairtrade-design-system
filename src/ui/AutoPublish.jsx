@@ -28,7 +28,7 @@ const readersAfter = (staysPublic) => (staysPublic === undefined ? null : staysP
  * @param {object} props
  * @param {string} [props.repository] - in its own case ("mossgate/seed-planner"); needed when it is on.
  * @param {ReadonlyArray<string>} [props.collectives] - the names of the collectives it publishes to.
- * @param {boolean} [props.on=false]
+ * @param {boolean} [props.on=false] - the rule is active and its hook runs. A paused rule, or one whose hook is missing or blocked by the person's own, is not on.
  * @param {() => void} [props.onTurnOff]
  * @param {import('react').ReactNode} [props.children] - the host's form, shown while it is off.
  */
@@ -48,7 +48,7 @@ export function AutoPublishSetting({ repository, collectives = [], on = false, o
         </div>
       ) : (
         <>
-          <p className="apb-text">every git push publishes the sessions you started in this repository, without asking you first.</p>
+          <p className="apb-text">every git push publishes the sessions you start in this repository from now on, without asking you first.</p>
           {children && <div className="apb-form">{children}</div>}
         </>
       )}
@@ -58,7 +58,8 @@ export function AutoPublishSetting({ repository, collectives = [], on = false, o
 
 /**
  * AutoPublishWarning: asked once, before a rule is turned on. The button waits for the repository's
- * name, typed exactly.
+ * name, typed exactly. The publish popup's switch keeps the host's own short words and hook note, so
+ * this belongs to the step that turns a rule on and never sits beside them.
  *
  * @param {object} props
  * @param {boolean} props.open
@@ -94,8 +95,9 @@ function WarningDialog({ onClose, repository, collectives, onTurnOn, busy = fals
         </div>
       )}
     >
-      <p className="apb-text apb-risk">every time you git push, the sessions you start in this repository are published. you won’t be asked first.</p>
+      <p className="apb-text apb-risk">every time you git push, the sessions you start in this repository from now on are published. you won’t be asked first.</p>
       <dl className="apb-facts">
+        <div><dt>what isn’t sent</dt><dd>sessions you started earlier, unless you already published them. sessions whose folder peasant doesn’t know.</dd></div>
         <div><dt>what it can miss</dt><dd>names, photos, private talk and unusual passwords.</dd></div>
         <div><dt>images</dt><dd>screenshots and other images from tools are published too.</dd></div>
         <div>

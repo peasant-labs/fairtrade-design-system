@@ -30,6 +30,8 @@ requiredMutationNames:
   - "deleting looks like unsharing"
   - "a collective is named without saying so"
   - "the subagent transcripts are not said"
+  - "the warning promises every session"
+  - "what stays out is not said"
 mutations:
   - name: "the prompt is not copied as it is"
     file: src/ui/AgentReview.jsx
@@ -70,11 +72,11 @@ mutations:
     file: src/ui/AutoPublish.jsx
     find: "useState(collectives ? UnshareChoice.Unshare.wire : UnshareChoice.Delete.wire)"
     replace: "useState(UnshareChoice.Delete.wire)"
-    expectedDiagnostic: "unsharing is chosen until the person picks delete: after 1."
+    expectedDiagnostic: "unsharing is chosen until the person picks delete: unshare must be offered"
   - name: "the setting does not say nobody is asked"
     file: src/ui/AutoPublish.jsx
-    find: "in this repository, without asking you first."
-    replace: "in this repository."
+    find: "in this repository from now on, without asking you first."
+    replace: "in this repository from now on."
     expectedDiagnostic: "settings say what turning it on does: when it opens"
   - name: "a public transcript is called private"
     file: src/ui/AutoPublish.jsx
@@ -96,3 +98,13 @@ mutations:
     find: "{subagents > 0 && "
     replace: "{false && "
     expectedDiagnostic: "unsharing is chosen until the person picks delete: when it opens"
+  - name: "the warning promises every session"
+    file: src/ui/AutoPublish.jsx
+    find: "in this repository from now on are published."
+    replace: "in this repository are published."
+    expectedDiagnostic: "the warning names what it can miss and who reads: when it opens"
+  - name: "what stays out is not said"
+    file: src/ui/AutoPublish.jsx
+    find: "<div><dt>what isn’t sent</dt><dd>sessions you started earlier, unless you already published them. sessions whose folder peasant doesn’t know.</dd></div>"
+    replace: ""
+    expectedDiagnostic: "the warning names what it can miss and who reads: when it opens"

@@ -30,7 +30,7 @@ cases:
   - name: settings say what turning it on does
     part: AutoPublishSetting
     props: {repository: mossgate/seed-planner, collectives: *both}
-    say: [enable automatic publishing, 'every git push publishes the sessions you started in this repository, without asking you first.']
+    say: [enable automatic publishing, 'every git push publishes the sessions you start in this repository from now on, without asking you first.']
     absent: [turn off]
     do: []
   - name: settings say where it goes once it is on
@@ -43,7 +43,7 @@ cases:
   - name: the warning names what it can miss and who reads
     part: AutoPublishWarning
     props: {open: true, repository: mossgate/seed-planner, collectives: [{name: Allotment Tools, members: 14}, {name: Mossgate Garden, members: 1}]}
-    say: [collectives that can read them, turn on automatic publishing for mossgate/seed-planner?, 'every time you git push, the sessions you start in this repository are published. you won’t be asked first.', 'names, photos, private talk and unusual passwords.', screenshots and other images from tools are published too., 'Allotment Tools, 14 members', 'Mossgate Garden, 1 member', type mossgate/seed-planner to turn it on, you’ll see what was published on home after each push.]
+    say: [collectives that can read them, turn on automatic publishing for mossgate/seed-planner?, 'every time you git push, the sessions you start in this repository from now on are published. you won’t be asked first.', 'sessions you started earlier, unless you already published them. sessions whose folder peasant doesn’t know.', 'names, photos, private talk and unusual passwords.', screenshots and other images from tools are published too., 'Allotment Tools, 14 members', 'Mossgate Garden, 1 member', type mossgate/seed-planner to turn it on, you’ll see what was published on home after each push.]
     absent: [1 members]
     icons: 2
     do:
