@@ -263,7 +263,7 @@
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
-/* the privacy notice link in the foot note reads at the note's size */
+/* the privacy policy link in the foot note reads at the note's size */
 .pub-foot-note .pub-link { font-size: inherit; }
 .pub-pr { display: flex; flex-direction: column; gap: var(--sp-2); }
 .pub-pr-number { font-weight: 600; }

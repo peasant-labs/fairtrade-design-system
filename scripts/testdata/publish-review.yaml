@@ -13,7 +13,7 @@ popup:
       redacted: &redacted {count: 312, one: detail, many: details}
       remaining: [{count: 78, one: image, many: images}, {count: 2, one: email, many: emails}, {count: 1, one: link, many: links}]
       started: true
-    lines: [312 details redacted, '78 images, 2 emails and 1 link to review (not redacted)', 'not checked: names, places, faces and private talk', who can read it, nothing leaves your machine until you publish., privacy notice]
+    lines: [312 details redacted, '78 images, 2 emails and 1 link to review (not redacted)', 'not checked: names, places, faces and private talk', who can read it, nothing leaves your machine until you publish., privacy policy]
     absent: [before you publish, too large, automatic publishing]
     buttons: {publish without reviewing: enabled, continue review: enabled, cancel: enabled}
     primary: continue review
