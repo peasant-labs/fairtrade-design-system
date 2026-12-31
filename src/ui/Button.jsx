@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Check } from 'lucide-react'
 
 /* button + button-group + segmented control. emits the exact .btn / .btn-* / .bs-* markup the
    controls + states canvas sections use, so index.css styles it with zero new css. one shared
@@ -6,7 +7,9 @@ import { useState } from 'react'
    itself (text-transform), so children passed in are never force-lowercased in js. */
 
 /**
- * @typedef {'primary'|'secondary'|'ghost'|'danger'} ButtonVariant
+ * `redact` and `include` are the two answers of a privacy review; give them `pressed`, and the chosen
+ * one fills with its colour and leads with a check.
+ * @typedef {'primary'|'secondary'|'ghost'|'danger'|'redact'|'include'} ButtonVariant
  * @typedef {'md'|'sm'} ButtonSize
  */
 
@@ -15,7 +18,12 @@ const VARIANT_CLASS = {
   secondary: 'btn-secondary',
   ghost: 'btn-ghost',
   danger: 'btn-danger',
+  redact: 'btn-redact',
+  include: 'btn-include',
 }
+
+/* a chosen answer shows a check, so it never rests on its fill alone */
+const DECISION_CLASSES = new Set([VARIANT_CLASS.redact, VARIANT_CLASS.include])
 
 /**
  * a single control. icon-only when there are no text children (renders .btn-icon).
@@ -50,6 +58,8 @@ export default function Button({
   const hasLabel = children != null && children !== false && children !== ''
   const iconSize = size === 'sm' ? 14 : 16
   const isToggle = pressed !== undefined
+  const variantClass = VARIANT_CLASS[variant] || VARIANT_CLASS.secondary
+  const chosen = pressed === true && DECISION_CLASSES.has(variantClass)
 
   if (import.meta.env?.DEV && !hasLabel && rest['aria-label'] == null) {
     console.warn('icon-only Button needs an aria-label so screen readers can name it')
@@ -57,7 +67,7 @@ export default function Button({
 
   const cls = [
     'btn',
-    VARIANT_CLASS[variant] || VARIANT_CLASS.secondary,
+    variantClass,
     size === 'sm' && 'btn-sm',
     !hasLabel && 'btn-icon',
     isToggle && 'bs-toggle',
@@ -68,6 +78,8 @@ export default function Button({
 
   const leading = loading ? (
     <span className="bs-spin" aria-hidden="true" />
+  ) : chosen ? (
+    <Check size={iconSize} aria-hidden="true" />
   ) : Icon ? (
     <Icon size={iconSize} aria-hidden="true" />
   ) : null

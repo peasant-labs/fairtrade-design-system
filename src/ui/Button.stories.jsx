@@ -9,7 +9,7 @@ const meta = {
   component: Button,
   tags: ['autodocs'],
   argTypes: {
-    variant: { control: 'select', options: ['primary', 'secondary', 'ghost', 'danger'] },
+    variant: { control: 'select', options: ['primary', 'secondary', 'ghost', 'danger', 'redact', 'include'] },
     size: { control: 'inline-radio', options: ['md', 'sm'] },
     disabled: { control: 'boolean' },
     loading: { control: 'boolean' },
@@ -32,6 +32,20 @@ export const DisabledStates = {
           {v}
         </Button>
       ))}
+    </div>
+  ),
+}
+/* a privacy decision: redact in clay, leave in and include in olive, and the chosen one is filled and
+   leads with a tick, so the answer never rests on the colour */
+export const PrivacyDecisions = {
+  render: () => (
+    <div className="btn-row">
+      <Button variant="redact" pressed={false}>redact</Button>
+      <Button variant="include" pressed={false}>leave in</Button>
+      <Button variant="redact" pressed>redact</Button>
+      <Button variant="include" pressed>leave in</Button>
+      <Button variant="redact" disabled>redact</Button>
+      <Button variant="include" disabled>leave in</Button>
     </div>
   ),
 }

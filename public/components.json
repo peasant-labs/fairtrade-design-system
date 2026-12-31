@@ -197,7 +197,9 @@
             "primary",
             "secondary",
             "ghost",
-            "danger"
+            "danger",
+            "redact",
+            "include"
           ]
         },
         "size": {
@@ -223,6 +225,7 @@
         "Loading",
         "Disabled",
         "DisabledStates",
+        "PrivacyDecisions",
         "LoadingDisabled",
         "DisabledLink",
         "WithIcon",

@@ -345,12 +345,18 @@
   .btn-secondary { @apply bg-transparent text-ink; border: var(--bd-strong); }
   .btn-ghost { @apply bg-transparent text-ink-3; }
   .btn-danger { @apply bg-transparent text-clay; border: var(--bd-strong); }
+  /* the two answers of a privacy review (DESIGN.md, Buttons > Privacy decisions). the label says
+     which answer it is and a pressed one adds a check, so colour never carries it alone. */
+  .btn-redact { background: transparent; color: var(--clay); border-color: var(--clay); }
+  .btn-include { background: transparent; color: var(--olive); border-color: var(--olive); }
   /* hover styles only where a real pointer hovers, so a tap never leaves a stuck hover state */
   @media (hover: hover) and (pointer: fine) {
     .btn-primary:hover { background: var(--amber-fill-hover); border-color: var(--amber-fill-hover); }
     .btn-secondary:hover { @apply text-amber-bright; border-color: var(--amber-dim); }
     .btn-ghost:hover { @apply text-ink bg-surface-hover; }
     .btn-danger:hover { border-color: var(--clay); }
+    .btn-redact:hover { background: var(--del-bg); }
+    .btn-include:hover { background: var(--add-bg); }
   }
   .btn-row { @apply flex flex-wrap items-center gap-3; }
 
@@ -699,6 +705,9 @@
   /* toggle: aria-pressed=true gets the filled, "on" treatment; off stays secondary */
   .bs-toggle[aria-pressed="true"] { background: var(--amber-fill); color: var(--amber-fill-ink); border-color: var(--amber-fill); font-weight: 600; }
   .bs-toggle[aria-pressed="true"]:hover { background: var(--amber-bright); color: var(--on-amber); border-color: var(--amber-bright); }
+  /* a pressed privacy decision fills with its own colour, never amber */
+  .btn-redact.bs-toggle[aria-pressed="true"] { background: var(--clay); color: var(--canvas); border-color: var(--clay); }
+  .btn-include.bs-toggle[aria-pressed="true"] { background: var(--olive); color: var(--canvas); border-color: var(--olive); }
 
   /* button-group: one shared height, hairline seams, no double borders */
   .bs-group { display: inline-flex; }
@@ -712,6 +721,7 @@
      the label and glyphs take --ink-disabled, a visible step below every enabled label. */
   .btn:is(:disabled, [aria-disabled="true"]) { background: transparent; color: var(--ink-disabled); pointer-events: none; }
   .btn:is(.btn-primary, .bs-toggle[aria-pressed="true"]):is(:disabled, [aria-disabled="true"]) { background: var(--surface-2); border-color: var(--rule-strong); }
+  .btn:is(.btn-redact, .btn-include):is(:disabled, [aria-disabled="true"]) { color: var(--ink-disabled); border-color: var(--rule-strong); }
   .btn:is(:disabled, [aria-disabled="true"]) :is(.lucide, svg.brand) { color: inherit; }
   .btn:is(:disabled, [aria-disabled="true"]) .bs-spin { border-color: var(--rule); border-top-color: currentColor; }
   /* forced colours drop every token; a native disabled button gets GrayText from the browser. the
