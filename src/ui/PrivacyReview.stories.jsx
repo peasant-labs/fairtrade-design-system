@@ -1,0 +1,231 @@
+import { useState } from 'react'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import PrivacyReview from './PrivacyReview.jsx'
+import ReviewTranscript from './ReviewTranscript.jsx'
+import RedactedList from './RedactedList.jsx'
+import { RedactedImage, ReviewImageDialog, ReviewImageGrid } from './ReviewImages.jsx'
+import { AgentReviewButton, AgentReviewDialog } from './AgentReview.jsx'
+import { PublishDialog } from './Publish.jsx'
+import { ReviewChoice, ReviewPane } from './privacy-review-values.js'
+import { ReviewLabel, alwaysQuestion, leaveInName } from './privacy-review-words.js'
+import { openStepById, reviewCounts, showPane, startReview } from './privacy-review.js'
+import { frame } from './story-frame.jsx'
+import { REVIEW_DATA, REVIEW_REDACTED, REVIEW_SESSION, REVIEW_TRANSCRIPT, longReview, reviewImages, withSuggestions } from '../mockups/inuse/privacy-review-fixture.js'
+
+/* in use/Privacy review: the step-by-step review before publishing. Each story holds the person's
+   review the way a host would, over one invented session (scripts/testdata/privacy-review-data.yaml).
+   A story opens in one state and works from there. */
+const meta = {
+  title: 'in use/Privacy review',
+  component: PrivacyReview,
+  tags: ['autodocs'],
+  parameters: { layout: 'fullscreen', controls: { include: [] } },
+}
+export default meta
+
+const redact = { choice: ReviewChoice.Redact.wire }
+const leave = { choice: ReviewChoice.LeaveIn.wire }
+const everyImage = REVIEW_DATA.images.map((image) => image.id)
+const REVIEWED = { s1: redact, s2: leave, m1: redact, m2: redact, l1: leave }
+const { session, categories, prompt } = REVIEW_SESSION
+
+function Review({ data = REVIEW_DATA, start, phone, agent, height = '100vh', width = '100%' }) {
+  const [value, setValue] = useState(() => startReview(start))
+  return (
+    <div style={{ blockSize: height, inlineSize: width, maxInlineSize: '100%' }}>
+      <PrivacyReview
+        data={data}
+        value={value}
+        onChange={setValue}
+        messages={session.messages}
+        categories={categories}
+        agent={{ brand: 'claude', onAsk: fn(), onStopWaiting: fn(), ...agent }}
+        onContinue={fn()}
+        phone={phone}
+        renderTranscript={(props) => <ReviewTranscript viewModel={REVIEW_TRANSCRIPT} {...props} />}
+      />
+    </div>
+  )
+}
+
+export const Start = { name: 'nothing decided yet', render: () => <Review /> }
+export const PartWay = {
+  name: 'part way, two passwords done',
+  render: () => <Review start={{ answers: { s1: { ...redact, always: true }, s2: leave } }} />,
+}
+export const Finished = {
+  name: 'everything reviewed',
+  render: () => <Review start={{ answers: REVIEWED, images: { reviewed: everyImage, redacted: everyImage.slice(0, 7) } }} />,
+}
+/* the step's place is inside a tool result further down: it is opened, scrolled to and marked */
+export const CommonWord = {
+  name: 'a common word',
+  render: () => <Review start={{ answers: { s1: redact }, openId: 's2' }} />,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const mark = canvasElement.querySelector('.prv-mark-open')?.getBoundingClientRect()
+      const pane = canvasElement.querySelector('.prv-tx').getBoundingClientRect()
+      expect(mark).toBeDefined()
+      expect(mark.top).toBeGreaterThanOrEqual(pane.top)
+      expect(mark.bottom).toBeLessThanOrEqual(pane.bottom)
+      expect(mark.width).toBeGreaterThan(0)
+    }, { timeout: 5000 })
+  },
+}
+export const AlwaysQuestion = {
+  name: 'redact in all future transcripts, the question',
+  render: () => <Review />,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    await userEvent.click(within(canvasElement).getByRole('checkbox', { name: ReviewLabel.Always }))
+    await waitFor(() => expect(page.getByRole('dialog', { name: alwaysQuestion(REVIEW_DATA.steps[0].text) })).toBeVisible())
+  },
+}
+export const AlwaysQuestionCommonWord = {
+  name: 'redact in all future transcripts, a common word',
+  render: () => <Review start={{ openId: 's2' }} />,
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    await userEvent.click(within(canvasElement).getByRole('checkbox', { name: ReviewLabel.Always }))
+    await waitFor(() => expect(page.getByRole('button', { name: ReviewLabel.OnlyHere })).toBeVisible())
+  },
+}
+export const RedactedInPlace = {
+  name: 'a redacted piece in the transcript',
+  render: () => <Review start={{ answers: { s1: redact }, openId: 's1' }} />,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('.prv-tx')).toHaveTextContent('rain-barrel-73 [redacted]'))
+    await waitFor(() => expect(canvasElement.querySelector('.prv-mark-open')).not.toBeNull())
+  },
+}
+export const Images = { name: 'the images step', render: () => <Review start={{ answers: { s1: redact, s2: redact }, openId: 'img' }} /> }
+export const ImagesOneByOne = {
+  name: 'the images, one by one',
+  render: () => <Review start={{ answers: { s1: redact, s2: redact }, openId: 'img', pane: ReviewPane.Images.wire, images: { reviewed: [], redacted: ['img-3', 'img-9', 'img-10'] } }} />,
+}
+export const ManyImages = {
+  name: 'one thousand images',
+  render: () => <Review data={{ ...REVIEW_DATA, images: reviewImages(1000) }} start={{ openId: 'img', pane: ReviewPane.Images.wire }} />,
+}
+export const AlreadyRedacted = { name: 'already redacted', render: () => <Review start={{ pane: ReviewPane.Redacted.wire, leftIn: ['r3'] }} /> }
+export const AgentWaits = { name: 'waiting for the agent', render: () => <Review agent={{ waiting: true }} /> }
+export const AgentFirst = { name: 'the first suggestion is here', render: () => <Review data={withSuggestions(1)} agent={{ waiting: true, received: 1 }} /> }
+export const AgentSuggested = {
+  name: 'steps suggested by the agent',
+  render: () => <Review data={withSuggestions()} start={{ answers: REVIEWED, images: { reviewed: everyImage, redacted: [] } }} />,
+}
+export const AgentSuggestedImage = {
+  name: 'an image suggested by the agent',
+  render: () => <Review data={withSuggestions()} start={{ answers: REVIEWED, images: { reviewed: everyImage, redacted: [] }, openId: 'a3' }} />,
+}
+export const LongList = { name: 'a long list of steps', render: () => <Review data={longReview(24)} start={{ answers: { s1: redact, s2: leave }, openId: 'grower-9' }} /> }
+export const NothingToReview = { name: 'nothing to review', render: () => <Review data={{ ...REVIEW_DATA, steps: [], images: [] }} /> }
+
+/* the phone layout, by its own width */
+const phoneStory = (name, props) => ({ name: `phone, ${name}`, render: () => <Review width="390px" height="min(844px, 100vh)" {...props} /> })
+export const PhoneStep = phoneStory('one step at a time', {})
+export const PhoneImages = phoneStory('the images one by one', { start: { openId: 'img', pane: ReviewPane.Images.wire, images: { reviewed: [], redacted: ['img-3'] } } })
+export const PhoneRedacted = phoneStory('already redacted', { start: { pane: ReviewPane.Redacted.wire, leftIn: ['r0'] } })
+export const PhoneFinished = phoneStory('everything reviewed', { start: { answers: REVIEWED, images: { reviewed: everyImage, redacted: [] } } })
+export const PhoneAllSteps = {
+  ...phoneStory('all steps', { start: { answers: { s1: redact, s2: leave } } }),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: ReviewLabel.AllSteps }))
+    await waitFor(() => expect(within(canvasElement).getByRole('button', { name: ReviewLabel.Continue })).toBeVisible())
+  },
+}
+
+/* the parts by themselves, for a host that places them elsewhere */
+function Grid({ images }) {
+  const [redacted, setRedacted] = useState(['img-3'])
+  const [open, setOpen] = useState(null)
+  const change = (id, on) => setRedacted((ids) => (on ? [...ids, id] : ids.filter((entry) => entry !== id)))
+  return (
+    <div style={{ blockSize: '100vh' }}>
+      <ReviewImageGrid images={images} redacted={redacted} onRedact={change} onOpen={setOpen} onBack={fn()} />
+      <ReviewImageDialog images={images} openId={open} redacted={redacted} onRedact={change} onOpen={setOpen} onClose={() => setOpen(null)} />
+    </div>
+  )
+}
+export const ImageGrid = { name: 'part, the image grid', render: () => <Grid images={REVIEW_DATA.images} /> }
+function Large({ start }) {
+  const [redacted, setRedacted] = useState(start.redacted)
+  const [open, setOpen] = useState(start.open)
+  return <ReviewImageDialog images={REVIEW_DATA.images} openId={open} redacted={redacted} onRedact={(id, on) => setRedacted(on ? [id] : [])} onOpen={setOpen} onClose={fn()} />
+}
+export const LargeImage = { name: 'part, one image large', render: () => <Large start={{ open: 'img-9', redacted: [] }} /> }
+export const LargeImageRedacted = { name: 'part, one image large, redacted', render: () => <Large start={{ open: 'img-9', redacted: ['img-9'] }} /> }
+export const ImageUnavailable = { name: 'part, an image that cannot load', render: () => <ReviewImageDialog images={[{ id: 'gone', src: 'data:image/png;base64,AAAA' }]} openId="gone" redacted={[]} onRedact={fn()} onOpen={fn()} onClose={fn()} /> }
+function List({ leftIn: start }) {
+  const [leftIn, setLeftIn] = useState(start)
+  return <div style={{ blockSize: '100vh' }}><RedactedList details={REVIEW_REDACTED} categories={categories} leftIn={leftIn} onLeaveIn={(id, on) => setLeftIn((ids) => (on ? [...ids, id] : ids.filter((entry) => entry !== id)))} onBack={fn()} /></div>
+}
+export const RedactedPart = { name: 'part, the already redacted list', render: () => <List leftIn={['r0', 'r3']} /> }
+export const RedactedKeyQuestion = {
+  name: 'part, leaving a key in asks first',
+  render: () => <List leftIn={[]} />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: leaveInName(REVIEW_REDACTED[0].text) }))
+    await waitFor(() => expect(within(canvasElement.ownerDocument.body).getByRole('dialog', { name: ReviewLabel.KeyQuestion })).toBeVisible())
+  },
+}
+export const ReaderSees = { name: 'part, what a reader sees for an image', decorators: frame('panel'), parameters: { layout: 'padded' }, render: () => <RedactedImage /> }
+
+function Ask({ waiting: start = false, received }) {
+  const [waiting, setWaiting] = useState(start)
+  return <AgentReviewDialog open onClose={fn()} agentName="Claude Code" prompt={prompt} waiting={waiting} received={received} onCopied={() => setWaiting(true)} onCarryOn={fn()} />
+}
+export const AgentDialog = { name: 'agent, the prompt to paste', render: () => <Ask /> }
+export const AgentDialogWaiting = { name: 'agent, waiting', render: () => <Ask waiting /> }
+export const AgentDialogReceived = { name: 'agent, a suggestion is here', render: () => <Ask waiting received={1} /> }
+export const AgentButtons = {
+  name: 'agent, its own mark',
+  parameters: { layout: 'padded' },
+  render: () => <div className="btn-row">{['claude', 'openai', 'unknown'].map((brand) => <AgentReviewButton key={brand} brand={brand} onClick={fn()} />)}</div>,
+}
+
+/* the popup and the review together, the way a host joins them. `reviewCounts` counts; which kind
+   blocks publishing is this host's rule. */
+function WholeFlow() {
+  const [value, setValue] = useState(() => startReview())
+  const [popup, setPopup] = useState(true)
+  const [asking, setAsking] = useState(false)
+  const [waiting, setWaiting] = useState(false)
+  const [published, setPublished] = useState(false)
+  const [chosen, setChosen] = useState(REVIEW_SESSION.collectives)
+  const data = REVIEW_DATA
+  const counts = reviewCounts(data, value)
+  const secrets = counts.remaining.find((entry) => entry.one === 'possible password')
+  const total = REVIEW_REDACTED.reduce((sum, detail) => sum + detail.count, 0)
+  const keysLeftIn = REVIEW_REDACTED.some((detail) => detail.asksFirst && value.leftIn.includes(detail.id))
+  const review = (next) => { if (next) setValue(next.value); setPopup(false) }
+  const ask = () => { setPopup(false); setAsking(true) }
+  return (
+    <div style={{ blockSize: '100vh' }}>
+      <PrivacyReview
+        data={data} value={value} onChange={setValue} messages={session.messages} categories={categories}
+        agent={{ brand: 'claude', waiting, onAsk: ask, onStopWaiting: () => setWaiting(false) }}
+        onContinue={() => setPopup(true)}
+        renderTranscript={(props) => <ReviewTranscript viewModel={REVIEW_TRANSCRIPT} {...props} />}
+      />
+      <PublishDialog
+        open={popup} onClose={() => setPopup(false)} title={session.title} state={published ? 'done' : 'ready'} onRescan={fn()}
+        review={{
+          redacted: { count: total - counts.leftIn.count, one: 'detail', many: 'details' },
+          leftIn: { ...counts.leftIn, note: keysLeftIn ? 'including a key' : undefined },
+          remaining: counts.remaining, started: counts.started, reviewed: counts.reviewed, blocked: secrets,
+          agent: { brand: 'claude', waiting, onSelect: ask },
+          onShowRedacted: () => review(showPane(value, ReviewPane.Redacted.wire)),
+          onReview: () => review(),
+          onChange: () => review(openStepById(data, value, data.steps[0].id)),
+        }}
+        collectives={chosen}
+        onToggleCollective={(id, checked) => setChosen((items) => items.map((item) => (item.id === id ? { ...item, checked } : item)))}
+        noticeHref="#privacy" onPublish={() => setPublished(true)}
+        done={{ url: 'https://online.example/t/frost-dates', collectives: chosen.filter((item) => item.checked).map((item) => item.name) }}
+      />
+      <AgentReviewDialog open={asking} onClose={() => setAsking(false)} agentName="Claude Code" prompt={prompt} waiting={waiting} onCopied={() => setWaiting(true)} onCarryOn={() => setAsking(false)} />
+    </div>
+  )
+}
+export const WithThePopup = { name: 'the popup and the review together', render: () => <WholeFlow /> }

@@ -1,7 +1,7 @@
 {
   "$description": "fairtrade component manifest, generated from src/ui. import from the barrel: import { Button } from \"src/ui\". every component is token-styled (classes in src/index.css) and works in both themes. props shows the Storybook-controllable props; full prop docs are the JSDoc in each file.",
   "import": "src/ui (barrel: src/ui/index.js)",
-  "count": 66,
+  "count": 67,
   "components": [
     {
       "name": "Accordion",
@@ -1291,6 +1291,53 @@
         "Select",
         "WithDisabledOption",
         "Selects"
+      ]
+    },
+    {
+      "name": "PrivacyReview",
+      "category": "in use",
+      "title": "in use/Privacy review",
+      "file": "src/ui/PrivacyReview.jsx",
+      "exports": [
+        "PrivacyReview"
+      ],
+      "doc": "",
+      "props": {},
+      "stories": [
+        "Start",
+        "PartWay",
+        "Finished",
+        "CommonWord",
+        "AlwaysQuestion",
+        "AlwaysQuestionCommonWord",
+        "RedactedInPlace",
+        "Images",
+        "ImagesOneByOne",
+        "ManyImages",
+        "AlreadyRedacted",
+        "AgentWaits",
+        "AgentFirst",
+        "AgentSuggested",
+        "AgentSuggestedImage",
+        "LongList",
+        "NothingToReview",
+        "PhoneStep",
+        "PhoneImages",
+        "PhoneRedacted",
+        "PhoneFinished",
+        "PhoneAllSteps",
+        "ImageGrid",
+        "LargeImage",
+        "LargeImageRedacted",
+        "ImageUnavailable",
+        "RedactedPart",
+        "RedactedKeyQuestion",
+        "ReaderSees",
+        "AgentDialog",
+        "AgentDialogWaiting",
+        "AgentDialogReceived",
+        "AgentButtons",
+        "WithThePopup"
       ]
     },
     {

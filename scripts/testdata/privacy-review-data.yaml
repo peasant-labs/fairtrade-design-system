@@ -1,0 +1,62 @@
+# The invented session the privacy review's stories and gates share: a garden planner, invented people,
+# passwords, keys and addresses. The images are drawn from their number, so none is stored here.
+session:
+  id: frost-dates
+  title: Fix the frost dates in the planting calendar
+  repository: mossgate/seed-planner
+  messages: 46
+collectives:
+  - {id: tools, name: Allotment Tools, members: 14, note: linked to mossgate/seed-planner, checked: true}
+  - {id: garden, name: Mossgate Garden, members: 6, note: created by you, checked: true}
+groups:
+  - {id: secrets, label: possible passwords, one: possible password, note: decide on these before you publish.}
+  - {id: images, label: images, noun: {one: image, many: images}}
+  - {id: emails, label: email addresses, one: email address, note: 'these are written in an unusual way, so they weren’t redacted.', noun: {one: email, many: emails}}
+  - {id: links, label: shared document links, one: shared document link, noun: {one: link, many: links}}
+  - {id: agent, label: suggested by your agent, note: not redacted yet., noun: {one: suggestion from your agent, many: suggestions from your agent}}
+steps:
+  - {id: s1, group: secrets, text: rain-barrel-73, place: 'user #1', count: 2, at: {turnIndex: 0}}
+  - {id: s2, group: secrets, text: clover, place: 'tool result #2a', count: 41, common: {example: sow the clover first}, at: {turnIndex: 5, toolId: tool-settings}}
+  - {id: img, group: images, images: true}
+  - {id: m1, group: emails, text: ilse (at) mossgate.example, place: 'user #2', at: {turnIndex: 4}}
+  - {id: m2, group: emails, text: teo (at) farrow.example, place: 'user #3', count: 2, at: {turnIndex: 9}}
+  - {id: l1, group: links, text: docs.example/d/bed-layout-4k8, place: 'assistant #2a', at: {turnIndex: 5}}
+suggested:
+  - {id: a1, group: agent, agent: claude, text: Ilse Tamarin, reason: a person’s full name, place: 'user #2', count: 6, at: {turnIndex: 4}}
+  - {id: a2, group: agent, agent: claude, text: My brother lost his job on Monday., reason: private talk about family, place: 'user #3', at: {turnIndex: 9}}
+  - {id: a3, group: agent, agent: claude, image: img-9, text: image 9, reason: a person’s face, place: 'tool result #1a', at: {turnIndex: 1}}
+# which turn's tool made how many of the images
+imageTurns:
+  - {turnIndex: 1, count: 14, source: browser tool}
+  - {turnIndex: 6, count: 40, source: browser tool}
+  - {turnIndex: 10, count: 24, source: browser tool}
+face: 9
+categories:
+  - {id: key, label: keys}
+  - {id: path, label: paths}
+  - {id: email, label: emails}
+redacted:
+  - {id: r0, category: key, text: sample-key-5e…08, replacement: <API_KEY>, count: 3, asksFirst: true}
+  - {id: r1, category: key, text: sample-key-31…7d, replacement: <API_KEY>, count: 1, asksFirst: true}
+  - {id: r2, category: path, text: /home/gardener/seed-planner/src/calendar, replacement: /home/<USER>/seed-planner/src/calendar, count: 118}
+  - {id: r3, category: path, text: /home/gardener/seed-planner/sketches, replacement: /home/<USER>/seed-planner/sketches, count: 64}
+  - {id: r4, category: path, text: /home/gardener/seed-planner/tests, replacement: /home/<USER>/seed-planner/tests, count: 41}
+  - {id: r5, category: path, text: /home/gardener/plans, replacement: /home/<USER>/plans, count: 29}
+  - {id: r6, category: email, text: nora@mossgate.example, replacement: <EMAIL>, count: 15}
+  - {id: r7, category: email, text: hello@mossgate.example, replacement: <EMAIL>, count: 3}
+# more paths, one folder a plot, so the list has something to fold
+plots: {count: 33, category: path, folder: /home/gardener/seed-planner/beds/plot-, twice: 5}
+turns:
+  - {index: 0, role: user, label: '1', content: 'The planting calendar shows the last frost two weeks too early for my garden. Can you see where it gets the date? The test site takes the user gardener with rain-barrel-73'}
+  - {index: 1, role: assistant, label: 1a, content: I will open the calendar on the test site and compare a few gardens., tool: {id: tool-browser-1, name: Browser, preview: open the planting calendar, output: opened the planting calendar}}
+  - {index: 2, role: assistant, label: 1b, content: Gardens near the coast are right. The ones higher up all get the date of the nearest town in the valley.}
+  - {index: 3, role: assistant, label: 1c, content: 'The calendar looks up the weather station by distance alone and never asks how high the garden is. Next I will check the settings, then the function that picks the station.'}
+  - {index: 4, role: user, label: '2', content: Ilse Tamarin has the same problem. Ask her at ilse (at) mossgate.example how high her garden is.}
+  - {index: 5, role: assistant, label: 2a, content: Her plan already has the height in it. I found it in docs.example/d/bed-layout-4k8, tool: {id: tool-settings, name: Bash, kind: execute, group: bash, preview: read a settings file, args: {command: cat garden.env}, output: "STATION_LIMIT=5\nSTATION_PIN=clover\nNOTE_2=\"sow the clover first\""}}
+  - {index: 6, role: assistant, label: 2b, content: The station is now picked by height as well. I drew the calendar for 40 gardens to compare., tool: {id: tool-browser-2, name: Browser, preview: draw 40 calendars, output: 40 calendars drawn}}
+  - {index: 7, role: assistant, label: 2c, content: Every garden above 300 metres moved to a later date. The others did not change.}
+  - {index: 8, role: assistant, label: 2d, content: There is a new test with one garden in the valley and one on the hill above it.}
+  - {index: 9, role: user, label: '3', content: 'Thank you, and sorry I was away. My brother lost his job on Monday. The other wrong date was reported by teo (at) farrow.example'}
+  - {index: 10, role: assistant, label: 3a, content: That garden is right now too. These are the calendars at three screen sizes., tool: {id: tool-browser-3, name: Browser, preview: take pictures at three sizes, output: 24 pictures}}
+prompt: |-
+  Read this session with me before I publish it. Look for names, places, faces and private talk, and send your suggestions back to my review. Don’t publish anything.
