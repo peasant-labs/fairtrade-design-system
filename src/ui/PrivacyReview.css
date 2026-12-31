@@ -76,7 +76,7 @@
 .prv-bar-part.is-current { outline: var(--stroke-emphasis) solid var(--amber); }
 .prv-bar.is-one { border: var(--bd-strong); }
 .prv-bar.is-one > .prv-bar-part { flex: none; }
-.prv-wait { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); padding: var(--sp-4) var(--sp-5); border-block-start: var(--bd); }
+.prv-wait { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); border-block-start: var(--bd); }
 
 /* ── the steps ──────────────────────────────────────────────────────────── */
 .prv-group { max-inline-size: none; margin: 0; padding: 0 0 var(--sp-1); }
