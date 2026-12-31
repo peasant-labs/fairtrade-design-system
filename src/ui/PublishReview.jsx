@@ -1,4 +1,4 @@
-import { AlertTriangle, CircleCheck, CircleHelp, Clock, FileText, KeyRound, List, Loader, RotateCw, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, Brain, CircleCheck, CircleHelp, Clock, KeyRound, List, Loader, RotateCw, ShieldCheck } from 'lucide-react'
 import AgentMark from './agent-mark.jsx'
 import { ReviewCopy, counted, fileWords, joinWords, plural, remainingWords } from './privacy-review-words.js'
 import './Publish.css'
@@ -147,7 +147,7 @@ export function ReviewSection({ review, titleId, onRescan, disabled }) {
           <Row icon={CircleCheck} tone="ok">nothing to review</Row>
         )}
         {files?.length ? (
-          <Row icon={FileText} action={review.onReviewFiles && <RowButton aria-label={`change whether ${joinWords(files.map((kind) => kind.label))} go along`} onClick={review.onReviewFiles} disabled={disabled}>change</RowButton>}>{filesWords(files)}</Row>
+          <Row icon={Brain} action={review.onReviewFiles && <RowButton aria-label={`change whether ${joinWords(files.map((kind) => kind.label))} go along`} onClick={review.onReviewFiles} disabled={disabled}>change</RowButton>}>{filesWords(files)}</Row>
         ) : null}
         <Row icon={CircleHelp} stack action={agent && (
           <RowButton onClick={agent.onSelect} disabled={disabled}>
