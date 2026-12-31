@@ -350,8 +350,8 @@ export const PUBLISH_DIALOG_STATES = Object.freeze(['connect', 'waiting-github',
 
 /** Copy the popup renders that a host or a test queries by name. */
 export const PublishDialogCopy = Object.freeze({
-  /** the link text of the privacy notice in the ready state's foot note */
-  PrivacyNotice: 'privacy notice',
+  /** the link text of the privacy policy in the ready state's foot note */
+  PrivacyNotice: 'privacy policy',
 })
 
 function joinNames(names) {
@@ -549,7 +549,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {() => void} [props.onPublish]
  * @param {() => void} [props.onConnect] - `continue with github`.
  * @param {string} [props.joinHref] - accepted for older hosts and not drawn: publishing needs no collective.
- * @param {string} [props.noticeHref] - the privacy notice of the instance the host publishes to (its web base plus
+ * @param {string} [props.noticeHref] - the privacy policy of the instance the host publishes to (its web base plus
  *        `/privacy`). When set, the ready state (a first publish or an update) links it beside the publish action,
  *        in words that restate what the notice covers and decide nothing. The popup builds no URL itself.
  * @param {string} [props.stoppedAt] - the step that failed, in words ("setting who can read it").
