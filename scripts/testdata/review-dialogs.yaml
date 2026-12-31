@@ -4,8 +4,9 @@ cases:
   - name: the agent dialog copies the host's prompt as it is
     part: AgentReviewDialog
     props: {open: true, agentName: Claude Code, prompt: "Read <this> session.\n  Don’t publish anything."}
-    say: ['paste this into Claude Code:', Read <this> session., its suggestions will show up as steps in your review. you decide on each one., 'peasant cannot natively identify names, places, faces or private talk.']
-    absent: [waiting for]
+    say: ['paste this into Claude Code:', Read <this> session., its suggestions will show up in your review., 'peasant cannot natively identify names, places, faces or private talk.']
+    absent: [waiting for, step]
+    bold: peasant
     do:
       - {press: copy, calls: [[clipboard, "Read <this> session.\n  Don’t publish anything."], [onCopied]], say: [copied]}
   - name: the agent dialog says when it cannot copy
@@ -19,7 +20,7 @@ cases:
   - name: the agent dialog waits
     part: AgentReviewDialog
     props: {open: true, agentName: Claude Code, prompt: Read this session., waiting: true}
-    say: [waiting for your agent’s suggestions. they’ll show up as steps in your review., copy again]
+    say: [waiting for your agent’s suggestions. they’ll show up in your review., copy again]
     absent: [peasant cannot natively]
     do:
       - {press: carry on without them, calls: [[onCarryOn]]}

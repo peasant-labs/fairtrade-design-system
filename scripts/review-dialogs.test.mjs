@@ -11,7 +11,7 @@ const { fixture } = loadFixturePair(FIXTURE, MANIFEST)
 const report = createReport('review dialogs')
 const CALLBACKS = ['onClose', 'onCopied', 'onCarryOn']
 for (const row of fixture.cases) {
-  assertFields(row, ['name', 'part', 'props', 'say', 'absent', 'do'], `review dialogs case ${row.name}`, ['clipboard'])
+  assertFields(row, ['name', 'part', 'props', 'say', 'absent', 'do'], `review dialogs case ${row.name}`, ['clipboard', 'bold'])
   for (const action of row.do) assertFields(action, [], `review dialogs case ${row.name} action`, ['press', 'calls', 'say'])
 }
 const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim()
@@ -27,6 +27,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const scope = () => mounted.document.querySelector('[role="dialog"]') ?? mounted.container
     const says = (lines, at) => { for (const line of lines) report.check(text(scope()).includes(line), `${row.name}: ${at}, it must say ${JSON.stringify(line)}`) }
     says(row.say, 'when it opens')
+    if (row.bold) report.check(text(scope().querySelector('b')) === row.bold, `${row.name}: ${row.bold} must be bold`)
     for (const line of row.absent) report.check(!text(scope()).includes(line), `${row.name}: it must not say ${JSON.stringify(line)}`)
     for (const [index, action] of row.do.entries()) {
       const at = `after ${index + 1}. ${action.press}`

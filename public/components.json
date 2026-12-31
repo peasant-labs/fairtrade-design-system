@@ -1310,6 +1310,7 @@
         "CommonWord",
         "AlwaysQuestion",
         "AlwaysQuestionCommonWord",
+        "AlwaysQuestionLongWord",
         "RedactedInPlace",
         "Images",
         "ImagesOneByOne",

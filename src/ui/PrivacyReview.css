@@ -76,7 +76,7 @@
 .prv-bar-part.is-current { outline: var(--stroke-emphasis) solid var(--amber); }
 .prv-bar.is-one { border: var(--bd-strong); }
 .prv-bar.is-one > .prv-bar-part { flex: none; }
-.prv-wait { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); }
+.prv-wait { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); padding: var(--sp-4) var(--sp-5); border-block-start: var(--bd); }
 
 /* ── the steps ──────────────────────────────────────────────────────────── */
 .prv-group { max-inline-size: none; margin: 0; padding: 0 0 var(--sp-1); }
@@ -267,7 +267,7 @@ button.prv-thumb { cursor: pointer; }
 .is-phone .prv-title { font-size: var(--fs-md); white-space: nowrap; }
 .is-phone .prv-group-head { padding-inline: var(--sp-4); }
 .is-phone .prv-row-open { padding-inline-start: var(--sp-4); }
-.is-phone :is(.prv-tail, .prv-column-foot) { padding-inline: var(--sp-4); }
+.is-phone :is(.prv-wait, .prv-tail, .prv-column-foot) { padding-inline: var(--sp-4); }
 .is-phone .prv-link { min-block-size: var(--target-comfortable); }
 .is-phone .check:is(.prv-always, .prv-tile-check) { min-block-size: var(--target-comfortable); }
 /* the open step takes what it needs, up to most of the screen, and scrolls past that */

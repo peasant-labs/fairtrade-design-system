@@ -180,8 +180,8 @@ export function ReviewImageDialog({ images, openId, redacted, onRedact, onOpen, 
         {off && <Veil />}
       </div>
       <div className="prv-pick" role="group" aria-label="this image">
-        <Button type="button" variant="include" pressed={!off} onClick={() => onRedact(image.id, false)}>include</Button>
         <Button type="button" variant="redact" pressed={off} onClick={() => onRedact(image.id, true)}>redact</Button>
+        <Button type="button" variant="include" pressed={!off} onClick={() => onRedact(image.id, false)}>include</Button>
       </div>
     </Dialog>
   )

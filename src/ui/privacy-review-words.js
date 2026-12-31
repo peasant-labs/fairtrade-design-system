@@ -4,22 +4,23 @@
 export const ReviewCopy = Object.freeze({
   /** what the check cannot see, as a line of the publish popup */
   NotChecked: 'not checked: names, places, faces and private talk',
-  /** the same limit as a sentence, with what to do about it */
-  AgentOffer: 'peasant cannot natively identify names, places, faces or private talk. if you want, you can use your agent to read it and suggest what to redact.',
+  /** the same limit as a sentence about peasant, with what to do about it; AgentOffer in AgentReview.jsx names it */
+  AgentOffer: 'cannot natively identify names, places, faces or private talk. if you want, you can use your agent to read it and suggest what to redact.',
   /** what a reader sees where a person redacted text */
   Redacted: '[redacted]',
 })
 
 /** What the parts call themselves, for whatever looks one up by its name. */
 export const ReviewLabel = Object.freeze({
-  AllSteps: 'all steps',
+  ShowAll: 'show all',
   Always: 'redact in all future transcripts',
+  AlwaysQuestion: 'redact in all future transcripts?',
   Continue: 'continue to publish',
   KeyQuestion: 'leave this key in?',
   OnlyHere: 'redact it only here',
 })
-/** @param {string} text */
-export const alwaysQuestion = (text) => `redact “${text}” in all future transcripts?`
+/** Where the person is in the review. @param {number} number @param {number} total */
+export const positionWords = (number, total) => `${number} of ${total} to review`
 /** @param {string} text */
 export const leaveInName = (text) => `leave in, ${text}`
 
