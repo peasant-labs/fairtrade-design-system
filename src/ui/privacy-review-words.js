@@ -3,6 +3,7 @@
 
 export const ReviewCopy = Object.freeze({
   /** what the check cannot see, as a line of the publish popup */
+  NotChecked: 'not checked: unstructured private info, like names or faces',
   /** the same limit as a sentence about peasant, with what to do about it; AgentOffer in AgentReview.jsx names it */
   AgentOffer: 'cannot natively identify unstructured private info, like names or faces. if you want, you can use your agent to read it and suggest things to redact.',
   /** what a reader sees where a person redacted text */
@@ -15,6 +16,13 @@ export const ReviewLabel = Object.freeze({
   Always: 'redact in all future transcripts',
   AlwaysQuestion: 'redact in all future transcripts?',
   Continue: 'continue to publish',
+  StillReading: 'your agent is still reading',
+  Wait: 'wait',
+  Anyway: 'publish anyway',
+  KeepReviewing: 'keep reviewing',
+  BackToTranscript: 'back to transcript',
+  Choose: 'choose',
+  DoneChoosing: 'done choosing',
   KeyQuestion: 'leave this key in?',
   OnlyHere: 'redact it only here',
 })
