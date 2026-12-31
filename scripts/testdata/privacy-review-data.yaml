@@ -32,7 +32,57 @@ files:
   kinds:
     - {id: instructions, label: instructions, names: [CLAUDE.md]}
     - {id: memory, label: memory, count: 2}
+  # what stood in them, shown while the item is open
+  contents:
+    instructions:
+      - name: CLAUDE.md
+        turnIndex: 0
+        text: |
+          # Seed planner
+
+          The planner tells a gardener what to sow, where and when.
+
+          ## Working here
+
+          - Run the tests before you say a change is done.
+          - Dates are local to the garden. Never store one without its garden.
+          - Heights are in metres.
+
+          ## The calendar
+
+          - The frost date comes from the nearest weather station.
+          - Every bed keeps its own list of plants.
+          - A plant that does not like frost waits two weeks longer.
+
+          ## Writing
+
+          - Short sentences. No jargon.
+          - A gardener reads this on a phone, outside, with cold hands.
+    memory:
+      - name: gardens.md
+        turnIndex: 0
+        text: |
+          The test garden lies at 420 metres, on the north side of the hill.
+          The person who asks prefers a small change over a clever one.
+      - name: beds.md
+        turnIndex: 0
+        text: Bed 12 floods in spring. Leave it out of the examples.
   long: [CLAUDE.md, AGENTS.md, planting-rules.md, frost-and-weather-notes-for-the-north-beds.md, style.md, testing.md, release.md]
+# the images the person attached: a second images item, above the one from tools
+own:
+  step: {id: own, group: images, images: true, own: true}
+  images:
+    - {id: own-1, turnIndex: 0}
+    - {id: own-2, turnIndex: 0}
+    - {id: own-3, turnIndex: 4}
+# every place the common word is in: the ones written out here, then one line of a list per bed
+places:
+  step: s2
+  written:
+    - {id: pin, place: 'tool result #2a', at: {turnIndex: 5, toolId: tool-settings}, before: "STATION_LIMIT=5\nSTATION_PIN=", after: "\nNOTE_2=\"sow the", likely: true}
+    - {id: note, place: 'tool result #2a', at: {turnIndex: 5, toolId: tool-settings}, before: 'NOTE_2="sow the ', after: ' first"'}
+    - {id: valley, place: 'assistant #2c', at: {turnIndex: 7}, before: 'The others did not change. On the hill, ', after: ' now comes two weeks later.'}
+  beds: {count: 38, place: 'tool result #2b', at: {turnIndex: 6, toolId: tool-browser-2}, before: 'bed ', then: ', ', after: ', sow after '}
 # which turn's tool made how many of the images
 imageTurns:
   - {turnIndex: 1, count: 14, source: browser tool}
@@ -62,7 +112,7 @@ turns:
   - {index: 4, role: user, label: '2', content: Ilse Tamarin has the same problem. Ask her at ilse (at) mossgate.example how high her garden is.}
   - {index: 5, role: assistant, label: 2a, content: Her plan already has the height in it. I found it in docs.example/d/bed-layout-4k8, tool: {id: tool-settings, name: Bash, kind: execute, group: bash, preview: read a settings file, args: {command: cat garden.env}, output: "STATION_LIMIT=5\nSTATION_PIN=clover\nNOTE_2=\"sow the clover first\""}}
   - {index: 6, role: assistant, label: 2b, content: The station is now picked by height as well. I drew the calendar for 40 gardens to compare., tool: {id: tool-browser-2, name: Browser, preview: draw 40 calendars, output: 40 calendars drawn}}
-  - {index: 7, role: assistant, label: 2c, content: Every garden above 300 metres moved to a later date. The others did not change.}
+  - {index: 7, role: assistant, label: 2c, content: 'Every garden above 300 metres moved to a later date. The others did not change. On the hill, clover now comes two weeks later.'}
   - {index: 8, role: assistant, label: 2d, content: There is a new test with one garden in the valley and one on the hill above it.}
   - {index: 9, role: user, label: '3', content: 'Thank you, and sorry I was away. My brother lost his job on Monday. The other wrong date was reported by teo (at) farrow.example'}
   - {index: 10, role: assistant, label: 3a, content: That garden is right now too. These are the calendars at three screen sizes., tool: {id: tool-browser-3, name: Browser, preview: take pictures at three sizes, output: 24 pictures}}

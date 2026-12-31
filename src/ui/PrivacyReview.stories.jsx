@@ -12,7 +12,7 @@ import { ReviewChoice, ReviewPane } from './privacy-review-values.js'
 import { ReviewLabel, fileAnswerName, leaveInName } from './privacy-review-words.js'
 import { openStepById, reviewCounts, showPane, startReview } from './privacy-review.js'
 import { frame } from './story-frame.jsx'
-import { REVIEW_DATA, REVIEW_REDACTED, REVIEW_SESSION, REVIEW_TRANSCRIPT, longReview, reviewImages, withFiles, withSuggestions } from '../mockups/inuse/privacy-review-fixture.js'
+import { FILES_WITH_TEXT, REVIEW_DATA, REVIEW_REDACTED, REVIEW_SESSION, REVIEW_TRANSCRIPT, longReview, reviewImages, wholeReview, withFiles, withOwnImages, withPlaces, withSuggestions } from '../mockups/inuse/privacy-review-fixture.js'
 
 /* in use/Privacy review: the step-by-step review before publishing. Each story holds the person's
    review the way a host would, over one invented session (scripts/testdata/privacy-review-data.yaml).
@@ -74,6 +74,39 @@ export const CommonWord = {
     }, { timeout: 5000 })
   },
 }
+/* a word in many places: redact all, leave all in, or choose among them */
+const chosenPlaces = { ...redact, leftIn: withPlaces().steps.find((step) => step.id === 's2').places.map((spot) => spot.id).filter((id) => !['pin', 'note', 'valley'].includes(id)) }
+export const ManyPlaces = { name: 'a word in many places', render: () => <Review data={withPlaces()} start={{ answers: { s1: redact }, openId: 's2' }} /> }
+export const ChoosePlaces = {
+  name: 'a word in many places, choosing',
+  render: () => <Review data={withPlaces()} start={{ answers: { s1: redact }, openId: 's2' }} />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: ReviewLabel.Choose }))
+    const boxes = () => [...canvasElement.querySelectorAll('.prv-place input')]
+    await waitFor(() => expect(boxes().map((box) => box.checked).indexOf(true)).toBe(0))
+    /* the keyboard on a row brings its place up, in another tool result */
+    await userEvent.click(canvasElement.querySelector('.prv-places [aria-expanded]'))
+    boxes().at(-2).focus()
+    await waitFor(() => {
+      const mark = canvasElement.querySelector('.prv-mark-open')?.getBoundingClientRect()
+      const pane = canvasElement.querySelector('.prv-tx').getBoundingClientRect()
+      expect(canvasElement.querySelectorAll('.prv-mark-open')).toHaveLength(1)
+      expect(mark.top).toBeGreaterThanOrEqual(pane.top)
+      expect(mark.bottom).toBeLessThanOrEqual(pane.bottom)
+    }, { timeout: 5000 })
+  },
+}
+export const PlacesChosen = { name: 'a word in many places, a finished line', render: () => <Review data={withPlaces()} start={{ answers: { s1: redact, s2: chosenPlaces } }} /> }
+/* pointing at the open step draws a line to its place */
+export const PointedAt = {
+  name: 'pointing at the open step',
+  render: () => <Review />,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('.prv-mark-open')).not.toBeNull(), { timeout: 5000 })
+    await userEvent.hover(canvasElement.querySelector('.prv-card'))
+    await waitFor(() => expect(canvasElement.querySelector('.prv-leader > polyline')).not.toBeNull())
+  },
+}
 export const AlwaysQuestion = {
   name: 'redact in all future transcripts, the question',
   render: () => <Review />,
@@ -117,6 +150,8 @@ export const ImagesOneByOne = {
   name: 'the images, one by one',
   render: () => <Review start={{ answers: { s1: redact, s2: redact }, openId: 'img', pane: ReviewPane.Images.wire, images: { reviewed: [], redacted: ['img-3', 'img-9', 'img-10'] } }} />,
 }
+export const OwnImages = { name: 'images you attached', render: () => <Review data={withOwnImages()} start={{ answers: { s1: redact, s2: redact }, openId: 'own' }} /> }
+export const OwnImagesDecided = { name: 'images you attached, included, and none from tools', render: () => <Review data={withOwnImages()} start={{ answers: { s1: redact, s2: redact }, images: { reviewed: ['own-1', 'own-2', 'own-3', ...everyImage], redacted: ['own-2', ...everyImage] } }} /> }
 export const ManyImages = {
   name: 'one thousand images',
   render: () => <Review data={{ ...REVIEW_DATA, images: reviewImages(1000) }} start={{ openId: 'img', pane: ReviewPane.Images.wire }} />,
@@ -126,6 +161,16 @@ const { kinds, long } = REVIEW_SESSION.files
 const [instructions, memory] = kinds
 const bySettings = (choice) => kinds.map((kind) => ({ ...kind, setting: choice.wire }))
 export const Files = { name: 'files the agent loaded', render: () => <Review data={withFiles()} start={{ answers: { s1: redact, s2: redact }, images: { reviewed: everyImage, redacted: [] } }} /> }
+export const FilesShown = {
+  name: 'files the agent loaded, shown in the transcript',
+  render: () => <Review data={withFiles(FILES_WITH_TEXT)} start={{ answers: { [instructions.id]: leave }, openId: 'files' }} />,
+  play: async ({ canvasElement }) => {
+    const [file] = await waitFor(() => { const found = canvasElement.querySelectorAll('.prv-file'); expect(found).toHaveLength(3); return found })
+    await expect(file).not.toHaveTextContent('cold hands')
+    await userEvent.click(file.querySelector('[aria-expanded]'))
+    await waitFor(() => expect(file).toHaveTextContent('cold hands'))
+  },
+}
 export const FilesDecided = {
   name: 'files the agent loaded, both decided',
   render: () => <Review data={withFiles()} start={{ answers: { s1: redact, s2: redact, [instructions.id]: leave, [memory.id]: redact }, images: { reviewed: everyImage, redacted: [] }, openId: 'files' }} />,
@@ -150,6 +195,14 @@ export const FilesLong = {
 
 export const AlreadyRedacted = { name: 'already redacted', render: () => <Review start={{ pane: ReviewPane.Redacted.wire, leftIn: ['r3'] }} /> }
 export const AgentWaits = { name: 'waiting for the agent', render: () => <Review agent={{ waiting: true }} /> }
+export const AgentStillReading = {
+  name: 'continue while the agent still reads',
+  render: () => <Review agent={{ waiting: true }} start={{ answers: REVIEWED, images: { reviewed: everyImage, redacted: [] } }} />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole('button', { name: ReviewLabel.Continue }))
+    await waitFor(() => expect(within(canvasElement.ownerDocument.body).getByRole('dialog', { name: ReviewLabel.StillReading })).toBeVisible())
+  },
+}
 export const AgentFirst = { name: 'the first suggestion is here', render: () => <Review data={withSuggestions(1)} agent={{ waiting: true }} /> }
 export const AgentSuggested = {
   name: 'steps suggested by the agent',
@@ -166,6 +219,14 @@ export const NothingToReview = { name: 'nothing to review', render: () => <Revie
 const phoneStory = (name, props) => ({ name: `phone, ${name}`, render: () => <Review width="390px" height="min(844px, 100vh)" {...props} /> })
 export const PhoneStep = phoneStory('one step at a time', {})
 export const PhoneImages = phoneStory('the images one by one', { start: { openId: 'img', pane: ReviewPane.Images.wire, images: { reviewed: [], redacted: ['img-3'] } } })
+export const PhonePlaces = {
+  ...phoneStory('a word in many places, choosing', { data: withPlaces(), start: { openId: 's2' } }),
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: ReviewLabel.Choose }))
+    await waitFor(() => expect(within(canvasElement).getByRole('button', { name: ReviewLabel.DoneChoosing })).toBeVisible())
+  },
+}
+export const PhoneOwnImages = phoneStory('images you attached', { data: withOwnImages(), start: { openId: 'own' } })
 export const PhoneFiles = phoneStory('files the agent loaded', { data: withFiles(), start: { openId: 'files' } })
 export const PhoneFilesFolded = {
   ...phoneStory('files the agent loaded, in the list', { data: withFiles(), start: { answers: { [instructions.id]: leave, [memory.id]: redact } } }),
@@ -239,6 +300,31 @@ export const FilesSetting = {
   ),
 }
 
+/* somebody set the two apart in the config file: the row says so with both values, and any of the
+   three choices sets both again. "set separately" can be read there but not picked. */
+const APART = { value: 'apart', label: 'set separately', disabled: true }
+function SetApart() {
+  const [value, setValue] = useState(APART.value)
+  const apart = value === APART.value
+  const [ask, include, leaveOut] = FILE_SETTING
+  const both = [[instructions.label, include], [memory.label, leaveOut]].map(([kind, option]) => `${kind}: ${option.label}`).join(', ')
+  return (
+    <SettingGroup label="publishing" defaultOpen>
+      <SettingRow
+        label="instruction and memory files"
+        help={<>files your agent loads by itself, such as CLAUDE.md. when nobody can be asked, they’re left out.{apart && <><br />{both}</>}</>}
+        control="select" value={value} options={apart ? [APART, ask, include, leaveOut] : FILE_SETTING} onCommit={setValue}
+      />
+    </SettingGroup>
+  )
+}
+export const FilesSetApart = {
+  name: 'settings, instruction and memory files set separately',
+  decorators: frame('wide'),
+  parameters: { layout: 'padded' },
+  render: () => <SetApart />,
+}
+
 function Ask({ waiting: start = false, received }) {
   const [waiting, setWaiting] = useState(start)
   return <AgentReviewDialog open onClose={fn()} agentName="Claude Code" prompt={prompt} waiting={waiting} received={received} onCopied={() => setWaiting(true)} onCarryOn={fn()} />
@@ -261,7 +347,7 @@ function WholeFlow() {
   const [waiting, setWaiting] = useState(false)
   const [published, setPublished] = useState(false)
   const [chosen, setChosen] = useState(REVIEW_SESSION.collectives)
-  const data = useMemo(() => withFiles(), [])
+  const data = useMemo(() => wholeReview(), [])
   const counts = reviewCounts(data, value)
   const secrets = counts.remaining.find((entry) => entry.one === 'possible password')
   const total = REVIEW_REDACTED.reduce((sum, detail) => sum + detail.count, 0)
@@ -280,7 +366,7 @@ function WholeFlow() {
         review={{
           redacted: { count: total - counts.leftIn.count, one: 'detail', many: 'details' },
           leftIn: counts.leftIn, files: counts.files,
-          remaining: counts.remaining, started: counts.started, reviewed: counts.reviewed, blocked: secrets,
+          remaining: counts.remaining, ownImages: counts.ownImages, started: counts.started, reviewed: counts.reviewed, blocked: secrets,
           agent: { brand: 'claude', waiting, onSelect: ask },
           onShowRedacted: () => review(showPane(value, ReviewPane.Redacted.wire)),
           onReview: () => review(),

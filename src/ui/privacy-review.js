@@ -27,9 +27,29 @@ import { joinWords, plural, positionWords } from './privacy-review-words.js'
  */
 
 /**
+ * One of the places a step's text is in, so the person can redact it there and leave it in elsewhere.
+ * @typedef {object} ReviewSpot
+ * @property {string} id - stays the same when the session grows. A place whose id the person has not seen is redacted.
+ * @property {ReviewPlace} at
+ * @property {string} place - where it is, in words ("tool result #2a").
+ * @property {string} [before] - the words before it, exactly as recorded.
+ * @property {string} [after] - the words after it.
+ * @property {boolean} [likely] - the host found that it looks like a password here, so it starts ticked.
+ */
+
+/**
+ * One file the agent loaded, as the agent read it. It is only for the person's own computer: nothing here publishes it.
+ * @typedef {object} ReviewFileText
+ * @property {string} [name] - without folders. A file that is better not named is called by its kind.
+ * @property {string} text - the whole text, exactly as recorded.
+ * @property {number} [turnIndex] - the turn where it was loaded; without it, the step's own place.
+ */
+
+/**
  * One kind of file the person's agent loaded by itself, with a choice of its own.
- * @typedef {import('./privacy-review-words.js').LoadedFiles & { id: string, setting?: import('./privacy-review-values.js').ReviewChoiceWire }} ReviewFiles
+ * @typedef {import('./privacy-review-words.js').LoadedFiles & { id: string, contents?: ReadonlyArray<ReviewFileText>, setting?: import('./privacy-review-values.js').ReviewChoiceWire }} ReviewFiles
  * `id` is also the key of its answer, so it differs from every step's id. `setting` is what an "always" setting decided; the person can still choose otherwise here.
+ * `contents` is shown in the transcript while the item is open; without it only the names are shown.
  */
 
 /**
@@ -39,10 +59,12 @@ import { joinWords, plural, positionWords } from './privacy-review-words.js'
  * @property {string} group - a ReviewGroup id.
  * @property {string} [text] - the text to redact or leave in, exactly as recorded. For an image, what it is ("a face in image 9").
  * @property {boolean} [images] - this step is every image from tools together; its words come from the images.
+ * @property {boolean} [own] - with `images`: the images the person pasted or attached instead. Without a choice they stay out.
  * @property {ReadonlyArray<ReviewFiles>} [files] - this step is the instruction and memory files the agent loaded; its words come from them. `redact` leaves a kind out, `leave-in` includes it. A kind without an answer or a setting is left out.
  * @property {string} [image] - the id of the one image this step is about.
  * @property {string} [place] - where it is, in words ("user #1").
  * @property {number} [count] - how many places it is in, this one included.
+ * @property {ReadonlyArray<ReviewSpot>} [places] - every one of those places, in the order they stand in the transcript. With more than one the person can choose among them.
  * @property {string} [reason] - why it is suggested ("a person’s full name").
  * @property {{ example: string }} [common] - the host found that this is a common word; `example` is one harmless use of it.
  * @property {string} [agent] - the BrandMark name of the agent that suggested it; an empty string for an agent with no mark.
@@ -54,7 +76,8 @@ import { joinWords, plural, positionWords } from './privacy-review-words.js'
  * @property {string} id
  * @property {string} src - an address the host lets the page load.
  * @property {string} [alt]
- * @property {number} [turnIndex] - the turn whose tool made it.
+ * @property {boolean} [own] - the person pasted or attached it.
+ * @property {number} [turnIndex] - the turn it is in.
  * @property {string} [source] - what made it, in words ("browser tool").
  */
 
@@ -80,7 +103,8 @@ import { joinWords, plural, positionWords } from './privacy-review-words.js'
  * @property {ReadonlyArray<RedactedDetail>} [redacted]
  */
 
-/** @typedef {{ choice: import('./privacy-review-values.js').ReviewChoiceWire, always?: boolean }} ReviewAnswer */
+/** @typedef {{ choice: import('./privacy-review-values.js').ReviewChoiceWire, always?: boolean, leftIn?: ReadonlyArray<string> }} ReviewAnswer `leftIn` - the ids of the places it is left in at, once the host gives places. Every other place is redacted, one that comes later too. */
+/** @typedef {{ id: string, leftIn: ReadonlyArray<string> }} ReviewChoosing the step whose places the person is choosing among, and where it would be left in. It is no answer until they are done. */
 /** @typedef {{ reviewed: ReadonlyArray<string>, redacted: ReadonlyArray<string> }} ReviewImages the ids of the images that were there when the person decided, and of the redacted ones. An image a later scan adds is in neither, so the step opens again. */
 /** @typedef {Readonly<Record<string, ReviewAnswer>>} ReviewAnswers */
 
@@ -90,6 +114,7 @@ import { joinWords, plural, positionWords } from './privacy-review-words.js'
  * @property {ReviewAnswers} answers
  * @property {ReviewImages} images
  * @property {ReadonlyArray<string>} leftIn
+ * @property {ReviewChoosing | null} choosing
  * @property {string | null} openId
  * @property {import('./privacy-review-values.js').ReviewPaneWire} pane
  */
@@ -97,7 +122,7 @@ import { joinWords, plural, positionWords } from './privacy-review-words.js'
 /**
  * @typedef {object} ReviewBefore
  * @property {Readonly<Record<string, ReviewAnswers>>} groupsBefore - each group's answers before its "all" button.
- * @property {ReviewImages | null} imagesBefore - the images before include all or include none.
+ * @property {Readonly<Record<string, ReviewImages>>} imagesBefore - each images step's images before its include all or include none.
  * @property {ReadonlyArray<ReviewMoment>} history
  */
 
@@ -124,11 +149,12 @@ export function startReview(start = {}) {
     answers: {},
     images: NO_IMAGES,
     leftIn: [],
+    choosing: null,
     openId: null,
     pane: ReviewPane.Transcript.wire,
     ...start,
     groupsBefore: {},
-    imagesBefore: null,
+    imagesBefore: {},
     history: [],
   }
 }
@@ -147,11 +173,31 @@ export function orderedSteps(data) {
   return data.groups.flatMap((group) => data.steps.filter((step) => step.group === group.id))
 }
 
-/** Every image there is now was there when the person decided. @param {ReviewData} data @param {PrivacyReviewValue} value */
-function imagesReviewed(data, value) {
+/** The images one step is about: the person's own, or the ones from tools. @param {ReviewData} data @param {{ own?: boolean }} step */
+export const imagesOf = (data, step) => (data.images ?? []).filter((image) => !!image.own === !!step.own)
+
+/** Every image of the step was there when the person decided. @param {ReviewData} data @param {PrivacyReviewValue} value @param {ReviewStep} step */
+function imagesReviewed(data, value, step) {
   const reviewed = new Set(value.images.reviewed)
-  return reviewed.size > 0 && (data.images ?? []).every((image) => reviewed.has(image.id))
+  return imagesOf(data, step).every((image) => reviewed.has(image.id))
 }
+
+/** The ids of the images that stay out: the redacted ones, and the person's own until they include them.
+ * @param {ReviewData} data @param {PrivacyReviewValue} value */
+export function imagesOut(data, value) {
+  const redacted = new Set(value.images.redacted)
+  const reviewed = new Set(value.images.reviewed)
+  return (data.images ?? []).filter((image) => redacted.has(image.id) || (image.own && !reviewed.has(image.id))).map((image) => image.id)
+}
+
+/** An image's number among its own kind. @param {ReviewData} data @param {string} id */
+export function imageNumber(data, id) {
+  const image = data.images?.find((entry) => entry.id === id)
+  return image ? imagesOf(data, image).indexOf(image) + 1 : 0
+}
+
+/** The step's text is in more than one place, and the host said which. @param {ReviewStep} step */
+export const hasPlaces = (step) => (step.places?.length ?? 0) > 1
 
 /** What holds for one kind of file: the person's answer, or else the setting. @param {PrivacyReviewValue} value @param {ReviewFiles} kind */
 export const fileChoice = (value, kind) => value.answers[kind.id]?.choice ?? kind.setting
@@ -161,7 +207,7 @@ export const answeredFiles = (value, step) => !!step.files?.some((kind) => value
 
 /** @param {ReviewData} data @param {PrivacyReviewValue} value @param {ReviewStep} step */
 export function isDecided(data, value, step) {
-  if (step.images) return imagesReviewed(data, value)
+  if (step.images) return imagesReviewed(data, value, step)
   if (step.files) return step.files.every((kind) => fileChoice(value, kind) !== undefined)
   return value.answers[step.id] !== undefined
 }
@@ -184,10 +230,45 @@ export function imageWords(total, redacted) {
   return `${total - redacted} included, ${redacted} redacted`
 }
 
-/** How many of the images there are now are redacted. @param {ReviewData} data @param {PrivacyReviewValue} value */
-export function redactedImageCount(data, value) {
-  const redacted = new Set(value.images.redacted)
-  return (data.images ?? []).filter((image) => redacted.has(image.id)).length
+/** How many of the step's images stay out. @param {ReviewData} data @param {PrivacyReviewValue} value @param {ReviewStep} step */
+export function redactedImageCount(data, value, step) {
+  const out = new Set(imagesOut(data, value))
+  return imagesOf(data, step).filter((image) => out.has(image.id)).length
+}
+
+/** The places of a step that are left in, among the ones there are now. While the person chooses, what they have ticked so far counts.
+ * @param {PrivacyReviewValue} value @param {ReviewStep} step @returns {string[]} */
+export function placesLeftIn(value, step) {
+  const answer = value.answers[step.id]
+  const all = (step.places ?? []).map((spot) => spot.id)
+  const chosen = value.choosing?.id === step.id ? value.choosing.leftIn : answer?.leftIn ?? (answer?.choice === ReviewChoice.LeaveIn.wire ? all : [])
+  return all.filter((id) => chosen.includes(id))
+}
+
+/** The step's answer is this one for every place there is now. @param {PrivacyReviewValue} value @param {ReviewStep} step @param {import('./privacy-review-values.js').ReviewChoiceWire} choice */
+export function coversAll(value, step, choice) {
+  const answer = value.answers[step.id]
+  if (answer?.choice !== choice) return false
+  const left = placesLeftIn({ ...value, choosing: null }, step).length
+  return choice === ReviewChoice.Redact.wire ? left === 0 : left === (step.places?.length ?? 0)
+}
+
+/** The step's text is redacted somewhere, or would be if the person stopped choosing now. @param {PrivacyReviewValue} value @param {ReviewStep} step */
+export function redactsSome(value, step) {
+  const answer = value.answers[step.id]
+  return value.choosing?.id === step.id || answer?.choice === ReviewChoice.Redact.wire || (!!answer && !coversAll(value, step, answer.choice))
+}
+
+/** The answer for every place there is now. Leaving it in names them, so one that comes later is redacted.
+ * @param {ReviewStep} step @param {import('./privacy-review-values.js').ReviewChoiceWire} choice @returns {ReviewAnswer} */
+function answerAll(step, choice) {
+  return choice === ReviewChoice.LeaveIn.wire && step.places?.length ? { choice, leftIn: step.places.map((spot) => spot.id) } : { choice }
+}
+
+/** "3 of 41 redacted" @param {PrivacyReviewValue} value @param {ReviewStep} step */
+export function placesWords(value, step) {
+  const total = step.places?.length ?? 0
+  return `${total - placesLeftIn(value, step).length} of ${total} redacted`
 }
 
 /** @param {string | undefined} choice */
@@ -208,23 +289,24 @@ function filesResult(value, step) {
  * @param {ReviewStep} step
  */
 export function resultWords(data, value, step) {
-  if (step.images) return imageWords(data.images?.length ?? 0, redactedImageCount(data, value))
+  if (step.images) return imageWords(imagesOf(data, step).length, redactedImageCount(data, value, step))
   if (step.files) return filesResult(value, step)
   const answer = value.answers[step.id]
   if (!answer) return ''
+  if (!coversAll(value, step, answer.choice)) return placesWords({ ...value, choosing: null }, step)
   if (answer.choice === ReviewChoice.Redact.wire) return answer.always ? 'redacted from now on' : ReviewChoice.Redact.label
   return ReviewChoice.LeaveIn.label
 }
 
 /** What a step is called. @param {ReviewData} data @param {ReviewStep} step */
 export function stepText(data, step) {
-  if (step.images) return `${plural(data.images?.length ?? 0, 'image', 'images')} from tools`
+  if (step.images) return `${plural(imagesOf(data, step).length, 'image', 'images')} ${step.own ? 'you attached' : 'from tools'}`
   return step.files ? joinWords(step.files.map((kind) => kind.label)) : step.text ?? ''
 }
 
 /** What a finished step's line is called: short, so its result keeps the room. @param {ReviewData} data @param {ReviewStep} step */
 export function lineText(data, step) {
-  if (step.images) return 'images'
+  if (step.images) return data.steps.filter((entry) => entry.images).length < 2 ? 'images' : step.own ? 'yours' : 'from tools'
   return step.files && step.files.length > 1 ? 'files' : stepText(data, step)
 }
 
@@ -249,19 +331,21 @@ export function reviewCounts(data, value) {
   const files = all.flatMap((step) => step.files ?? [])
   const left = steps.filter((step) => !isDecided(data, value, step))
   const imageTotal = data.images?.length ?? 0
+  const own = left.find((step) => step.images && step.own)
   const remaining = data.groups.flatMap((group) => {
-    const count = left.filter((step) => step.group === group.id).reduce((sum, step) => sum + (step.images ? imageTotal : 1), 0)
+    const count = left.filter((step) => step.group === group.id).reduce((sum, step) => sum + (step.images ? imagesOf(data, step).length : 1), 0)
     return count ? [{ count, one: group.noun?.one ?? group.one ?? group.label, many: group.noun?.many ?? group.label }] : []
   })
   const answers = steps.flatMap((step) => (value.answers[step.id] ? [value.answers[step.id].choice] : []))
   const leftIn = new Set(value.leftIn)
   return {
     remaining,
+    ownImages: own ? imagesOf(data, own).length : undefined,
     started: left.length < steps.length || all.some((step) => answeredFiles(value, step)),
     reviewed: steps.length === 0 ? undefined : {
       redacted: answers.filter((choice) => choice === ReviewChoice.Redact.wire).length,
       leftIn: answers.filter((choice) => choice === ReviewChoice.LeaveIn.wire).length,
-      ...(steps.some((step) => step.images) ? { images: { included: imageTotal - redactedImageCount(data, value) } } : {}),
+      ...(steps.some((step) => step.images) ? { images: { included: imageTotal - imagesOut(data, value).length } } : {}),
     },
     files: files.length === 0 ? undefined : files.map((kind) => ({
       label: kind.label,
@@ -288,7 +372,7 @@ export function reviewCounts(data, value) {
 function remember(value, change) {
   // the already redacted list stays open across an undo; the image grid does not come back by itself
   const pane = value.pane === ReviewPane.Redacted.wire ? value.pane : ReviewPane.Transcript.wire
-  const moment = { answers: value.answers, images: value.images, leftIn: value.leftIn, openId: value.openId, pane }
+  const moment = { answers: value.answers, images: value.images, leftIn: value.leftIn, choosing: value.choosing, openId: value.openId, pane }
   return { ...value, ...change, history: [...value.history, moment].slice(-HISTORY_LIMIT) }
 }
 
@@ -302,21 +386,38 @@ function withAnswers(answers, changes) {
   return next
 }
 
-/** @param {ReviewImages} images @param {string} id @param {boolean} redact @returns {ReviewImages} */
-function withImage(images, id, redact) {
+/**
+ * One image redacted, included, or (null) back to undecided. An own image stays out until it counts as
+ * reviewed, so including one marks it so.
+ * @param {ReviewImages} images @param {{ id: string, own?: boolean }} image @param {boolean | null} redact @returns {ReviewImages}
+ */
+function withImage(images, { id, own }, redact) {
   const rest = images.redacted.filter((entry) => entry !== id)
-  return { ...images, redacted: redact ? [...rest, id] : rest }
+  const others = images.reviewed.filter((entry) => entry !== id)
+  return { reviewed: !own ? images.reviewed : redact === null ? others : [...others, id], redacted: redact ? [...rest, id] : rest }
+}
+
+/** Replace what holds for some images and keep the rest. @param {ReviewImages} images @param {readonly string[]} ids @param {ReviewImages} next @returns {ReviewImages} */
+function withImages(images, ids, next) {
+  const own = new Set(ids)
+  return { reviewed: [...images.reviewed.filter((id) => !own.has(id)), ...next.reviewed], redacted: [...images.redacted.filter((id) => !own.has(id)), ...next.redacted] }
 }
 
 /** A step about one image and that image are one decision, so they change together.
- * @param {readonly ReviewStep[]} steps @param {ReviewImages} images @param {ReviewAnswers} answers */
-function imagesFromAnswers(steps, images, answers) {
-  return steps.reduce((next, step) => (step.image ? withImage(next, step.image, answers[step.id]?.choice === ReviewChoice.Redact.wire) : next), images)
+ * @param {ReviewData} data @param {readonly ReviewStep[]} steps @param {ReviewImages} images @param {ReviewAnswers} answers */
+function imagesFromAnswers(data, steps, images, answers) {
+  return steps.reduce((next, step) => {
+    const image = step.image && data.images?.find((entry) => entry.id === step.image)
+    const answer = answers[step.id]
+    return image ? withImage(next, image, answer ? answer.choice === ReviewChoice.Redact.wire : null) : next
+  }, images)
 }
 
-/** @param {readonly ReviewStep[]} steps @param {ReviewAnswers} answers @param {ReviewImages} images */
-function answersFromImages(steps, answers, images) {
-  const redacted = new Set(images.redacted)
+/** @param {ReviewData} data @param {PrivacyReviewValue} value @param {ReviewImages} images */
+function answersFromImages(data, value, images) {
+  const { steps } = data
+  const { answers } = value
+  const redacted = new Set(imagesOut(data, { ...value, images }))
   return withAnswers(answers, Object.fromEntries(steps.flatMap((step) => (step.image && answers[step.id]
     ? [[step.id, redacted.has(step.image) ? { choice: ReviewChoice.Redact.wire } : { choice: ReviewChoice.LeaveIn.wire }]]
     : []))))
@@ -345,16 +446,17 @@ const change = (data, value, first) => ({ value, said: [first, whereWords(data, 
  * @returns {ReviewChange}
  */
 export function chooseStep(data, value, id, choice, { always } = {}) {
-  const current = value.answers[id]
   const steps = orderedSteps(data)
-  const takeBack = always === undefined && current?.choice === choice
-  const answer = takeBack ? null : { choice, ...(always && choice === ReviewChoice.Redact.wire ? { always: true } : {}) }
-  const answers = withAnswers(value.answers, { [id]: answer })
-  const images = imagesFromAnswers(steps.filter((step) => step.id === id), value.images, answers)
-  const next = remember(value, { answers, images, openId: id })
-  if (takeBack) return change(data, next, 'undone')
   const step = steps.find((entry) => entry.id === id)
-  return change(data, advance(data, next, id), step ? resultWords(data, next, step) : undefined)
+  if (!step) return { value, said: '' }
+  // redacting it only in some places is another answer than redacting it everywhere
+  const takeBack = always === undefined && coversAll(value, step, choice)
+  const answer = takeBack ? null : { ...answerAll(step, choice), ...(always && choice === ReviewChoice.Redact.wire ? { always: true } : {}) }
+  const answers = withAnswers(value.answers, { [id]: answer })
+  const images = imagesFromAnswers(data, [step], value.images, answers)
+  const next = remember(value, { answers, images, choosing: null, openId: id })
+  if (takeBack) return change(data, next, 'undone')
+  return change(data, advance(data, next, id), resultWords(data, next, step))
 }
 
 /**
@@ -393,18 +495,19 @@ export function clearStep(data, value, id) {
   const pane = ReviewPane.Transcript.wire
   if (step.images) {
     // the images and every step about one of them go back to undecided together
-    const answers = withAnswers(value.answers, Object.fromEntries(steps.filter((entry) => entry.image).map((entry) => [entry.id, null])))
-    return change(data, remember(value, { answers, images: NO_IMAGES, imagesBefore: null, openId: id, pane }), 'undone')
+    const ids = imagesOf(data, step).map((image) => image.id)
+    const answers = withAnswers(value.answers, Object.fromEntries(steps.filter((entry) => entry.image && ids.includes(entry.image)).map((entry) => [entry.id, null])))
+    return change(data, remember(value, { answers, images: withImages(value.images, ids, NO_IMAGES), imagesBefore: { ...value.imagesBefore, [id]: NO_IMAGES }, openId: id, pane }), 'undone')
   }
   const answers = withAnswers(value.answers, Object.fromEntries((step.files ?? [step]).map((entry) => [entry.id, null])))
-  return change(data, remember(value, { answers, images: imagesFromAnswers([step], value.images, answers), openId: id, pane }), 'undone')
+  return change(data, remember(value, { answers, images: imagesFromAnswers(data, [step], value.images, answers), choosing: null, openId: id, pane }), 'undone')
 }
 
 /** Every step of the group has this answer.
- * @param {ReviewData} data @param {PrivacyReviewValue} value @param {string} group @param {string} choice */
+ * @param {ReviewData} data @param {PrivacyReviewValue} value @param {string} group @param {import('./privacy-review-values.js').ReviewChoiceWire} choice */
 export function groupHas(data, value, group, choice) {
   const steps = data.steps.filter((step) => step.group === group)
-  return steps.length > 0 && steps.every((step) => value.answers[step.id]?.choice === choice)
+  return steps.length > 0 && steps.every((step) => coversAll(value, step, choice))
 }
 
 /**
@@ -422,70 +525,103 @@ export function chooseGroup(data, value, group, choice) {
     const before = value.groupsBefore[group] ?? {}
     const answers = withAnswers(value.answers, Object.fromEntries(steps.map((step) => [step.id, before[step.id] ?? null])))
     const first = steps.find((step) => answers[step.id] === undefined)
-    return change(data, remember(value, { answers, images: imagesFromAnswers(steps, value.images, answers), openId: first?.id ?? value.openId, pane }), 'undone')
+    return change(data, remember(value, { answers, images: imagesFromAnswers(data, steps, value.images, answers), choosing: null, openId: first?.id ?? value.openId, pane }), 'undone')
   }
   const held = Object.fromEntries(steps.flatMap((step) => (value.answers[step.id] ? [[step.id, value.answers[step.id]]] : [])))
   const answers = withAnswers(value.answers, Object.fromEntries(steps.map((step) => {
     const current = value.answers[step.id]
-    return [step.id, current?.choice === choice ? current : { choice }]
+    return [step.id, coversAll(value, step, choice) ? current : answerAll(step, choice)]
   })))
   const opened = openStep(data, value)?.id ?? steps[0]?.id ?? null
-  const next = remember(value, { answers, images: imagesFromAnswers(steps, value.images, answers), groupsBefore: { ...value.groupsBefore, [group]: held }, openId: opened, pane })
+  const next = remember(value, { answers, images: imagesFromAnswers(data, steps, value.images, answers), choosing: null, groupsBefore: { ...value.groupsBefore, [group]: held }, openId: opened, pane })
   const open = openStep(data, next)
   const words = choice === ReviewChoice.Redact.wire ? ReviewChoice.Redact.label : ReviewChoice.LeaveIn.label
   return change(data, open && isDecided(data, next, open) ? advance(data, next, open.id) : next, `${steps.length} ${words}`)
 }
 
 /** `include all` or `include none` is what holds now.
- * @param {ReviewData} data @param {PrivacyReviewValue} value @param {boolean} include */
-export function includesImages(data, value, include) {
-  const count = redactedImageCount(data, value)
-  return include ? count === 0 && imagesReviewed(data, value) : count > 0 && count === data.images?.length
+ * @param {ReviewData} data @param {PrivacyReviewValue} value @param {ReviewStep} step @param {boolean} include */
+export function includesImages(data, value, step, include) {
+  const count = redactedImageCount(data, value, step)
+  const reviewed = imagesReviewed(data, value, step)
+  return include ? count === 0 && reviewed : count > 0 && count === imagesOf(data, step).length && (reviewed || !step.own)
 }
 
 /**
- * Include every image, or none. The same button again puts the earlier choice back.
+ * Include every image of a step, or none. The same button again puts the earlier choice back.
  * @param {ReviewData} data
  * @param {PrivacyReviewValue} value
+ * @param {ReviewStep} step
  * @param {boolean} include
  * @returns {ReviewChange}
  */
-export function includeImages(data, value, include) {
-  const all = data.images ?? []
-  const steps = orderedSteps(data)
-  const active = includesImages(data, value, include)
-  const imageStep = steps.find((step) => step.images)
-  if (active) {
-    const images = value.imagesBefore ?? NO_IMAGES
-    const next = remember(value, { images, answers: answersFromImages(steps, value.answers, images), openId: imageStep?.id ?? value.openId })
-    return { value: { ...next, pane: value.pane }, said: `undone. ${imageWords(all.length, redactedImageCount(data, next))}` }
+export function includeImages(data, value, step, include) {
+  const ids = imagesOf(data, step).map((image) => image.id)
+  if (includesImages(data, value, step, include)) {
+    const images = withImages(value.images, ids, value.imagesBefore[step.id] ?? NO_IMAGES)
+    const next = remember(value, { images, answers: answersFromImages(data, value, images), openId: step.id })
+    return { value: { ...next, pane: value.pane }, said: `undone. ${imageWords(ids.length, redactedImageCount(data, next, step))}` }
   }
-  const ids = all.map((image) => image.id)
-  const images = { reviewed: ids, redacted: include ? [] : ids }
-  const next = remember(value, { images, imagesBefore: value.images, answers: answersFromImages(steps, value.answers, images), openId: imageStep?.id ?? value.openId })
-  const words = imageWords(all.length, images.redacted.length)
+  const mine = new Set(ids)
+  const before = { reviewed: value.images.reviewed.filter((id) => mine.has(id)), redacted: value.images.redacted.filter((id) => mine.has(id)) }
+  const images = withImages(value.images, ids, { reviewed: ids, redacted: include ? [] : ids })
+  const next = remember(value, { images, imagesBefore: { ...value.imagesBefore, [step.id]: before }, answers: answersFromImages(data, value, images), openId: step.id })
+  const words = imageWords(ids.length, include ? 0 : ids.length)
   // in the grid the person is still looking, so nothing moves away under them
-  if (value.pane === ReviewPane.Images.wire || !imageStep) return { value: next, said: words }
-  return change(data, advance(data, next, imageStep.id), words)
+  if (value.pane === ReviewPane.Images.wire) return { value: next, said: words }
+  return change(data, advance(data, next, step.id), words)
 }
 
 /** Redact one image, or include it again.
  * @param {ReviewData} data @param {PrivacyReviewValue} value @param {string} id @param {boolean} redact @returns {ReviewChange} */
 export function redactImage(data, value, id, redact) {
-  const images = withImage(value.images, id, redact)
+  const image = data.images?.find((entry) => entry.id === id)
+  if (!image) return { value, said: '' }
   const about = orderedSteps(data).filter((step) => step.image === id)
   const answers = withAnswers(value.answers, Object.fromEntries(about.map((step) => [step.id, redact ? { choice: ReviewChoice.Redact.wire } : null])))
-  const next = remember(value, { images, answers })
-  const number = (data.images ?? []).findIndex((image) => image.id === id) + 1
-  return { value: next, said: `image ${number} ${redact ? 'redacted' : 'included'}` }
+  return { value: remember(value, { images: withImage(value.images, image, redact), answers }), said: `image ${imageNumber(data, id)} ${redact ? 'redacted' : 'included'}` }
 }
 
-/** Done with the images one by one: keep the ticks and go on.
- * @param {ReviewData} data @param {PrivacyReviewValue} value @returns {ReviewChange} */
-export function finishImages(data, value) {
-  const step = orderedSteps(data).find((entry) => entry.images)
-  if (!step) return { value, said: '' }
-  const next = remember(value, { images: { ...value.images, reviewed: (data.images ?? []).map((image) => image.id) }, openId: step.id })
+/** Done with a step's images one by one: keep the ticks and go on.
+ * @param {ReviewData} data @param {PrivacyReviewValue} value @param {ReviewStep} step @returns {ReviewChange} */
+export function finishImages(data, value, step) {
+  const ids = imagesOf(data, step).map((image) => image.id)
+  const out = new Set(imagesOut(data, value))
+  const next = remember(value, { images: withImages(value.images, ids, { reviewed: ids, redacted: ids.filter((id) => out.has(id)) }), openId: step.id })
+  return change(data, advance(data, next, step.id), resultWords(data, next, step))
+}
+
+/* ── choosing among a text's places ─────────────────────────────────────── */
+
+/**
+ * Open the list of a step's places, or close it again without an answer. It starts from the answer
+ * there is; without one, only the places that look like a password are ticked.
+ * @param {ReviewData} data @param {PrivacyReviewValue} value @param {ReviewStep} step @returns {ReviewChange}
+ */
+export function choosePlaces(data, value, step) {
+  if (value.choosing?.id === step.id) return change(data, remember(value, { choosing: null, openId: step.id }))
+  const start = value.answers[step.id] ? placesLeftIn(value, step) : (step.places ?? []).filter((spot) => !spot.likely).map((spot) => spot.id)
+  const next = remember(value, { choosing: { id: step.id, leftIn: start }, openId: step.id })
+  return { value: next, said: placesWords(next, step) }
+}
+
+/** Tick places to redact, or untick them to leave them in.
+ * @param {PrivacyReviewValue} value @param {ReviewStep} step @param {readonly string[]} ids @param {boolean} redact @returns {ReviewChange} */
+export function redactPlaces(value, step, ids, redact) {
+  if (value.choosing?.id !== step.id) return { value, said: '' }
+  const rest = value.choosing.leftIn.filter((id) => !ids.includes(id))
+  const next = remember(value, { choosing: { id: step.id, leftIn: redact ? rest : [...rest, ...ids] } })
+  return { value: next, said: placesWords(next, step) }
+}
+
+/** Done with the places: this is the answer, and the review goes on.
+ * @param {ReviewData} data @param {PrivacyReviewValue} value @param {ReviewStep} step @returns {ReviewChange} */
+export function finishPlaces(data, value, step) {
+  const leftIn = placesLeftIn(value, step)
+  const total = step.places?.length ?? 0
+  /** @type {ReviewAnswer} */
+  const answer = leftIn.length === total ? answerAll(step, ReviewChoice.LeaveIn.wire) : { choice: ReviewChoice.Redact.wire, ...(leftIn.length ? { leftIn } : {}) }
+  const next = remember(value, { answers: withAnswers(value.answers, { [step.id]: answer }), choosing: null, openId: step.id })
   return change(data, advance(data, next, step.id), resultWords(data, next, step))
 }
 

@@ -9,7 +9,7 @@ import { loadFixturePair, withMountedSource, createReport, assertFields, click, 
 
 const FIXTURE = 'scripts/testdata/privacy-review.yaml'
 const MANIFEST = 'scripts/testdata/privacy-review.manifest.yaml'
-const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { cases: 'requiredCaseNames', tags: 'requiredTagNames', leftOut: 'requiredLeftOutNames' })
+const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { cases: 'requiredCaseNames', tags: 'requiredTagNames', placeTags: 'requiredPlaceTagNames', leaders: 'requiredLeaderNames', leftOut: 'requiredLeftOutNames' })
 const report = createReport('privacy review')
 const SEE = ['title', 'open', 'done', 'results', 'said', 'pressed', 'focus', 'always', 'dialog', 'has', 'absent', 'missing']
 for (const row of fixture.cases) {
@@ -25,7 +25,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
 await withMountedSource(async ({ load, mount, window, React }) => {
   const ui = await load('/src/ui/index.js')
-  const { tagRedacted, tagTurns } = await load('/src/ui/review-marks.js')
+  const { leaderPoints, tagRedacted, tagTurns } = await load('/src/ui/review-marks.js')
   const session = await load('/src/mockups/inuse/privacy-review-fixture.js')
 
   const words = await load('/src/ui/privacy-review-words.js')
@@ -34,12 +34,20 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const longestFirst = [...row.redacted].sort((a, b) => b.length - a.length)
     report.check(tagRedacted(row.text, longestFirst) === row.expected, `tag ${row.name}: expected ${JSON.stringify(row.expected)}, received ${JSON.stringify(tagRedacted(row.text, longestFirst))}`)
   }
+  for (const row of fixture.placeTags) {
+    const [turn] = tagTurns([{ index: 0, content: row.text, toolCalls: [{ id: 'tool', output: row.output ?? '' }] }], [row.word], [{ text: row.word, places: row.places, leftIn: row.leftIn }])
+    report.check(turn.content === row.expected && turn.toolCalls[0].output === (row.expectedOutput ?? ''), `place tag ${row.name}: expected ${JSON.stringify([row.expected, row.expectedOutput])}, received ${JSON.stringify([turn.content, turn.toolCalls[0].output])}`)
+  }
+  for (const row of fixture.leaders) {
+    const points = leaderPoints({ ...fixture.leaderPanes, ...row.from })
+    report.check(same(points, row.expected), `line ${row.name}: expected ${JSON.stringify(row.expected)}, received ${JSON.stringify(points)}`)
+  }
   const { turns } = session.REVIEW_TRANSCRIPT
   for (const step of session.withSuggestions().steps.filter((entry) => entry.text && !entry.image)) {
     report.check(JSON.stringify(turns.find((turn) => turn.index === step.at.turnIndex)).includes(step.text), `sample data: ${step.id} must be in the turn it points at`)
   }
   const tagged = tagTurns(turns, ['clover'])
-  report.check(tagged.every((turn, index) => (turns[index].toolCalls.some((call) => String(call.output).includes('clover')) ? turn !== turns[index] : turn === turns[index])), 'tag turns: a turn without the text must be handed back as it is')
+  report.check(tagged.every((turn, index) => (JSON.stringify(turns[index]).includes('clover') ? turn !== turns[index] : turn === turns[index])), 'tag turns: a turn without the text must be handed back as it is')
   report.check(tagged.some((turn) => turn.toolCalls.some((call) => String(call.output).includes('STATION_PIN=clover [redacted]'))), 'tag turns: a tool result must be tagged too')
 
   const { keys } = ui.privacyReviewCounts(session.REVIEW_DATA, ui.startPrivacyReview({ leftIn: session.REVIEW_REDACTED.slice(0, 3).map((detail) => detail.id) })).leftIn
@@ -47,7 +55,17 @@ await withMountedSource(async ({ load, mount, window, React }) => {
 
   const { kinds } = session.REVIEW_SESSION.files
   const [instructions, memory] = kinds
+  const wordStep = session.withPlaces().steps.find((step) => step.places)
+  for (const { at, before, after } of wordStep.places) {
+    const turn = turns.find((entry) => entry.index === at.turnIndex)
+    const words = at.toolId ? turn.toolCalls.find((call) => call.id === at.toolId).output : turn.content
+    report.check(words.includes(`${before}${wordStep.text}${after}`), `sample data: ${before}${wordStep.text}${after} must be where it says`)
+  }
+  const later = { id: 'later', place: 'user #3', at: { turnIndex: 9 }, before: 'more ', after: ' please' }
   const datasets = {
+    places: session.withPlaces(),
+    'one more place': session.withPlaces(session.REVIEW_DATA, [...wordStep.places, later]),
+    'own images': session.withOwnImages(),
     undefined: session.REVIEW_DATA,
     suggested: session.withSuggestions(),
     'first suggestion': session.withSuggestions(1),
@@ -82,6 +100,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     const button = (name) => {
       // "redact all, possible passwords": the button of that name in the group it belongs to
       const [label, group] = name.split(', ')
+      if (group === 'the open step') return [...mounted.container.querySelectorAll('.prv-card button')].find((node) => nameOf(node) === label)
       const named = [...scope().querySelectorAll('button')].filter((node) => shown(node) && nameOf(node) === name)
       if (named.length) return named.at(-1)
       return [...scope().querySelectorAll('[role="group"]')].filter((node) => node.getAttribute('aria-label') === `all ${group}`).flatMap((node) => [...node.querySelectorAll('button')]).find((node) => nameOf(node) === label)
@@ -93,7 +112,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const checks = {
         title: () => text(container.querySelector('.prv-title')),
         open: () => text(card?.querySelector('.prv-value')) ?? null,
-        done: () => container.querySelector('[role="progressbar"]')?.getAttribute('aria-valuetext'),
+        done: () => container.querySelector('[role="toolbar"]')?.getAttribute('aria-label').replace('review progress, ', ''),
         results: () => Object.fromEntries([...container.querySelectorAll('.prv-row.is-done')].map((line) => [text(line.querySelector('.prv-row-text')).replace('suggested by your agent, ', ''), text(line.querySelector('.prv-row-open > .prv-label'))])),
         said: () => text(container.querySelector('.prv > .prv-sr')),
         pressed: () => [...scope().querySelectorAll('.btn-redact[aria-pressed="true"], .btn-include[aria-pressed="true"]')].map((node) => text(node)),
@@ -113,7 +132,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     }
     if (row.see) look(row.see, 'opening')
     // the popup's line about the files comes from the same value
-    const counts = (expected, at) => { if (expected) report.check(same(ui.privacyReviewCounts(data, value).files?.map((kind) => [kind.label, kind.included, kind.bySettings]), expected.files) && same(ui.privacyReviewCounts(data, value).started, expected.started), `${row.name}: after ${at}, the popup must be told ${JSON.stringify(expected)}, received ${JSON.stringify(ui.privacyReviewCounts(data, value))}`) }
+    const counts = (expected, at) => { if (expected) report.check(same(ui.privacyReviewCounts(data, value).files?.map((kind) => [kind.label, kind.included, kind.bySettings]), expected.files) && ['started', 'ownImages', 'remaining'].every((field) => !(field in expected) || same(ui.privacyReviewCounts(data, value)[field], expected[field])), `${row.name}: after ${at}, the popup must be told ${JSON.stringify(expected)}, received ${JSON.stringify(ui.privacyReviewCounts(data, value))}`) }
     counts(row.counts, 'opening')
     for (const [index, action] of row.do.entries()) {
       const at = `${index + 1}. ${action.press ?? action.tick ?? (action.arrive ? `arrive ${action.arrive}` : `key ${action.key}`)}`
@@ -136,6 +155,16 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     }
     await mounted.unmount()
   }
+
+  // the files themselves: only while their item is open, marked as chosen, long ones folded, as text only
+  const shown = await mount(React.createElement(ui.PrivacyReview, { data: session.withFiles([{ ...session.FILES_WITH_TEXT[0], contents: [...session.FILES_WITH_TEXT[0].contents, { text: '<img src=x onerror=alert(1)>', turnIndex: 0 }] }, session.FILES_WITH_TEXT[1]]), value: ui.startPrivacyReview({ openId: 'files', answers: { instructions: { choice: 'leave-in' } } }), onChange() {}, categories: session.REVIEW_SESSION.categories, onContinue() {}, renderTranscript: (props) => React.createElement(ui.ReviewTranscript, { viewModel: session.REVIEW_TRANSCRIPT, ...props }) }))
+  const files = () => [...shown.container.querySelectorAll('.prv-file')]
+  report.check(same(files().map((node) => node.getAttribute('aria-label')), fixture.shownFiles.labels), `shown files: expected ${JSON.stringify(fixture.shownFiles.labels)}, received ${JSON.stringify(files().map((node) => node.getAttribute('aria-label')))}`)
+  report.check(!text(files()[0]).includes(fixture.shownFiles.folded), 'shown files: a long file must be folded')
+  await shown.act(() => click(window, files()[0]?.querySelector('[aria-expanded]')))
+  report.check(text(files()[0]).includes(fixture.shownFiles.folded), 'shown files: a long file must open')
+  report.check(!files().some((node) => node.querySelector('pre img')), 'shown files: recorded markup must be drawn as text')
+  await shown.unmount()
 
   // recorded text is drawn as text: the review never turns a session's words into markup
   const markup = '<img src=x onerror=alert(1)>'
