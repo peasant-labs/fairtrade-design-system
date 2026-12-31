@@ -89,7 +89,7 @@ function ChoicePopup({ choices = CHOICES, state = 'ready', auto: autoStart = fal
   )
 }
 const STEPS = [
-  { id: 'check', label: 'privacy check, 14 matches hidden', state: 'done' },
+  { id: 'check', label: 'privacy check, 14 matches redacted', state: 'done' },
   { id: 'upload', label: 'uploading in parts', state: 'active', aside: 'part 3 of 5', progress: { done: 36, total: 72, segments: 5 }, facts: { start: '36 of 72 MiB' } },
   { id: 'share', label: 'share with Acme Platform and Acme Company', state: 'waiting' },
 ]

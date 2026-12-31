@@ -302,9 +302,9 @@ export const LightTheme = {
 /* a host that sends only the first findings names what it counts and how many there are in all */
 export const ShortenedListWithHostUnit = {
   decorators: frame('wide'),
-  args: { matches: MATCHES.map((match) => ({ ...match, kept: false })), total: 3, availableLevels: ['standard'], readOnly: true, unit: { one: 'detail hidden', many: 'details hidden' }, found: 63 },
+  args: { matches: MATCHES.map((match) => ({ ...match, kept: false })), total: 3, availableLevels: ['standard'], readOnly: true, unit: { one: 'detail redacted', many: 'details redacted' }, found: 63 },
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector('.rdx-summary-total')?.textContent).toBe(`showing ${MATCHES.length} of 63 details hidden`)
+    await expect(canvasElement.querySelector('.rdx-summary-total')?.textContent).toBe(`showing ${MATCHES.length} of 63 details redacted`)
   },
 }
 

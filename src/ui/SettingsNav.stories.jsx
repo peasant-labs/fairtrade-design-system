@@ -94,7 +94,7 @@ function LongPage() {
           <SettingRow label="discoverable profile" help="on: your handle shows on your transcripts and in member lists. off: you show as anon." control="switch" value onCommit={lands} />
         </SettingGroup>
         <SettingGroup id="story-settings-redaction" label="redaction" defaultOpen>
-          <SettingRow label="level" help="hides secrets, pii, paths and project details." control="select" value="standard" options={[{ value: 'standard', label: 'standard' }]} onCommit={lands} />
+          <SettingRow label="level" help="redacts secrets, pii, paths and project details." control="select" value="standard" options={[{ value: 'standard', label: 'standard' }]} onCommit={lands} />
         </SettingGroup>
         <SettingGroup id="story-settings-projects" label="projects" defaultOpen>
           <SettingRow label="include new branches automatically" help="only in projects you selected in full." control="switch" value onCommit={lands} />

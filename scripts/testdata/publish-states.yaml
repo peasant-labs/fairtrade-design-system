@@ -205,7 +205,7 @@ popup:
     heading: publish “Fix flaky ingest test”
     primary: {label: publish to 2 collectives, enabled: true}
     rescan: {enabled: true}
-    lines: [3 matches hidden, Acme Platform, Acme Company, automatic publishing, publish this repo's new sessions every time you git push.]
+    lines: [3 matches redacted, Acme Platform, Acme Company, automatic publishing, publish this repo's new sessions every time you git push.]
     absent: [kept un-redacted, not scanned yet, only you can read it]
     matchesOpen: false
     removeButtons: [remove Acme Platform, remove Acme Company]
@@ -220,7 +220,7 @@ popup:
     primary: {label: publish to 2 collectives, enabled: true}
     rescan: {enabled: true}
     lines: ['3 matches, 1 kept un-redacted', will be sent]
-    absent: [matches hidden]
+    absent: [matches redacted]
     matchesOpen: true
     removeButtons: [remove Acme Platform, remove Acme Company]
     steps: []
@@ -231,7 +231,7 @@ popup:
     primary: {label: publish to 2 collectives, enabled: false}
     rescan: {enabled: true}
     lines: [not scanned yet, so publish is off. re-scan to check it.]
-    absent: [nothing to redact, matches hidden]
+    absent: [nothing to redact, matches redacted]
     removeButtons: [remove Acme Platform, remove Acme Company]
     steps:
       - {press: publish to 2 collectives, calls: []}
@@ -310,7 +310,7 @@ popup:
     heading: publish “Fix flaky ingest test”
     primary: {label: publish to 2 collectives, enabled: true}
     rescan: {enabled: true}
-    lines: [3 matches hidden, "1 line in this session couldn't be read, so the copy being published stops before it.", details, 'line 50 of the recording: unexpected end of JSON input']
+    lines: [3 matches redacted, "1 line in this session couldn't be read, so the copy being published stops before it.", details, 'line 50 of the recording: unexpected end of JSON input']
     removeButtons: [remove Acme Platform, remove Acme Company]
     steps:
       - {press: publish to 2 collectives, calls: [[onPublish]]}
@@ -392,7 +392,7 @@ popup:
     heading: publish “Fix flaky ingest test”
     primary: {label: publish to 2 collectives, enabled: true}
     rescan: {enabled: true}
-    lines: [9 matches hidden, show 3 examples]
+    lines: [9 matches redacted, show 3 examples]
     absent: [nothing to redact]
     matchesOpen: false
     removeButtons: [remove Acme Platform, remove Acme Company]
@@ -405,7 +405,7 @@ popup:
     heading: publish “Fix flaky ingest test”
     primary: {label: publish to 2 collectives, enabled: true}
     rescan: {enabled: true}
-    lines: [3 details hidden, show details]
+    lines: [3 details redacted, show details]
     absent: [matches]
     matchesOpen: false
     removeButtons: [remove Acme Platform, remove Acme Company]

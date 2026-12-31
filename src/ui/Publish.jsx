@@ -468,7 +468,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
             {kept ? <AlertTriangle aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}
             <span className="pub-line-text">
               <span className="tnum">{matchCount}</span> {matchCount === 1 ? unit.one : unit.many}
-              {kept ? <>, <span className="tnum">{kept}</span> kept un-redacted, will be sent</> : matchCount ? ' hidden' : ', nothing to redact'}
+              {kept ? <>, <span className="tnum">{kept}</span> kept un-redacted, will be sent</> : matchCount ? ' redacted' : ', nothing to redact'}
             </span>
             {matches.length > 0 && (
               <button type="button" className="btn btn-ghost btn-sm pub-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>

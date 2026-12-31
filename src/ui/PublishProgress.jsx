@@ -58,7 +58,7 @@ export function PublishFacts({ start, end }) {
  * One step of a publish, as the host reports it.
  * @typedef {object} PublishStep
  * @property {string} id
- * @property {string} label - what the step does ("privacy check, 14 matches hidden"), drawn as given.
+ * @property {string} label - what the step does ("privacy check, 14 matches redacted"), drawn as given.
  * @property {'done'|'active'|'waiting'|'failed'|import('./publish-values.js').PublishStepState} state - a PublishStepState member or its wire value.
  * @property {string} [aside] - the right end of the label's line ("part 3 of 5").
  * @property {{ done: number, total: number, segments?: number }} [progress] - the measured progress of the active
