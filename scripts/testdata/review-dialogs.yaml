@@ -1,0 +1,25 @@
+# The dialogs around a privacy review: asking the person's agent. `say` and `absent` are words on the
+# page; a press names a button.
+cases:
+  - name: the agent dialog copies the host's prompt as it is
+    part: AgentReviewDialog
+    props: {open: true, agentName: Claude Code, prompt: "Read <this> session.\n  Don’t publish anything."}
+    say: ['paste this into Claude Code:', Read <this> session., its suggestions will show up as steps in your review. you decide on each one., 'peasant cannot natively identify names, places, faces or private talk.']
+    absent: [waiting for]
+    do:
+      - {press: copy, calls: [[clipboard, "Read <this> session.\n  Don’t publish anything."], [onCopied]], say: [copied]}
+  - name: the agent dialog says when it cannot copy
+    part: AgentReviewDialog
+    clipboard: refused
+    props: {open: true, agentName: Codex, prompt: Read this session.}
+    say: ['paste this into Codex:']
+    absent: [could not copy]
+    do:
+      - {press: copy, calls: [], say: [could not copy. select the text and copy it.]}
+  - name: the agent dialog waits
+    part: AgentReviewDialog
+    props: {open: true, agentName: Claude Code, prompt: Read this session., waiting: true}
+    say: [waiting for your agent’s suggestions. they’ll show up as steps in your review., copy again]
+    absent: [peasant cannot natively]
+    do:
+      - {press: carry on without them, calls: [[onCarryOn]]}

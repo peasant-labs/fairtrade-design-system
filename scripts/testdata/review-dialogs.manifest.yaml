@@ -1,0 +1,18 @@
+requiredCaseNames:
+  - the agent dialog copies the host's prompt as it is
+  - the agent dialog says when it cannot copy
+  - the agent dialog waits
+requiredMutationNames:
+  - "the prompt is not copied as it is"
+  - "a failed copy is not said"
+mutations:
+  - name: "the prompt is not copied as it is"
+    file: src/ui/AgentReview.jsx
+    find: "writeText(prompt)"
+    replace: "writeText(prompt.trim().replace(/\\s+/g, ' '))"
+    expectedDiagnostic: "the agent dialog copies the host's prompt as it is: after 1."
+  - name: "a failed copy is not said"
+    file: src/ui/AgentReview.jsx
+    find: "words = COPY_FAILED"
+    replace: "words = COPIED"
+    expectedDiagnostic: "the agent dialog says when it cannot copy: after 1."

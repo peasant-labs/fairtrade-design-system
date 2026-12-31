@@ -1,0 +1,174 @@
+requiredCaseNames:
+  - redact goes on to the next step
+  - the chosen answer again takes it back and stays
+  - the other answer replaces the first
+  - undo twice after redact
+  - undo twice after leave in
+  - undo twice after redact all
+  - undo twice after leave all in
+  - redact all again puts the earlier answers back
+  - undo twice after include all
+  - undo twice after include none
+  - include all again puts the earlier images back
+  - undo twice after ticking images
+  - undo twice after done with images
+  - undo twice after leaving redacted details in
+  - undo twice after redacting in all future transcripts
+  - undo twice after redacting only here
+  - closing the question changes nothing
+  - unticking keeps it redacted here
+  - leaving in turns off future transcripts
+  - undo on a finished line opens it again
+  - skip leaves it undecided and comes round again
+  - up and down move without deciding
+  - the keys redact and leave in
+  - "a key with a modifier is the browser's"
+  - keys outside the steps do nothing
+  - the last answer finishes the review
+  - images a new scan adds are to review
+  - a suggestion reopens a finished review
+  - a suggested image and the images are one decision
+  - a key asks before it is left in
+  - the already redacted list opens, filters and folds
+  - the image grid filters to the redacted ones
+  - one image large
+  - the first suggestion while the agent still reads
+  - waiting for the agent can stop
+  - a phone shows one step and the list behind a button
+  - nothing to review
+requiredTagNames:
+  - every occurrence
+  - the longer of two that overlap
+  - never a link
+  - text that looks like a pattern
+  - markup stays text
+  - another case is another word
+  - nothing redacted
+requiredMutationNames:
+  - "an answer does not go on"
+  - "the same answer again is kept"
+  - "undo keeps the history"
+  - "undo forgets the images"
+  - "undo forgets what was left in"
+  - "all again clears the earlier answers"
+  - "include all again clears the earlier images"
+  - "new images count as reviewed"
+  - "an image and its suggestion disagree"
+  - "leaving in keeps it redacted from now on"
+  - "the question is skipped"
+  - "a common word is not said"
+  - "focus is lost after an answer"
+  - "the announcement is dropped"
+  - "a key with a modifier answers"
+  - "keys swap the answers"
+  - "a finished step cannot be undone on its line"
+  - "a phone keeps the whole list"
+  - "the redacted text is not marked for readers"
+  - "the tag makes a link of the text"
+  - "a key is left in without asking"
+mutations:
+  - name: "an answer does not go on"
+    file: src/ui/privacy-review.js
+    find: "return change(data, advance(data, next, id), step"
+    replace: "return change(data, next, step"
+    expectedDiagnostic: "redact goes on to the next step: after 1. redact, title"
+  - name: "the same answer again is kept"
+    file: src/ui/privacy-review.js
+    find: "const takeBack = always === undefined && current?.choice === choice"
+    replace: "const takeBack = false"
+    expectedDiagnostic: "the chosen answer again takes it back and stays: after 3. redact"
+  - name: "undo keeps the history"
+    file: src/ui/privacy-review.js
+    find: "history: value.history.slice(0, -1) }"
+    replace: "history: value.history }"
+    expectedDiagnostic: "undo twice after redact: after 4. key u"
+  - name: "undo forgets the images"
+    file: src/ui/privacy-review.js
+    find: "const moment = { answers: value.answers, images: value.images,"
+    replace: "const moment = { answers: value.answers,"
+    expectedDiagnostic: "undo twice after ticking images: after 3. key u"
+  - name: "undo forgets what was left in"
+    file: src/ui/privacy-review.js
+    find: "images: value.images, leftIn: value.leftIn, openId: value.openId, pane }"
+    replace: "images: value.images, openId: value.openId, pane }"
+    expectedDiagnostic: "undo twice after leaving redacted details in: after 3. key u"
+  - name: "all again clears the earlier answers"
+    file: src/ui/privacy-review.js
+    find: "before[step.id] ?? null]"
+    replace: "null]"
+    expectedDiagnostic: "redact all again puts the earlier answers back: after 3."
+  - name: "include all again clears the earlier images"
+    file: src/ui/privacy-review.js
+    find: "const images = value.imagesBefore ?? NO_IMAGES"
+    replace: "const images = NO_IMAGES"
+    expectedDiagnostic: "include all again puts the earlier images back: after 3. include all"
+  - name: "new images count as reviewed"
+    file: src/ui/privacy-review.js
+    find: "reviewed.size > 0 && (data.images ?? []).every((image) => reviewed.has(image.id))"
+    replace: "reviewed.size > 0"
+    expectedDiagnostic: "images a new scan adds are to review: after opening, title"
+  - name: "an image and its suggestion disagree"
+    file: src/ui/privacy-review.js
+    find: "(step.image ? withImage(next, step.image,"
+    replace: "(false ? withImage(next, step.image ?? '',"
+    expectedDiagnostic: "a suggested image and the images are one decision: after 1. redact"
+  - name: "leaving in keeps it redacted from now on"
+    file: src/ui/privacy-review.js
+    find: "...(always && choice === ReviewChoice.Redact.wire ? { always: true } : {})"
+    replace: "...(current?.always || always ? { always: true } : {})"
+    expectedDiagnostic: "leaving in turns off future transcripts: after 2."
+  - name: "the question is skipped"
+    file: src/ui/PrivacyReview.jsx
+    find: "(checked ? onAlways(step) :"
+    replace: "(checked ? act(chooseStep(data, value, step.id, ReviewChoice.Redact.wire, { always: true })) :"
+    expectedDiagnostic: "undo twice after redacting in all future transcripts: after 1."
+  - name: "a common word is not said"
+    file: src/ui/PrivacyReview.jsx
+    find: "{step.common && (\n            <p className=\"prv-note prv-box\">"
+    replace: "{false && (\n            <p className=\"prv-note prv-box\">"
+    expectedDiagnostic: "undo twice after redacting in all future transcripts: after 2."
+  - name: "focus is lost after an answer"
+    file: src/ui/PrivacyReview.jsx
+    find: "target?.focus({ preventScroll: true })"
+    replace: "void target"
+    expectedDiagnostic: "redact goes on to the next step: after 1. redact, focus"
+  - name: "the announcement is dropped"
+    file: src/ui/PrivacyReview.jsx
+    find: "if (change.said) setSaid("
+    replace: "if (!change) setSaid("
+    expectedDiagnostic: "redact goes on to the next step: after 1. redact, said"
+  - name: "a key with a modifier answers"
+    file: src/ui/PrivacyReview.jsx
+    find: "event.metaKey || event.ctrlKey || event.altKey || "
+    replace: ""
+    expectedDiagnostic: "a key with a modifier is the browser's"
+  - name: "keys swap the answers"
+    file: src/ui/PrivacyReview.jsx
+    find: "{ r: ReviewChoice.Redact, l: ReviewChoice.LeaveIn }"
+    replace: "{ l: ReviewChoice.Redact, r: ReviewChoice.LeaveIn }"
+    expectedDiagnostic: "the keys redact and leave in: after 1. key r"
+  - name: "a finished step cannot be undone on its line"
+    file: src/ui/PrivacyReview.jsx
+    find: "{decided && <Button type=\"button\" variant=\"ghost\""
+    replace: "{false && <Button type=\"button\" variant=\"ghost\""
+    expectedDiagnostic: "undo on a finished line opens it again: 2. undo, rain-barrel-73 is not on the page"
+  - name: "a phone keeps the whole list"
+    file: src/ui/PrivacyReview.jsx
+    find: "const showsList = !phone || listOpen"
+    replace: "const showsList = true || listOpen"
+    expectedDiagnostic: "a phone shows one step and the list behind a button: after opening"
+  - name: "the redacted text is not marked for readers"
+    file: src/ui/review-marks.js
+    find: "const TAG = ` ${ReviewCopy.Redacted}`"
+    replace: "const TAG = ''"
+    expectedDiagnostic: "tag every occurrence"
+  - name: "the tag makes a link of the text"
+    file: src/ui/review-marks.js
+    find: "(LINK_OPENERS.has(source[at]) ? ' ' : '')"
+    replace: "''"
+    expectedDiagnostic: "tag never a link"
+  - name: "a key is left in without asking"
+    file: src/ui/RedactedList.jsx
+    find: "else if (detail.asksFirst) setAsking(detail)"
+    replace: "else if (false) setAsking(detail)"
+    expectedDiagnostic: "a key asks before it is left in: after 1."

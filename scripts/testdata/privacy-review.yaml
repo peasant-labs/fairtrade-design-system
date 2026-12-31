@@ -1,0 +1,234 @@
+# The step-by-step privacy review, driven the way a person drives it: `do` is what they press, tick
+# or type a key for, and `see` is what the review then says. The data is the invented session of
+# privacy-review-data.yaml. `u` is undo; every kind of choice is made twice and undone twice.
+#   press  a button by its accessible name (in the open dialog when there is one)
+#   tick   a checkbox by its accessible name
+#   key    a key, with focus in the list of steps (or `in: grid`, the image grid)
+# In `see`: title, open (the open step's words, null when none), done (the progress in words),
+# results (finished step to its result), said (the announcement), pressed (every pressed button of
+# the review's two answers), focus (step, continue or back), always (the open step's
+# box for all future transcripts), dialog (its title, null when closed),
+# has / absent (words on the page).
+start: &start {title: step 1 of 6, open: rain-barrel-73, done: 0 of 6 done, results: {}}
+cases:
+  - name: redact goes on to the next step
+    do:
+      - {press: redact, see: {title: step 2 of 6, open: clover, done: 1 of 6 done, results: {rain-barrel-73: redacted}, said: 'redacted. step 2 of 6, clover', focus: step}}
+  - name: the chosen answer again takes it back and stays
+    do:
+      - {press: redact}
+      - {press: back, see: {open: rain-barrel-73, pressed: [redact]}}
+      - {press: redact, see: {title: step 1 of 6, open: rain-barrel-73, done: 0 of 6 done, results: {}, pressed: [], said: 'undone. step 1 of 6, rain-barrel-73', focus: step}}
+  - name: the other answer replaces the first
+    do:
+      - {press: redact}
+      - {press: back}
+      - {press: leave in, see: {open: clover, results: {rain-barrel-73: left in}}}
+  - name: undo twice after redact
+    do:
+      - {press: redact}
+      - {press: redact, see: {results: {rain-barrel-73: redacted, clover: redacted}}}
+      - {key: u, see: {title: step 2 of 6, open: clover, results: {rain-barrel-73: redacted}}}
+      - {key: u, see: *start}
+      - {key: u, see: {title: step 1 of 6, open: rain-barrel-73, done: 0 of 6 done, results: {}, said: nothing to undo}}
+  - name: undo twice after leave in
+    do:
+      - {press: leave in}
+      - {press: leave in, see: {results: {rain-barrel-73: left in, clover: left in}}}
+      - {key: u, see: {open: clover, results: {rain-barrel-73: left in}}}
+      - {key: u, see: *start}
+  - name: undo twice after redact all
+    do:
+      - {press: 'redact all, possible passwords', see: {title: step 3 of 6, open: 78 images from tools, results: {rain-barrel-73: redacted, clover: redacted}, said: '2 redacted. step 3 of 6, 78 images from tools', pressed: [redact all]}}
+      - {press: 'redact all, email addresses', see: {results: {rain-barrel-73: redacted, clover: redacted, ilse (at) mossgate.example: redacted, teo (at) farrow.example: redacted}}}
+      - {key: u, see: {results: {rain-barrel-73: redacted, clover: redacted}}}
+      - {key: u, see: *start}
+  - name: undo twice after leave all in
+    do:
+      - {press: 'leave all in, possible passwords'}
+      - {press: 'leave all in, email addresses', see: {results: {rain-barrel-73: left in, clover: left in, ilse (at) mossgate.example: left in, teo (at) farrow.example: left in}}}
+      - {key: u, see: {results: {rain-barrel-73: left in, clover: left in}}}
+      - {key: u, see: *start}
+  - name: redact all again puts the earlier answers back
+    do:
+      - {press: leave in}
+      - {press: 'redact all, possible passwords', see: {results: {rain-barrel-73: redacted, clover: redacted}}}
+      - {press: 'redact all, possible passwords', see: {open: clover, results: {rain-barrel-73: left in}, said: 'undone. step 2 of 6, clover'}}
+  - name: undo twice after include all
+    start: {openId: img}
+    do:
+      - {press: include all, see: {open: ilse (at) mossgate.example, results: {images: all 78 included}, said: 'all 78 included. step 4 of 6, ilse (at) mossgate.example', focus: step}}
+      - {press: images all 78 included}
+      - {press: include none, see: {results: {images: none included}}}
+      - {key: u, see: {open: 78 images from tools, pressed: [include all]}}
+      - {key: u, see: {open: 78 images from tools, done: 0 of 6 done, pressed: []}}
+  - name: undo twice after include none
+    start: {openId: img}
+    do:
+      - {press: include none, see: {results: {images: none included}}}
+      - {press: images none included}
+      - {press: include all, see: {results: {images: all 78 included}}}
+      - {key: u, see: {open: 78 images from tools, pressed: [include none]}}
+      - {key: u, see: {open: 78 images from tools, done: 0 of 6 done, pressed: []}}
+  - name: include all again puts the earlier images back
+    start: {openId: img, pane: images}
+    do:
+      - {tick: redact image 3, see: {has: ['77 included, 1 redacted.', redacted 1], said: image 3 redacted}}
+      - {press: include all, see: {has: [all 78 included.], pressed: [include all]}}
+      - {press: include all, see: {has: ['77 included, 1 redacted.'], pressed: [], said: 'undone. 77 included, 1 redacted'}}
+  - name: undo twice after ticking images
+    start: {openId: img, pane: images}
+    do:
+      - {tick: redact image 3}
+      - {tick: redact image 5, see: {has: ['76 included, 2 redacted.']}}
+      - {key: u, see: {open: 78 images from tools, has: ['77 included, 1 redacted.']}}
+      - {key: u, see: {open: 78 images from tools, has: [screenshots and pictures your agent’s tools made.]}}
+  - name: undo twice after done with images
+    start: {openId: img, pane: images}
+    do:
+      - {tick: redact image 3}
+      - {press: done with images, see: {open: ilse (at) mossgate.example, results: {images: '77 included, 1 redacted'}, absent: [tick the ones to redact.]}}
+      - {key: u, see: {open: 78 images from tools, done: 0 of 6 done}}
+      - {key: u, see: {has: [screenshots and pictures your agent’s tools made.]}}
+  - name: undo twice after leaving redacted details in
+    start: {pane: redacted}
+    do:
+      - {press: 'leave in, /home/gardener/seed-planner/sketches', see: {has: ['248 details are redacted, and you left 64 in.', will be published], said: /home/gardener/seed-planner/sketches will be published}}
+      - {press: 'leave in, /home/gardener/plans', see: {has: ['219 details are redacted, and you left 93 in.']}}
+      - {key: u, see: {has: ['248 details are redacted, and you left 64 in.', instances found]}}
+      - {key: u, see: {has: [312 details were already redacted., instances found], absent: [will be published]}}
+  - name: undo twice after redacting in all future transcripts
+    do:
+      - {tick: redact in all future transcripts, see: {dialog: 'redact “rain-barrel-73” in all future transcripts?', done: 0 of 6 done}}
+      - {press: redact in all, see: {dialog: null, open: clover, results: {rain-barrel-73: redacted from now on}, said: 'redacted from now on. step 2 of 6, clover', has: ['this is a common word. redacting it covers all 41 places, like “sow the clover first”.']}}
+      - {tick: redact in all future transcripts, see: {has: ['this is a common word. it is in this transcript 41 times, like “sow the clover first”.']}}
+      - {press: redact in all, see: {results: {rain-barrel-73: redacted from now on, clover: redacted from now on}}}
+      - {key: u, see: {results: {rain-barrel-73: redacted from now on}}}
+      - {key: u, see: *start}
+  - name: undo twice after redacting only here
+    start: {openId: s2}
+    do:
+      - {tick: redact in all future transcripts}
+      - {press: redact it only here, see: {results: {clover: redacted}, dialog: null}}
+      - {press: 'undo, clover', see: {open: clover, results: {}, focus: step}}
+      - {key: u, see: {results: {clover: redacted}}}
+      - {key: u, see: {open: clover, results: {}}}
+  - name: closing the question changes nothing
+    do:
+      - {tick: redact in all future transcripts}
+      - {press: cancel, see: {title: step 1 of 6, open: rain-barrel-73, done: 0 of 6 done, results: {}, dialog: null}}
+  - name: unticking keeps it redacted here
+    start: {openId: s1, answers: {s1: {choice: redact, always: true}}}
+    do:
+      - {tick: redact in all future transcripts, see: {open: rain-barrel-73, pressed: [redact], always: false, said: off for future transcripts. it is still redacted here}}
+  - name: leaving in turns off future transcripts
+    start: {openId: s1, answers: {s1: {choice: redact, always: true}}}
+    do:
+      - {press: leave in, see: {results: {rain-barrel-73: left in}}}
+      - {press: back, see: {open: rain-barrel-73, pressed: [leave in], always: false}}
+  - name: undo on a finished line opens it again
+    do:
+      - {press: redact}
+      - {press: 'undo, rain-barrel-73', see: {title: step 1 of 6, open: rain-barrel-73, done: 0 of 6 done, results: {}, said: 'undone. step 1 of 6, rain-barrel-73', focus: step}}
+  - name: skip leaves it undecided and comes round again
+    start: {openId: l1}
+    do:
+      - {press: skip, see: {title: step 1 of 6, open: rain-barrel-73, done: 0 of 6 done, focus: step}}
+  - name: up and down move without deciding
+    do:
+      - {key: ArrowDown, see: {open: clover, done: 0 of 6 done, focus: step}}
+      - {key: ArrowUp, see: {open: rain-barrel-73}}
+      - {key: ArrowUp, see: {open: rain-barrel-73}}
+  - name: the keys redact and leave in
+    do:
+      - {key: r, see: {results: {rain-barrel-73: redacted}}}
+      - {key: l, see: {results: {rain-barrel-73: redacted, clover: left in}}}
+      - {key: r, see: {open: 78 images from tools}}
+  - name: a key with a modifier is the browser's
+    do:
+      - {key: r, meta: true, see: *start}
+  - name: keys outside the steps do nothing
+    start: {openId: img, pane: images}
+    do:
+      - {key: u, in: grid, see: {done: 0 of 6 done, open: 78 images from tools}}
+      - {key: ArrowDown, in: grid, see: {open: 78 images from tools}}
+  - name: the last answer finishes the review
+    start: {answers: {s1: {choice: redact}, s2: {choice: leave-in}, m1: {choice: redact}, m2: {choice: redact}}, images: every}
+    do:
+      - {press: leave in, see: {title: all 6 reviewed, open: null, done: 6 of 6 done, said: left in. everything is reviewed, focus: continue}}
+      - {press: continue to publish, calls: [continue]}
+  - name: images a new scan adds are to review
+    start: {answers: {s1: {choice: redact}, s2: {choice: leave-in}, m1: {choice: redact}, m2: {choice: redact}, l1: {choice: leave-in}}, images: all but the last}
+    do: []
+    see: {title: step 3 of 6, open: 78 images from tools, done: 5 of 6 done, pressed: [redact all]}
+  - name: a suggestion reopens a finished review
+    data: suggested
+    start: {answers: {s1: {choice: redact}, s2: {choice: leave-in}, m1: {choice: redact}, m2: {choice: redact}, l1: {choice: leave-in}}, images: every}
+    see: {title: step 7 of 9, open: Ilse Tamarin, done: 6 of 9 done, has: ['a person’s full name, in user #2 and 5 other places.', suggested by your agent]}
+    do: []
+  - name: a suggested image and the images are one decision
+    data: suggested
+    start: {openId: a3, images: every}
+    do:
+      - {press: redact, see: {results: {images: '77 included, 1 redacted', image 9: redacted}}}
+      - {press: 'undo, images', see: {open: 78 images from tools, results: {}}}
+      - {key: u, see: {results: {images: '77 included, 1 redacted', image 9: redacted}}}
+  - name: a key asks before it is left in
+    start: {pane: redacted}
+    do:
+      - {press: 'leave in, sample-key-5e…08', see: {dialog: leave this key in?, has: ['everyone who can open the transcript will be able to read the whole key. if it still works, they can use it.'], absent: [will be published]}}
+      - {press: cancel, see: {dialog: null, absent: [will be published]}}
+      - {press: 'leave in, sample-key-5e…08'}
+      - {press: leave it in, see: {dialog: null, has: [will be published, '309 details are redacted, and you left 3 in.'], said: the key will be published}}
+      - {press: 'undo, sample-key-5e…08', see: {has: [312 details were already redacted.], said: the key is redacted again}}
+  - name: the already redacted list opens, filters and folds
+    do:
+      - {press: show them, see: {has: [all 312, keys 4, paths 290, emails 18, readers see, show 33 more paths, <API_KEY>], absent: [plot-33]}}
+      - {press: show 33 more paths, see: {has: [/home/gardener/seed-planner/beds/plot-33, show fewer paths]}}
+      - {press: emails 18, see: {has: [nora@mossgate.example], absent: [sample-key-5e…08, show fewer paths]}}
+      - {press: back to the transcript, see: {absent: [readers see], focus: step}}
+  - name: the image grid filters to the redacted ones
+    start: {openId: img}
+    do:
+      - {press: review one by one, see: {has: [tick the ones to redact. all 78 included., image 78]}}
+      - {press: redacted 0, see: {has: [no redacted images.]}}
+  - name: one image large
+    start: {openId: img, pane: images}
+    do:
+      - {press: open image 78 large, see: {dialog: image 78 of 78}}
+      - {press: redact, see: {pressed: [redact], said: image 78 redacted}}
+      - {key: ArrowRight, in: page, see: {dialog: image 1 of 78, pressed: [include]}}
+      - {key: ArrowLeft, in: page, see: {dialog: image 78 of 78, pressed: [redact]}}
+      - {press: include, see: {pressed: [include]}}
+      - {press: close, see: {dialog: null, has: [all 78 included.]}}
+  - name: the first suggestion while the agent still reads
+    data: first suggestion
+    agent: {waiting: true, received: 1}
+    see: {open: rain-barrel-73, has: [1 suggestion so far. your agent is still reading.]}
+    do:
+      - {press: show it, see: {open: Ilse Tamarin, focus: step}}
+  - name: waiting for the agent can stop
+    agent: {waiting: true}
+    see: {has: [waiting for your agent’s suggestions.]}
+    do:
+      - {press: stop waiting, calls: [stopWaiting]}
+      - {press: use your agent to review, calls: [stopWaiting, ask]}
+  - name: a phone shows one step and the list behind a button
+    phone: true
+    see: {open: rain-barrel-73, absent: [continue to publish, redact all]}
+    do:
+      - {press: all steps, see: {open: null, has: [continue to publish, redact all]}}
+      - {press: 4 ilse (at) mossgate.example, see: {open: ilse (at) mossgate.example, absent: [continue to publish]}}
+  - name: nothing to review
+    data: nothing
+    see: {title: nothing to review, open: null, has: [continue to publish, 312 details were already redacted.]}
+    do: []
+# "[redacted]" goes after each piece the person redacted, as plain text
+tags:
+  - {name: every occurrence, text: sow the clover and the clover first, redacted: [clover], expected: 'sow the clover [redacted] and the clover [redacted] first'}
+  - {name: the longer of two that overlap, text: at docs.example/d/a, redacted: [docs.example, docs.example/d/a], expected: 'at docs.example/d/a [redacted]'}
+  - {name: never a link, text: 'clover(https://one.example)', redacted: [clover], expected: 'clover [redacted] (https://one.example)'}
+  - {name: text that looks like a pattern, text: 'a.c and abc', redacted: [a.c], expected: 'a.c [redacted] and abc'}
+  - {name: markup stays text, text: '<b>clover</b>', redacted: [clover], expected: '<b>clover [redacted]</b>'}
+  - {name: another case is another word, text: Clover and clover, redacted: [clover], expected: 'Clover and clover [redacted]'}
+  - {name: nothing redacted, text: clover, redacted: [], expected: clover}
