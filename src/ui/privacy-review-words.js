@@ -3,9 +3,9 @@
 
 export const ReviewCopy = Object.freeze({
   /** what the check cannot see, as a line of the publish popup */
-  NotChecked: 'not checked: names, places, faces and private talk',
+  NotChecked: 'not checked: unstructured private info, like names or faces',
   /** the same limit as a sentence, with what to do about it */
-  AgentOffer: 'peasant cannot natively identify names, places, faces or private talk. if you want, you can use your agent to read it and suggest things to redact.',
+  AgentOffer: 'peasant cannot natively identify unstructured private info, like names or faces. if you want, you can use your agent to read it and suggest things to redact.',
   /** what a reader sees where a person redacted text */
   Redacted: '[redacted]',
 })
