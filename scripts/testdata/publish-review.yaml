@@ -207,6 +207,7 @@ popup:
       started: true
       files: [{label: instructions, names: [CLAUDE.md], included: false}, {label: memory, count: 2, included: false}]
     lines: [instructions and memory left out]
+    icon: lucide-brain
     absent: [CLAUDE.md, your settings, includes]
     buttons: {publish without reviewing: enabled, continue review: enabled}
     primary: continue review
