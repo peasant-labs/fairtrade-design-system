@@ -9,14 +9,14 @@ import { loadFixturePair, withMountedSource, createReport, assertFields, click, 
 
 const FIXTURE = 'scripts/testdata/privacy-review.yaml'
 const MANIFEST = 'scripts/testdata/privacy-review.manifest.yaml'
-const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { cases: 'requiredCaseNames', tags: 'requiredTagNames' })
+const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { cases: 'requiredCaseNames', tags: 'requiredTagNames', leftOut: 'requiredLeftOutNames' })
 const report = createReport('privacy review')
-const SEE = ['title', 'open', 'done', 'results', 'said', 'pressed', 'focus', 'always', 'dialog', 'has', 'absent']
+const SEE = ['title', 'open', 'done', 'results', 'said', 'pressed', 'focus', 'always', 'dialog', 'has', 'absent', 'missing']
 for (const row of fixture.cases) {
-  assertFields(row, ['name', 'do'], `privacy review case ${row.name}`, ['start', 'data', 'phone', 'agent', 'see'])
+  assertFields(row, ['name', 'do'], `privacy review case ${row.name}`, ['start', 'data', 'phone', 'agent', 'see', 'counts'])
   if (row.see) assertFields(row.see, [], `privacy review case ${row.name} see`, SEE)
   for (const action of row.do) {
-    assertFields(action, [], `privacy review case ${row.name} action`, ['press', 'tick', 'key', 'arrive', 'in', 'meta', 'see', 'calls'])
+    assertFields(action, [], `privacy review case ${row.name} action`, ['press', 'tick', 'key', 'arrive', 'in', 'meta', 'see', 'calls', 'counts'])
     if (action.see) assertFields(action.see, [], `privacy review case ${row.name} see`, SEE)
   }
 }
@@ -28,6 +28,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const { tagRedacted, tagTurns } = await load('/src/ui/review-marks.js')
   const session = await load('/src/mockups/inuse/privacy-review-fixture.js')
 
+  const words = await load('/src/ui/privacy-review-words.js')
+  for (const row of fixture.leftOut) report.check(words.leftOutWords(row.files) === row.expected, `left out ${row.name}: expected ${JSON.stringify(row.expected)}, received ${JSON.stringify(words.leftOutWords(row.files))}`)
   for (const row of fixture.tags) {
     const longestFirst = [...row.redacted].sort((a, b) => b.length - a.length)
     report.check(tagRedacted(row.text, longestFirst) === row.expected, `tag ${row.name}: expected ${JSON.stringify(row.expected)}, received ${JSON.stringify(tagRedacted(row.text, longestFirst))}`)
@@ -43,10 +45,17 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const { keys } = ui.privacyReviewCounts(session.REVIEW_DATA, ui.startPrivacyReview({ leftIn: session.REVIEW_REDACTED.slice(0, 3).map((detail) => detail.id) })).leftIn
   report.check(keys === 2, `counts: a key left in must be counted, expected 2, received ${keys}`)
 
+  const { kinds } = session.REVIEW_SESSION.files
+  const [instructions, memory] = kinds
   const datasets = {
     undefined: session.REVIEW_DATA,
     suggested: session.withSuggestions(),
     'first suggestion': session.withSuggestions(1),
+    files: session.withFiles(),
+    'only memory': session.withFiles([memory]),
+    'files left out by settings': session.withFiles(kinds.map((kind) => ({ ...kind, setting: 'redact' }))),
+    'files included by settings': session.withFiles(kinds.map((kind) => ({ ...kind, setting: 'leave-in' }))),
+    'a long list of files': session.withFiles([{ ...instructions, names: session.REVIEW_SESSION.files.long.map((name) => `/home/gardener/${name}`) }, memory]),
     nothing: { ...session.REVIEW_DATA, steps: [], images: [] },
   }
   const ids = session.REVIEW_DATA.images.map((image) => image.id)
@@ -97,11 +106,15 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         report.check(same(read(), see[field]), `${row.name}: after ${at}, ${field} must be ${JSON.stringify(see[field])}, received ${JSON.stringify(read())}`)
       }
       for (const pair of scope().querySelectorAll('.prv-pick')) report.check(pair.firstElementChild.classList.contains('btn-redact'), `${row.name}: after ${at}, the red answer must be on the left`)
+      for (const name of see.missing ?? []) report.check(!button(name), `${row.name}: after ${at}, the button ${JSON.stringify(name)} must not be offered`)
       const page = text(body)
       for (const words of see.has ?? []) report.check(page.includes(words), `${row.name}: after ${at}, the page must say ${JSON.stringify(words)}`)
       for (const words of see.absent ?? []) report.check(!page.includes(words), `${row.name}: after ${at}, the page must not say ${JSON.stringify(words)}`)
     }
     if (row.see) look(row.see, 'opening')
+    // the popup's line about the files comes from the same value
+    const counts = (expected, at) => { if (expected) report.check(same(ui.privacyReviewCounts(data, value).files?.map((kind) => [kind.label, kind.included, kind.bySettings]), expected.files) && same(ui.privacyReviewCounts(data, value).started, expected.started), `${row.name}: after ${at}, the popup must be told ${JSON.stringify(expected)}, received ${JSON.stringify(ui.privacyReviewCounts(data, value))}`) }
+    counts(row.counts, 'opening')
     for (const [index, action] of row.do.entries()) {
       const at = `${index + 1}. ${action.press ?? action.tick ?? (action.arrive ? `arrive ${action.arrive}` : `key ${action.key}`)}`
       if (action.arrive) {
@@ -118,6 +131,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       await mounted.rerender(element())
       await mounted.settle()
       if (action.see) look(action.see, at)
+      counts(action.counts, at)
       if (action.calls) report.check(same(calls, action.calls), `${row.name}: after ${at}, the host must have been called ${JSON.stringify(action.calls)}, received ${JSON.stringify(calls)}`)
     }
     await mounted.unmount()

@@ -46,6 +46,13 @@ export const REVIEW_DATA = {
 }
 /* the same review once the agent's suggestions are in; `count` takes the first few of them */
 export const withSuggestions = (count) => ({ ...REVIEW_DATA, steps: [...REVIEW_SESSION.steps, ...REVIEW_SESSION.suggested.slice(0, count)] })
+/* the same review with the files the agent loaded, after the images */
+export function withFiles(kinds = REVIEW_SESSION.files.kinds) {
+  const { group, step } = REVIEW_SESSION.files
+  const images = REVIEW_DATA.steps.find((entry) => entry.images).group
+  const groups = REVIEW_DATA.groups.flatMap((entry) => (entry.id === images ? [entry, group] : [entry]))
+  return { ...REVIEW_DATA, groups, steps: [...REVIEW_DATA.steps, { ...step, files: kinds }] }
+}
 /* a long review: many addresses of one kind, so its list folds */
 export const longReview = (count) => ({
   ...REVIEW_DATA,

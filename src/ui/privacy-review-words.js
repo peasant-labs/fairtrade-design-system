@@ -24,6 +24,9 @@ export const positionWords = (number, total) => `${number} of ${total} to review
 /** @param {string} text */
 export const leaveInName = (text) => `leave in, ${text}`
 
+/** @param {{ label: string }} kind @param {boolean} include */
+export const fileAnswerName = (kind, include) => `${include ? 'include' : 'leave out'} ${kind.label}`
+
 /**
  * A counted thing in the host's words.
  * @typedef {object} Counted
@@ -81,4 +84,15 @@ export function fileWords({ names = [], count = names.length }, limit = NAMED_FI
   const others = Math.max(count, names.length) - shown.length
   if (!shown.length) return plural(others, 'file', 'files')
   return `${shown.join(', ')}${others ? ` and ${others} more` : ''}`
+}
+
+/**
+ * What a reader sees where the files were: "instructions left out (CLAUDE.md)", or
+ * "instructions and memory left out (CLAUDE.md, 2 memory files)" where both were.
+ * @param {ReadonlyArray<LoadedFiles>} kinds
+ */
+export function leftOutWords(kinds) {
+  /** @param {LoadedFiles} kind */
+  const own = (kind) => (kind.names?.length || kinds.length === 1 ? fileWords(kind) : plural(kind.count ?? 0, `${kind.label} file`, `${kind.label} files`))
+  return `${joinWords(kinds.map((kind) => kind.label))} left out (${kinds.map(own).join(', ')})`
 }

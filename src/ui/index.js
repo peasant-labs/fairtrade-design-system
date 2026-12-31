@@ -137,6 +137,7 @@ export { PublishStateLabel, PublishBar, AccessList, CollectivePicker, PublishDia
 export { default as PrivacyReview } from './PrivacyReview.jsx'
 export { default as ReviewTranscript } from './ReviewTranscript.jsx'
 export { RedactedImage, ReviewImageGrid, ReviewImageDialog } from './ReviewImages.jsx'
+export { FilesLeftOut } from './ReviewFiles.jsx'
 export { default as RedactedList } from './RedactedList.jsx'
 export { AgentReviewButton, AgentReviewDialog } from './AgentReview.jsx'
 export { startReview as startPrivacyReview, reviewCounts as privacyReviewCounts, showPane as showReviewPane, openStepById as openReviewStep } from './privacy-review.js'
@@ -144,6 +145,7 @@ export { ReviewChoice, ReviewPane } from './privacy-review-values.js'
 /** @typedef {import('./privacy-review.js').ReviewData} ReviewData */
 /** @typedef {import('./privacy-review.js').ReviewGroup} ReviewGroup */
 /** @typedef {import('./privacy-review.js').ReviewStep} ReviewStep */
+/** @typedef {import('./privacy-review.js').ReviewFiles} ReviewFiles */
 /** @typedef {import('./privacy-review.js').ReviewImage} ReviewImage */
 /** @typedef {import('./privacy-review.js').RedactedDetail} RedactedDetail */
 /** @typedef {import('./privacy-review.js').RedactedCategory} RedactedCategory */
