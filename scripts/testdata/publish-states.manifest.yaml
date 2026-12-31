@@ -147,8 +147,8 @@ mutations:
     expectedDiagnostic: "published to collectives: the bar's action must be"
   - name: a failed scan leaves publish on
     file: src/ui/Publish.jsx
-    find: "const blocked = state === 'checking' || state === 'scan-failed' || "
-    replace: "const blocked = state === 'checking' || "
+    find: "const unchecked = state === 'checking' || state === 'scan-failed'"
+    replace: "const unchecked = state === 'checking'"
     expectedDiagnostic: "the scan failed: the primary button must be disabled"
   - name: a failed scan turns re-scan off
     file: src/ui/Publish.jsx
@@ -172,8 +172,8 @@ mutations:
     expectedDiagnostic: "ready with a match kept un-redacted: the popup must read"
   - name: a missing scan leaves publish on
     file: src/ui/Publish.jsx
-    find: "publishing || scan === undefined || reviewRefused(scan)"
-    replace: "publishing"
+    find: "(reviewed ? reviewHolds(review) : scan === undefined)"
+    replace: "(reviewed && reviewHolds(review))"
     expectedDiagnostic: "ready before any scan: the primary button must be disabled"
   - name: remove stays offered while publishing
     file: src/ui/Publish.jsx
@@ -197,8 +197,8 @@ mutations:
     expectedDiagnostic: "a read-only review follows a changed decision"
   - name: an empty audience holds publishing back
     file: src/ui/Publish.jsx
-    find: "const blocked = state === 'checking' || "
-    replace: "const blocked = readers.length === 0 || state === 'checking' || "
+    find: "const blocked = unchecked || "
+    replace: "const blocked = readers.length === 0 || unchecked || "
     expectedDiagnostic: "ready with no collective: the primary button must be enabled"
   - name: a public transcript is called private
     file: src/ui/Publish.jsx

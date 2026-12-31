@@ -30,6 +30,7 @@ import CopyIconButton from './CopyIconButton.jsx'
 import { MATCH_UNIT, RedactionReview } from './Redaction.jsx'
 import { hasKnownRedactionCategories } from './redaction-categories.js'
 import { PublishFacts, PublishSteps, PublishTrack, measured } from './PublishProgress.jsx'
+import { ReviewActions, ReviewNotices, ReviewSection, isPublishReview, reviewHolds } from './PublishReview.jsx'
 import './Publish.css'
 
 /* Publish (.pub-*) — the parts of the one outward action. Publishing works like sharing a
@@ -516,6 +517,10 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {{ matches?: import('./Redaction.jsx').RedactionMatch[], matchCount?: number, unit?: { one: string, many: string }, total?: number, failure?: string, failureHint?: string, failureDetail?: string, failureAction?: { label: string, onSelect: () => void, busy?: boolean }, note?: { line: string, detail?: string } }} [props.scan] - the host's scan result. `note` is a quiet line under a finished scan's count (what the scanned copy leaves out, and why), with its detail behind a "details" disclosure; it is information, not an alert, and publishing stays on. `failure` is one plain line and `failureHint` a second, quieter one (what fixes it); `failureAction` is the primary button in the failure box (the one action that fixes it); `failureDetail`, the actionable detail (what, why, where, the fix), shows as pre-wrapped mono text behind a "details" disclosure in the failure box. `matchCount` is the full occurrence count when `matches` contains only examples. `unit` names what is counted, for one and for many (default match / matches). Until it carries a
  *        `matches` list, the popup says the transcript is not scanned and keeps publish off. A match with `kept: true` leaves un-redacted, and the
  *        popup says so and opens the matches.
+ * @param {import('./PublishReview.jsx').PublishReview} [props.review] - the host's privacy review. When given, the popup
+ *        says what leaves the machine in three lines, says what holds publishing back, and offers the review
+ *        before publishing. It stands in for a finished `scan`; while the check runs or has failed the popup shows that
+ *        as before. The host decides what blocks. A review the popup cannot read keeps publish off.
  * @param {() => void} [props.onRescan]
  * @param {{ stage: string, note?: string, time?: string, progress?: { done: number, total: number, label?: string } }} [props.checking] - while
  *        state is 'checking': the step being done (replaces "checking for sensitive content"), a quiet note on why
@@ -572,6 +577,7 @@ export function PublishDialog({
   mode = 'publish',
   state,
   scan,
+  review,
   onRescan,
   checking,
   changes,
@@ -626,7 +632,12 @@ export function PublishDialog({
     : readers.length ? `publish to ${plural(readers.length, 'collective', 'collectives')}` : 'publish'
   const ambiguousRetry = !!onRecover && !!onRetry
   // who can read it never holds publishing back; an unfinished or refused check always does
-  const blocked = state === 'checking' || state === 'scan-failed' || publishing || scan === undefined || reviewRefused(scan) || ambiguousRetry || !!accessFailure
+  const reviewed = isPublishReview(review)
+  // a review stands in for the scan's result, unless the popup cannot read it
+  const unreadable = review !== undefined && !reviewed
+  const held = unreadable || (reviewed ? reviewHolds(review) : scan === undefined)
+  const unchecked = state === 'checking' || state === 'scan-failed'
+  const blocked = unchecked || publishing || held || reviewRefused(scan) || ambiguousRetry || !!accessFailure
   const recoveryBlocked = reviewRefused(scan) || ambiguousRetry
   const latestActions = useRef(null)
   useLayoutEffect(() => {
@@ -683,6 +694,8 @@ export function PublishDialog({
     }
   }, [open, state, labelId])
 
+  // a check that runs, failed or was refused is said the way it always is; the review speaks once there is a result
+  const showsReview = reviewed && !unchecked && !reviewRefused(scan)
   const stopped = state === 'stopped'
   const stoppedByPerson = stopped && cancelled
   const stoppedLine = (
@@ -710,6 +723,16 @@ export function PublishDialog({
           {cancelling ? <><Loader className="pub-spin" aria-hidden="true" /> cancelling</> : 'cancel publish'}
         </button>
         <button type="button" className="btn btn-primary" onClick={onClose}>keep going in the background</button>
+      </>
+    )
+  } else if (showsReview && ready) {
+    footer = (
+      <>
+        <span className="pub-foot-note pub-review-note">
+          nothing leaves your machine until you {verb}.
+          {noticeHref ? <> <a className="pub-link" href={noticeHref} target="_blank" rel="noopener noreferrer">{PublishDialogCopy.PrivacyNotice}</a></> : null}
+        </span>
+        <ReviewActions review={review} verb={verb} publishLabel={primaryLabel ?? derived} blocked={blocked} onPublish={runPublish} onClose={onClose} />
       </>
     )
   } else {
@@ -764,13 +787,16 @@ export function PublishDialog({
 
       {!gate && !finished && !stepping && (
         <>
+          {showsReview && ready && <ReviewNotices review={review} verb={verb} />}
           {updating && changes && (
             <section className="pub-section" aria-labelledby={`${sectionId}-changed`}>
               <p className="pub-section-title" id={`${sectionId}-changed`}>what changed</p>
               <p className="pub-line">{changes.summary}</p>
             </section>
           )}
-          <WhatLeaves state={state} scan={scan} onRescan={onRescan} checkingStage={checking} readOnlyReview />
+          {showsReview
+            ? <ReviewSection review={review} titleId={`${sectionId}-leaves`} onRescan={onRescan} disabled={publishing} />
+            : <WhatLeaves state={state} scan={unreadable ? undefined : scan} onRescan={onRescan} checkingStage={checking} readOnlyReview />}
 
           <section className="pub-section" aria-labelledby={`${sectionId}-readers`}>
             <p className="pub-section-title" id={`${sectionId}-readers`}>who can read it</p>

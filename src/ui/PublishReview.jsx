@@ -1,0 +1,164 @@
+import { AlertTriangle, CircleCheck, CircleHelp, Clock, List, Loader, RotateCw, ShieldCheck } from 'lucide-react'
+import AgentMark from './agent-mark.jsx'
+import { ReviewCopy, counted, plural, remainingWords } from './privacy-review-words.js'
+import './Publish.css'
+
+/* PublishReview: the privacy part of the publish popup when the host runs a privacy review. Three
+   lines say what leaves the machine (what was redacted, what is left to review, what no check
+   covers), a box says what holds publishing back, and the footer offers the review first. The host
+   counts, and the host decides what blocks; these parts only say it. */
+
+/**
+ * The privacy review as the publish popup shows it.
+ * @typedef {object} PublishReview
+ * @property {import('./privacy-review-words.js').Counted} redacted - what is redacted now ({ count: 312, one: 'detail', many: 'details' }), without what the person left in.
+ * @property {{ count: number, note?: string }} [leftIn] - already redacted details the person left in; `note` says what matters about them ("including a key").
+ * @property {ReadonlyArray<import('./privacy-review-words.js').Counted>} remaining - what is still to review, one entry per kind, most urgent first. Empty when nothing is left.
+ * @property {boolean} [started] - some of it is reviewed, so the button says "continue review".
+ * @property {{ redacted?: number, leftIn?: number, images?: { included: number } }} [reviewed] - the person's answers so far. Omit it when there was nothing to review.
+ * @property {import('./privacy-review-words.js').Counted} [blocked] - what holds publishing back until it is reviewed ({ count: 2, one: 'possible password', many: 'possible passwords' }). The host decides; while it is set publish is off.
+ * @property {{ size: string, limit: string, images?: number }} [tooLarge] - the transcript is over the size limit, in the host's words ("212 MB"). Publish is off. `images` offers to review them.
+ * @property {number} [newMessages] - messages recorded after this scan.
+ * @property {{ brand?: string, waiting?: boolean, onSelect: () => void }} [agent] - the person's own agent: its BrandMark name, whether its suggestions are awaited, and what the line's button opens.
+ * @property {() => void} [onShowRedacted] - `show` beside the redacted count.
+ * @property {() => void} [onReview] - `start review` or `continue review`.
+ * @property {() => void} [onChange] - `change` beside a finished review.
+ * @property {() => void} [onReviewImages] - `review 78 images` when the transcript is too large.
+ */
+
+const isCount = (value) => Number.isInteger(value) && value >= 0
+const isCounted = (item) => !!item && isCount(item.count) && typeof item.one === 'string' && typeof item.many === 'string'
+
+/**
+ * A review the popup can state in full. Anything else keeps publishing off.
+ * @param {unknown} review
+ * @returns {boolean}
+ */
+export function isPublishReview(review) {
+  if (!review || typeof review !== 'object') return false
+  const { redacted, remaining, blocked } = /** @type {PublishReview} */ (review)
+  return isCounted(redacted) && Array.isArray(remaining) && remaining.every(isCounted) && (blocked === undefined || isCounted(blocked))
+}
+
+/** The host holds publishing back. @param {PublishReview} review */
+export const reviewHolds = (review) => !!review.blocked?.count || !!review.tooLarge
+
+const leftToReview = (review) => review.remaining.some((item) => item.count > 0)
+
+function reviewedWords(reviewed) {
+  const parts = [
+    reviewed.redacted ? `${reviewed.redacted} redacted` : null,
+    reviewed.leftIn ? `${reviewed.leftIn} left in` : null,
+    reviewed.images ? (reviewed.images.included ? `${plural(reviewed.images.included, 'image', 'images')} included` : 'no images included') : null,
+  ].filter(Boolean)
+  return `reviewed: ${parts.join(', ')}`
+}
+
+/* one line: its icon, its words, and at most one action at the row's end */
+function Row({ icon: Icon, tone, stack = false, action, children }) {
+  return (
+    <li className={['pub-row', stack ? 'pub-row-stack' : '', tone ? `pub-row-${tone}` : ''].filter(Boolean).join(' ')}>
+      <Icon aria-hidden="true" />
+      <span className="pub-row-text">{children}</span>
+      {action}
+    </li>
+  )
+}
+
+const RowButton = ({ children, ...rest }) => <button type="button" className="btn btn-ghost btn-sm pub-row-action" {...rest}>{children}</button>
+
+/**
+ * What holds publishing back, or what the scan missed, above the popup's sections.
+ * @param {{ review: PublishReview, verb: string }} props
+ */
+export function ReviewNotices({ review, verb }) {
+  const { blocked, tooLarge, newMessages } = review
+  return (
+    <>
+      {tooLarge ? (
+        <p className="pub-line pub-line-alert pub-review-hold" role="status">
+          <AlertTriangle aria-hidden="true" />
+          <span className="pub-line-text">
+            this transcript is too large to publish. it is {tooLarge.size} and the limit is {tooLarge.limit}.{' '}
+            {tooLarge.images ? `most of it is the ${plural(tooLarge.images, 'image', 'images')}. redact some and try again, or publish a shorter part of the session.` : 'publish a shorter part of the session.'}
+          </span>
+        </p>
+      ) : blocked?.count ? (
+        <p className="pub-line pub-line-alert pub-review-hold" role="status">
+          <AlertTriangle aria-hidden="true" />
+          <span className="pub-line-text">review {counted(blocked)} before you {verb}.</span>
+        </p>
+      ) : null}
+      {newMessages ? (
+        <p className="pub-line pub-line-box" role="status">
+          <Clock aria-hidden="true" />
+          <span className="pub-line-text">{newMessages === 1 ? '1 new message came in after this scan. it won’t' : `${newMessages} new messages came in after this scan. they won’t`} be published unless you re-scan.</span>
+        </p>
+      ) : null}
+    </>
+  )
+}
+
+/**
+ * What leaves the machine, in three lines.
+ * @param {{ review: PublishReview, titleId: string, onRescan?: () => void, disabled: boolean }} props
+ */
+export function ReviewSection({ review, titleId, onRescan, disabled }) {
+  const { redacted, leftIn, remaining, reviewed, agent } = review
+  const left = leftToReview(review)
+  return (
+    <section className="pub-section pub-review-section" aria-labelledby={titleId}>
+      <div className="pub-section-head">
+        <p className="pub-section-title" id={titleId}>what leaves your machine</p>
+        {onRescan && (
+          <button type="button" className="btn btn-ghost btn-sm pub-rescan" onClick={onRescan} disabled={disabled}>
+            <RotateCw aria-hidden="true" /> re-scan
+          </button>
+        )}
+      </div>
+      <ul className="pub-rows">
+        <Row icon={ShieldCheck} action={review.onShowRedacted && <RowButton aria-label="show what is redacted" onClick={review.onShowRedacted} disabled={disabled}>show</RowButton>}>
+          {counted(redacted)} redacted{leftIn?.count ? `, ${leftIn.count} left in${leftIn.note ? ` (${leftIn.note})` : ''}` : ''}
+        </Row>
+        {left ? (
+          <Row icon={List}>{remainingWords(remaining)} to review (not redacted)</Row>
+        ) : reviewed ? (
+          <Row icon={CircleCheck} tone="ok" action={review.onChange && <RowButton aria-label="change what you reviewed" onClick={review.onChange} disabled={disabled}>change</RowButton>}>{reviewedWords(reviewed)}</Row>
+        ) : (
+          <Row icon={CircleCheck} tone="ok">nothing to review</Row>
+        )}
+        <Row icon={CircleHelp} stack action={agent && (
+          <RowButton onClick={agent.onSelect} disabled={disabled}>
+            {agent.waiting ? <><Loader className="pub-spin" aria-hidden="true" /> waiting for your agent</> : <><AgentMark brand={agent.brand} /> use your agent</>}
+          </RowButton>
+        )}>{ReviewCopy.NotChecked}</Row>
+      </ul>
+    </section>
+  )
+}
+
+/**
+ * The footer's buttons: the review first while something is left, publishing once nothing is.
+ * @param {{ review: PublishReview, verb: string, publishLabel: string, blocked: boolean, onPublish: () => void, onClose: () => void }} props
+ */
+export function ReviewActions({ review, verb, publishLabel, blocked, onPublish, onClose }) {
+  const { tooLarge } = review
+  const holds = reviewHolds(review)
+  const left = leftToReview(review)
+  const cancel = <button type="button" className="btn btn-ghost pub-review-cancel" onClick={onClose}>cancel</button>
+  const reviewLabel = tooLarge?.images && review.onReviewImages
+    ? `review ${plural(tooLarge.images, 'image', 'images')}`
+    : left ? (review.started ? 'continue review' : 'start review') : null
+  const onReview = tooLarge?.images && review.onReviewImages ? review.onReviewImages : review.onReview
+  // the review leads whenever there is one to do; publishing stays one step away unless the host holds it
+  const leads = reviewLabel !== null && typeof onReview === 'function'
+  return (
+    <>
+      {cancel}
+      <button type="button" className={`btn ${leads ? 'btn-secondary' : 'btn-primary'} pub-primary`} disabled={blocked} aria-disabled={blocked ? 'true' : undefined} onClick={onPublish}>
+        {leads && left && !holds ? `${verb} without reviewing` : publishLabel}
+      </button>
+      {leads && <button type="button" className="btn btn-primary pub-review-start" onClick={onReview}>{reviewLabel}</button>}
+    </>
+  )
+}

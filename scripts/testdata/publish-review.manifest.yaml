@@ -1,0 +1,78 @@
+requiredPopupNames:
+  - needs review
+  - part of it reviewed
+  - blocked by a possible password
+  - everything reviewed
+  - a key left in
+  - too large
+  - new messages since the scan
+  - waiting for the agent
+  - nothing to review
+  - no collective chosen
+  - an update needs review
+  - the check runs again
+  - the check failed
+  - a review the popup cannot read
+  - publishing
+requiredMutationNames:
+  - "a possible password no longer holds publishing"
+  - "a transcript over the limit can be sent"
+  - "an unreadable review leaves publish on"
+  - "publishing leads over the review"
+  - "what is left does not say it is not redacted"
+  - "new messages are not said"
+  - "the line for the agent does not wait"
+  - "what no check covers is not said"
+  - "details left in are not counted"
+  - "a review hides a running check"
+mutations:
+  - name: "a possible password no longer holds publishing"
+    file: src/ui/PublishReview.jsx
+    find: "!!review.blocked?.count || !!review.tooLarge"
+    replace: "!!review.tooLarge"
+    expectedDiagnostic: "blocked by a possible password: the button \"publish to 2 collectives\" must be disabled"
+  - name: "a transcript over the limit can be sent"
+    file: src/ui/PublishReview.jsx
+    find: "!!review.blocked?.count || !!review.tooLarge"
+    replace: "!!review.blocked?.count"
+    expectedDiagnostic: "too large: the button \"publish to 2 collectives\" must be disabled"
+  - name: "an unreadable review leaves publish on"
+    file: src/ui/Publish.jsx
+    find: "const held = unreadable || "
+    replace: "const held = "
+    expectedDiagnostic: "a review the popup cannot read"
+  - name: "publishing leads over the review"
+    file: src/ui/PublishReview.jsx
+    find: "const leads = reviewLabel !== null && typeof onReview === 'function'"
+    replace: "const leads = false"
+    expectedDiagnostic: "needs review: the one amber button"
+  - name: "what is left does not say it is not redacted"
+    file: src/ui/PublishReview.jsx
+    find: "to review (not redacted)"
+    replace: "to review"
+    expectedDiagnostic: "needs review: the popup must say"
+  - name: "new messages are not said"
+    file: src/ui/PublishReview.jsx
+    find: "{newMessages ? ("
+    replace: "{false ? ("
+    expectedDiagnostic: "new messages since the scan: the popup must say"
+  - name: "the line for the agent does not wait"
+    file: src/ui/PublishReview.jsx
+    find: "{agent.waiting ? <>"
+    replace: "{false ? <>"
+    expectedDiagnostic: "waiting for the agent: the popup must say"
+  - name: "what no check covers is not said"
+    file: src/ui/PublishReview.jsx
+    find: "{ReviewCopy.NotChecked}</Row>"
+    replace: "</Row>"
+    expectedDiagnostic: "needs review: the popup must say"
+  - name: "details left in are not counted"
+    file: src/ui/PublishReview.jsx
+    find: "{leftIn?.count ? "
+    replace: "{false ? "
+    expectedDiagnostic: "a key left in: the popup must say"
+  - name: "a review hides a running check"
+    file: src/ui/Publish.jsx
+    find: "const showsReview = reviewed && !unchecked && "
+    replace: "const showsReview = reviewed && "
+    expectedDiagnostic: "the check runs again"

@@ -81,7 +81,7 @@ mutations:
     expectedDiagnostic: "@peasant-labs/schema redactionCategoryLabel during conversion"
   - name: unknown matches leave publishing enabled
     file: src/ui/Publish.jsx
-    find: "|| scan === undefined || reviewRefused(scan)"
+    find: "|| held || reviewRefused(scan)"
     replace: ""
     expectedDiagnostic: "unknown category: unknown scan must block publishing"
   - name: confidence loses its visible label

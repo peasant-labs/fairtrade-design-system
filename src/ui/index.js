@@ -131,6 +131,7 @@ export { default as PublishJobs } from './PublishJobs.jsx'
 /** @typedef {import('./Publish.jsx').CollectiveChoice} CollectiveChoice */
 export { PublishStepState, PublishJobState, PUBLISH_STEP_STATES, PUBLISH_JOB_STATES, parsePublishStepState, parsePublishJobState } from './publish-values.js'
 export { PublishStateLabel, PublishBar, AccessList, CollectivePicker, PublishDialog, PUBLISH_STATES, PUBLISH_DIALOG_STATES } from './Publish.jsx'
+/** @typedef {import('./PublishReview.jsx').PublishReview} PublishReview */
 export { SettingRow, SettingGroup, SettingStatus, SETTING_ROW_STATES } from './Settings.jsx'
 export { SettingsNav, SettingsLayout } from './SettingsNav.jsx'
 /** @typedef {import('./SettingsNav.jsx').SettingsNavSection} SettingsNavSection */
