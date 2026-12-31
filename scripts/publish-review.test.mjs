@@ -21,7 +21,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const record = (name) => () => calls.push([name])
       const mounted = await mount(React.createElement(PublishDialog, {
         open: true, title: fixture.title, state: row.state, mode: row.mode, scan: row.scan,
-        review: { ...row.review, ...(row.harvest ? { onHarvest: record('onHarvest') } : {}), agent: { ...fixture.agent, ...row.agent, onSelect: record('onAgent') }, onShowRedacted: record('onShowRedacted'), onReview: record('onReview'), onChange: record('onChange'), onReviewImages: record('onReviewImages') },
+        review: { ...row.review, ...(row.harvest ? { onHarvest: record('onHarvest') } : {}), agent: { ...fixture.agent, ...row.agent, onSelect: record('onAgent') }, onShowRedacted: record('onShowRedacted'), onReview: record('onReview'), onChange: record('onChange'), onReviewImages: record('onReviewImages'), onReviewFiles: record('onReviewFiles') },
         collectives: row.collectives ?? fixture.collectives, noticeHref: fixture.notice,
         onToggleCollective: record('onToggleCollective'), onRescan: record('onRescan'), onClose: record('onClose'), onPublish: record('onPublish'),
       }))

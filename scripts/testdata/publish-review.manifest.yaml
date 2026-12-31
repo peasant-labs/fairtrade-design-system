@@ -15,6 +15,11 @@ requiredPopupNames:
   - the check runs again
   - the check failed
   - a review the popup cannot read
+  - instructions and memory left out
+  - instructions included
+  - "both included, a long list"
+  - left out by the settings
+  - files the popup cannot read
   - publishing
 requiredMutationNames:
   - "a possible password no longer holds publishing"
@@ -29,6 +34,9 @@ requiredMutationNames:
   - "a key left in is not named"
   - "the size limit is not the host's"
   - "a review hides a running check"
+  - "a folder is shown"
+  - "included files read as left out"
+  - "files it cannot read are let through"
 mutations:
   - name: "a possible password no longer holds publishing"
     file: src/ui/PublishReview.jsx
@@ -90,3 +98,18 @@ mutations:
     find: "const showsReview = reviewed && !unchecked && "
     replace: "const showsReview = reviewed && "
     expectedDiagnostic: "the check runs again"
+  - name: "a folder is shown"
+    file: src/ui/privacy-review-words.js
+    find: ".map((name) => name.replace(/^.*[\\\\/]/s, ''))"
+    replace: ""
+    expectedDiagnostic: "instructions included: the popup must"
+  - name: "included files read as left out"
+    file: src/ui/PublishReview.jsx
+    find: "const included = files.filter((kind) => kind.included)"
+    replace: "const included = []"
+    expectedDiagnostic: "instructions included: the popup must say"
+  - name: "files it cannot read are let through"
+    file: src/ui/PublishReview.jsx
+    find: " && typeof kind.included === 'boolean'"
+    replace: ""
+    expectedDiagnostic: "files the popup cannot read: "

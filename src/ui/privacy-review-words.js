@@ -48,3 +48,23 @@ export function remainingWords(items) {
   const rest = left.slice(NAMED_BEFORE_REST).reduce((sum, item) => sum + item.count, 0)
   return joinWords([...left.slice(0, NAMED_BEFORE_REST).map(counted), `${rest} more`])
 }
+
+/* a long list of files names this many, and counts the others */
+const NAMED_FILES = 3
+
+/**
+ * Files of one kind that the person's agent loaded by itself.
+ * @typedef {object} LoadedFiles
+ * @property {string} label - what they are, in the host's words ("instructions", "memory").
+ * @property {ReadonlyArray<string>} [names] - their names. Only the last part of a path is ever shown.
+ * @property {number} [count] - how many there are; without it, as many as there are names. A file that is better not named is only counted.
+ */
+
+/** The files of one kind: "CLAUDE.md", "2 files" or "CLAUDE.md, AGENTS.md, style.md and 9 more".
+ * @param {LoadedFiles} files @param {number} [limit] */
+export function fileWords({ names = [], count = names.length }, limit = NAMED_FILES) {
+  const shown = names.slice(0, limit).map((name) => name.replace(/^.*[\\/]/s, ''))
+  const others = Math.max(count, names.length) - shown.length
+  if (!shown.length) return plural(others, 'file', 'files')
+  return `${shown.join(', ')}${others ? ` and ${others} more` : ''}`
+}
