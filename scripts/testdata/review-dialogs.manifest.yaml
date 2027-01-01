@@ -7,7 +7,7 @@ requiredCaseNames:
   - settings say what happens with older sessions
   - settings fold ten collectives
   - settings name three collectives
-  - the warning folds ten collectives
+  - the warning names all ten collectives
   - settings give the lines for a hook of the person's own
   - the popup says a session started before
   - the popup without a day still says it is on
@@ -47,7 +47,7 @@ requiredMutationNames:
   - "a hook in the way is not said"
   - "a blocked rule reads as running"
   - "a found password is folded away"
-  - "the warning names every collective"
+  - "the warning leaves out collectives"
 mutations:
   - name: "the prompt is not copied as it is"
     file: src/ui/AgentReview.jsx
@@ -144,8 +144,8 @@ mutations:
     find: "index < SHOWN_SESSIONS || session.found?.count"
     replace: "index < SHOWN_SESSIONS"
     expectedDiagnostic: "a long report keeps what was found in sight: when it opens"
-  - name: "the warning names every collective"
+  - name: "the warning leaves out collectives"
     file: src/ui/AutoPublish.jsx
-    find: "collectives.slice(0, shown)"
-    replace: "collectives.slice(0)"
-    expectedDiagnostic: "the warning folds ten collectives: it must not say"
+    find: "? collectives.map("
+    replace: "? collectives.slice(0, 2).map("
+    expectedDiagnostic: "the warning names all ten collectives: when it opens"

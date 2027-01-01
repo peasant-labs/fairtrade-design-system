@@ -67,7 +67,7 @@ export const Warning = {
   name: 'the warning',
   render: () => <AutoPublishWarning open onClose={fn()} repository={repository} collectives={collectives} onTurnOn={fn()} />,
 }
-export const WarningTenCollectives = { name: 'the warning, ten collectives', render: () => <AutoPublishWarning open onClose={fn()} repository={repository} collectives={ten} onTurnOn={fn()} /> }
+export const WarningTenCollectives = { name: 'the warning, four of ten collectives', render: () => <AutoPublishWarning open onClose={fn()} repository={repository} collectives={ten.filter((item) => item.checked)} onTurnOn={fn()} /> }
 export const WarningTyped = {
   name: 'the warning, the name typed',
   render: () => <AutoPublishWarning open onClose={fn()} repository={repository} collectives={collectives} onTurnOn={fn()} />,

@@ -59,14 +59,13 @@ cases:
     say: ['publishes to the collectives Allotment Tools, Bees and Blossom and Compost Circle on git push']
     absent: [more]
     do: []
-  - name: the warning folds ten collectives
+  - name: the warning names all ten collectives
     part: AutoPublishWarning
     props: {open: true, repository: mossgate/seed-planner, collectives: [{name: Allotment Tools, members: 0}, {name: Bees and Blossom, members: 1}, {name: Compost Circle, members: 2}, {name: Herb Spiral, members: 3}, {name: Hill Orchard, members: 4}, {name: Mossgate Garden, members: 5}, {name: Pond Keepers, members: 6}, {name: Root Cellar, members: 7}, {name: Seed Swap, members: 8}, {name: Terrace Growers, members: 9}]}
-    say: [collectives that can read them, 'Bees and Blossom, 1 member', and 8 more]
-    absent: ['Compost Circle, 2 members', show fewer]
-    icons: 2
-    do:
-      - {press: and 8 more, calls: [], say: ['Compost Circle, 2 members', 'Terrace Growers, 9 members', show fewer]}
+    say: [collectives that can read them, 'Allotment Tools, 0 members', 'Bees and Blossom, 1 member', 'Compost Circle, 2 members', 'Herb Spiral, 3 members', 'Hill Orchard, 4 members', 'Mossgate Garden, 5 members', 'Pond Keepers, 6 members', 'Root Cellar, 7 members', 'Seed Swap, 8 members', 'Terrace Growers, 9 members']
+    absent: [more, show fewer]
+    icons: 10
+    do: []
   - name: settings give the lines for a hook of the person's own
     part: AutoPublishSetting
     props: {repository: mossgate/seed-planner, collectives: *both, on: true, since: December 12, ownHook: {lines: "# a <note>\nexample-publish --on pre-push"}}

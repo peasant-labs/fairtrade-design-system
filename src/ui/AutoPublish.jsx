@@ -4,7 +4,7 @@ import Button from './Button.jsx'
 import { Radio } from './Checkbox.jsx'
 import CopyIconButton from './CopyIconButton.jsx'
 import Dialog from './Dialog.jsx'
-import { MoreNames, NameList, useNameFold } from './NameList.jsx'
+import { NameList } from './NameList.jsx'
 import { UnshareChoice } from './privacy-review-values.js'
 import { ReviewLabel, counted, plural } from './privacy-review-words.js'
 import './AutoPublish.css'
@@ -91,7 +91,6 @@ function WarningDialog({ onClose, repository, collectives, onTurnOn, busy = fals
   const [typed, setTyped] = useState('')
   const fieldId = useId()
   const matches = typed.trim() === repository
-  const { shown, folds, open, toggle } = useNameFold(collectives.length)
   const turnOn = () => { if (matches && !busy) onTurnOn() }
   return (
     <Dialog
@@ -116,10 +115,10 @@ function WarningDialog({ onClose, repository, collectives, onTurnOn, busy = fals
         <div><dt>images</dt><dd>screenshots and other images from tools are published too.</dd></div>
         <div>
           <dt>{collectives.length === 0 ? 'who can read them' : collectives.length === 1 ? 'collective that can read them' : 'collectives that can read them'}</dt>
+          {/* all of them, however many: this says who can read the sessions */}
           {collectives.length
-            ? collectives.slice(0, shown).map((collective) => <dd key={collective.name} className="apb-collective"><Users aria-hidden="true" />{collective.name}{collective.members === undefined ? '' : `, ${plural(collective.members, 'member', 'members')}`}</dd>)
+            ? collectives.map((collective) => <dd key={collective.name} className="apb-collective"><Users aria-hidden="true" />{collective.name}{collective.members === undefined ? '' : `, ${plural(collective.members, 'member', 'members')}`}</dd>)
             : <dd>only you, until you add a collective.</dd>}
-          {folds && <dd><MoreNames open={open} rest={collectives.length - shown} onClick={toggle} /></dd>}
         </div>
       </dl>
       <div className="apb-field">
