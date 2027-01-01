@@ -289,13 +289,13 @@ function TuiWizard() {
   const regionRef = useRef(null)
 
   const VILLAGE_OPTS = [
-    { id: 'connect', label: 'connect to peasant online', desc: 'share anonymized session analytics with the community' },
+    { id: 'connect', label: 'connect to village', desc: 'share anonymized session analytics with the community' },
     { id: 'local', label: 'stay local', desc: 'all data stays on your machine' },
   ]
 
   const pages = [
     { title: 'welcome to peasant', radio: { options: VILLAGE_OPTS, value: village, set: setVillage, name: 'village' },
-      lede: 'connect to peasant online for shared analytics, or stay local for private-only usage.' },
+      lede: 'connect to village for shared analytics, or stay local for private-only usage.' },
     { title: 'select providers', radio: null,
       lede: 'discovered 152 transcripts. select providers to import from.' },
     { title: 'privacy preference', radio: { options: REDACTION, value: redaction, set: setRedaction, name: 'redaction' },

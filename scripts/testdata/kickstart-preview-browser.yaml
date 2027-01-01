@@ -24,7 +24,7 @@ probe:
   secret: SECRET-synthetic-preview-only
   imageHost: preview.invalid
   layoutMarker: swz--footer-progress
-stopLabels: [peasant online, choose sessions to import, auto-ingest new branches, publication, privacy, content license, sharing, claude retention, review, ingest]
+stopLabels: [village, choose sessions to import, auto-ingest new branches, publication, privacy, content license, sharing, claude retention, review, ingest]
 resize:
   name: whole-label-fit-recalculates-after-resize
   theme: dark

@@ -169,7 +169,7 @@ export default function KickstartView({ theme = 'dark' }) {
         {current === KICKSTART_SELECTION_STOP
           ? <SelectionStop theme={theme} label={stop.label} />
           : connection
-            ? <><h3 id={questionId} className="iu-ks-stop">connect to peasant online?</h3><p className="iu-ks-help">demo only: neither choice connects or signs in.</p></>
+            ? <><h3 id={questionId} className="iu-ks-stop">connect to village?</h3><p className="iu-ks-help">demo only: neither choice connects or signs in.</p></>
             : <><h3 className="iu-ks-stop">{stop.label}</h3><p className="iu-ks-help">peasant asks this stop's question here. the demo draws the selection stop.</p></>}
       </StepWizardFrame>
     </div>

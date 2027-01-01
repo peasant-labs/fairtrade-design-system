@@ -189,7 +189,7 @@ export const Label = {
   render: () => <PublishStateLabel state="auto-publish" collective="Acme Platform" />,
 }
 
-export const PopupConnect = { name: 'popup, connect to peasant online first', render: () => <Popup state="connect" /> }
+export const PopupConnect = { name: 'popup, connect to village first', render: () => <Popup state="connect" /> }
 export const PopupWaitingGithub = { name: 'popup, waiting for github', render: () => <Popup state="waiting-github" /> }
 export const PopupChecking = { name: 'popup, checking for sensitive content', render: () => <Popup state="checking" /> }
 export const PopupScanFailed = {
@@ -346,7 +346,7 @@ export const PopupStoppedDetail = {
     <Popup
       state="stopped"
       stoppedAt="reading your collectives"
-      stoppedDetail={'list collectives: reach peasant online: Get "http://127.0.0.1:3001/api/v1/collectives": dial tcp 127.0.0.1:3001: connect: connection refused'}
+      stoppedDetail={'list collectives: reach village: Get "http://127.0.0.1:3001/api/v1/collectives": dial tcp 127.0.0.1:3001: connect: connection refused'}
     />
   ),
   play: async ({ canvasElement }) => {
@@ -365,7 +365,7 @@ export const PopupCollectivesFailed = {
     <Popup
       state="ready"
       access={[]}
-      accessFailure={{ line: 'can’t load your collectives right now', detail: 'list collectives: reach peasant online: connection refused', onRetry: fn() }}
+      accessFailure={{ line: 'can’t load your collectives right now', detail: 'list collectives: reach village: connection refused', onRetry: fn() }}
     />
   ),
   play: async ({ canvasElement }) => {

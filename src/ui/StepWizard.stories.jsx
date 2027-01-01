@@ -440,7 +440,7 @@ export const LoneStep = {
    every label from sight and keeps each in its marker's accessible name. the play function runs the
    same checks as LabelsInsideFrame on each frame. */
 const TEN_STOPS = [
-  'peasant online', 'choose sessions to import', 'auto-ingest new branches', 'publication', 'privacy',
+  'village', 'choose sessions to import', 'auto-ingest new branches', 'publication', 'privacy',
   'content license', 'sharing', 'claude retention', 'review', 'ingest',
 ].map((label, index) => ({ id: `stop-${index + 1}`, label }))
 const TEN_STOP_WIDTHS = [360, 600, 840, 960]

@@ -20,9 +20,9 @@ steps:
 cases:
   - name: footer progress retains full names and compact labels
     kind: footer-progress
-    labels: [connect to peasant online, choose sessions to import, review]
+    labels: [connect to village, choose sessions to import, review]
     shortLabels: [online, choose sessions, review]
-    expectedNames: ['step 1 of 3, connect to peasant online', 'step 2 of 3, choose sessions to import', 'step 3 of 3, review']
+    expectedNames: ['step 1 of 3, connect to village', 'step 2 of 3, choose sessions to import', 'step 3 of 3, review']
   - name: footer progress keeps arbitrary labels when short labels are absent
     kind: footer-progress
     labels: ['WELCOME Case!', 'Choose many unusual sessions', 'Review & Close']

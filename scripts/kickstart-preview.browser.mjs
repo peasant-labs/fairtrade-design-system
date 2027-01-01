@@ -28,7 +28,7 @@ const Copy = Object.freeze({
   Filters: 'filters',
   CloseDrawer: 'close drawer',
   SearchTranscript: 'search transcript',
-  OnlineQuestion: 'connect to peasant online?',
+  OnlineQuestion: 'connect to village?',
   No: 'no',
   Yes: 'yes',
 })

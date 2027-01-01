@@ -500,7 +500,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * then the done state with the village link. The host drives `state`; the popup never advances on
  * its own. A collective is never required: with none, only the publisher can read the transcript.
  *
- * States: `connect` (this computer is not signed in to peasant online), `waiting-github` (after continue
+ * States: `connect` (this computer is not signed in to village), `waiting-github` (after continue
  * with github), `checking` (the redaction check is running), `scan-failed` (publish is off,
  * and the popup says it waits for the check only when the host gives a way to run it again: `onRescan` or
  * `scan.failureAction`), `no-collective` (kept for hosts that send it; it acts as `ready`), `ready`, `publishing`,
@@ -719,7 +719,7 @@ export function PublishDialog({
             a failed check nothing can run again: its own sentence says why, and there is nothing to wait for */}
         {stopped || (state === 'scan-failed' && !canCheckAgain(scan, onRescan)) ? null : (
           <span className="pub-foot-note">
-            {publishing ? 'sending your redacted transcript to peasant online.'
+            {publishing ? 'sending your redacted transcript to village.'
               : state === 'checking' ? 'you can close this popup, the check goes on while this tab is open.'
                 : state === 'scan-failed' ? `${verb} waits for the check.`
                   : `nothing leaves your machine until you ${verb}.`}
@@ -752,7 +752,7 @@ export function PublishDialog({
     <Dialog open={open} onClose={onClose} dismissible={dismissible} title={heading} labelId={labelId} size="wide" className="pub-dialog" panelProps={panelProps} footer={<div className="pub-foot">{footer}</div>}>
       {state === 'connect' && (
         <div className="pub-gate">
-          <p className="pub-line">connect this computer to peasant online once to publish.</p>
+          <p className="pub-line">connect this computer once to village, the site where you publish.</p>
           <SignInProviders onSignIn={() => onConnect?.()} />
         </div>
       )}
