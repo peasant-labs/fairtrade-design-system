@@ -33,6 +33,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
         report.check(!!target, `${row.name}: the popup must have the button ${JSON.stringify(press.press)}`)
         if (target) await mounted.act(() => click(window, target))
         report.check(JSON.stringify(calls) === JSON.stringify(press.calls), `${row.name}: ${press.press} must call ${JSON.stringify(press.calls)}, received ${JSON.stringify(calls)}`)
+        for (const line of press.say ?? []) report.check(text(dialog).includes(line), `${row.name}: after ${press.press}, the popup must say ${JSON.stringify(line)}`)
       } else {
         for (const line of row.lines) report.check(words.includes(line), `${row.name}: the popup must say ${JSON.stringify(line)}`)
         for (const line of row.absent) report.check(!words.includes(line), `${row.name}: the popup must not say ${JSON.stringify(line)}`)

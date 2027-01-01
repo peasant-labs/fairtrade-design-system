@@ -56,9 +56,13 @@ const NAMED_FILES = 3
  * Files of one kind that the person's agent loaded by itself.
  * @typedef {object} LoadedFiles
  * @property {string} label - what they are, in the host's words ("instructions", "memory").
+ * @property {string} [example] - a file name that explains the label ("CLAUDE.md"), for where the real names are not beside it.
  * @property {ReadonlyArray<string>} [names] - their names. Only the last part of a path is ever shown.
  * @property {number} [count] - how many there are; without it, as many as there are names. A file that is better not named is only counted.
  */
+
+/** The kind where no file names stand beside it: "instructions (e.g. CLAUDE.md)". @param {LoadedFiles} kind */
+export const kindWords = ({ label, example }) => (example ? `${label} (e.g. ${example})` : label)
 
 /** The files of one kind: "CLAUDE.md", "2 files" or "CLAUDE.md, AGENTS.md, style.md and 9 more".
  * @param {LoadedFiles} files @param {number} [limit] */

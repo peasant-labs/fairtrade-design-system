@@ -1437,6 +1437,7 @@
         "FilesBySettings",
         "WaitingForAgent",
         "NothingToReview",
+        "TenCollectives",
         "OnlyYou",
         "Update"
       ]

@@ -160,6 +160,26 @@ popup:
     buttons: {publish to 2 collectives: enabled}
     primary: publish to 2 collectives
     presses: []
+  - name: ten collectives
+    state: ready
+    review: {redacted: *redacted, remaining: []}
+    collectives:
+      - {id: tools, name: Allotment Tools, members: 14, checked: false}
+      - {id: bees, name: Bees and Blossom, members: 9, checked: false}
+      - {id: compost, name: Compost Circle, members: 21, checked: false}
+      - {id: herbs, name: Herb Spiral, members: 5, checked: false}
+      - {id: orchard, name: Hill Orchard, members: 32, checked: false}
+      - {id: garden, name: Mossgate Garden, members: 6, note: created by you, checked: true}
+      - {id: ponds, name: Pond Keepers, members: 11, checked: false}
+      - {id: roots, name: Root Cellar, members: 8, checked: true}
+      - {id: seeds, name: Seed Swap, members: 47, checked: false}
+      - {id: terrace, name: Terrace Growers, members: 3, checked: false}
+    lines: [Mossgate Garden, Root Cellar, and 8 more]
+    absent: [Allotment Tools, Terrace Growers, show fewer]
+    buttons: {publish to 2 collectives: enabled}
+    primary: publish to 2 collectives
+    presses:
+      - {press: and 8 more, calls: [], say: [Allotment Tools, Seed Swap, Terrace Growers, show fewer]}
   - name: no collective chosen
     state: ready
     collectives: []
@@ -216,21 +236,21 @@ popup:
       redacted: *redacted
       remaining: [{count: 1, one: link, many: links}]
       started: true
-      files: [{label: instructions, names: [CLAUDE.md], included: false}, {label: memory, count: 2, included: false}]
-    lines: [instructions and memory left out]
+      files: [{label: instructions, example: CLAUDE.md, names: [CLAUDE.md], included: false}, {label: memory, count: 2, included: false}]
+    lines: ['instructions (e.g. CLAUDE.md) and memory left out']
     icon: lucide-brain
-    absent: [CLAUDE.md, your settings, includes]
+    absent: [your settings, includes]
     buttons: {publish without reviewing: enabled, continue review: enabled}
     primary: continue review
     presses:
-      - {press: change whether instructions and memory go along, calls: [[onReviewFiles]]}
+      - {press: change whether instructions (e.g. CLAUDE.md) and memory go along, calls: [[onReviewFiles]]}
   - name: instructions included
     state: ready
     review:
       redacted: *redacted
       remaining: []
       reviewed: {redacted: 5, images: {included: 71}}
-      files: [{label: instructions, names: [/garden/mossgate/CLAUDE.md], included: true}, {label: memory, count: 1, included: false}]
+      files: [{label: instructions, example: CLAUDE.md, names: [/garden/mossgate/CLAUDE.md], included: true}, {label: memory, count: 1, included: false}]
     lines: ['includes instructions (CLAUDE.md), memory left out']
     absent: [/garden, your settings]
     buttons: {publish to 2 collectives: enabled}
@@ -241,7 +261,7 @@ popup:
     review:
       redacted: *redacted
       remaining: []
-      files: [{label: instructions, names: [CLAUDE.md, AGENTS.md, planting-rules.md, style.md], count: 12, included: true}, {label: memory, count: 2, included: true}]
+      files: [{label: instructions, example: CLAUDE.md, names: [CLAUDE.md, AGENTS.md, planting-rules.md, style.md], count: 12, included: true}, {label: memory, count: 2, included: true}]
     lines: ['includes instructions (CLAUDE.md, AGENTS.md, planting-rules.md and 9 more) and memory (2 files)']
     absent: [style.md, left out]
     buttons: {publish to 2 collectives: enabled}
@@ -252,9 +272,9 @@ popup:
     review:
       redacted: *redacted
       remaining: []
-      files: [{label: instructions, names: [CLAUDE.md], included: false, bySettings: true}, {label: memory, count: 2, included: false, bySettings: true}]
-    lines: [instructions and memory left out by your settings]
-    absent: [includes, CLAUDE.md]
+      files: [{label: instructions, example: CLAUDE.md, names: [CLAUDE.md], included: false, bySettings: true}, {label: memory, count: 2, included: false, bySettings: true}]
+    lines: ['instructions (e.g. CLAUDE.md) and memory left out by your settings']
+    absent: [includes]
     buttons: {publish to 2 collectives: enabled}
     primary: publish to 2 collectives
     presses: []

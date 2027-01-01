@@ -34,6 +34,8 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     }))
     const body = mounted.document.body
     const dialog = body.querySelector('[role="dialog"]')
+    // a long list is folded, and opens with its filter
+    if (row.type) await mounted.act(() => click(window, dialog.querySelector('.nml-more')))
     const filter = dialog.querySelector('input[type="search"]')
     if (expect.filter !== undefined) report.check(!!filter === expect.filter, `${name}: the filter must be ${expect.filter ? 'offered' : 'absent'}`)
     if (row.type) {

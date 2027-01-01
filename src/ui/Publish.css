@@ -110,6 +110,7 @@
 /* the collectives as checkboxes: the whole row is the label, its name in the collective's own case */
 .pub-choices { margin: 0; padding: 0; list-style: none; border-top: var(--bd); }
 .pub-choices > li { border-bottom: var(--bd); }
+.pub-more-choices { margin: 0; max-inline-size: none; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); }
 .check.pub-choice { display: flex; align-items: center; gap: var(--sp-3); box-sizing: border-box; inline-size: 100%; min-block-size: var(--target-comfortable); padding-block: var(--sp-2); text-transform: none; }
 .check.pub-choice:has(.check-box:disabled) .pub-access-name { color: var(--ink-disabled); }
 @media (hover: hover) {
