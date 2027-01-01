@@ -129,6 +129,8 @@ requiredMutationNames:
   - "a long file is not folded"
   - "an included file is marked as left out"
   - "the line runs through the row"
+  - "a long list of files is never folded"
+  - "the popup is not told what instructions are"
 mutations:
   - name: "an answer does not go on"
     file: src/ui/privacy-review.js
@@ -345,3 +347,13 @@ mutations:
     find: "const free = boxes.find((box) => !beside(box).length)"
     replace: "const free = boxes[0]"
     expectedDiagnostic: "line straight to a line that starts with it"
+  - name: "a long list of files is never folded"
+    file: src/ui/ReviewFiles.jsx
+    find: "unfolded ? files : files.slice(0, SHOWN_FILES)"
+    replace: "files"
+    expectedDiagnostic: "many shown files: expected one.md"
+  - name: "the popup is not told what instructions are"
+    file: src/ui/privacy-review.js
+    find: "      example: kind.example,"
+    replace: ""
+    expectedDiagnostic: "the popup must be told"
