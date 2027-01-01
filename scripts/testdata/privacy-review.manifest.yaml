@@ -67,7 +67,13 @@ requiredPlaceTagNames:
   - a place nobody named is redacted
   - a tool result keeps its own places
 requiredLeaderNames:
-  - under a word
+  - straight to a line that starts with it
+  - "along the free side of a paragraph, then up"
+  - "along the gap between two rows, to its side"
+  - no further than the row where the rows leave no gap
+  - closer to the edge in a narrow pane
+  - to the line of it that is in sight
+  - to the edge that cuts through it
   - to the side of an image strip
   - up when the place is above
   - down when the place is below
@@ -122,6 +128,7 @@ requiredMutationNames:
   - "publishing does not wait for an answer"
   - "a long file is not folded"
   - "an included file is marked as left out"
+  - "the line runs through the row"
 mutations:
   - name: "an answer does not go on"
     file: src/ui/privacy-review.js
@@ -312,7 +319,7 @@ mutations:
     file: src/ui/review-marks.js
     find: "if (spot ? spot.bottom <= pane.top : before)"
     replace: "if (spot ? spot.bottom > pane.top : before)"
-    expectedDiagnostic: "line under a word"
+    expectedDiagnostic: "line straight to a line that starts with it"
   - name: "a piece of the progress does nothing"
     file: src/ui/PrivacyReview.jsx
     find: "onClick={() => onOpen(piece.opens)}"
@@ -333,3 +340,8 @@ mutations:
     find: "const state = included ? 'included' : 'left out'"
     replace: "const state = included ? 'left out' : 'left out'"
     expectedDiagnostic: "shown files: expected"
+  - name: "the line runs through the row"
+    file: src/ui/review-marks.js
+    find: "const free = boxes.find((box) => !beside(box).length)"
+    replace: "const free = boxes[0]"
+    expectedDiagnostic: "line straight to a line that starts with it"

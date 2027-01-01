@@ -30,7 +30,7 @@ files:
   group: {id: files, label: files your agent loaded}
   step: {id: files, group: files, at: {turnIndex: 0}}
   kinds:
-    - {id: instructions, label: instructions, names: [CLAUDE.md]}
+    - {id: instructions, label: instructions, example: CLAUDE.md, names: [CLAUDE.md]}
     - {id: memory, label: memory, count: 2}
   # what stood in them, shown while the item is open
   contents:

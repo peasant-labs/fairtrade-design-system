@@ -108,6 +108,7 @@ export const PopupManyChoices = {
   render: () => <ChoicePopup choices={[...CHOICES, ...['Eval Crowd', 'Data Tools', 'Graph Club', 'Type Nerds', 'Ledger Friends', 'Docs Circle'].map((name, i) => ({ id: `more-${i}`, name, checked: false, members: 4 + i }))]} />,
   play: async ({ canvasElement }) => {
     const popup = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await waitFor(() => { const more = canvasElement.ownerDocument.querySelector('.nml-more'); expect(more).not.toBeNull(); return more }))
     await userEvent.type(await popup.findByRole('searchbox'), 'ledger')
     await waitFor(() => expect(popup.getAllByRole('checkbox')).toHaveLength(CHOICES.filter((item) => item.checked).length + 1))
   },

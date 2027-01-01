@@ -1387,7 +1387,6 @@
         "ReaderSees",
         "ReaderSeesFiles",
         "FilesSetting",
-        "FilesSetApart",
         "AgentDialog",
         "AgentDialogWaiting",
         "AgentDialogReceived",
@@ -1539,6 +1538,7 @@
         "FilesBySettings",
         "WaitingForAgent",
         "NothingToReview",
+        "TenCollectives",
         "OnlyYou",
         "Update"
       ]

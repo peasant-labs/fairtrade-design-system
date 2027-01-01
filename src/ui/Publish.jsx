@@ -27,6 +27,7 @@ import Menu from './Menu.jsx'
 import Switch from './Switch.jsx'
 import { SignInProviders } from './SignIn.jsx'
 import CopyIconButton from './CopyIconButton.jsx'
+import { MoreNames, NameList, useNameFold } from './NameList.jsx'
 import { MATCH_UNIT, RedactionReview } from './Redaction.jsx'
 import { hasKnownRedactionCategories } from './redaction-categories.js'
 import { PublishFacts, PublishSteps, PublishTrack, measured } from './PublishProgress.jsx'
@@ -311,18 +312,24 @@ export function CollectivePicker({ suggestions, onAdd, query: queryProp, onQuery
 /** Above this many collectives the list gets its own filter field. */
 const FILTER_ABOVE = 8
 
-/* the collectives as checkboxes. the whole row toggles. a checked or changing row stays in the list
-   whatever the filter says, so nobody publishes to a collective they cannot see. */
+/* the collectives as checkboxes. the whole row toggles. a long list starts with two of them and a button
+   for the rest: the checked and changing ones come first, and the popup's button counts them all. once the
+   list is open, a checked or changing row stays in it whatever the filter says. */
 function CollectiveChoices({ choices, onToggle, disabled }) {
   const baseId = useId()
   const [query, setQuery] = useState('')
   const wanted = query.trim().toLowerCase()
-  const filtered = choices.length > FILTER_ABOVE && wanted !== ''
+  const { shown: first, folds, open, toggle } = useNameFold(choices.length)
+  // the order the list opened with, so a row does not move away when it is ticked
+  const [leading] = useState(() => new Set(choices.filter((choice) => choice.checked || choice.pending).map((choice) => choice.id)))
+  const ordered = folds ? [...choices.filter((choice) => leading.has(choice.id)), ...choices.filter((choice) => !leading.has(choice.id))] : choices
+  const filters = choices.length > FILTER_ABOVE && open
+  const filtered = filters && wanted !== ''
   const found = (choice) => choice.name.toLowerCase().includes(wanted) || (choice.note ?? '').toLowerCase().includes(wanted)
-  const shown = filtered ? choices.filter((choice) => choice.checked || choice.pending || found(choice)) : choices
+  const shown = filtered ? ordered.filter((choice) => choice.checked || choice.pending || found(choice)) : ordered.slice(0, first)
   return (
     <>
-      {choices.length > FILTER_ABOVE && (
+      {filters && (
         <div className="input-ico">
           <Search className="lucide" aria-hidden="true" />
           <input className="input is-input" type="search" autoComplete="off" aria-label="filter collectives" placeholder="filter collectives" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -346,6 +353,7 @@ function CollectiveChoices({ choices, onToggle, disabled }) {
           )
         })}
       </ul>
+      {folds && <p className="pub-more-choices"><MoreNames open={open} rest={choices.length - first} onClick={toggle} /></p>}
       {filtered && !choices.some(found) ? <p className="pub-picker-empty" role="status">no collective matches that name.</p> : null}
     </>
   )
@@ -365,11 +373,6 @@ export const PublishDialogCopy = Object.freeze({
   /** the link text of the privacy policy in the ready state's foot note */
   PrivacyNotice: 'privacy policy',
 })
-
-function joinNames(names) {
-  if (names.length <= 1) return names[0] ?? ''
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-}
 
 // Missing review data permits prerequisite reads, never an actual publication retry.
 function reviewRefused(scan) {
@@ -894,7 +897,7 @@ export function PublishDialog({
           {doneReaders.length ? (
             <p className="pub-line pub-line-ok">
               <CircleCheck aria-hidden="true" />
-              <span className="pub-line-text"><span className="pub-title-content">{joinNames(doneReaders)}</span> can read it.</span>
+              <span className="pub-line-text"><NameList names={doneReaders} /> can read it.</span>
             </p>
           ) : null}
           {worldReadable || !doneReaders.length ? <BeyondCollectives worldReadable={worldReadable} unknown={unknownReach} /> : null}
@@ -908,7 +911,7 @@ export function PublishDialog({
             </div>
           )}
           {state === 'waits-approval' && pendingReaders.length ? (
-            <p className="pub-line" role="status">{joinNames(pendingReaders)} {pendingReaders.length === 1 ? 'shows' : 'show'} it once {pendingReaders.length === 1 ? 'its owner approves' : 'their owners approve'}.</p>
+            <p className="pub-line" role="status"><span className="pub-line-text"><NameList names={pendingReaders} /> {pendingReaders.length === 1 ? 'shows' : 'show'} it once {pendingReaders.length === 1 ? 'its owner approves' : 'their owners approve'}.</span></p>
           ) : null}
           <div className="pub-link-row">
             <a className="pub-field mono" href={done.url} title={done.url}>{done.url}</a>
