@@ -176,7 +176,8 @@ export const KeyboardNav = {
     // the committed range spans 10 days (one week + two days, inclusive)
     const ms = new Date(committed.to) - new Date(committed.from)
     expect(Math.round(ms / 86400000) + 1).toBe(10)
-    expect(start).toMatch(/2026/)
+    // the calendar opens on today, so the year comes from the chosen day
+    expect(start).toContain(committed.from.slice(0, 4))
   },
 }
 
