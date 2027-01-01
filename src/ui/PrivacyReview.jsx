@@ -12,7 +12,7 @@ import { FilesAnswer } from './ReviewFiles.jsx'
 import ReviewPlaces from './ReviewPlaces.jsx'
 import ReviewToggle from './review-toggle.jsx'
 import { ReviewChoice, ReviewPane } from './privacy-review-values.js'
-import { ReviewCopy, ReviewLabel, plural, positionWords } from './privacy-review-words.js'
+import { ReviewCopy, ReviewLabel, joinWords, plural, positionWords } from './privacy-review-words.js'
 import {
   answeredFiles, chooseGroup, choosePlaces, chooseStep, clearStep, coversAll, finishImages, groupHas, hasPlaces,
   imageNumber, imagesOf, imagesOut, imageWords, includeImages, includesImages, isDecided, leaveDetailIn,
@@ -199,7 +199,7 @@ function StepCard({ data, value, step, number, total, kind, narrow, act, onAlway
         {step.agent !== undefined && <AgentTag brand={step.agent} named />}
         <span className="prv-label">{kind}</span>
       </div>
-      <p className={text.length > LONG_TEXT ? 'prv-value is-long' : 'prv-value'}>{text}</p>
+      <p className={text.length > LONG_TEXT && !step.files ? 'prv-value is-long' : 'prv-value'}>{step.files ? joinWords(step.files.map((entry) => entry.label)) : text}</p>
       {step.images ? <ImagesAnswer data={data} value={value} step={step} narrow={narrow} act={act} /> : step.files ? <FilesAnswer data={data} value={value} step={step} act={act} /> : (
         <>
           {picture >= 0 && <ReviewStrip images={[{ image: data.images[picture], number: imageNumber(data, step.image) }]} redacted={new Set(imagesOut(data, value))} limit={1} />}

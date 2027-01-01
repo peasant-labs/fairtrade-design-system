@@ -5,7 +5,7 @@ import { ReviewStrip } from './ReviewImages.jsx'
 import { ReviewChoice } from './privacy-review-values.js'
 import { fileChoice, hasPlaces, imageNumber, imagesOf, imagesOut, openStep, placesLeftIn, redactsSome } from './privacy-review.js'
 import { plural } from './privacy-review-words.js'
-import { cutTo, leaderPoints, lineBoxes, markRanges, rangeOfSpot, scrollBoxes, tagRedacted, tagTurns } from './review-marks.js'
+import { cutTo, leaderPoints, lineBoxes, markRanges, rangeOfSpot, scrollBoxes, tagRedacted, tagTurns, textRows } from './review-marks.js'
 import './PrivacyReview.css'
 
 /* ReviewTranscript: the transcript beside a privacy review. It is the ordinary TranscriptViewer,
@@ -63,13 +63,19 @@ function useMarks({ rootRef, marks, openId, turnIndex, revision }) {
       found ??= collect()
       const entry = found.find(({ mark }) => mark.id === openId && mark.here !== null)
       const text = entry?.ranges[entry.at ?? 0]
-      if (text) return { rect: text.inside.reduce((rect, box) => cutTo(rect, box.getBoundingClientRect()), text.whole.getBoundingClientRect()), range: text.whole, inside: text.inside, block: false }
+      if (text) {
+        const cut = (edges) => text.inside.reduce((rect, box) => cutTo(rect, box.getBoundingClientRect()), edges)
+        const boxes = lineBoxes(text.whole).map(cut).filter((box) => box.right - box.left > 1 && box.bottom - box.top > 1)
+        const rect = cut(text.whole.getBoundingClientRect())
+        // scrolled out of sight in a box of its own: the line goes to that box, at the edge in its direction
+        return { rect: boxes.length || !text.inside.length ? rect : { ...rect, left: text.inside[0].getBoundingClientRect().left }, boxes, range: text.whole, inside: text.inside }
+      }
       // the images or a file of the open step, or a turn whose text the viewer draws differently
       const block = stream.querySelector('[data-review-spot]') ?? entry?.turn
-      if (block) return { rect: block.getBoundingClientRect(), block: true }
+      if (block) return { rect: block.getBoundingClientRect() }
       // nothing in the turn to point at: the line goes to the turn, and the viewer has already placed it
       const turn = turnIndex === undefined ? null : stream.querySelector(`.txn-turnwrap[data-turn="${turnIndex}"]`)
-      return turn ? { rect: turn.getBoundingClientRect(), block: true, placed: true } : null
+      return turn ? { rect: turn.getBoundingClientRect(), placed: true } : null
     }
     const measure = () => {
       found ??= collect()
@@ -130,7 +136,8 @@ function Leader({ rootRef, cardRef, findOpen, turnIndex }) {
       list: (card.closest('.prv-scroll') ?? card).getBoundingClientRect(),
       pane: stream.getBoundingClientRect(),
       spot: spot?.rect ?? null,
-      block: !!spot?.block,
+      boxes: spot?.boxes,
+      rows: spot?.boxes?.length ? textRows(stream, spot.rect, spot.inside) : undefined,
       before: turnIndex !== undefined && turnIndex < Number(drawn),
     })
     const origin = svg.getBoundingClientRect()

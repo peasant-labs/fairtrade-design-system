@@ -7,7 +7,7 @@
    redacted: it holds the person's answers, and the host acts on them. */
 
 import { ReviewChoice, ReviewPane } from './privacy-review-values.js'
-import { joinWords, plural, positionWords } from './privacy-review-words.js'
+import { joinWords, kindWords, plural, positionWords } from './privacy-review-words.js'
 
 /**
  * One kind of thing to review, in the host's words.
@@ -301,7 +301,7 @@ export function resultWords(data, value, step) {
 /** What a step is called. @param {ReviewData} data @param {ReviewStep} step */
 export function stepText(data, step) {
   if (step.images) return `${plural(imagesOf(data, step).length, 'image', 'images')} ${step.own ? 'you attached' : 'from tools'}`
-  return step.files ? joinWords(step.files.map((kind) => kind.label)) : step.text ?? ''
+  return step.files ? joinWords(step.files.map(kindWords)) : step.text ?? ''
 }
 
 /** What a finished step's line is called: short, so its result keeps the room. @param {ReviewData} data @param {ReviewStep} step */

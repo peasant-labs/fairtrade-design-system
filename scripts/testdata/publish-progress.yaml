@@ -4,7 +4,7 @@
 #
 # popup rows: props go to PublishDialog as given, `also` on top of them; `calls` names the callbacks the host passes and
 # records. steps press a control by its accessible name or text (or a key, or `scrim: true`), then
-# read the exact callbacks as [name, ...arguments]. `type` fills the filter first.
+# read the exact callbacks as [name, ...arguments]. `type` opens the long list and fills the filter first.
 session: Read the whole ledger archive.
 scan: {matches: [{id: m1, category: secrets, confidence: 0.99, before: AKIAIOSFODNN7EXAMPLE, after: <AWS_ACCESS_KEY>}], matchCount: 14}
 

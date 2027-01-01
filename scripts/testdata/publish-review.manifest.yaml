@@ -11,6 +11,7 @@ requiredPopupNames:
   - two keys left in
   - waiting for the agent
   - nothing to review
+  - ten collectives
   - no collective chosen
   - an update needs review
   - the check runs again
@@ -39,6 +40,7 @@ requiredMutationNames:
   - "included files read as left out"
   - "files it cannot read are let through"
   - "own images that stay out are not said"
+  - "the checked collectives are behind the button"
 mutations:
   - name: "a possible password no longer holds publishing"
     file: src/ui/PublishReview.jsx
@@ -120,3 +122,8 @@ mutations:
     find: "{review.ownImages ? "
     replace: "{false ? "
     expectedDiagnostic: "images of the person's own stay out until they choose: the popup must say"
+  - name: "the checked collectives are behind the button"
+    file: src/ui/Publish.jsx
+    find: "const ordered = folds ? "
+    replace: "const ordered = folds && !choices ? "
+    expectedDiagnostic: "ten collectives: the popup must say \"Mossgate Garden\""

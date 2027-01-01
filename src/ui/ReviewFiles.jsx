@@ -3,7 +3,7 @@ import { Check, ChevronDown, ChevronUp, FileMinus } from 'lucide-react'
 import Button from './Button.jsx'
 import { ReviewChoice } from './privacy-review-values.js'
 import { chooseFiles, fileChoice, isDecided, openStep } from './privacy-review.js'
-import { fileAnswerName, fileWords, leftOutWords } from './privacy-review-words.js'
+import { fileAnswerName, fileWords, kindWords, leftOutWords } from './privacy-review-words.js'
 import './PrivacyReview.css'
 
 /* The instruction and memory files the person's agent loaded by itself: the review's one item about
@@ -20,7 +20,7 @@ function FileKind({ kind, choice, bySettings, onChoose }) {
   )
   return (
     <div className="prv-files">
-      <p className="prv-text"><b>{kind.label}</b> <span className="prv-as-is">{fileWords(kind, unfolded ? names.length : undefined)}</span></p>
+      <p className="prv-text"><b>{names.length ? kind.label : kindWords(kind)}</b> <span className="prv-as-is">{fileWords(kind, unfolded ? names.length : undefined)}</span></p>
       {folds && (
         <Button type="button" variant="ghost" size="sm" icon={unfolded ? ChevronUp : ChevronDown} aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>
           {unfolded ? 'show fewer names' : 'show every name'}
@@ -56,6 +56,8 @@ export function FilesAnswer({ data, value, step, act }) {
 /* a longer file folds to its first lines, or to this many characters when they are long ones */
 const SHOWN_LINES = 12
 const SHOWN_CHARACTERS = 1200
+/* and of many files these are opened */
+const SHOWN_FILES = 6
 
 /** @param {string} text */
 function foldText(text) {
@@ -89,9 +91,16 @@ function ShownFile({ kind, file, included, spot }) {
 /** The files of one place in the transcript, opened there while their item is open.
  * @param {{ files: ReadonlyArray<{ kind: import('./privacy-review.js').ReviewFiles, file: import('./privacy-review.js').ReviewFileText }>, value: import('./privacy-review.js').PrivacyReviewValue, first: boolean }} props `first` - the review scrolls and points to this place. */
 export function ShownFiles({ files, value, first }) {
+  const [unfolded, setUnfolded] = useState(false)
+  const shown = unfolded ? files : files.slice(0, SHOWN_FILES)
   return (
     <div className="prv-files-shown">
-      {files.map(({ kind, file }, index) => <ShownFile key={`${kind.id}:${index}`} kind={kind} file={file} included={fileChoice(value, kind) === ReviewChoice.LeaveIn.wire} spot={first && index === 0} />)}
+      {shown.map(({ kind, file }, index) => <ShownFile key={`${kind.id}:${index}`} kind={kind} file={file} included={fileChoice(value, kind) === ReviewChoice.LeaveIn.wire} spot={first && index === 0} />)}
+      {files.length > SHOWN_FILES && (
+        <Button type="button" variant="ghost" size="sm" icon={unfolded ? ChevronUp : ChevronDown} aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>
+          {unfolded ? 'show fewer' : `show ${files.length - SHOWN_FILES} more`}
+        </Button>
+      )}
     </div>
   )
 }

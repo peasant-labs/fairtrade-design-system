@@ -286,11 +286,11 @@ cases:
       - {press: publish anyway, see: {dialog: null}, calls: [continue]}
   - name: the files the agent loaded are one item
     data: files
-    see: {title: 1 of 7 to review, done: 0 of 7 done, has: [files your agent loaded, instructions and memory]}
+    see: {title: 1 of 7 to review, done: 0 of 7 done, has: [files your agent loaded, instructions (e.g. CLAUDE.md) and memory]}
     counts: {files: [[instructions, false, false], [memory, false, false]], started: false}
     do:
-      - {press: 4 instructions and memory, see: {title: 4 of 7 to review, open: instructions and memory, pressed: [], focus: step, has: ['your agent loaded files that you may want to keep private. if you don’t choose, they’re left out.', CLAUDE.md, 2 files], absent: [by your settings, 'redact in all future transcripts']}}
-      - {press: leave out instructions, see: {title: 4 of 7 to review, open: instructions and memory, pressed: [leave out], focus: leave out, said: 'instructions left out. 4 of 7 to review, instructions and memory'}, counts: {files: [[instructions, false, false], [memory, false, false]], started: true}}
+      - {press: 4 instructions (e.g. CLAUDE.md) and memory, see: {title: 4 of 7 to review, open: instructions and memory, pressed: [], focus: step, has: ['your agent loaded files that you may want to keep private. if you don’t choose, they’re left out.', CLAUDE.md, 2 files], absent: [by your settings, 'redact in all future transcripts']}}
+      - {press: leave out instructions, see: {title: 4 of 7 to review, open: instructions and memory, pressed: [leave out], focus: leave out, said: 'instructions left out. 4 of 7 to review, instructions (e.g. CLAUDE.md) and memory'}, counts: {files: [[instructions, false, false], [memory, false, false]], started: true}}
       - {press: include memory, see: {title: 5 of 7 to review, open: ilse (at) mossgate.example, focus: step, results: {files: 'instructions left out, memory included'}, said: 'memory included. 5 of 7 to review, ilse (at) mossgate.example'}, counts: {files: [[instructions, false, false], [memory, true, false]], started: true}}
   - name: undo twice after choosing files
     data: files
@@ -306,7 +306,7 @@ cases:
     see: {pressed: [leave out, leave out], done: 1 of 7 done, absent: [if you don’t choose]}
     do:
       - {press: include instructions, see: {open: instructions and memory, pressed: [include, leave out], focus: include, done: 1 of 7 done}}
-      - {press: include instructions, see: {open: instructions and memory, pressed: [leave out], done: 0 of 7 done, said: 'undone. 4 of 7 to review, instructions and memory'}}
+      - {press: include instructions, see: {open: instructions and memory, pressed: [leave out], done: 0 of 7 done, said: 'undone. 4 of 7 to review, instructions (e.g. CLAUDE.md) and memory'}}
       - {press: skip, see: {open: ilse (at) mossgate.example}}
   - name: undo on the finished line clears both files answers
     data: files
@@ -407,12 +407,42 @@ leaderPanes:
   list: {left: 0, top: 50, right: 320, bottom: 500}
   pane: {left: 320, top: 50, right: 900, bottom: 500}
 leaders:
-  - {name: under a word, from: {spot: {left: 400, top: 300, right: 450, bottom: 320}, block: false, before: false}, expected: [[300, 150], [332, 150], [332, 325], [450, 325]]}
-  - {name: to the side of an image strip, from: {spot: {left: 400, top: 300, right: 800, bottom: 400}, block: true, before: false}, expected: [[300, 150], [332, 150], [332, 350], [395, 350]]}
-  - {name: up when the place is above, from: {spot: {left: 400, top: -90, right: 450, bottom: -70}, block: false, before: false}, expected: [[300, 150], [332, 150], [332, 50]]}
-  - {name: down when the place is below, from: {spot: {left: 400, top: 700, right: 450, bottom: 720}, block: false, before: true}, expected: [[300, 150], [332, 150], [332, 500]]}
-  - {name: up when the place is not drawn and comes before, from: {spot: null, block: false, before: true}, expected: [[300, 150], [332, 150], [332, 50]]}
-  - {name: none when the step is out of sight, from: {card: {left: 10, top: 600, right: 300, bottom: 700}, spot: null, block: false, before: true}, expected: null}
+  - name: straight to a line that starts with it
+    from: {spot: {left: 360, top: 300, right: 800, bottom: 345}, boxes: [{left: 700, top: 300, right: 800, bottom: 320}, {left: 360, top: 325, right: 420, bottom: 345}], rows: [{left: 360, top: 300, right: 800, bottom: 320}, {left: 360, top: 325, right: 420, bottom: 345}], before: false}
+    expected: [[300, 150], [332, 150], [332, 335], [354, 335]]
+  - name: along the free side of a paragraph, then up
+    from: {spot: {left: 700, top: 325, right: 800, bottom: 345}, boxes: [{left: 700, top: 325, right: 800, bottom: 345}], rows: [{left: 360, top: 300, right: 800, bottom: 320}, {left: 360, top: 325, right: 800, bottom: 345}], before: false}
+    expected: [[300, 150], [332, 150], [332, 356], [706, 356], [706, 351]]
+  - name: along the gap between two rows, to its side
+    from: {spot: {left: 700, top: 325, right: 800, bottom: 345}, boxes: [{left: 700, top: 325, right: 800, bottom: 345}], rows: [{left: 360, top: 300, right: 800, bottom: 320}, {left: 360, top: 325, right: 800, bottom: 345}, {left: 360, top: 351, right: 800, bottom: 371}], before: false}
+    expected: [[300, 150], [332, 150], [332, 349.5], [694, 349.5]]
+  - name: no further than the row where the rows leave no gap
+    from: {spot: {left: 700, top: 320, right: 800, bottom: 340}, boxes: [{left: 700, top: 320, right: 800, bottom: 340}], rows: [{left: 360, top: 303, right: 800, bottom: 323}, {left: 360, top: 320, right: 800, bottom: 340}, {left: 360, top: 337, right: 800, bottom: 357}], before: false}
+    expected: [[300, 150], [332, 150], [332, 330], [354, 330]]
+  - name: closer to the edge in a narrow pane
+    from: {spot: {left: 332, top: 300, right: 400, bottom: 320}, boxes: [{left: 332, top: 300, right: 400, bottom: 320}], rows: [{left: 332, top: 300, right: 800, bottom: 320}], before: false}
+    expected: [[300, 150], [326, 150], [326, 310], [326, 310]]
+  - name: to the line of it that is in sight
+    from: {spot: {left: 360, top: 485, right: 800, bottom: 525}, boxes: [{left: 700, top: 475, right: 800, bottom: 495}, {left: 360, top: 505, right: 420, bottom: 525}], rows: [{left: 360, top: 450, right: 800, bottom: 470}, {left: 360, top: 475, right: 800, bottom: 495}, {left: 360, top: 505, right: 420, bottom: 525}], before: false}
+    expected: [[300, 150], [332, 150], [332, 501.5], [694, 501.5]]
+  - name: to the edge that cuts through it
+    from: {spot: {left: 700, top: 40, right: 800, bottom: 60}, boxes: [{left: 700, top: 40, right: 800, bottom: 60}], rows: [{left: 360, top: 40, right: 800, bottom: 60}], before: false}
+    expected: [[300, 150], [332, 150], [332, 50]]
+  - name: to the side of an image strip
+    from: {spot: {left: 400, top: 300, right: 800, bottom: 400}, before: false}
+    expected: [[300, 150], [332, 150], [332, 350], [394, 350]]
+  - name: up when the place is above
+    from: {spot: {left: 400, top: -90, right: 450, bottom: -70}, before: false}
+    expected: [[300, 150], [332, 150], [332, 50]]
+  - name: down when the place is below
+    from: {spot: {left: 400, top: 700, right: 450, bottom: 720}, before: true}
+    expected: [[300, 150], [332, 150], [332, 500]]
+  - name: up when the place is not drawn and comes before
+    from: {spot: null, before: true}
+    expected: [[300, 150], [332, 150], [332, 50]]
+  - name: none when the step is out of sight
+    from: {card: {left: 10, top: 600, right: 300, bottom: 700}, spot: null, before: true}
+    expected: null
 shownFiles:
   labels: ['CLAUDE.md, included', 'instructions file, included', 'gardens.md, left out', 'beds.md, left out']
   folded: cold hands

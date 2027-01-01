@@ -9,7 +9,7 @@ import { SettingGroup, SettingRow } from './Settings.jsx'
 import { AgentReviewButton, AgentReviewDialog } from './AgentReview.jsx'
 import { PublishDialog } from './Publish.jsx'
 import { ReviewChoice, ReviewPane } from './privacy-review-values.js'
-import { ReviewLabel, fileAnswerName, leaveInName } from './privacy-review-words.js'
+import { ReviewLabel, fileAnswerName, kindWords, leaveInName } from './privacy-review-words.js'
 import { openStepById, reviewCounts, showPane, startReview } from './privacy-review.js'
 import { frame } from './story-frame.jsx'
 import { FILES_WITH_TEXT, REVIEW_DATA, REVIEW_REDACTED, REVIEW_SESSION, REVIEW_TRANSCRIPT, longReview, reviewImages, wholeReview, withFiles, withOwnImages, withPlaces, withSuggestions } from '../mockups/inuse/privacy-review-fixture.js'
@@ -292,42 +292,18 @@ export const ReaderSeesFiles = {
   render: () => <div>{[[instructions], [memory], kinds, [{ ...instructions, names: long }]].map((files, index) => <FilesLeftOut key={index} files={files} />)}</div>,
 }
 
-/* the setting's words are a proposal for the host, which owns the row and its values */
+/* two rows, each with its own choice. the host owns the rows, their values and where they are kept. */
 const FILE_SETTING = [{ value: 'ask', label: 'ask me each time' }, { value: 'include', label: 'always include' }, { value: 'leave-out', label: 'always leave out' }]
 export const FilesSetting = {
-  name: 'settings, instruction and memory files',
+  name: 'settings, instructions and memory',
   decorators: frame('wide'),
   parameters: { layout: 'padded' },
   render: () => (
     <SettingGroup label="publishing" defaultOpen>
-      <SettingRow label="instruction and memory files" help="files your agent loads by itself, such as CLAUDE.md. when nobody can be asked, they’re left out." control="select" value={FILE_SETTING[0].value} options={FILE_SETTING} onCommit={fn()} />
+      <SettingRow label={kindWords(instructions)} help="files that tell your agent how to work on a project." control="select" value={FILE_SETTING[0].value} options={FILE_SETTING} onCommit={fn()} />
+      <SettingRow label={memory.label} help="notes your agent keeps for later sessions." control="select" value={FILE_SETTING[0].value} options={FILE_SETTING} onCommit={fn()} />
     </SettingGroup>
   ),
-}
-
-/* somebody set the two apart in the config file: the row says so with both values, and any of the
-   three choices sets both again. "set separately" can be read there but not picked. */
-const APART = { value: 'apart', label: 'set separately', disabled: true }
-function SetApart() {
-  const [value, setValue] = useState(APART.value)
-  const apart = value === APART.value
-  const [ask, include, leaveOut] = FILE_SETTING
-  const both = [[instructions.label, include], [memory.label, leaveOut]].map(([kind, option]) => `${kind}: ${option.label}`).join(', ')
-  return (
-    <SettingGroup label="publishing" defaultOpen>
-      <SettingRow
-        label="instruction and memory files"
-        help={<>files your agent loads by itself, such as CLAUDE.md. when nobody can be asked, they’re left out.{apart && <><br />{both}</>}</>}
-        control="select" value={value} options={apart ? [APART, ask, include, leaveOut] : FILE_SETTING} onCommit={setValue}
-      />
-    </SettingGroup>
-  )
-}
-export const FilesSetApart = {
-  name: 'settings, instruction and memory files set separately',
-  decorators: frame('wide'),
-  parameters: { layout: 'padded' },
-  render: () => <SetApart />,
 }
 
 function Ask({ waiting: start = false, received }) {

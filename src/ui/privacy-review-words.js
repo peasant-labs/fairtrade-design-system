@@ -80,9 +80,13 @@ const NAMED_FILES = 3
  * Files of one kind that the person's agent loaded by itself.
  * @typedef {object} LoadedFiles
  * @property {string} label - what they are, in the host's words ("instructions", "memory").
+ * @property {string} [example] - a file name that explains the label ("CLAUDE.md"), for where the real names are not beside it.
  * @property {ReadonlyArray<string>} [names] - their names. Only the last part of a path is ever shown.
  * @property {number} [count] - how many there are; without it, as many as there are names. A file that is better not named is only counted.
  */
+
+/** The kind where no file names stand beside it: "instructions (e.g. CLAUDE.md)". @param {LoadedFiles} kind */
+export const kindWords = ({ label, example }) => (example ? `${label} (e.g. ${example})` : label)
 
 /** The files of one kind: "CLAUDE.md", "2 files" or "CLAUDE.md, AGENTS.md, style.md and 9 more".
  * @param {LoadedFiles} files @param {number} [limit] */
@@ -101,5 +105,5 @@ export function fileWords({ names = [], count = names.length }, limit = NAMED_FI
 export function leftOutWords(kinds) {
   /** @param {LoadedFiles} kind */
   const own = (kind) => (kind.names?.length || kinds.length === 1 ? fileWords(kind) : plural(kind.count ?? 0, `${kind.label} file`, `${kind.label} files`))
-  return `${joinWords(kinds.map((kind) => kind.label))} left out (${kinds.map(own).join(', ')})`
+  return `${joinWords(kinds.map((kind) => (kind.names?.length ? kind.label : kindWords(kind))))} left out (${kinds.map(own).join(', ')})`
 }

@@ -205,6 +205,7 @@
 .prv-files-out > .lucide { flex: none; inline-size: var(--ic-sm); block-size: var(--ic-sm); transform: translateY(.125em); }
 /* the files themselves, opened where they were loaded */
 .prv-files-shown { display: flex; flex-direction: column; gap: var(--sp-3); max-inline-size: var(--txn-reader-width); margin: var(--sp-3) auto 0; }
+.prv-files-shown > .btn { align-self: flex-start; }
 .prv-file { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-2); max-inline-size: none; margin: 0; padding: var(--sp-3); border: var(--stroke-emphasis) solid var(--amber); }
 .prv-file-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); inline-size: 100%; margin: 0; max-inline-size: none; font-family: var(--font-mono); font-size: var(--fs-body); line-height: var(--lh-mono); color: var(--ink-strong); overflow-wrap: anywhere; }
 .prv-file-state { display: inline-flex; align-items: center; gap: var(--sp-1); margin-inline-start: auto; font-size: var(--fs-label); font-weight: 600; color: var(--clay); }

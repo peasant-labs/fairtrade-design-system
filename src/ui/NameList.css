@@ -1,0 +1,9 @@
+/* NameList styles: namespaced nml-, tokens only. The button reads as part of its sentence. */
+.nml-names { text-transform: none; }
+.nml-more { display: inline-flex; align-items: center; min-block-size: var(--target-min); padding: 0; border: 0; background: none; font: inherit; color: var(--ink-2); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) {
+  .nml-more:hover { color: var(--ink-strong); text-decoration-style: solid; }
+}
+@media (pointer: coarse) {
+  .nml-more { min-block-size: var(--target-comfortable); }
+}

@@ -35,8 +35,8 @@ requiredMutationNames:
 mutations:
   - name: the filter hides a checked collective
     file: src/ui/Publish.jsx
-    find: "choices.filter((choice) => choice.checked || choice.pending || found(choice))"
-    replace: "choices.filter(found)"
+    find: "ordered.filter((choice) => choice.checked || choice.pending || found(choice))"
+    replace: "ordered.filter(found)"
     expectedDiagnostic: "the filter never hides a checked collective: the choices must be"
   - name: the popup stays shut in the background
     file: src/ui/Publish.jsx

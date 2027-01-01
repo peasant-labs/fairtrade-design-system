@@ -1,6 +1,6 @@
 import { AlertTriangle, Brain, CircleCheck, CircleHelp, Clock, KeyRound, List, Loader, RotateCw, ShieldCheck } from 'lucide-react'
 import AgentMark from './agent-mark.jsx'
-import { ReviewCopy, counted, fileWords, joinWords, plural, remainingWords } from './privacy-review-words.js'
+import { ReviewCopy, counted, fileWords, joinWords, kindWords, plural, remainingWords } from './privacy-review-words.js'
 import './Publish.css'
 
 /* PublishReview: the privacy part of the publish popup when the host runs a privacy review. Three
@@ -61,13 +61,13 @@ function reviewedWords(reviewed) {
   return `reviewed: ${parts.join(', ')}`
 }
 
-/* "instructions and memory left out", "includes instructions (CLAUDE.md), memory left out" */
+/* "instructions (e.g. CLAUDE.md) and memory left out", "includes instructions (CLAUDE.md), memory left out" */
 function filesWords(files) {
   const included = files.filter((kind) => kind.included)
   const out = files.filter((kind) => !kind.included)
   const words = [
     included.length ? `includes ${joinWords(included.map((kind) => `${kind.label} (${fileWords(kind)})`))}` : null,
-    out.length ? `${joinWords(out.map((kind) => kind.label))} left out` : null,
+    out.length ? `${joinWords(out.map(kindWords))} left out` : null,
   ].filter(Boolean).join(', ')
   return files.every((kind) => kind.bySettings) ? `${words} by your settings` : words
 }
@@ -148,7 +148,7 @@ export function ReviewSection({ review, titleId, onRescan, disabled }) {
           <Row icon={CircleCheck} tone="ok">nothing to review</Row>
         )}
         {files?.length ? (
-          <Row icon={Brain} action={review.onReviewFiles && <RowButton aria-label={`change whether ${joinWords(files.map((kind) => kind.label))} go along`} onClick={review.onReviewFiles} disabled={disabled}>change</RowButton>}>{filesWords(files)}</Row>
+          <Row icon={Brain} action={review.onReviewFiles && <RowButton aria-label={`change whether ${joinWords(files.map(kindWords))} go along`} onClick={review.onReviewFiles} disabled={disabled}>change</RowButton>}>{filesWords(files)}</Row>
         ) : null}
         <Row icon={CircleHelp} stack action={agent && (
           <RowButton onClick={agent.onSelect} disabled={disabled}>
