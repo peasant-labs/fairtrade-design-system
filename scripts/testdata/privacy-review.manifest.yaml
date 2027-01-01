@@ -1,0 +1,359 @@
+requiredCaseNames:
+  - redact goes on to the next step
+  - the chosen answer again takes it back and stays
+  - the other answer replaces the first
+  - undo twice after redact
+  - undo twice after leave in
+  - undo twice after redact all
+  - undo twice after leave all in
+  - redact all again puts the earlier answers back
+  - undo twice after include all
+  - undo twice after include none
+  - include all again puts the earlier images back
+  - undo twice after ticking images
+  - undo twice after done with images
+  - undo twice after leaving redacted details in
+  - undo twice after redacting in all future transcripts
+  - undo twice after redacting only here
+  - closing the question changes nothing
+  - unticking keeps it redacted here
+  - leaving in turns off future transcripts
+  - undo on a finished line opens it again
+  - skip leaves it undecided and comes round again
+  - up and down move without deciding
+  - the keys redact and leave in
+  - a key with a modifier is the browser's
+  - keys outside the steps do nothing
+  - the last answer finishes the review
+  - images a new scan adds are to review
+  - a suggestion reopens a finished review
+  - a suggested image and the images are one decision
+  - a key asks before it is left in
+  - "the already redacted list opens, filters and folds"
+  - the image grid filters to the redacted ones
+  - one image large
+  - suggestions that arrive are counted and said
+  - waiting for the agent can stop
+  - undo twice after choosing places
+  - select all and select none cover the folded places too
+  - choosing again starts from the answer there is
+  - a place that comes later is redacted until the person chooses
+  - the images a person attached are their own item and stay out
+  - one attached image included leaves the others out
+  - a piece of the progress opens its step
+  - publishing while the agent still reads asks first
+  - the files the agent loaded are one item
+  - undo twice after choosing files
+  - a decided choice about files can change
+  - undo on the finished line clears both files answers
+  - a setting decides about files and can be overruled
+  - a setting can include the files
+  - only memory was loaded
+  - a long list of files unfolds and shows no folder
+  - the answer keys do not answer for the files
+  - a phone shows one step and the list behind a button
+  - nothing to review
+requiredTagNames:
+  - every occurrence
+  - the longer of two that overlap
+  - never a link
+  - text that looks like a pattern
+  - markup stays text
+  - another case is another word
+  - nothing redacted
+requiredPlaceTagNames:
+  - only the chosen place is tagged
+  - the same words around them are told apart by order
+  - a place nobody named is redacted
+  - a tool result keeps its own places
+requiredLeaderNames:
+  - straight to a line that starts with it
+  - "along the free side of a paragraph, then up"
+  - "along the gap between two rows, to its side"
+  - no further than the row where the rows leave no gap
+  - closer to the edge in a narrow pane
+  - to the line of it that is in sight
+  - to the edge that cuts through it
+  - to the side of an image strip
+  - up when the place is above
+  - down when the place is below
+  - up when the place is not drawn and comes before
+  - none when the step is out of sight
+requiredLeftOutNames:
+  - instructions
+  - memory
+  - one file that is not named
+  - both in one place
+  - never a folder
+requiredMutationNames:
+  - "an answer does not go on"
+  - "the same answer again is kept"
+  - "undo keeps the history"
+  - "undo forgets the images"
+  - "undo forgets what was left in"
+  - "all again clears the earlier answers"
+  - "include all again clears the earlier images"
+  - "new images count as reviewed"
+  - "an image and its suggestion disagree"
+  - "leaving in keeps it redacted from now on"
+  - "the question is skipped"
+  - "a common word is not said"
+  - "focus is lost after an answer"
+  - "the announcement is dropped"
+  - "a key with a modifier answers"
+  - "keys swap the answers"
+  - "a finished step cannot be undone on its line"
+  - "a phone keeps the whole list"
+  - "the redacted text is not marked for readers"
+  - "the tag makes a link of the text"
+  - "a key is left in without asking"
+  - "suggestions arrive unsaid"
+  - "include none goes back to the right"
+  - "a key left in is not counted"
+  - "one kind of file decides for both"
+  - "a setting beats the person's answer"
+  - "files nobody decided about read as included"
+  - "changing a decided file moves on"
+  - "the default for files is not said"
+  - "a key answers for the files"
+  - "every place starts ticked"
+  - "undo forgets the places"
+  - "a place that comes later is left in"
+  - "an attached image goes out unasked"
+  - "the two kinds of images answer together"
+  - "a doubtful place shows as left in"
+  - "places are told apart by order alone"
+  - "the line points the wrong way"
+  - "a piece of the progress does nothing"
+  - "publishing does not wait for an answer"
+  - "a long file is not folded"
+  - "an included file is marked as left out"
+  - "the line runs through the row"
+  - "a long list of files is never folded"
+  - "the popup is not told what instructions are"
+mutations:
+  - name: "an answer does not go on"
+    file: src/ui/privacy-review.js
+    find: "return change(data, advance(data, next, id), resultWords(data, next, step))"
+    replace: "return change(data, next, resultWords(data, next, step))"
+    expectedDiagnostic: "redact goes on to the next step: after 1. redact, title"
+  - name: "the same answer again is kept"
+    file: src/ui/privacy-review.js
+    find: "const takeBack = always === undefined && coversAll(value, step, choice)"
+    replace: "const takeBack = false"
+    expectedDiagnostic: "the chosen answer again takes it back and stays: after 3. redact"
+  - name: "undo keeps the history"
+    file: src/ui/privacy-review.js
+    find: "history: value.history.slice(0, -1) }"
+    replace: "history: value.history }"
+    expectedDiagnostic: "undo twice after redact: after 4. key u"
+  - name: "undo forgets the images"
+    file: src/ui/privacy-review.js
+    find: "const moment = { answers: value.answers, images: value.images,"
+    replace: "const moment = { answers: value.answers,"
+    expectedDiagnostic: "undo twice after ticking images: after 3. key u"
+  - name: "undo forgets what was left in"
+    file: src/ui/privacy-review.js
+    find: "images: value.images, leftIn: value.leftIn, choosing: value.choosing, openId: value.openId, pane }"
+    replace: "images: value.images, choosing: value.choosing, openId: value.openId, pane }"
+    expectedDiagnostic: "undo twice after leaving redacted details in: after 3. key u"
+  - name: "all again clears the earlier answers"
+    file: src/ui/privacy-review.js
+    find: "before[step.id] ?? null]"
+    replace: "null]"
+    expectedDiagnostic: "redact all again puts the earlier answers back: after 3."
+  - name: "include all again clears the earlier images"
+    file: src/ui/privacy-review.js
+    find: "withImages(value.images, ids, value.imagesBefore[step.id] ?? NO_IMAGES)"
+    replace: "withImages(value.images, ids, NO_IMAGES)"
+    expectedDiagnostic: "include all again puts the earlier images back: after 3. include all"
+  - name: "new images count as reviewed"
+    file: src/ui/privacy-review.js
+    find: "return imagesOf(data, step).every((image) => reviewed.has(image.id))"
+    replace: "return reviewed.size > 0"
+    expectedDiagnostic: "images a new scan adds are to review: after opening, title"
+  - name: "an image and its suggestion disagree"
+    file: src/ui/privacy-review.js
+    find: "return image ? withImage(next, image,"
+    replace: "return image && !answers ? withImage(next, image,"
+    expectedDiagnostic: "a suggested image and the images are one decision: after 1. redact"
+  - name: "leaving in keeps it redacted from now on"
+    file: src/ui/privacy-review.js
+    find: "...(always && choice === ReviewChoice.Redact.wire ? { always: true } : {})"
+    replace: "...(value.answers[id]?.always || always ? { always: true } : {})"
+    expectedDiagnostic: "leaving in turns off future transcripts: after 2."
+  - name: "the question is skipped"
+    file: src/ui/PrivacyReview.jsx
+    find: "(checked ? onAlways(step) :"
+    replace: "(checked ? act(chooseStep(data, value, step.id, ReviewChoice.Redact.wire, { always: true })) :"
+    expectedDiagnostic: "undo twice after redacting in all future transcripts: after 1."
+  - name: "a common word is not said"
+    file: src/ui/PrivacyReview.jsx
+    find: "{step.common && !choosing && (\n            <p className=\"prv-note prv-box\">"
+    replace: "{false && (\n            <p className=\"prv-note prv-box\">"
+    expectedDiagnostic: "undo twice after redacting in all future transcripts: after 2."
+  - name: "focus is lost after an answer"
+    file: src/ui/PrivacyReview.jsx
+    find: "target?.focus({ preventScroll: true })"
+    replace: "void target"
+    expectedDiagnostic: "redact goes on to the next step: after 1. redact, focus"
+  - name: "the announcement is dropped"
+    file: src/ui/PrivacyReview.jsx
+    find: "if (change.said) setSaid("
+    replace: "if (!change) setSaid("
+    expectedDiagnostic: "redact goes on to the next step: after 1. redact, said"
+  - name: "a key with a modifier answers"
+    file: src/ui/PrivacyReview.jsx
+    find: "event.metaKey || event.ctrlKey || event.altKey || "
+    replace: ""
+    expectedDiagnostic: "a key with a modifier is the browser's"
+  - name: "keys swap the answers"
+    file: src/ui/PrivacyReview.jsx
+    find: "{ r: ReviewChoice.Redact, l: ReviewChoice.LeaveIn }"
+    replace: "{ l: ReviewChoice.Redact, r: ReviewChoice.LeaveIn }"
+    expectedDiagnostic: "the keys redact and leave in: after 1. key r"
+  - name: "a finished step cannot be undone on its line"
+    file: src/ui/PrivacyReview.jsx
+    find: "{decided && (!step.files || answeredFiles(value, step)) && <Button type=\"button\" variant=\"ghost\""
+    replace: "{false && <Button type=\"button\" variant=\"ghost\""
+    expectedDiagnostic: "undo on a finished line opens it again: 2. undo, rain-barrel-73 is not on the page"
+  - name: "a phone keeps the whole list"
+    file: src/ui/PrivacyReview.jsx
+    find: "const showsList = !phone || listOpen"
+    replace: "const showsList = true || listOpen"
+    expectedDiagnostic: "a phone shows one step and the list behind a button: after opening"
+  - name: "the redacted text is not marked for readers"
+    file: src/ui/review-marks.js
+    find: "const TAG = ` ${ReviewCopy.Redacted}`"
+    replace: "const TAG = ''"
+    expectedDiagnostic: "tag every occurrence"
+  - name: "the tag makes a link of the text"
+    file: src/ui/review-marks.js
+    find: "(LINK_OPENERS.has(source[at]) ? ' ' : '')"
+    replace: "''"
+    expectedDiagnostic: "tag never a link"
+  - name: "a key is left in without asking"
+    file: src/ui/RedactedList.jsx
+    find: "else if (detail.asksFirst) setAsking(detail)"
+    replace: "else if (false) setAsking(detail)"
+    expectedDiagnostic: "a key asks before it is left in: after 1."
+  - name: "suggestions arrive unsaid"
+    file: src/ui/PrivacyReview.jsx
+    find: "if (suggested > heard) setSaid("
+    replace: "if (suggested < heard) setSaid("
+    expectedDiagnostic: "suggestions that arrive are counted and said: after 1. arrive"
+  - name: "include none goes back to the right"
+    file: src/ui/PrivacyReview.jsx
+    find: "<Button type=\"button\" variant=\"redact\" pressed={includesImages(data, value, step, false)} onClick={() => include(false)}>include none</Button>\n"
+    replace: ""
+    expectedDiagnostic: "the red answer must be on the left"
+  - name: "a key left in is not counted"
+    file: src/ui/privacy-review.js
+    find: "filter((detail) => detail.asksFirst && leftIn.has(detail.id))"
+    replace: "filter((detail) => !detail && leftIn.has(detail))"
+    expectedDiagnostic: "counts: a key left in must be counted"
+  - name: "one kind of file decides for both"
+    file: src/ui/privacy-review.js
+    find: "step.files.every((kind) =>"
+    replace: "step.files.some((kind) =>"
+    expectedDiagnostic: "the files the agent loaded are one item: after 2."
+  - name: "a setting beats the person's answer"
+    file: src/ui/privacy-review.js
+    find: "value.answers[kind.id]?.choice ?? kind.setting"
+    replace: "kind.setting ?? value.answers[kind.id]?.choice"
+    expectedDiagnostic: "a setting decides about files and can be overruled: after 2."
+  - name: "files nobody decided about read as included"
+    file: src/ui/privacy-review.js
+    find: "included: fileChoice(value, kind) === ReviewChoice.LeaveIn.wire"
+    replace: "included: fileChoice(value, kind) !== ReviewChoice.Redact.wire"
+    expectedDiagnostic: "the files the agent loaded are one item: after opening, the popup"
+  - name: "changing a decided file moves on"
+    file: src/ui/privacy-review.js
+    find: "!isDecided(data, value, step) && isDecided(data, next, step)"
+    replace: "isDecided(data, next, step)"
+    expectedDiagnostic: "a decided choice about files can change: after 1."
+  - name: "the default for files is not said"
+    file: src/ui/ReviewFiles.jsx
+    find: " if you don’t choose, they’re left out."
+    replace: ""
+    expectedDiagnostic: "the files the agent loaded are one item: after 1."
+  - name: "a key answers for the files"
+    file: src/ui/PrivacyReview.jsx
+    find: " && !open.files) {"
+    replace: ") {"
+    expectedDiagnostic: "the answer keys do not answer for the files: after 1."
+  - name: "every place starts ticked"
+    file: src/ui/privacy-review.js
+    find: "filter((spot) => !spot.likely)"
+    replace: "filter(() => false)"
+    expectedDiagnostic: "undo twice after choosing places: after 1. choose"
+  - name: "undo forgets the places"
+    file: src/ui/privacy-review.js
+    find: "leftIn: value.leftIn, choosing: value.choosing,"
+    replace: "leftIn: value.leftIn, choosing: null,"
+    expectedDiagnostic: "undo twice after choosing places: after 4. key u"
+  - name: "a place that comes later is left in"
+    file: src/ui/privacy-review.js
+    find: "{ choice, leftIn: step.places.map((spot) => spot.id) }"
+    replace: "{ choice }"
+    expectedDiagnostic: "a place that comes later is redacted until the person chooses: after 2."
+  - name: "an attached image goes out unasked"
+    file: src/ui/privacy-review.js
+    find: " || (image.own && !reviewed.has(image.id))"
+    replace: ""
+    expectedDiagnostic: "one attached image included leaves the others out: after 1."
+  - name: "the two kinds of images answer together"
+    file: src/ui/privacy-review.js
+    find: "filter((image) => !!image.own === !!step.own)"
+    replace: "filter(() => true)"
+    expectedDiagnostic: "the images a person attached are their own item and stay out: after opening"
+  - name: "a doubtful place shows as left in"
+    file: src/ui/review-marks.js
+    find: "return spot ? known.left.has(spot.id) : known.all"
+    replace: "return spot ? known.left.has(spot.id) : true"
+    expectedDiagnostic: "place tag a place nobody named is redacted"
+  - name: "places are told apart by order alone"
+    file: src/ui/review-marks.js
+    find: "if (!matching.length) return undefined"
+    replace: "return known[0]?.spot"
+    expectedDiagnostic: "place tag only the chosen place is tagged"
+  - name: "the line points the wrong way"
+    file: src/ui/review-marks.js
+    find: "if (spot ? spot.bottom <= pane.top : before)"
+    replace: "if (spot ? spot.bottom > pane.top : before)"
+    expectedDiagnostic: "line straight to a line that starts with it"
+  - name: "a piece of the progress does nothing"
+    file: src/ui/PrivacyReview.jsx
+    find: "onClick={() => onOpen(piece.opens)}"
+    replace: ""
+    expectedDiagnostic: "a piece of the progress opens its step: after 1."
+  - name: "publishing does not wait for an answer"
+    file: src/ui/PrivacyReview.jsx
+    find: "(agent?.waiting ? setLeaving(true) : onContinue())"
+    replace: "onContinue()"
+    expectedDiagnostic: "publishing while the agent still reads asks first: after 1."
+  - name: "a long file is not folded"
+    file: src/ui/ReviewFiles.jsx
+    find: "{unfolded || !folds ? file.text : start}"
+    replace: "{file.text}"
+    expectedDiagnostic: "shown files: a long file must be folded"
+  - name: "an included file is marked as left out"
+    file: src/ui/ReviewFiles.jsx
+    find: "const state = included ? 'included' : 'left out'"
+    replace: "const state = included ? 'left out' : 'left out'"
+    expectedDiagnostic: "shown files: expected"
+  - name: "the line runs through the row"
+    file: src/ui/review-marks.js
+    find: "const free = boxes.find((box) => !beside(box).length)"
+    replace: "const free = boxes[0]"
+    expectedDiagnostic: "line straight to a line that starts with it"
+  - name: "a long list of files is never folded"
+    file: src/ui/ReviewFiles.jsx
+    find: "unfolded ? files : files.slice(0, SHOWN_FILES)"
+    replace: "files"
+    expectedDiagnostic: "many shown files: expected one.md"
+  - name: "the popup is not told what instructions are"
+    file: src/ui/privacy-review.js
+    find: "      example: kind.example,"
+    replace: ""
+    expectedDiagnostic: "the popup must be told"

@@ -4,11 +4,35 @@
 export const ReviewCopy = Object.freeze({
   /** what the check cannot see, as a line of the publish popup */
   NotChecked: 'not checked: unstructured private info, like names or faces',
-  /** the same limit as a sentence, with what to do about it */
-  AgentOffer: 'peasant cannot natively identify unstructured private info, like names or faces. if you want, you can use your agent to read it and suggest things to redact.',
+  /** the same limit as a sentence about peasant, with what to do about it; AgentOffer in AgentReview.jsx names it */
+  AgentOffer: 'cannot natively identify unstructured private info, like names or faces. if you want, you can use your agent to read it and suggest things to redact.',
   /** what a reader sees where a person redacted text */
   Redacted: '[redacted]',
 })
+
+/** What the parts call themselves, for whatever looks one up by its name. */
+export const ReviewLabel = Object.freeze({
+  ShowAll: 'show all',
+  Always: 'redact in all future transcripts',
+  AlwaysQuestion: 'redact in all future transcripts?',
+  Continue: 'continue to publish',
+  StillReading: 'your agent is still reading',
+  Wait: 'wait',
+  Anyway: 'publish anyway',
+  KeepReviewing: 'keep reviewing',
+  BackToTranscript: 'back to transcript',
+  Choose: 'choose',
+  DoneChoosing: 'done choosing',
+  KeyQuestion: 'leave this key in?',
+  OnlyHere: 'redact it only here',
+})
+/** Where the person is in the review. @param {number} number @param {number} total */
+export const positionWords = (number, total) => `${number} of ${total} to review`
+/** @param {string} text */
+export const leaveInName = (text) => `leave in, ${text}`
+
+/** @param {{ label: string }} kind @param {boolean} include */
+export const fileAnswerName = (kind, include) => `${include ? 'include' : 'leave out'} ${kind.label}`
 
 /**
  * A counted thing in the host's words.
@@ -71,4 +95,15 @@ export function fileWords({ names = [], count = names.length }, limit = NAMED_FI
   const others = Math.max(count, names.length) - shown.length
   if (!shown.length) return plural(others, 'file', 'files')
   return `${shown.join(', ')}${others ? ` and ${others} more` : ''}`
+}
+
+/**
+ * What a reader sees where the files were: "instructions left out (CLAUDE.md)", or
+ * "instructions and memory left out (CLAUDE.md, 2 memory files)" where both were.
+ * @param {ReadonlyArray<LoadedFiles>} kinds
+ */
+export function leftOutWords(kinds) {
+  /** @param {LoadedFiles} kind */
+  const own = (kind) => (kind.names?.length || kinds.length === 1 ? fileWords(kind) : plural(kind.count ?? 0, `${kind.label} file`, `${kind.label} files`))
+  return `${joinWords(kinds.map((kind) => (kind.names?.length ? kind.label : kindWords(kind))))} left out (${kinds.map(own).join(', ')})`
 }

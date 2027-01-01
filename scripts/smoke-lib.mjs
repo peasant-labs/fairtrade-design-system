@@ -117,6 +117,16 @@ const libraryGroupBy = closedValue.closed('project', 'project')
 const libraryColumnId = closedValue.closed('transcript', 'transcript')
 const libraryColumns = [{ id: libraryColumnId, label: 'transcript', align: ui.ColumnAlign.Start, render: (row) => row.title }]
 
+// one small review: a piece of text, the images, and one detail that was already redacted
+const reviewCategories = [{ id: 'keys', label: 'keys' }]
+const reviewData = {
+  groups: [{ id: 'emails', label: 'email addresses', one: 'email address' }, { id: 'images', label: 'images' }],
+  steps: [{ id: 's1', group: 'emails', text: 'a (at) b.dev', place: 'user #1', at: { turnIndex: 0 } }, { id: 'img', group: 'images', images: true }],
+  images: [{ id: 'i1', src: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', turnIndex: 2, source: 'browser tool' }],
+  redacted: [{ id: 'd1', category: 'keys', text: 'sample-key', replacement: '<KEY>', count: 1, asksFirst: true }],
+}
+const reviewValue = ui.startPrivacyReview()
+
 const sampleProps = {
   UnverifiedPullRequests: { pullRequests: [], onSourceSelect: () => {} },
   TranscriptLibraryTable: {
@@ -167,6 +177,15 @@ const sampleProps = {
   AccessList: { items: [{ id: 'a', name: 'Acme Platform', members: 12 }, { id: 'b', name: 'ML Reading Group', pending: 'approval' }], onRemove: () => {} },
   CollectivePicker: { suggestions: [{ id: 'a', name: 'Acme Platform', members: 12 }], onAdd: () => {} },
   PublishDialog: { open: true, onClose: () => {}, title: 'Fix flaky ingest test', state: 'ready', scan: { matches: [{ id: 'm1', category: 'pii', confidence: 0.97, before: 'a@b.dev', after: '<EMAIL>' }] }, access: [{ id: 'a', name: 'Acme Platform', members: 12 }], onPublish: () => {} },
+  PrivacyReview: { data: reviewData, value: reviewValue, categories: reviewCategories, onChange: () => {}, onContinue: () => {}, renderTranscript: () => null },
+  ReviewTranscript: { viewModel: txnViewModel, data: reviewData, value: reviewValue, visible: true, onOpen: () => {}, onOpenImage: () => {} },
+  RedactedImage: {},
+  FilesLeftOut: { files: [{ label: 'instructions', names: ['CLAUDE.md'] }] },
+  ReviewImageGrid: { images: reviewData.images, redacted: [], onRedact: () => {}, onOpen: () => {} },
+  ReviewImageDialog: { images: reviewData.images, openId: 'i1', redacted: [], onRedact: () => {}, onOpen: () => {}, onClose: () => {} },
+  RedactedList: { details: reviewData.redacted, categories: reviewCategories, leftIn: [], onLeaveIn: () => {} },
+  AgentReviewButton: { brand: 'claude', onClick: () => {} },
+  AgentReviewDialog: { open: true, onClose: () => {}, agentName: 'Claude Code', prompt: 'Read this session.', onCarryOn: () => {} },
   SettingRow: { label: 'include new branches automatically', control: 'switch', value: true, onCommit: async () => {}, tag: 'not in peasant config' },
   SettingGroup: { label: 'village', defaultOpen: true, children: 'rows' },
   SettingsNav: { sections: [{ id: 'general', label: 'general', href: '?section=general' }, { id: 'access', label: 'access', href: '?section=access' }], currentId: 'general' },
@@ -245,6 +264,8 @@ const expectedExports = [
   'AccentLegend',
   'AccessList',
   'Accordion',
+  'AgentReviewButton',
+  'AgentReviewDialog',
   'AllRedactionCategories',
   'AllRedactionCategoryLabels',
   'AppPage',
@@ -296,6 +317,7 @@ const expectedExports = [
   'FacetRail',
   'FeedbackPanel',
   'Field',
+  'FilesLeftOut',
   'FilterChip',
   'FocusedModeToggle',
   'GRAPH_APP_SECTIONS',
@@ -350,6 +372,7 @@ const expectedExports = [
   'PositionedLanding',
   'PositionedReadFailureKind',
   'PositionedReadStatus',
+  'PrivacyReview',
   'Progress',
   'PromptDigest',
   'ProviderBars',
@@ -369,10 +392,17 @@ const expectedExports = [
   'RailSection',
   'RailShell',
   'RampLegend',
+  'RedactedImage',
+  'RedactedList',
   'RedactionCategory',
   'RedactionCategoryLabel',
   'RedactionReview',
   'RepoPicker',
+  'ReviewChoice',
+  'ReviewImageDialog',
+  'ReviewImageGrid',
+  'ReviewPane',
+  'ReviewTranscript',
   'RoleRoster',
   'Row',
   'SEGMENT_OVERSCAN_TURNS',
@@ -542,6 +572,7 @@ const expectedExports = [
   'phaseLabel',
   'prefilterTurns',
   'previewSourceBytes',
+  'privacyReviewCounts',
   'projectLabel',
   'providerAccent',
   'providerDisplayName',
@@ -551,7 +582,9 @@ const expectedExports = [
   'resolveBrand',
   'resolveTranscriptInitialPosition',
   'shouldApplyTranscriptInitialPosition',
+  'showReviewPane',
   'squarify',
+  'startPrivacyReview',
   'summarizePrompt',
   'systemGroupSummary',
   'systemGroups',
@@ -565,6 +598,7 @@ const expectedExports = [
   'useTranscriptInitialPosition',
   'windowCoverage',
   'workSummary',
+  'openReviewStep',
 ]
 
 const failures = []

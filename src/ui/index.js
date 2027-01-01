@@ -132,6 +132,27 @@ export { default as PublishJobs } from './PublishJobs.jsx'
 export { PublishStepState, PublishJobState, PUBLISH_STEP_STATES, PUBLISH_JOB_STATES, parsePublishStepState, parsePublishJobState } from './publish-values.js'
 export { PublishStateLabel, PublishBar, AccessList, CollectivePicker, PublishDialog, PUBLISH_STATES, PUBLISH_DIALOG_STATES } from './Publish.jsx'
 /** @typedef {import('./PublishReview.jsx').PublishReview} PublishReview */
+/* the review before publishing: the parts, the person's review as a value, and the closed sets.
+   the host keeps the value, supplies what there is to review and decides what blocks publishing. */
+export { default as PrivacyReview } from './PrivacyReview.jsx'
+export { default as ReviewTranscript } from './ReviewTranscript.jsx'
+export { RedactedImage, ReviewImageGrid, ReviewImageDialog } from './ReviewImages.jsx'
+export { FilesLeftOut } from './ReviewFiles.jsx'
+export { default as RedactedList } from './RedactedList.jsx'
+export { AgentReviewButton, AgentReviewDialog } from './AgentReview.jsx'
+export { startReview as startPrivacyReview, reviewCounts as privacyReviewCounts, showPane as showReviewPane, openStepById as openReviewStep } from './privacy-review.js'
+export { ReviewChoice, ReviewPane } from './privacy-review-values.js'
+/** @typedef {import('./privacy-review.js').ReviewData} ReviewData */
+/** @typedef {import('./privacy-review.js').ReviewGroup} ReviewGroup */
+/** @typedef {import('./privacy-review.js').ReviewStep} ReviewStep */
+/** @typedef {import('./privacy-review.js').ReviewFiles} ReviewFiles */
+/** @typedef {import('./privacy-review.js').ReviewFileText} ReviewFileText */
+/** @typedef {import('./privacy-review.js').ReviewSpot} ReviewSpot */
+/** @typedef {import('./privacy-review.js').ReviewImage} ReviewImage */
+/** @typedef {import('./privacy-review.js').RedactedDetail} RedactedDetail */
+/** @typedef {import('./privacy-review.js').RedactedCategory} RedactedCategory */
+/** @typedef {import('./privacy-review.js').PrivacyReviewValue} PrivacyReviewValue */
+/** @typedef {import('./PrivacyReview.jsx').ReviewAgent} ReviewAgent */
 export { SettingRow, SettingGroup, SettingStatus, SETTING_ROW_STATES } from './Settings.jsx'
 export { SettingsNav, SettingsLayout } from './SettingsNav.jsx'
 /** @typedef {import('./SettingsNav.jsx').SettingsNavSection} SettingsNavSection */
