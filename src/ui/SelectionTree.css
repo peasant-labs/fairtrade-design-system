@@ -250,6 +250,68 @@
   text-transform: none;
 }
 
+/* the harness as its mark alone: a column of its own at the rows' end, kept free in a row without one,
+   so the marks line up and the facts end on one edge. */
+.st[data-harness-icons] .st-row {
+  grid-template-columns: auto auto minmax(0, 1fr) auto var(--target-min);
+}
+
+/* a name without a mark before it stands apart from the host's words, which it would otherwise run on from. */
+.st[data-harness-icons] .st-harness {
+  margin-inline-start: var(--sp-2);
+}
+
+.st-mark {
+  grid-column: 5;
+  display: inline-flex;
+  color: var(--ink-3);
+}
+
+.st-mark .tip-anchor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target-min);
+  min-height: var(--target-min);
+}
+
+.st-mark:has(.tip-bubble) {
+  z-index: 2;
+}
+
+/* the mark stands at the tree's end, so its tooltip grows towards the title, with the nub on the mark. */
+.st-mark .tip-bubble {
+  inset-inline: auto 0;
+}
+
+.st-mark .tip-bubble::before,
+.st-mark .tip-bubble::after {
+  left: auto;
+  right: calc(var(--target-min) / 2 - var(--sp-1));
+  transform: translateY(-5px) rotate(45deg);
+}
+
+.st-mark .tip-bubble::before {
+  transform: translateY(-4px) rotate(45deg);
+}
+
+/* in the first row it opens downwards, where the top of a scrolling list does not cut it off. */
+.st-nodes > .st-node:first-child > .st-row .tip-bubble {
+  top: calc(100% + var(--sp-3));
+  bottom: auto;
+}
+
+.st-nodes > .st-node:first-child > .st-row .tip-bubble::before,
+.st-nodes > .st-node:first-child > .st-row .tip-bubble::after {
+  top: auto;
+  bottom: 100%;
+  transform: translateY(5px) rotate(45deg);
+}
+
+.st-nodes > .st-node:first-child > .st-row .tip-bubble::before {
+  transform: translateY(4px) rotate(45deg);
+}
+
 /* a narrow tree gives the title its whole line: the facts move under the title, aligned with it. */
 @container st (width < 36rem) {
   .st-facts {

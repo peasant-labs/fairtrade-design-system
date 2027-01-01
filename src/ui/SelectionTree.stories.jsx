@@ -210,3 +210,36 @@ export const HostFolding = {
     await expect(canvas.getByText(FOLDED_NODES[1].label)).toBeVisible()
   },
 }
+
+/* the import list: sessions of several agents. each has its mark alone, in one column, and its name in
+   a tooltip, on hover and while the row's title has the focus. an agent without a mark keeps its name. */
+const session = (id, label, harness, facts) => ({ id, parentId: 'project-orchard', kind: kind(SelectionNodeKind.Session), state: state(SelectionNodeState.None), label, harness, facts })
+const AGENT_NODES = [
+  { id: 'project-orchard', kind: kind(SelectionNodeKind.Project), state: state(SelectionNodeState.None), label: 'orchard-map', facts: '2 Git branches, 6 sessions' },
+  session('session-rows', 'Plan the rows for the new apple trees', 'claude-code', '2 hours ago'),
+  session('session-map', 'Draw the map from the survey points', 'codex', 'yesterday'),
+  session('session-water', 'Work out why the watering plan skips the last row when the north gate is closed', 'cursor', '3 days ago'),
+  session('session-names', 'Name every tree after its row', 'aider', '5 days ago'),
+  session('session-frost', 'Add the frost dates', 'gemini-cli', 'last week'),
+  session('session-print', 'Print the map on one page', 'opencode', 'last week'),
+]
+function ImportTree() {
+  const [ids, setIds] = useState(/** @type {readonly string[]} */ ([]))
+  const [previewId, setPreviewId] = useState(/** @type {string | null} */ (null))
+  const nodes = AGENT_NODES.map((node) => (ids.includes(node.id) ? { ...node, state: state(SelectionNodeState.All) } : node))
+  return <SelectionTree ariaLabel="sessions to import" harnessIcons nodes={nodes} value={ids} onSelectionChange={setIds} onPreview={setPreviewId} previewId={previewId} />
+}
+export const AgentIcons = {
+  name: 'agents as icons',
+  parameters: { layout: 'padded' },
+  render: () => <ImportTree />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const [mark] = canvas.getAllByRole('img')
+    await userEvent.click(mark)
+    await userEvent.unhover(mark)
+    await expect(canvasElement.querySelectorAll('input:checked')).toHaveLength(0)
+    await userEvent.click(canvas.getByRole('button', { name: `preview ${AGENT_NODES[1].label}` }))
+    await expect(canvas.getByRole('tooltip')).toBeVisible()
+  },
+}

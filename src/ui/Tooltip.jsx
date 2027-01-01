@@ -9,12 +9,14 @@ import { cloneElement, isValidElement, useEffect, useId, useRef, useState } from
  * @property {React.ReactNode} content    short, single-line helper text shown in the .tip-bubble (role=tooltip).
  * @property {React.ReactElement} children   the trigger: a single focusable, already-named element (e.g. a button or link). it receives aria-describedby pointing at the bubble.
  * @property {string} [id]                id for the bubble, linked from the trigger via aria-describedby. auto-generated if omitted.
+ * @property {boolean} [shown=false]      shows the bubble as well while another control holds the focus, for a trigger that is no tab stop
+ *   of its own (a mark in a row whose title is the stop). the host sets it on focus and clears it on blur and Esc.
  */
 
 /* Tooltip: wraps a trigger (.tip-anchor) and shows a .tip-bubble (role=tooltip) on hover/focus,
    hiding on blur/leave/Esc. the trigger is described by the bubble via aria-describedby — a tooltip
    only supplements a control that already carries its own name, never as the sole label. */
-export default function Tooltip({ content, children, id }) {
+export default function Tooltip({ content, children, id, shown = false }) {
   const autoId = useId()
   const tipId = id || `tip-${autoId}`
   const [open, setOpen] = useState(false)
@@ -26,6 +28,7 @@ export default function Tooltip({ content, children, id }) {
   return (
     <span
       className="tip-anchor"
+      data-shown={shown || undefined}
       onMouseEnter={show}
       onMouseLeave={hide}
       onFocusCapture={show}
@@ -33,7 +36,7 @@ export default function Tooltip({ content, children, id }) {
       onKeyDown={onKeyDown}
     >
       <Described describedById={tipId}>{children}</Described>
-      {open && (
+      {(open || shown) && (
         <span className="tip-bubble" role="tooltip" id={tipId}>{content}</span>
       )}
     </span>
