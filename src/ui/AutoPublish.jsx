@@ -1,11 +1,12 @@
 import { useId, useState } from 'react'
-import { AlertTriangle, CircleCheck, Loader, Repeat, RotateCcw, Users, X } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronUp, CircleCheck, Loader, Repeat, RotateCcw, Users, X } from 'lucide-react'
 import Button from './Button.jsx'
 import { Radio } from './Checkbox.jsx'
 import CopyIconButton from './CopyIconButton.jsx'
 import Dialog from './Dialog.jsx'
+import { MoreNames, NameList, useNameFold } from './NameList.jsx'
 import { UnshareChoice } from './privacy-review-values.js'
-import { ReviewLabel, counted, joinWords, plural } from './privacy-review-words.js'
+import { ReviewLabel, counted, plural } from './privacy-review-words.js'
 import './AutoPublish.css'
 
 /* AutoPublish (.apb-*): publishing without being asked, said plainly at each point. The settings
@@ -17,7 +18,7 @@ import './AutoPublish.css'
 
 /* "the collective Mossgate Garden", "the collectives Allotment Tools and Mossgate Garden": a name in a
    sentence says what it names */
-const theCollectives = (names) => `${names.length === 1 ? 'the collective' : 'the collectives'} ${joinWords(names)}`
+const TheCollectives = ({ names }) => <>{names.length === 1 ? 'the collective' : 'the collectives'} <NameList names={names} /></>
 
 /* what unsharing leaves. a public transcript stays public, and when the host does not say, neither does this */
 const readersAfter = (staysPublic) => (staysPublic === undefined ? null : staysPublic ? 'it stays public: anyone with the link can read it' : 'only you can read it')
@@ -31,7 +32,7 @@ const readersAfter = (staysPublic) => (staysPublic === undefined ? null : staysP
  * @param {string} [props.repository] - in its own case ("mossgate/seed-planner"); needed when it is on.
  * @param {ReadonlyArray<string>} [props.collectives] - the names of the collectives it publishes to.
  * @param {boolean} [props.on=false] - the rule is active and its hook runs. A paused rule, or one whose hook is missing or blocked by the person's own, is not on.
- * @param {string} [props.since] - on: when it was turned on, in words. The card then says what happens with older sessions.
+ * @param {string} [props.since] - on: when it was turned on, in words ("December 12"). The card then says what happens with older sessions.
  * @param {{ lines: string, hook?: string }} [props.ownHook] - the rule is saved, but the repository's own hook is in the way: the exact lines to add to it, and which hook ('pre-push').
  * @param {() => void} [props.onTurnOff]
  * @param {import('react').ReactNode} [props.children] - the host's form, shown while it is off.
@@ -47,7 +48,7 @@ export function AutoPublishSetting({ repository, collectives = [], on = false, s
           {ownHook ? <AlertTriangle aria-hidden="true" /> : <Repeat aria-hidden="true" />}
           <span className="apb-main">
             <span className="apb-name">{repository}</span>
-            <span className="apb-label">{ownHook ? 'saved, not running yet' : collectives.length ? <>publishes to <span className="apb-as-is">{theCollectives(collectives)}</span> on git push</> : 'publishes on git push, only you can read them'}</span>
+            <span className="apb-label">{ownHook ? 'saved, not running yet' : collectives.length ? <>publishes to <TheCollectives names={collectives} /> on git push</> : 'publishes on git push, only you can read them'}</span>
           </span>
           {onTurnOff && <Button type="button" size="sm" aria-label={`turn off automatic publishing for ${repository}`} onClick={onTurnOff}>turn off</Button>}
           {ownHook && (
@@ -56,7 +57,7 @@ export function AutoPublishSetting({ repository, collectives = [], on = false, s
               <div className="apb-lines"><pre>{ownHook.lines}</pre><CopyIconButton value={ownHook.lines} label="copy the lines" /></div>
             </div>
           )}
-          {!ownHook && since && <p className="apb-text apb-rule-more">only sessions you started after <span className="apb-as-is">{since}</span> are published automatically. publish an older one once, and every git push after that updates it.</p>}
+          {!ownHook && since && <p className="apb-text apb-rule-more">you turned on auto-publishing on <span className="apb-as-is">{since}</span>. older sessions aren’t included, but if you publish one yourself, it’ll auto-publish from then on.</p>}
         </div>
       ) : (
         <>
@@ -90,6 +91,7 @@ function WarningDialog({ onClose, repository, collectives, onTurnOn, busy = fals
   const [typed, setTyped] = useState('')
   const fieldId = useId()
   const matches = typed.trim() === repository
+  const { shown, folds, open, toggle } = useNameFold(collectives.length)
   const turnOn = () => { if (matches && !busy) onTurnOn() }
   return (
     <Dialog
@@ -115,8 +117,9 @@ function WarningDialog({ onClose, repository, collectives, onTurnOn, busy = fals
         <div>
           <dt>{collectives.length === 0 ? 'who can read them' : collectives.length === 1 ? 'collective that can read them' : 'collectives that can read them'}</dt>
           {collectives.length
-            ? collectives.map((collective) => <dd key={collective.name} className="apb-collective"><Users aria-hidden="true" />{collective.name}{collective.members === undefined ? '' : `, ${plural(collective.members, 'member', 'members')}`}</dd>)
+            ? collectives.slice(0, shown).map((collective) => <dd key={collective.name} className="apb-collective"><Users aria-hidden="true" />{collective.name}{collective.members === undefined ? '' : `, ${plural(collective.members, 'member', 'members')}`}</dd>)
             : <dd>only you, until you add a collective.</dd>}
+          {folds && <dd><MoreNames open={open} rest={collectives.length - shown} onClick={toggle} /></dd>}
         </div>
       </dl>
       <div className="apb-field">
@@ -138,6 +141,9 @@ function WarningDialog({ onClose, repository, collectives, onTurnOn, busy = fals
  * @property {import('./privacy-review-values.js').UnshareChoiceWire} [unshared] - it was unshared or deleted since.
  * @property {boolean} [staysPublic] - whether an unshared session is still public. The host knows; without it the row only says "unshared".
  */
+
+/* a longer report shows this many; a session with something found is never among the folded ones */
+const SHOWN_SESSIONS = 8
 
 /** @param {{ session: AutoPublishedSession, shared: boolean, onOpen?: (id: string) => void, onUnshare: (id: string) => void, onUndo?: (id: string) => void }} props */
 function SessionRow({ session, shared, onOpen, onUnshare, onUndo }) {
@@ -187,6 +193,7 @@ function SessionRow({ session, shared, onOpen, onUnshare, onUndo }) {
  * @param {(dismissed: boolean) => void} [props.onDismiss] - called with true for `dismiss` and false for its undo.
  */
 export function AutoPublishReport({ repository, time, collectives, sessions, onOpen, onUnshare, onUndo, settingsHref, dismissed = false, onDismiss }) {
+  const [unfolded, setUnfolded] = useState(false)
   if (dismissed) {
     return <p className="apb-text" role="status">report dismissed. {onDismiss && <button type="button" className="apb-link" onClick={() => onDismiss(false)}>undo</button>}</p>
   }
@@ -195,17 +202,23 @@ export function AutoPublishReport({ repository, time, collectives, sessions, onO
   const checking = !risky && sessions.some((session) => session.checking)
   const Icon = risky ? AlertTriangle : checking ? Loader : CircleCheck
   const count = sessions.length
+  const first = sessions.filter((session, index) => index < SHOWN_SESSIONS || session.found?.count)
   return (
     <section className="apb-card apb-report" aria-label="automatic publishing report">
       <div className="apb-report-head">
         <Icon className={['apb-report-icon', risky ? 'is-risk' : checking ? 'apb-spin' : 'is-ok'].join(' ')} aria-hidden="true" />
         <p className="apb-text"><b>{count} {count === 1 ? 'session was' : 'sessions were'} published automatically</b> when you pushed to <span className="apb-as-is">{repository}</span> at {time}.</p>
         {onDismiss && <Button type="button" variant="ghost" size="sm" icon={X} onClick={() => onDismiss(true)}>dismiss</Button>}
-        <p className="apb-text apb-readers">{collectives.length ? `${theCollectives(collectives)} can read them.` : 'only you can read them.'}</p>
+        <p className="apb-text apb-readers">{collectives.length ? <><TheCollectives names={collectives} /> can read them.</> : 'only you can read them.'}</p>
       </div>
       <ul className="apb-sessions">
-        {sessions.map((session) => <SessionRow key={session.id} session={session} shared={collectives.length > 0} onOpen={onOpen} onUnshare={onUnshare} onUndo={onUndo} />)}
+        {(unfolded ? sessions : first).map((session) => <SessionRow key={session.id} session={session} shared={collectives.length > 0} onOpen={onOpen} onUnshare={onUnshare} onUndo={onUndo} />)}
       </ul>
+      {first.length < count && (
+        <Button type="button" variant="ghost" size="sm" icon={unfolded ? ChevronUp : ChevronDown} aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}>
+          {unfolded ? 'show fewer' : `show ${count - first.length} more`}
+        </Button>
+      )}
       <p className="apb-text apb-report-foot">unstructured private info, like names or faces, wasn’t checked.{settingsHref ? <> <a className="apb-link" href={settingsHref}>automatic publishing settings</a></> : null}</p>
     </section>
   )

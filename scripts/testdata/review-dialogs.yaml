@@ -42,44 +42,66 @@ cases:
       - {press: turn off automatic publishing for mossgate/seed-planner, calls: [[onTurnOff]]}
   - name: settings say what happens with older sessions
     part: AutoPublishSetting
-    props: {repository: mossgate/seed-planner, collectives: *both, on: true, since: 12 December}
-    say: ['only sessions you started after 12 December are published automatically. publish an older one once, and every git push after that updates it.']
+    props: {repository: mossgate/seed-planner, collectives: *both, on: true, since: December 12}
+    say: ['you turned on auto-publishing on December 12. older sessions aren’t included, but if you publish one yourself, it’ll auto-publish from then on.']
     absent: [saved]
     do: []
+  - name: settings fold ten collectives
+    part: AutoPublishSetting
+    props: {repository: mossgate/seed-planner, collectives: [Allotment Tools, Bees and Blossom, Compost Circle, Herb Spiral, Hill Orchard, Mossgate Garden, Pond Keepers, Root Cellar, Seed Swap, Terrace Growers], on: true}
+    say: ['publishes to the collectives Allotment Tools, Bees and Blossom and 8 more on git push']
+    absent: [Terrace Growers, show fewer]
+    do:
+      - {press: and 8 more, calls: [], say: [Seed Swap and Terrace Growers show fewer on git push]}
+  - name: settings name three collectives
+    part: AutoPublishSetting
+    props: {repository: mossgate/seed-planner, collectives: [Allotment Tools, Bees and Blossom, Compost Circle], on: true}
+    say: ['publishes to the collectives Allotment Tools, Bees and Blossom and Compost Circle on git push']
+    absent: [more]
+    do: []
+  - name: the warning folds ten collectives
+    part: AutoPublishWarning
+    props: {open: true, repository: mossgate/seed-planner, collectives: [{name: Allotment Tools, members: 0}, {name: Bees and Blossom, members: 1}, {name: Compost Circle, members: 2}, {name: Herb Spiral, members: 3}, {name: Hill Orchard, members: 4}, {name: Mossgate Garden, members: 5}, {name: Pond Keepers, members: 6}, {name: Root Cellar, members: 7}, {name: Seed Swap, members: 8}, {name: Terrace Growers, members: 9}]}
+    say: [collectives that can read them, 'Bees and Blossom, 1 member', and 8 more]
+    absent: ['Compost Circle, 2 members', show fewer]
+    icons: 2
+    do:
+      - {press: and 8 more, calls: [], say: ['Compost Circle, 2 members', 'Terrace Growers, 9 members', show fewer]}
   - name: settings give the lines for a hook of the person's own
     part: AutoPublishSetting
-    props: {repository: mossgate/seed-planner, collectives: *both, on: true, since: 12 December, ownHook: {lines: "# a <note>\nexample-publish --on pre-push"}}
+    props: {repository: mossgate/seed-planner, collectives: *both, on: true, since: December 12, ownHook: {lines: "# a <note>\nexample-publish --on pre-push"}}
     say: ['saved, not running yet', 'this repository has its own pre-push hook. nothing is published automatically until you add these lines to it:', '# a <note> example-publish --on pre-push']
-    absent: [enable automatic publishing, publishes to, only sessions you started]
+    absent: [enable automatic publishing, publishes to, you turned on]
     do:
       - {press: copy the lines, calls: [[clipboard, "# a <note>\nexample-publish --on pre-push"]]}
       - {press: turn off automatic publishing for mossgate/seed-planner, calls: [[clipboard, "# a <note>\nexample-publish --on pre-push"], [onTurnOff]]}
   - name: the popup says a session started before
     part: PublishDialog
-    props: {open: true, title: Fix the frost dates, state: ready, scan: {matches: []}, autoPublish: {checked: false, leftOut: started-earlier, since: 12 December, settingsHref: '#settings'}}
-    say: ['it’s on for this repository since 12 December, and this session started before that. publish it here once, and every git push after that updates it.', change it in settings]
-    absent: [every time you git push]
+    props: {open: true, title: Fix the frost dates, state: ready, scan: {matches: []}, autoPublish: {checked: false, leftOut: started-earlier, since: December 12, settingsHref: '#settings'}}
+    say: [on for this repository since December 12]
+    absent: [every time you git push, change it in settings, started before]
+    lead: lucide-calendar
     noSwitch: true
     do: []
   - name: the popup without a day still says it is on
     part: PublishDialog
     props: {open: true, title: Fix the frost dates, state: ready, scan: {matches: []}, autoPublish: {checked: false, leftOut: started-earlier}}
-    say: ['it’s on for this repository, but this session started before you turned it on.']
+    say: [on for this repository]
     absent: [since, change it in settings]
     noSwitch: true
     do: []
   - name: the popup says the folder is not known
     part: PublishDialog
     props: {open: true, title: Fix the frost dates, state: ready, scan: {matches: []}, autoPublish: {checked: false, leftOut: folder-unknown}}
-    say: ['peasant doesn’t know which folder this session ran in, so it’s never published automatically. you can still publish it here.']
-    absent: [it’s on for this repository]
+    say: ['peasant couldn’t tell which repository this session belonged to, so it won’t be published automatically. this can happen with tools that don’t always save it, like Cursor or Antigravity. you can still publish it here.']
+    absent: [on for this repository]
     noSwitch: true
     do: []
   - name: a reason the popup does not know leaves the switch
     part: PublishDialog
     props: {open: true, title: Fix the frost dates, state: ready, scan: {matches: []}, autoPublish: {checked: false, leftOut: something-new}}
     say: [every time you git push]
-    absent: [it’s on for this repository]
+    absent: [on for this repository]
     noSwitch: false
     do: []
   - name: the popup says a hook of the person's own is in the way
@@ -133,6 +155,13 @@ cases:
     say: [1 session was published automatically, the collective Mossgate Garden can read them., 1 image.]
     absent: [possible password, 1 images]
     do: []
+  - name: a long report keeps what was found in sight
+    part: AutoPublishReport
+    props: {repository: mossgate/seed-planner, time: '14:02', collectives: *both, sessions: [{id: s1, title: Session number 1, images: 0}, {id: s2, title: Session number 2, images: 0}, {id: s3, title: Session number 3, images: 0}, {id: s4, title: Session number 4, images: 0}, {id: s5, title: Session number 5, images: 0}, {id: s6, title: Session number 6, images: 0}, {id: s7, title: Session number 7, images: 0}, {id: s8, title: Session number 8, images: 0}, {id: s9, title: Session number 9, images: 0}, {id: s10, title: Session number 10, images: 0}, {id: s11, title: Session number 11, images: 0, found: {count: 1, one: possible password, many: possible passwords}}, {id: s12, title: Session number 12, images: 0}]}
+    say: [Session number 8, Session number 11, show 3 more]
+    absent: [Session number 9, Session number 12]
+    do:
+      - {press: show 3 more, calls: [], say: [Session number 9, Session number 12, show fewer]}
   - name: an unshared session says who can read it now
     part: AutoPublishReport
     props:

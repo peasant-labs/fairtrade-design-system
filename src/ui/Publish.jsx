@@ -1,6 +1,7 @@
 import { useLayoutEffect, useId, useRef, useState } from 'react'
 import {
   AlertTriangle,
+  Calendar,
   CircleCheck,
   CircleDashed,
   CircleFadingArrowUp, CircleHelp,
@@ -172,15 +173,12 @@ export const PUBLISH_STATES = Object.freeze(['not-published', 'publishing', 'pub
  *           (loses access on update). stated in words on the row.
  */
 
-/* the line in place of the switch, when automatic publishing is on and leaves this session out */
+/* what takes the place of the switch, when automatic publishing leaves this session out */
 const LEFT_OUT = {
-  [AutoPublishLeftOut.Earlier.wire]: (since, updating) => (
-    <>
-      {since ? <>it’s on for this repository since <span className="pub-title-content">{since}</span>, and this session started before that.</> : 'it’s on for this repository, but this session started before you turned it on.'}
-      {updating ? '' : ' publish it here once, and every git push after that updates it.'}
-    </>
+  [AutoPublishLeftOut.Earlier.wire]: (since) => (
+    <span className="pub-line"><Calendar aria-hidden="true" /><span className="pub-line-text">on for this repository{since ? <> since <span className="pub-title-content">{since}</span></> : ''}</span></span>
   ),
-  [AutoPublishLeftOut.FolderUnknown.wire]: () => 'peasant doesn’t know which folder this session ran in, so it’s never published automatically. you can still publish it here.',
+  [AutoPublishLeftOut.FolderUnknown.wire]: () => 'peasant couldn’t tell which repository this session belonged to, so it won’t be published automatically. this can happen with tools that don’t always save it, like Cursor or Antigravity. you can still publish it here.',
 }
 
 const PENDING_TEXT = {
@@ -560,7 +558,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  *        description the component says all of that itself once the switch is on. `hint` is one more line, in both states. `settingsHref` links, while on, where to change it.
  *        `readers` is how many collectives the rule publishes to; omit it when the rule takes the popup's own.
  *        `leftOut` says why this session isn't published automatically, one of AutoPublishLeftOut: a line takes the place
- *        of the switch, which would read as off for the whole repository. `since` is when it was turned on, in words.
+ *        of the switch, which would read as off for the whole repository. `since` is when it was turned on, in words ("December 12").
  * @param {string} [props.accessSummary] - update mode: the access change in words ("adds ML Reading Group, removes nothing").
  * @param {string} [props.primaryLabel] - replaces the derived primary label.
  * @param {() => void} [props.onPublish]
@@ -851,8 +849,7 @@ export function PublishDialog({
             <section className="pub-section pub-auto" aria-labelledby={`${sectionId}-auto`}>
               <div className="pub-auto-text">
                 <p className="pub-section-title" id={`${sectionId}-auto`}>automatic publishing</p>
-                <span className="pub-auto-what">{leftOut(autoPublish.since, updating)}</span>
-                {autoPublish.settingsHref ? <a className="pub-link pub-auto-link" href={autoPublish.settingsHref}>change it in settings</a> : null}
+                <span className="pub-auto-what">{leftOut(autoPublish.since)}</span>
               </div>
             </section>
           )}

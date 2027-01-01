@@ -5,6 +5,9 @@ requiredCaseNames:
   - settings say what turning it on does
   - settings say where it goes once it is on
   - settings say what happens with older sessions
+  - settings fold ten collectives
+  - settings name three collectives
+  - the warning folds ten collectives
   - settings give the lines for a hook of the person's own
   - the popup says a session started before
   - the popup without a day still says it is on
@@ -15,6 +18,7 @@ requiredCaseNames:
   - the warning with no collective
   - the report names a possible password that went out
   - the report stays calm when nothing of that kind went out
+  - a long report keeps what was found in sight
   - an unshared session says who can read it now
   - an unshared public session never says only you
   - a report with no collective offers to delete
@@ -42,6 +46,8 @@ requiredMutationNames:
   - "a session that started before gets the switch"
   - "a hook in the way is not said"
   - "a blocked rule reads as running"
+  - "a found password is folded away"
+  - "the warning names every collective"
 mutations:
   - name: "the prompt is not copied as it is"
     file: src/ui/AgentReview.jsx
@@ -100,7 +106,7 @@ mutations:
     expectedDiagnostic: "unsharing is chosen until the person picks delete: after 3."
   - name: "a collective is named without saying so"
     file: src/ui/AutoPublish.jsx
-    find: "${names.length === 1 ? 'the collective' : 'the collectives'} "
+    find: "{names.length === 1 ? 'the collective' : 'the collectives'} "
     replace: ""
     expectedDiagnostic: "the report names a possible password that went out: when it opens"
   - name: "the subagent transcripts are not said"
@@ -133,3 +139,13 @@ mutations:
     find: "{ownHook ? 'saved, not running yet' : collectives"
     replace: "{collectives"
     expectedDiagnostic: "settings give the lines for a hook of the person's own: when it opens"
+  - name: "a found password is folded away"
+    file: src/ui/AutoPublish.jsx
+    find: "index < SHOWN_SESSIONS || session.found?.count"
+    replace: "index < SHOWN_SESSIONS"
+    expectedDiagnostic: "a long report keeps what was found in sight: when it opens"
+  - name: "the warning names every collective"
+    file: src/ui/AutoPublish.jsx
+    find: "collectives.slice(0, shown)"
+    replace: "collectives.slice(0)"
+    expectedDiagnostic: "the warning folds ten collectives: it must not say"
