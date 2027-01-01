@@ -1,5 +1,8 @@
-# The dialogs around a privacy review: asking the person's agent. `say` and `absent` are words on the
-# page; a press names a button.
+# The dialogs and cards around a privacy review: asking the person's agent, and automatic publishing
+# (the settings card, the warning before it is turned on, the report on home, unsharing a session).
+# `say` and `absent` are words on the page; a press names a button.
+repository: mossgate/seed-planner
+both: &both [Allotment Tools, Mossgate Garden]
 cases:
   - name: the agent dialog copies the host's prompt as it is
     part: AgentReviewDialog
@@ -24,3 +27,200 @@ cases:
     absent: [peasant cannot natively]
     do:
       - {press: keep reviewing, calls: [[onCarryOn]]}
+  - name: settings say what turning it on does
+    part: AutoPublishSetting
+    props: {repository: mossgate/seed-planner, collectives: *both}
+    say: [enable automatic publishing, 'every git push publishes the sessions you start in this repository from now on, without asking you first.']
+    absent: [turn off]
+    do: []
+  - name: settings say where it goes once it is on
+    part: AutoPublishSetting
+    props: {repository: mossgate/seed-planner, collectives: *both, on: true}
+    say: [mossgate/seed-planner, publishes to the collectives Allotment Tools and Mossgate Garden on git push]
+    absent: [enable automatic publishing]
+    do:
+      - {press: turn off automatic publishing for mossgate/seed-planner, calls: [[onTurnOff]]}
+  - name: settings say what happens with older sessions
+    part: AutoPublishSetting
+    props: {repository: mossgate/seed-planner, collectives: *both, on: true, since: December 12}
+    say: ['you turned on auto-publishing on December 12. older sessions aren’t included, but if you publish one yourself, it’ll auto-publish from then on.']
+    absent: [saved]
+    do: []
+  - name: settings fold ten collectives
+    part: AutoPublishSetting
+    props: {repository: mossgate/seed-planner, collectives: [Allotment Tools, Bees and Blossom, Compost Circle, Herb Spiral, Hill Orchard, Mossgate Garden, Pond Keepers, Root Cellar, Seed Swap, Terrace Growers], on: true}
+    say: ['publishes to the collectives Allotment Tools, Bees and Blossom and 8 more on git push']
+    absent: [Terrace Growers, show fewer]
+    do:
+      - {press: and 8 more, calls: [], say: [Seed Swap and Terrace Growers show fewer on git push]}
+  - name: settings name three collectives
+    part: AutoPublishSetting
+    props: {repository: mossgate/seed-planner, collectives: [Allotment Tools, Bees and Blossom, Compost Circle], on: true}
+    say: ['publishes to the collectives Allotment Tools, Bees and Blossom and Compost Circle on git push']
+    absent: [more]
+    do: []
+  - name: the warning names all ten collectives
+    part: AutoPublishWarning
+    props: {open: true, repository: mossgate/seed-planner, collectives: [{name: Allotment Tools, members: 0}, {name: Bees and Blossom, members: 1}, {name: Compost Circle, members: 2}, {name: Herb Spiral, members: 3}, {name: Hill Orchard, members: 4}, {name: Mossgate Garden, members: 5}, {name: Pond Keepers, members: 6}, {name: Root Cellar, members: 7}, {name: Seed Swap, members: 8}, {name: Terrace Growers, members: 9}]}
+    say: [collectives that can read them, 'Allotment Tools, 0 members', 'Bees and Blossom, 1 member', 'Compost Circle, 2 members', 'Herb Spiral, 3 members', 'Hill Orchard, 4 members', 'Mossgate Garden, 5 members', 'Pond Keepers, 6 members', 'Root Cellar, 7 members', 'Seed Swap, 8 members', 'Terrace Growers, 9 members']
+    absent: [more, show fewer]
+    icons: 10
+    do: []
+  - name: settings give the lines for a hook of the person's own
+    part: AutoPublishSetting
+    props: {repository: mossgate/seed-planner, collectives: *both, on: true, since: December 12, ownHook: {lines: "# a <note>\nexample-publish --on pre-push"}}
+    say: ['saved, not running yet', 'this repository has its own pre-push hook. nothing is published automatically until you add these lines to it:', '# a <note> example-publish --on pre-push']
+    absent: [enable automatic publishing, publishes to, you turned on]
+    do:
+      - {press: copy the lines, calls: [[clipboard, "# a <note>\nexample-publish --on pre-push"]]}
+      - {press: turn off automatic publishing for mossgate/seed-planner, calls: [[clipboard, "# a <note>\nexample-publish --on pre-push"], [onTurnOff]]}
+  - name: the popup says a session started before
+    part: PublishDialog
+    props: {open: true, title: Fix the frost dates, state: ready, scan: {matches: []}, autoPublish: {checked: false, leftOut: started-earlier, since: December 12, settingsHref: '#settings'}}
+    say: [on for this repository since December 12]
+    absent: [every time you git push, change it in settings, started before]
+    lead: lucide-calendar
+    noSwitch: true
+    do: []
+  - name: the popup without a day still says it is on
+    part: PublishDialog
+    props: {open: true, title: Fix the frost dates, state: ready, scan: {matches: []}, autoPublish: {checked: false, leftOut: started-earlier}}
+    say: [on for this repository]
+    absent: [since, change it in settings]
+    noSwitch: true
+    do: []
+  - name: the popup says the folder is not known
+    part: PublishDialog
+    props: {open: true, title: Fix the frost dates, state: ready, scan: {matches: []}, autoPublish: {checked: false, leftOut: folder-unknown}}
+    say: ['peasant couldn’t tell which repository this session belonged to, so it won’t be published automatically. this can happen with tools that don’t always save it, like Cursor or Antigravity. you can still publish it here.']
+    absent: [on for this repository]
+    noSwitch: true
+    do: []
+  - name: a reason the popup does not know leaves the switch
+    part: PublishDialog
+    props: {open: true, title: Fix the frost dates, state: ready, scan: {matches: []}, autoPublish: {checked: false, leftOut: something-new}}
+    say: [every time you git push]
+    absent: [on for this repository]
+    noSwitch: false
+    do: []
+  - name: the popup says a hook of the person's own is in the way
+    part: PublishDialog
+    props: {open: true, title: Fix the frost dates, state: done, done: {url: 'https://village.example/t/1', collectives: [Mossgate Garden], ownHook: {settingsHref: '#settings'}}}
+    say: [published, 'automatic publishing isn’t running yet. the rule is saved, but this repository has its own pre-push hook. nothing is published automatically until you add peasant’s lines to it.', see the lines in settings]
+    absent: [What went wrong, stopped]
+    do: []
+  - name: the warning names what it can miss and who reads
+    part: AutoPublishWarning
+    props: {open: true, repository: mossgate/seed-planner, collectives: [{name: Allotment Tools, members: 14}, {name: Mossgate Garden, members: 1}]}
+    say: [collectives that can read them, turn on automatic publishing for mossgate/seed-planner?, 'every time you git push, the sessions you start in this repository from now on are published. you won’t be asked first.', 'sessions you started earlier, unless you already published them. sessions whose folder peasant doesn’t know.', 'names, photos, private talk and unusual passwords.', screenshots and other images from tools are published too., 'Allotment Tools, 14 members', 'Mossgate Garden, 1 member', type mossgate/seed-planner to turn it on, you’ll see what was published on home after each push.]
+    absent: [1 members]
+    icons: 2
+    do:
+      - {press: turn on, disabled: true, calls: []}
+      - {type: Mossgate/seed-planner}
+      - {press: turn on, disabled: true, calls: []}
+      - {type: ' mossgate/seed-planner '}
+      - {press: turn on, calls: [[onTurnOn]]}
+      - {press: cancel, calls: [[onTurnOn], [onClose]]}
+  - name: the warning with no collective
+    part: AutoPublishWarning
+    props: {open: true, repository: mossgate/seed-planner, collectives: []}
+    say: [who can read them, 'only you, until you add a collective.']
+    absent: [members]
+    icons: 0
+    do: []
+  - name: the report names a possible password that went out
+    part: AutoPublishReport
+    props:
+      repository: mossgate/seed-planner
+      time: '14:02'
+      collectives: *both
+      settingsHref: '#settings'
+      sessions: &sessions
+        - {id: watering, title: Add a watering reminder, images: 9, found: {count: 1, one: possible password, many: possible passwords}}
+        - {id: shed, title: Rename the tool shed page, images: 0}
+        - {id: calendar, title: Try a darker calendar, images: 12, checking: true}
+    icon: lucide-triangle-alert
+    say: ['3 sessions were published automatically when you pushed to mossgate/seed-planner at 14:02.', the collectives Allotment Tools and Mossgate Garden can read them., 1 possible password was published. 9 images., no images., still checking. 12 images., 'unstructured private info, like names or faces, wasn’t checked.', automatic publishing settings]
+    absent: [1 possible passwords, 0 images]
+    do:
+      - {press: open the transcript Rename the tool shed page, calls: [[onOpen, shed]]}
+      - {press: unshare the transcript Add a watering reminder, calls: [[onOpen, shed], [onUnshare, watering]]}
+      - {press: dismiss, calls: [[onOpen, shed], [onUnshare, watering], [onDismiss, true]]}
+  - name: the report stays calm when nothing of that kind went out
+    part: AutoPublishReport
+    props: {repository: mossgate/seed-planner, time: '16:40', collectives: [Mossgate Garden], sessions: [{id: shed, title: Rename the tool shed page, images: 1}]}
+    icon: lucide-circle-check
+    say: [1 session was published automatically, the collective Mossgate Garden can read them., 1 image.]
+    absent: [possible password, 1 images]
+    do: []
+  - name: a long report keeps what was found in sight
+    part: AutoPublishReport
+    props: {repository: mossgate/seed-planner, time: '14:02', collectives: *both, sessions: [{id: s1, title: Session number 1, images: 0}, {id: s2, title: Session number 2, images: 0}, {id: s3, title: Session number 3, images: 0}, {id: s4, title: Session number 4, images: 0}, {id: s5, title: Session number 5, images: 0}, {id: s6, title: Session number 6, images: 0}, {id: s7, title: Session number 7, images: 0}, {id: s8, title: Session number 8, images: 0}, {id: s9, title: Session number 9, images: 0}, {id: s10, title: Session number 10, images: 0}, {id: s11, title: Session number 11, images: 0, found: {count: 1, one: possible password, many: possible passwords}}, {id: s12, title: Session number 12, images: 0}]}
+    say: [Session number 8, Session number 11, show 3 more]
+    absent: [Session number 9, Session number 12]
+    do:
+      - {press: show 3 more, calls: [], say: [Session number 9, Session number 12, show fewer]}
+  - name: an unshared session says who can read it now
+    part: AutoPublishReport
+    props:
+      repository: mossgate/seed-planner
+      time: '14:02'
+      collectives: *both
+      sessions:
+        - {id: watering, title: Add a watering reminder, images: 9, unshared: unshare, staysPublic: false}
+        - {id: shed, title: Rename the tool shed page, images: 0, unshared: delete-session}
+    icon: lucide-circle-check
+    say: [unshared. only you can read it., deleted.]
+    absent: [take back, stays public]
+    do:
+      - {press: undo unsharing the transcript Add a watering reminder, calls: [[onUndo, watering]]}
+      - {press: undo unsharing the transcript Rename the tool shed page, missing: true}
+  - name: an unshared public session never says only you
+    part: AutoPublishReport
+    props: {repository: mossgate/seed-planner, time: '14:02', collectives: *both, sessions: [{id: watering, title: Add a watering reminder, images: 9, unshared: unshare, staysPublic: true}]}
+    say: ['unshared. it stays public: anyone with the link can read it.']
+    absent: [only you]
+    do: []
+  - name: a report with no collective offers to delete
+    part: AutoPublishReport
+    props: {repository: mossgate/seed-planner, time: '14:02', collectives: [], sessions: [{id: shed, title: Rename the tool shed page, images: 0}]}
+    say: [only you can read them.]
+    absent: [unshare]
+    do:
+      - {press: delete the transcript Rename the tool shed page, calls: [[onUnshare, shed]]}
+  - name: a dismissed report can come back
+    part: AutoPublishReport
+    props: {repository: mossgate/seed-planner, time: '14:02', collectives: *both, sessions: *sessions, dismissed: true}
+    say: [report dismissed.]
+    absent: [published automatically]
+    do:
+      - {press: undo, calls: [[onDismiss, false]]}
+  - name: unsharing is chosen until the person picks delete
+    part: UnshareDialog
+    props: {open: true, title: Add a watering reminder, collectives: 2, staysPublic: false, subagents: 3, readers: 20, since: '14:02'}
+    say: [unshare the transcript “Add a watering reminder”?, only you can read it, 'the link stops working, and you can’t undo this', this also unshares its 3 subagent transcripts., '20 people could read it since 14:02, and may have kept a copy. if a real password was in it, change the password.']
+    absent: [take it back, stays public]
+    do:
+      - {press: unshare, tone: primary, calls: [[onUnshare, unshare]]}
+      - {pick: delete}
+      - {press: delete, tone: danger, calls: [[onUnshare, unshare], [onUnshare, delete-session]], say: [this also deletes its 3 subagent transcripts.]}
+  - name: unsharing a public transcript leaves it public
+    part: UnshareDialog
+    props: {open: true, title: Add a watering reminder, collectives: 1, staysPublic: true, subagents: 1, readers: 1}
+    say: ['it stays public: anyone with the link can read it', this also unshares its subagent transcript., 1 person could read it]
+    absent: [only you]
+    do: []
+  - name: an unknown audience is not promised
+    part: UnshareDialog
+    props: {open: true, title: Add a watering reminder, collectives: 1}
+    say: [unshare the transcript, someone may have kept a copy.]
+    absent: [only you, stays public, subagent]
+    do: []
+  - name: a session in no collective can only be deleted
+    part: UnshareDialog
+    props: {open: true, title: Rename the tool shed page, collectives: 0}
+    say: [delete the transcript “Rename the tool shed page”?, 'the link stops working, and you can’t undo this.', someone may have kept a copy.]
+    absent: [unshare]
+    do:
+      - {press: delete, tone: danger, calls: [[onUnshare, delete-session]]}

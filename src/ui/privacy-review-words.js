@@ -25,6 +25,7 @@ export const ReviewLabel = Object.freeze({
   DoneChoosing: 'done choosing',
   KeyQuestion: 'leave this key in?',
   OnlyHere: 'redact it only here',
+  TurnOn: 'turn on',
 })
 /** Where the person is in the review. @param {number} number @param {number} total */
 export const positionWords = (number, total) => `${number} of ${total} to review`

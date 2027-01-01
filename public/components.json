@@ -1,7 +1,7 @@
 {
   "$description": "fairtrade component manifest, generated from src/ui. import from the barrel: import { Button } from \"src/ui\". every component is token-styled (classes in src/index.css) and works in both themes. props shows the Storybook-controllable props; full prop docs are the JSDoc in each file.",
   "import": "src/ui (barrel: src/ui/index.js)",
-  "count": 67,
+  "count": 68,
   "components": [
     {
       "name": "Accordion",
@@ -59,6 +59,40 @@
         "Docs",
         "Collapsed",
         "Mobile"
+      ]
+    },
+    {
+      "name": "AutoPublish",
+      "category": "in use",
+      "title": "in use/Automatic publishing",
+      "file": "src/ui/AutoPublish.jsx",
+      "exports": [
+        "AutoPublishSetting",
+        "AutoPublishWarning",
+        "AutoPublishReport",
+        "UnshareDialog"
+      ],
+      "doc": "",
+      "props": {},
+      "stories": [
+        "SettingOff",
+        "SettingOn",
+        "SettingSince",
+        "SettingTenCollectives",
+        "SettingOwnHook",
+        "PopupEarlier",
+        "PopupFolderUnknown",
+        "PopupOwnHook",
+        "Warning",
+        "WarningTenCollectives",
+        "WarningTyped",
+        "HomeReport",
+        "HomeReportCalm",
+        "HomeReportUnshared",
+        "HomeReportDismissed",
+        "Unsharing",
+        "UnsharingPublic",
+        "Deleting"
       ]
     },
     {

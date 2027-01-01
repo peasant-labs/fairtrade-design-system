@@ -21,3 +21,20 @@ export const ReviewPane = Object.freeze({
 /** @typedef {(typeof ReviewPane)[keyof typeof ReviewPane]} ReviewPaneValue */
 /** @typedef {ReviewChoiceValue['wire']} ReviewChoiceWire */
 /** @typedef {ReviewPaneValue['wire']} ReviewPaneWire */
+
+/** Why automatic publishing, which is on for the repository, leaves this session out. The host says which. */
+export const AutoPublishLeftOut = Object.freeze({
+  Earlier: closed('started-earlier', 'started before'),
+  FolderUnknown: closed('folder-unknown', 'folder unknown'),
+})
+
+/** @typedef {(typeof AutoPublishLeftOut)[keyof typeof AutoPublishLeftOut]['wire']} AutoPublishLeftOutWire */
+
+/** What happens to a session that was published automatically. The label is what its row says afterwards. */
+export const UnshareChoice = Object.freeze({
+  Unshare: closed('unshare', 'unshared'),
+  Delete: closed('delete-session', 'deleted'),
+})
+
+/** @typedef {(typeof UnshareChoice)[keyof typeof UnshareChoice]} UnshareChoiceValue */
+/** @typedef {UnshareChoiceValue['wire']} UnshareChoiceWire */

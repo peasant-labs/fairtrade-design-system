@@ -1,6 +1,7 @@
 import { useLayoutEffect, useId, useRef, useState } from 'react'
 import {
   AlertTriangle,
+  Calendar,
   CircleCheck,
   CircleDashed,
   CircleFadingArrowUp, CircleHelp,
@@ -31,6 +32,7 @@ import { MoreNames, NameList, foldNames } from './NameList.jsx'
 import { MATCH_UNIT, RedactionReview } from './Redaction.jsx'
 import { hasKnownRedactionCategories } from './redaction-categories.js'
 import { PublishFacts, PublishSteps, PublishTrack, measured } from './PublishProgress.jsx'
+import { AutoPublishLeftOut } from './privacy-review-values.js'
 import { ReviewActions, ReviewNotices, ReviewSection, isPublishReview, reviewHolds } from './PublishReview.jsx'
 import './Publish.css'
 
@@ -170,6 +172,14 @@ export const PUBLISH_STATES = Object.freeze(['not-published', 'publishing', 'pub
  *           `adding` (joins on publish), `approval` (joins once its owner approves), `removal`
  *           (loses access on update). stated in words on the row.
  */
+
+/* what takes the place of the switch, when automatic publishing leaves this session out */
+const LEFT_OUT = {
+  [AutoPublishLeftOut.Earlier.wire]: (since) => (
+    <span className="pub-line"><Calendar aria-hidden="true" /><span className="pub-line-text">on for this repository{since ? <> since <span className="pub-title-content">{since}</span></> : ''}</span></span>
+  ),
+  [AutoPublishLeftOut.FolderUnknown.wire]: () => 'peasant couldn’t tell which repository this session belonged to, so it won’t be published automatically. this can happen with tools that don’t always save it, like Cursor or Antigravity. you can still publish it here.',
+}
 
 const PENDING_TEXT = {
   adding: 'adding',
@@ -550,11 +560,13 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {'public'|'private'} [props.visibility] - who can find an already published transcript beyond its collectives,
  *        as the host knows it. On a public one the popup never says that only the publisher can read it.
  *        An update without it has an audience nobody has read, so the popup says that who else can read it isn't known.
- * @param {{ checked: boolean, onChange: (checked: boolean) => void, description?: string, hint?: string, settingsHref?: string, readers?: number }} [props.autoPublish] - the
+ * @param {{ checked: boolean, onChange: (checked: boolean) => void, description?: string, hint?: string, settingsHref?: string, readers?: number, leftOut?: import('./privacy-review-values.js').AutoPublishLeftOutWire, since?: string }} [props.autoPublish] - the
  *        "automatic publishing" switch. `description` says what it does, off and on, so it is what a person agrees to:
  *        it must name what is published and that nobody is asked first. The component adds who gets it. Without a
  *        description the component says all of that itself once the switch is on. `hint` is one more line, in both states. `settingsHref` links, while on, where to change it.
  *        `readers` is how many collectives the rule publishes to; omit it when the rule takes the popup's own.
+ *        `leftOut` says why this session isn't published automatically, one of AutoPublishLeftOut: a line takes the place
+ *        of the switch, which would read as off for the whole repository. `since` is when it was turned on, in words ("December 12").
  * @param {string} [props.accessSummary] - update mode: the access change in words ("adds ML Reading Group, removes nothing").
  * @param {string} [props.primaryLabel] - replaces the derived primary label.
  * @param {() => void} [props.onPublish]
@@ -579,7 +591,9 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {boolean} [props.cancelling] - `cancel publish` was pressed and has not finished.
  * @param {ReadonlyArray<import('./PublishProgress.jsx').PublishStep>} [props.steps] - while publishing: the steps of this
  *        publish, in place of the popup's sections.
- * @param {{ url: string, collectives: string[], pending?: string[], pullRequest?: { number: number, branch?: string, repository?: string, href?: string } }} [props.done]
+ * @param {{ url: string, collectives: string[], pending?: string[], pullRequest?: { number: number, branch?: string, repository?: string, href?: string }, ownHook?: { hook?: string, settingsHref?: string } }} [props.done]
+ *        `ownHook`: automatic publishing was turned on with this publish and the rule is saved, but the repository's own
+ *        hook (`hook`, 'pre-push' without it) keeps it from running. `settingsHref` goes to the lines to add.
  * @param {import('./data-attributes.js').DataAttributes} [props.panelProps] - consumer `data-*` attributes applied to the dialog panel element.
  */
 export function PublishDialog({
@@ -685,6 +699,7 @@ export function PublishDialog({
   const worldReadable = isPublic(visibility)
   const unknownReach = updating && visibilityWord(visibility) === null
   // the consent calls new transcripts private only when the rule is known to reach no collective
+  const leftOut = LEFT_OUT[autoPublish?.leftOut]
   const rulePrivate = !accessFailure && (autoPublish?.readers ?? readers.length) === 0
   const ruleAudience = rulePrivate ? 'a new transcript is private to you, and an update keeps its readers.' : "they go to this rule's collectives."
 
@@ -838,7 +853,15 @@ export function PublishDialog({
             {updating && accessSummary && <p className="pub-line pub-delta">{accessSummary}</p>}
           </section>
 
-          {autoPublish && (
+          {autoPublish && leftOut && (
+            <section className="pub-section pub-auto" aria-labelledby={`${sectionId}-auto`}>
+              <div className="pub-auto-text">
+                <p className="pub-section-title" id={`${sectionId}-auto`}>automatic publishing</p>
+                <span className="pub-auto-what">{leftOut(autoPublish.since)}</span>
+              </div>
+            </section>
+          )}
+          {autoPublish && !leftOut && (
             <section className="pub-section pub-auto" aria-labelledby={`${sectionId}-auto`}>
               <div className="pub-auto-row">
                 <div className="pub-auto-text">
@@ -883,6 +906,15 @@ export function PublishDialog({
             </p>
           ) : null}
           {worldReadable || !doneReaders.length ? <BeyondCollectives worldReadable={worldReadable} unknown={unknownReach} /> : null}
+          {done.ownHook && (
+            <div className="pub-line pub-line-alert" role="status">
+              <AlertTriangle aria-hidden="true" />
+              <span className="pub-line-text">
+                <b>automatic publishing isn’t running yet.</b> the rule is saved, but this repository has its own {done.ownHook.hook ?? 'pre-push'} hook. nothing is published automatically until you add peasant’s lines to it.
+                {done.ownHook.settingsHref ? <> <a className="pub-link pub-auto-link" href={done.ownHook.settingsHref}>see the lines in settings</a></> : null}
+              </span>
+            </div>
+          )}
           {state === 'waits-approval' && pendingReaders.length ? (
             <p className="pub-line" role="status"><span className="pub-line-text"><NameList names={pendingReaders} /> {pendingReaders.length === 1 ? 'shows' : 'show'} it once {pendingReaders.length === 1 ? 'its owner approves' : 'their owners approve'}.</span></p>
           ) : null}
