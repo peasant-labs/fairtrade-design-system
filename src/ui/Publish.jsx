@@ -752,7 +752,7 @@ export function PublishDialog({
     <Dialog open={open} onClose={onClose} dismissible={dismissible} title={heading} labelId={labelId} size="wide" className="pub-dialog" panelProps={panelProps} footer={<div className="pub-foot">{footer}</div>}>
       {state === 'connect' && (
         <div className="pub-gate">
-          <p className="pub-line">connect this computer once to village, the site where you publish.</p>
+          <p className="pub-line">connect this computer once to village, the site where you share sessions with others.</p>
           <SignInProviders onSignIn={() => onConnect?.()} />
         </div>
       )}

@@ -51,7 +51,7 @@ popup:
     heading: publish “Fix flaky ingest test”
     primary: null
     rescan: null
-    lines: ["connect this computer once to village, the site where you publish.", continue with GitHub]
+    lines: ["connect this computer once to village, the site where you share sessions with others.", continue with GitHub]
     removeButtons: []
     steps:
       - {press: continue with GitHub, calls: [[onConnect]]}
