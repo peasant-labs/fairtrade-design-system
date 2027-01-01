@@ -8,7 +8,7 @@ import { loadFixturePair, withMountedSource, createReport, assertFields, click }
 
 const FIXTURE = 'scripts/testdata/publish-review.yaml'
 const MANIFEST = 'scripts/testdata/publish-review.manifest.yaml'
-const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { popup: 'requiredPopupNames' })
+const { fixture } = loadFixturePair(FIXTURE, MANIFEST, { popup: 'requiredPopupNames', folds: 'requiredFoldNames' })
 const report = createReport('publish review')
 for (const row of fixture.popup) assertFields(row, ['name', 'state', 'review', 'lines', 'absent', 'buttons', 'primary', 'presses'], `publish review row ${row.name}`, ['mode', 'agent', 'scan', 'collectives', 'harvest', 'missing', 'icon'])
 const text = (node) => node?.textContent.replace(/\s+/g, ' ').trim()
@@ -48,6 +48,33 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       }
       await mounted.unmount()
     }
+  }
+  // the list of who can read it: a ticked collective is never behind the button
+  for (const row of fixture.folds) {
+    assertFields(row, ['name', 'collectives', 'ticked', 'steps'], `publish review fold ${row.name}`)
+    function Popup() {
+      const [collectives, setCollectives] = React.useState(row.collectives.map((item) => ({ ...item, checked: row.ticked.includes(item.id) })))
+      return React.createElement(PublishDialog, { open: true, title: fixture.title, state: 'ready', collectives, onToggleCollective: (id, checked) => setCollectives((items) => items.map((item) => (item.id === id ? { ...item, checked } : item))), onClose() {}, onPublish() {} })
+    }
+    const mounted = await mount(React.createElement(Popup))
+    const list = () => mounted.document.querySelector('.pub-choices')
+    const more = () => text(mounted.document.querySelector('.pub-more-choices .nml-more')) ?? null
+    for (const step of row.steps) {
+      assertFields(step, [], `publish review fold ${row.name} step`, ['press', 'tick', 'names', 'button'])
+      const at = step.press ?? step.tick ?? 'it opens'
+      if (step.press) {
+        report.check(more() === step.press, `${row.name}: the button must be ${JSON.stringify(step.press)}, received ${JSON.stringify(more())}`)
+        await mounted.act(() => click(window, mounted.document.querySelector('.pub-more-choices .nml-more')))
+      }
+      if (step.tick) await mounted.act(() => click(window, [...list().querySelectorAll('input')].find((node) => node.getAttribute('aria-label') === step.tick)))
+      const names = [...list().querySelectorAll('.pub-access-name')].map(text)
+      if (step.names) report.check(JSON.stringify(names) === JSON.stringify(step.names), `${row.name}: after ${at}, the list must show ${step.names.join(', ')}, received ${names.join(', ')}`)
+      if ('button' in step) report.check(more() === step.button, `${row.name}: after ${at}, the button must be ${JSON.stringify(step.button)}, received ${JSON.stringify(more())}`)
+      const ticked = [...list().querySelectorAll('input')].filter((node) => node.checked).length
+      const label = text(mounted.document.querySelector('.dlg-foot .btn-primary'))
+      report.check(label === (ticked ? `publish to ${ticked} ${ticked === 1 ? 'collective' : 'collectives'}` : 'publish'), `${row.name}: after ${at}, every ticked collective must be in the list, received ${ticked} and "${label}"`)
+    }
+    await mounted.unmount()
   }
 })
 report.finish('every state of the popup with a review, and what its buttons call')

@@ -28,7 +28,7 @@ import Menu from './Menu.jsx'
 import Switch from './Switch.jsx'
 import { SignInProviders } from './SignIn.jsx'
 import CopyIconButton from './CopyIconButton.jsx'
-import { MoreNames, NameList, useNameFold } from './NameList.jsx'
+import { MoreNames, NameList, foldNames } from './NameList.jsx'
 import { MATCH_UNIT, RedactionReview } from './Redaction.jsx'
 import { hasKnownRedactionCategories } from './redaction-categories.js'
 import { PublishFacts, PublishSteps, PublishTrack, measured } from './PublishProgress.jsx'
@@ -310,21 +310,29 @@ export function CollectivePicker({ suggestions, onAdd, query: queryProp, onQuery
 /** Above this many collectives the list gets its own filter field. */
 const FILTER_ABOVE = 8
 
-/* the collectives as checkboxes. the whole row toggles. a long list starts with two of them and a button
-   for the rest: the checked and changing ones come first, and the popup's button counts them all. once the
-   list is open, a checked or changing row stays in it whatever the filter says. */
+/* the collectives as checkboxes. the whole row toggles. this list says who can read the transcript, so a
+   checked or changing row is always in it: a long list folds only the unchecked ones behind a button that
+   counts them, and the filter never takes a checked one away. */
 function CollectiveChoices({ choices, onToggle, disabled }) {
   const baseId = useId()
   const [query, setQuery] = useState('')
   const wanted = query.trim().toLowerCase()
-  const { shown: first, folds, open, toggle } = useNameFold(choices.length)
-  // the order the list opened with, so a row does not move away when it is ticked
-  const [leading] = useState(() => new Set(choices.filter((choice) => choice.checked || choice.pending).map((choice) => choice.id)))
-  const ordered = folds ? [...choices.filter((choice) => leading.has(choice.id)), ...choices.filter((choice) => !leading.has(choice.id))] : choices
+  const [open, setOpen] = useState(false)
+  const reads = (choice) => choice.checked || !!choice.pending
+  const readers = () => new Set(choices.filter(reads).map((choice) => choice.id))
+  // those come first, in the order the list last folded with, so a row does not move when it is ticked
+  const [leading, setLeading] = useState(readers)
+  const ordered = [...choices.filter((choice) => leading.has(choice.id)), ...choices.filter((choice) => !leading.has(choice.id))]
+  const kept = foldNames(ordered, (choice) => reads(choice) || (!open && leading.has(choice.id)))
+  const rest = choices.length - kept.length
+  const toggle = () => {
+    if (open) setLeading(readers())
+    setOpen(!open)
+  }
   const filters = choices.length > FILTER_ABOVE && open
   const filtered = filters && wanted !== ''
   const found = (choice) => choice.name.toLowerCase().includes(wanted) || (choice.note ?? '').toLowerCase().includes(wanted)
-  const shown = filtered ? ordered.filter((choice) => choice.checked || choice.pending || found(choice)) : ordered.slice(0, first)
+  const shown = filtered ? ordered.filter((choice) => choice.checked || choice.pending || found(choice)) : open ? ordered : kept
   return (
     <>
       {filters && (
@@ -351,7 +359,7 @@ function CollectiveChoices({ choices, onToggle, disabled }) {
           )
         })}
       </ul>
-      {folds && <p className="pub-more-choices"><MoreNames open={open} rest={choices.length - first} onClick={toggle} /></p>}
+      {rest > 0 && <p className="pub-more-choices"><MoreNames open={open} rest={rest} onClick={toggle} /></p>}
       {filtered && !choices.some(found) ? <p className="pub-picker-empty" role="status">no collective matches that name.</p> : null}
     </>
   )
