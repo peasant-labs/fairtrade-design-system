@@ -89,7 +89,7 @@ function ChoicePopup({ choices = CHOICES, state = 'ready', auto: autoStart = fal
   )
 }
 const STEPS = [
-  { id: 'check', label: 'privacy check, 14 matches hidden', state: 'done' },
+  { id: 'check', label: 'privacy check, 14 matches redacted', state: 'done' },
   { id: 'upload', label: 'uploading in parts', state: 'active', aside: 'part 3 of 5', progress: { done: 36, total: 72, segments: 5 }, facts: { start: '36 of 72 MiB' } },
   { id: 'share', label: 'share with Acme Platform and Acme Company', state: 'waiting' },
 ]
@@ -108,6 +108,7 @@ export const PopupManyChoices = {
   render: () => <ChoicePopup choices={[...CHOICES, ...['Eval Crowd', 'Data Tools', 'Graph Club', 'Type Nerds', 'Ledger Friends', 'Docs Circle'].map((name, i) => ({ id: `more-${i}`, name, checked: false, members: 4 + i }))]} />,
   play: async ({ canvasElement }) => {
     const popup = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await waitFor(() => { const more = canvasElement.ownerDocument.querySelector('.nml-more'); expect(more).not.toBeNull(); return more }))
     await userEvent.type(await popup.findByRole('searchbox'), 'ledger')
     await waitFor(() => expect(popup.getAllByRole('checkbox')).toHaveLength(CHOICES.filter((item) => item.checked).length + 1))
   },
@@ -262,13 +263,13 @@ export const PopupReady = {
     await expect(canvas.queryByRole('button', { name: 'keep' })).toBeNull()
     await userEvent.click(canvas.getByRole('button', { name: 'remove Acme Company' }))
     await waitFor(() => expect(canvas.getByRole('button', { name: 'publish to 1 collective' })).toBeEnabled())
-    // with no noticeHref from the host, the popup links no privacy notice
+    // with no noticeHref from the host, the popup links no privacy policy
     await expect(canvas.queryByRole('link', { name: PublishDialogCopy.PrivacyNotice })).toBeNull()
   },
 }
 const PRIVACY_NOTICE = 'https://village.example/privacy'
 export const PopupReadyPrivacyNotice = {
-  name: 'popup, ready, with the privacy notice',
+  name: 'popup, ready, with the privacy policy',
   render: () => <Popup state="ready" noticeHref={PRIVACY_NOTICE} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body)
@@ -277,7 +278,7 @@ export const PopupReadyPrivacyNotice = {
   },
 }
 export const PopupUpdatePrivacyNotice = {
-  name: 'popup, update, with the privacy notice',
+  name: 'popup, update, with the privacy policy',
   render: () => <Popup state="ready" mode="update" noticeHref={PRIVACY_NOTICE} changes={{ summary: '6 new turns since you published, 1 new match, redacted' }} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body)
@@ -286,7 +287,7 @@ export const PopupUpdatePrivacyNotice = {
   },
 }
 export const PopupPublishingPrivacyNotice = {
-  name: 'popup, publishing, with the privacy notice set',
+  name: 'popup, publishing, with the privacy policy set',
   render: () => <Popup state="publishing" noticeHref={PRIVACY_NOTICE} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body)

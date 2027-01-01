@@ -590,7 +590,14 @@ render the same system.
   `--amber-bright` and the border `--amber-dim`.
 - **Ghost:** transparent `--ink-3` text; hover raises to `--ink` on `--surface-hover`.
 - **Danger:** transparent `--clay` text with a `--rule-strong` border that turns clay on hover.
-  Reserved for deleting things.
+  Reserved for deleting things, and for confirming a step that exposes something (`leave it in` for a
+  key).
+- **Privacy decisions:** in a privacy review the two answers have a colour each, everywhere they
+  appear. `redact` and `include none` are clay, although they delete nothing; `leave in` and `include`
+  are olive. At rest both are outlined in their colour; the chosen one fills with it, takes `--canvas`
+  for its label and leads with a check, so the word and the check say which answer holds and colour
+  only repeats it. Pressing the chosen one again clears it. Neither is ever the view's primary: amber
+  stays on the action that moves the person forward.
 - **Disabled:** built from tokens, never a faded copy of the variant. The `disabled` attribute on a
   button and `aria-disabled="true"` on an anchor or a busy button take one state: no amber, clay
   or hover, and an `--ink-disabled` label and glyphs. WCAG exempts inactive controls from its

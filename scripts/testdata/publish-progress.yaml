@@ -4,7 +4,7 @@
 #
 # popup rows: props go to PublishDialog as given, `also` on top of them; `calls` names the callbacks the host passes and
 # records. steps press a control by its accessible name or text (or a key, or `scrim: true`), then
-# read the exact callbacks as [name, ...arguments]. `type` fills the filter first.
+# read the exact callbacks as [name, ...arguments]. `type` opens the long list and fills the filter first.
 session: Read the whole ledger archive.
 scan: {matches: [{id: m1, category: secrets, confidence: 0.99, before: AKIAIOSFODNN7EXAMPLE, after: <AWS_ACCESS_KEY>}], matchCount: 14}
 
@@ -139,7 +139,7 @@ popup:
         - {id: platform, name: Acme Platform, checked: true}
         - {id: company, name: Acme Company, checked: true}
       steps:
-        - {id: check, label: 'privacy check, 14 matches hidden', state: done}
+        - {id: check, label: 'privacy check, 14 matches redacted', state: done}
         - {id: upload, label: uploading in parts, state: active, aside: part 3 of 5, progress: {done: 36, total: 72, segments: 5}, facts: {start: 36 of 72 MiB, end: about 1 min left}}
         - {id: share, label: share with Acme Platform and Acme Company, state: waiting}
     calls: [onClose, onCancelPublish, onPublish]

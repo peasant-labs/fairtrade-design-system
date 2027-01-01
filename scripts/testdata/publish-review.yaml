@@ -1,0 +1,326 @@
+# The publish popup with a privacy review: what each state says, which buttons it has, and what they
+# call. The stories (src/ui/PublishReview.stories.jsx) draw the same rows.
+title: Fix the frost dates in the planting calendar
+notice: https://village.example/privacy
+agent: {brand: claude}
+collectives:
+  - {id: tools, name: Allotment Tools, members: 14, note: linked to mossgate/seed-planner, checked: true}
+  - {id: garden, name: Mossgate Garden, members: 6, note: created by you, checked: true}
+popup:
+  - name: needs review
+    state: ready
+    review:
+      redacted: &redacted {count: 312, one: detail, many: details}
+      remaining: [{count: 78, one: image, many: images}, {count: 2, one: email, many: emails}, {count: 1, one: link, many: links}]
+      started: true
+    lines: [312 details redacted, '78 images, 2 emails and 1 link to review (not redacted)', 'not checked: unstructured private info, like names or faces', who can read it, nothing leaves your machine until you publish., privacy policy]
+    absent: [before you publish, too large, automatic publishing]
+    buttons: {publish without reviewing: enabled, continue review: enabled, cancel: enabled}
+    primary: continue review
+    presses:
+      - {press: publish without reviewing, calls: [[onPublish]]}
+      - {press: continue review, calls: [[onReview]]}
+      - {press: show what is redacted, calls: [[onShowRedacted]]}
+      - {press: use your agent, calls: [[onAgent]]}
+      - {press: re-scan, calls: [[onRescan]]}
+      - {press: cancel, calls: [[onClose]]}
+  - name: images of the person's own stay out until they choose
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: [{count: 81, one: image, many: images}]
+      ownImages: 3
+    lines: ['81 images to review (not redacted, but the 3 images you attached stay out)']
+    absent: ['(not redacted)']
+    buttons: {publish without reviewing: enabled, start review: enabled}
+    primary: start review
+    presses: []
+  - name: part of it reviewed
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: [{count: 1, one: link, many: links}]
+      started: true
+    lines: [1 link to review (not redacted)]
+    absent: [more to review]
+    buttons: {publish without reviewing: enabled, continue review: enabled}
+    primary: continue review
+    presses: []
+  - name: blocked by a possible password
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: [{count: 2, one: possible password, many: possible passwords}, {count: 78, one: image, many: images}, {count: 2, one: email, many: emails}, {count: 1, one: link, many: links}]
+      blocked: {count: 2, one: possible password, many: possible passwords}
+    lines: [review 2 possible passwords before you publish., '2 possible passwords, 78 images and 3 more to review (not redacted)']
+    absent: [without reviewing]
+    buttons: {publish to 2 collectives: disabled, start review: enabled}
+    primary: start review
+    presses:
+      - {press: publish to 2 collectives, calls: []}
+      - {press: start review, calls: [[onReview]]}
+  - name: everything reviewed
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: []
+      started: true
+      reviewed: {redacted: 3, leftIn: 2, images: {included: 71}}
+    lines: ['reviewed: 3 redacted, 2 left in, 71 images included']
+    absent: [to review, without reviewing, before you publish]
+    buttons: {publish to 2 collectives: enabled, cancel: enabled}
+    primary: publish to 2 collectives
+    presses:
+      - {press: change what you reviewed, calls: [[onChange]]}
+      - {press: publish to 2 collectives, calls: [[onPublish]]}
+  - name: a key left in
+    state: ready
+    review:
+      redacted: {count: 309, one: detail, many: details}
+      leftIn: {count: 3, keys: 1}
+      remaining: []
+      started: true
+      reviewed: {redacted: 5, images: {included: 0}}
+    lines: ['309 details redacted, 3 left in (includes a key)', 'reviewed: 5 redacted, no images included']
+    absent: [0 left in]
+    buttons: {publish to 2 collectives: enabled}
+    primary: publish to 2 collectives
+    presses: []
+  - name: too large
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: [{count: 78, one: image, many: images}]
+      started: true
+      tooLarge: {size: 212 MB, limit: 128 MB, images: 78}
+    lines: ['this transcript is too large to publish (212 MB), and the limit is 128 MB. most of it is the 78 images. redact some and try again, or publish a shorter part of the session.']
+    absent: [without reviewing]
+    buttons: {publish to 2 collectives: disabled, review 78 images: enabled}
+    primary: review 78 images
+    presses:
+      - {press: publish to 2 collectives, calls: []}
+      - {press: review 78 images, calls: [[onReviewImages]]}
+  - name: new messages since the last harvest
+    state: ready
+    harvest: true
+    review:
+      redacted: *redacted
+      remaining: [{count: 78, one: image, many: images}]
+      newMessages: 6
+    lines: [6 new messages came in since you last harvested. they won’t be published unless you harvest again.]
+    absent: [before you publish]
+    buttons: {publish without reviewing: enabled, start review: enabled}
+    primary: start review
+    presses:
+      - {press: harvest again, calls: [[onHarvest]]}
+      - {press: re-scan, calls: [[onRescan]]}
+  - name: new messages the app cannot harvest
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: []
+      newMessages: 1
+    lines: [1 new message came in since you last harvested. it won’t be published unless you harvest again.]
+    absent: [1 new messages]
+    buttons: {publish to 2 collectives: enabled}
+    missing: [harvest again]
+    primary: publish to 2 collectives
+    presses: []
+  - name: two keys left in
+    state: ready
+    review:
+      redacted: {count: 308, one: detail, many: details}
+      leftIn: {count: 4, keys: 2}
+      remaining: []
+      reviewed: {redacted: 5}
+    lines: ['308 details redacted, 4 left in (includes 2 keys)']
+    absent: [a key]
+    buttons: {publish to 2 collectives: enabled}
+    primary: publish to 2 collectives
+    presses: []
+  - name: waiting for the agent
+    state: ready
+    agent: {waiting: true}
+    review:
+      redacted: *redacted
+      remaining: [{count: 3, one: suggestion from your agent, many: suggestions from your agent}]
+    lines: [3 suggestions from your agent to review (not redacted), waiting for your agent]
+    absent: [use your agent]
+    buttons: {publish without reviewing: enabled, start review: enabled}
+    primary: start review
+    presses:
+      - {press: waiting for your agent, calls: [[onAgent]]}
+  - name: nothing to review
+    state: ready
+    review:
+      redacted: {count: 1, one: detail, many: details}
+      remaining: []
+    lines: [1 detail redacted, nothing to review]
+    absent: ['reviewed:', 1 details]
+    buttons: {publish to 2 collectives: enabled}
+    primary: publish to 2 collectives
+    presses: []
+  - name: ten collectives
+    state: ready
+    review: {redacted: *redacted, remaining: []}
+    collectives: &ten
+      - {id: tools, name: Allotment Tools, members: 14, checked: false}
+      - {id: bees, name: Bees and Blossom, members: 9, checked: true}
+      - {id: compost, name: Compost Circle, members: 21, checked: false}
+      - {id: herbs, name: Herb Spiral, members: 5, checked: false}
+      - {id: orchard, name: Hill Orchard, members: 32, checked: false}
+      - {id: garden, name: Mossgate Garden, members: 6, note: created by you, checked: true}
+      - {id: ponds, name: Pond Keepers, members: 11, checked: false}
+      - {id: roots, name: Root Cellar, members: 8, checked: true}
+      - {id: seeds, name: Seed Swap, members: 47, checked: true}
+      - {id: terrace, name: Terrace Growers, members: 3, checked: false}
+    lines: [Bees and Blossom, Mossgate Garden, Root Cellar, Seed Swap, and 6 more]
+    absent: [Allotment Tools, Terrace Growers, show fewer]
+    buttons: {publish to 4 collectives: enabled}
+    primary: publish to 4 collectives
+    presses:
+      - {press: and 6 more, calls: [], say: [Allotment Tools, Seed Swap, Terrace Growers, show fewer]}
+  - name: no collective chosen
+    state: ready
+    collectives: []
+    review:
+      redacted: *redacted
+      remaining: []
+    lines: [only you can read it until you add a collective.]
+    absent: [collectives]
+    buttons: {publish: enabled}
+    primary: publish
+    presses: []
+  - name: an update needs review
+    state: ready
+    mode: update
+    review:
+      redacted: *redacted
+      remaining: [{count: 2, one: email, many: emails}]
+      blocked: {count: 0, one: possible password, many: possible passwords}
+    lines: [nothing leaves your machine until you update.]
+    absent: [until you publish]
+    buttons: {update without reviewing: enabled, start review: enabled}
+    primary: start review
+    presses: []
+  - name: the check runs again
+    state: checking
+    review: {redacted: *redacted, remaining: []}
+    lines: [checking for sensitive content]
+    absent: [312 details redacted, nothing to review]
+    buttons: {publish to 2 collectives: disabled}
+    primary: publish to 2 collectives
+    presses: []
+  - name: the check failed
+    state: scan-failed
+    review: {redacted: *redacted, remaining: []}
+    scan: {failure: the check could not read this session.}
+    lines: [the check could not read this session.]
+    absent: [312 details redacted]
+    buttons: {publish to 2 collectives: disabled}
+    primary: publish to 2 collectives
+    presses: []
+  - name: a review the popup cannot read
+    state: ready
+    review: {redacted: {count: 312}, remaining: []}
+    scan: {matches: []}
+    lines: [not scanned yet, so publish is off. re-scan to check it.]
+    absent: [312, nothing to redact]
+    buttons: {publish to 2 collectives: disabled}
+    primary: publish to 2 collectives
+    presses:
+      - {press: publish to 2 collectives, calls: []}
+  - name: instructions and memory left out
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: [{count: 1, one: link, many: links}]
+      started: true
+      files: [{label: instructions, example: CLAUDE.md, names: [CLAUDE.md], included: false}, {label: memory, count: 2, included: false}]
+    lines: ['instructions (e.g. CLAUDE.md) and memory left out']
+    icon: lucide-brain
+    absent: [your settings, includes]
+    buttons: {publish without reviewing: enabled, continue review: enabled}
+    primary: continue review
+    presses:
+      - {press: change whether instructions (e.g. CLAUDE.md) and memory go along, calls: [[onReviewFiles]]}
+  - name: instructions included
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: []
+      reviewed: {redacted: 5, images: {included: 71}}
+      files: [{label: instructions, example: CLAUDE.md, names: [/garden/mossgate/CLAUDE.md], included: true}, {label: memory, count: 1, included: false}]
+    lines: ['includes instructions (CLAUDE.md), memory left out']
+    absent: [/garden, your settings]
+    buttons: {publish to 2 collectives: enabled}
+    primary: publish to 2 collectives
+    presses: []
+  - name: both included, a long list
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: []
+      files: [{label: instructions, example: CLAUDE.md, names: [CLAUDE.md, AGENTS.md, planting-rules.md, style.md], count: 12, included: true}, {label: memory, count: 2, included: true}]
+    lines: ['includes instructions (CLAUDE.md, AGENTS.md, planting-rules.md and 9 more) and memory (2 files)']
+    absent: [style.md, left out]
+    buttons: {publish to 2 collectives: enabled}
+    primary: publish to 2 collectives
+    presses: []
+  - name: left out by the settings
+    state: ready
+    review:
+      redacted: *redacted
+      remaining: []
+      files: [{label: instructions, example: CLAUDE.md, names: [CLAUDE.md], included: false, bySettings: true}, {label: memory, count: 2, included: false, bySettings: true}]
+    lines: ['instructions (e.g. CLAUDE.md) and memory left out by your settings']
+    absent: [includes]
+    buttons: {publish to 2 collectives: enabled}
+    primary: publish to 2 collectives
+    presses: []
+  - name: files the popup cannot read
+    state: ready
+    review: {redacted: *redacted, remaining: [], files: [{label: instructions}]}
+    scan: {matches: []}
+    lines: [not scanned yet, so publish is off. re-scan to check it.]
+    absent: [instructions]
+    buttons: {publish to 2 collectives: disabled}
+    primary: publish to 2 collectives
+    presses: []
+  - name: publishing
+    state: publishing
+    review: {redacted: *redacted, remaining: []}
+    lines: [312 details redacted, publishing to 2 collectives]
+    absent: [start review]
+    buttons: {publish to 2 collectives: enabled}
+    primary: publish to 2 collectives
+    presses:
+      - {press: publish to 2 collectives, calls: []}
+# which collectives are in sight, and what the button says, as rows are ticked and the list folds
+folds:
+  - name: a ticked one stays when the list folds again
+    collectives: *ten
+    ticked: [bees, garden, roots, seeds]
+    steps:
+      - {names: [Bees and Blossom, Mossgate Garden, Root Cellar, Seed Swap], button: and 6 more}
+      - {press: and 6 more, names: [Bees and Blossom, Mossgate Garden, Root Cellar, Seed Swap, Allotment Tools, Compost Circle, Herb Spiral, Hill Orchard, Pond Keepers, Terrace Growers], button: show fewer}
+      - {tick: Hill Orchard}
+      - {press: show fewer, names: [Bees and Blossom, Hill Orchard, Mossgate Garden, Root Cellar, Seed Swap], button: and 5 more}
+      - {tick: Mossgate Garden, names: [Bees and Blossom, Hill Orchard, Mossgate Garden, Root Cellar, Seed Swap], button: and 5 more}
+      - {press: and 5 more}
+      - {press: show fewer, names: [Bees and Blossom, Hill Orchard, Root Cellar, Seed Swap], button: and 6 more}
+  - name: one ticked is shown with one more
+    collectives: *ten
+    ticked: [terrace]
+    steps:
+      - {names: [Terrace Growers, Allotment Tools], button: and 8 more}
+  - name: none ticked shows the first two
+    collectives: *ten
+    ticked: []
+    steps:
+      - {names: [Allotment Tools, Bees and Blossom], button: and 8 more}
+  - name: all ticked leaves nothing to fold
+    collectives: *ten
+    ticked: [tools, bees, compost, herbs, orchard, garden, ponds, roots, seeds, terrace]
+    steps:
+      - {names: [Allotment Tools, Bees and Blossom, Compost Circle, Herb Spiral, Hill Orchard, Mossgate Garden, Pond Keepers, Root Cellar, Seed Swap, Terrace Growers], button: null}

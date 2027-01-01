@@ -110,6 +110,7 @@
 /* the collectives as checkboxes: the whole row is the label, its name in the collective's own case */
 .pub-choices { margin: 0; padding: 0; list-style: none; border-top: var(--bd); }
 .pub-choices > li { border-bottom: var(--bd); }
+.pub-more-choices { margin: 0; max-inline-size: none; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); }
 .check.pub-choice { display: flex; align-items: center; gap: var(--sp-3); box-sizing: border-box; inline-size: 100%; min-block-size: var(--target-comfortable); padding-block: var(--sp-2); text-transform: none; }
 .check.pub-choice:has(.check-box:disabled) .pub-access-name { color: var(--ink-disabled); }
 @media (hover: hover) {
@@ -263,7 +264,7 @@
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
 }
-/* the privacy notice link in the foot note reads at the note's size */
+/* the privacy policy link in the foot note reads at the note's size */
 .pub-foot-note .pub-link { font-size: inherit; }
 .pub-pr { display: flex; flex-direction: column; gap: var(--sp-2); }
 .pub-pr-number { font-weight: 600; }
@@ -284,6 +285,30 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ── the popup with a privacy review ────────────────────────────────────── */
+/* the three lines read as one short list under the section's rule: icon, words, one action */
+.pub-review-section { gap: 0; }
+.pub-review-section .pub-section-head { min-block-size: var(--control-h-sm); padding-block-end: var(--sp-1); border-bottom: var(--bd); }
+.pub-rows { margin: 0; padding: 0; list-style: none; }
+.pub-row {
+  display: grid;
+  grid-template-columns: var(--ic-md) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  min-block-size: var(--target-comfortable);
+  padding-block: var(--sp-2);
+  border-bottom: var(--bd);
+}
+.pub-row > .lucide { width: var(--ic-md); height: var(--ic-md); color: var(--ink-3); }
+.pub-row-ok > .lucide { color: var(--olive); }
+.pub-row-text { letter-spacing: var(--tracking-prose); word-spacing: var(--word-spacing-prose); font-variant-numeric: tabular-nums; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink); overflow-wrap: anywhere; }
+.pub-row-key { white-space: nowrap; }
+.pub-row-key > .lucide { width: var(--ic-md); height: var(--ic-md); vertical-align: -.15em; color: var(--clay); }
+.pub-row-action { margin-inline-end: calc(-1 * var(--sp-3)); white-space: nowrap; }
+/* what holds publishing back: clay on its edge, its icon and its own soft ground */
+.pub-review-hold { border-color: var(--clay); background: var(--danger-soft); }
+.pub-review-note { flex-basis: 100%; }
 
 /* ── the step list of a publish ─────────────────────────────────────────── */
 .pub-steps { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
@@ -378,4 +403,13 @@
   .pub-picker-row .pub-access-members { grid-column: 1; grid-row: 2; }
   .pub-picker-row .pub-picker-add { grid-column: 2; grid-row: 1 / span 2; }
   .pub-foot-note { flex-basis: 100%; }
+  /* the notice's action goes under its words */
+  .pub-review-new { display: grid; grid-template-columns: var(--ic-md) minmax(0, 1fr); }
+  .pub-review-new > .btn { grid-column: 2; justify-self: start; }
+  /* the longest line keeps its words whole and drops its action under them */
+  .pub-row-stack { grid-template-columns: var(--ic-md) minmax(0, 1fr); }
+  .pub-row-stack > .pub-row-action { grid-column: 2; justify-self: start; margin-inline-start: calc(-1 * var(--sp-3)); }
+  /* the buttons stack at full width; the close button above is the way out */
+  .pub-foot:has(> .pub-review-note) > .btn { flex: 1 1 100%; }
+  .pub-review-cancel { display: none; }
 }

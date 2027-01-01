@@ -29,7 +29,7 @@ const DONE = { url: 'https://village.peasantlabs.org/transcripts/3f9c0a17', pull
 
 /* one moment of a publish, as the real host would report it: the check is over, the upload is halfway */
 const stepsFor = (names, mode) => [
-  { id: 'check', label: 'privacy check, 9 matches hidden', state: 'done' },
+  { id: 'check', label: 'privacy check, 9 matches redacted', state: 'done' },
   { id: 'upload', label: mode === 'update' ? 'uploading the new turns' : 'uploading', state: 'active', progress: { done: 1, total: 2 }, facts: { start: '1 of 2 MiB' } },
   ...(names.length ? [{ id: 'share', label: `share with ${names.join(' and ')}`, state: 'waiting' }] : []),
 ]

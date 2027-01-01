@@ -27,9 +27,11 @@ import Menu from './Menu.jsx'
 import Switch from './Switch.jsx'
 import { SignInProviders } from './SignIn.jsx'
 import CopyIconButton from './CopyIconButton.jsx'
+import { MoreNames, NameList, foldNames } from './NameList.jsx'
 import { MATCH_UNIT, RedactionReview } from './Redaction.jsx'
 import { hasKnownRedactionCategories } from './redaction-categories.js'
 import { PublishFacts, PublishSteps, PublishTrack, measured } from './PublishProgress.jsx'
+import { ReviewActions, ReviewNotices, ReviewSection, isPublishReview, reviewHolds } from './PublishReview.jsx'
 import './Publish.css'
 
 /* Publish (.pub-*) — the parts of the one outward action. Publishing works like sharing a
@@ -298,30 +300,45 @@ export function CollectivePicker({ suggestions, onAdd, query: queryProp, onQuery
 /** Above this many collectives the list gets its own filter field. */
 const FILTER_ABOVE = 8
 
-/* the collectives as checkboxes. the whole row toggles. a checked or changing row stays in the list
-   whatever the filter says, so nobody publishes to a collective they cannot see. */
+/* the collectives as checkboxes. the whole row toggles. this list says who can read the transcript, so a
+   checked or changing row is always in it: a long list folds only the unchecked ones behind a button that
+   counts them, and the filter never takes a checked one away. */
 function CollectiveChoices({ choices, onToggle, disabled }) {
   const baseId = useId()
   const [query, setQuery] = useState('')
   const wanted = query.trim().toLowerCase()
-  const filtered = choices.length > FILTER_ABOVE && wanted !== ''
+  const [open, setOpen] = useState(false)
+  const reads = (choice) => choice.checked || !!choice.pending
+  const readers = () => new Set(choices.filter(reads).map((choice) => choice.id))
+  // those come first, in the order the list last folded with, so a row does not move when it is ticked
+  const [leading, setLeading] = useState(readers)
+  const ordered = [...choices.filter((choice) => leading.has(choice.id)), ...choices.filter((choice) => !leading.has(choice.id))]
+  const kept = foldNames(ordered, (choice) => reads(choice) || (!open && leading.has(choice.id)))
+  const rest = choices.length - kept.length
+  const toggle = () => {
+    if (open) setLeading(readers())
+    setOpen(!open)
+  }
+  const filters = choices.length > FILTER_ABOVE && open
+  const filtered = filters && wanted !== ''
   const found = (choice) => choice.name.toLowerCase().includes(wanted) || (choice.note ?? '').toLowerCase().includes(wanted)
-  const shown = filtered ? choices.filter((choice) => choice.checked || choice.pending || found(choice)) : choices
+  const shown = filtered ? ordered.filter((choice) => choice.checked || choice.pending || found(choice)) : open ? ordered : kept
   return (
     <>
-      {choices.length > FILTER_ABOVE && (
+      {filters && (
         <div className="input-ico">
           <Search className="lucide" aria-hidden="true" />
           <input className="input is-input" type="search" autoComplete="off" aria-label="filter collectives" placeholder="filter collectives" value={query} onChange={(event) => setQuery(event.target.value)} />
         </div>
       )}
-      <ul className="pub-choices" aria-label="who can read it">
+      <ul className="pub-choices" aria-label="collectives that can read it">
         {shown.map((choice, index) => {
           const note = choice.pending === 'removal' ? 'loses access when you update' : choice.note
           const noteId = `${baseId}-note-${index}`
           return (
             <li key={choice.id}>
               <Checkbox labelClassName="pub-choice" checked={choice.checked} disabled={disabled} aria-label={choice.name} aria-describedby={note ? noteId : undefined} onChange={(checked) => onToggle?.(choice.id, checked)}>
+                <Users className="pub-access-icon" aria-hidden="true" />
                 <span className="pub-access-main">
                   <span className="pub-access-name">{choice.name}</span>
                   {note && <span className="pub-access-note" id={noteId}>{note}</span>}
@@ -332,6 +349,7 @@ function CollectiveChoices({ choices, onToggle, disabled }) {
           )
         })}
       </ul>
+      {rest > 0 && <p className="pub-more-choices"><MoreNames open={open} rest={rest} onClick={toggle} /></p>}
       {filtered && !choices.some(found) ? <p className="pub-picker-empty" role="status">no collective matches that name.</p> : null}
     </>
   )
@@ -348,14 +366,9 @@ export const PUBLISH_DIALOG_STATES = Object.freeze(['connect', 'waiting-github',
 
 /** Copy the popup renders that a host or a test queries by name. */
 export const PublishDialogCopy = Object.freeze({
-  /** the link text of the privacy notice in the ready state's foot note */
-  PrivacyNotice: 'privacy notice',
+  /** the link text of the privacy policy in the ready state's foot note */
+  PrivacyNotice: 'privacy policy',
 })
-
-function joinNames(names) {
-  if (names.length <= 1) return names[0] ?? ''
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-}
 
 // Missing review data permits prerequisite reads, never an actual publication retry.
 function reviewRefused(scan) {
@@ -468,7 +481,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
             {kept ? <AlertTriangle aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}
             <span className="pub-line-text">
               <span className="tnum">{matchCount}</span> {matchCount === 1 ? unit.one : unit.many}
-              {kept ? <>, <span className="tnum">{kept}</span> kept un-redacted, will be sent</> : matchCount ? ' hidden' : ', nothing to redact'}
+              {kept ? <>, <span className="tnum">{kept}</span> kept un-redacted, will be sent</> : matchCount ? ' redacted' : ', nothing to redact'}
             </span>
             {matches.length > 0 && (
               <button type="button" className="btn btn-ghost btn-sm pub-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -516,6 +529,10 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {{ matches?: import('./Redaction.jsx').RedactionMatch[], matchCount?: number, unit?: { one: string, many: string }, total?: number, failure?: string, failureHint?: string, failureDetail?: string, failureAction?: { label: string, onSelect: () => void, busy?: boolean }, note?: { line: string, detail?: string } }} [props.scan] - the host's scan result. `note` is a quiet line under a finished scan's count (what the scanned copy leaves out, and why), with its detail behind a "details" disclosure; it is information, not an alert, and publishing stays on. `failure` is one plain line and `failureHint` a second, quieter one (what fixes it); `failureAction` is the primary button in the failure box (the one action that fixes it); `failureDetail`, the actionable detail (what, why, where, the fix), shows as pre-wrapped mono text behind a "details" disclosure in the failure box. `matchCount` is the full occurrence count when `matches` contains only examples. `unit` names what is counted, for one and for many (default match / matches). Until it carries a
  *        `matches` list, the popup says the transcript is not scanned and keeps publish off. A match with `kept: true` leaves un-redacted, and the
  *        popup says so and opens the matches.
+ * @param {import('./PublishReview.jsx').PublishReview} [props.review] - the host's privacy review. When given, the popup
+ *        says what leaves the machine in three lines, says what holds publishing back, and offers the review
+ *        before publishing. It stands in for a finished `scan`; while the check runs or has failed the popup shows that
+ *        as before. The host decides what blocks. A review the popup cannot read keeps publish off.
  * @param {() => void} [props.onRescan]
  * @param {{ stage: string, note?: string, time?: string, progress?: { done: number, total: number, label?: string } }} [props.checking] - while
  *        state is 'checking': the step being done (replaces "checking for sensitive content"), a quiet note on why
@@ -543,7 +560,7 @@ function WhatLeaves({ state, scan, onRescan, checkingStage, readOnlyReview }) {
  * @param {() => void} [props.onPublish]
  * @param {() => void} [props.onConnect] - `continue with github`.
  * @param {string} [props.joinHref] - accepted for older hosts and not drawn: publishing needs no collective.
- * @param {string} [props.noticeHref] - the privacy notice of the instance the host publishes to (its web base plus
+ * @param {string} [props.noticeHref] - the privacy policy of the instance the host publishes to (its web base plus
  *        `/privacy`). When set, the ready state (a first publish or an update) links it beside the publish action,
  *        in words that restate what the notice covers and decide nothing. The popup builds no URL itself.
  * @param {string} [props.stoppedAt] - the step that failed, in words ("setting who can read it").
@@ -572,6 +589,7 @@ export function PublishDialog({
   mode = 'publish',
   state,
   scan,
+  review,
   onRescan,
   checking,
   changes,
@@ -626,7 +644,12 @@ export function PublishDialog({
     : readers.length ? `publish to ${plural(readers.length, 'collective', 'collectives')}` : 'publish'
   const ambiguousRetry = !!onRecover && !!onRetry
   // who can read it never holds publishing back; an unfinished or refused check always does
-  const blocked = state === 'checking' || state === 'scan-failed' || publishing || scan === undefined || reviewRefused(scan) || ambiguousRetry || !!accessFailure
+  const reviewed = isPublishReview(review)
+  // a review stands in for the scan's result, unless the popup cannot read it
+  const unreadable = review !== undefined && !reviewed
+  const held = unreadable || (reviewed ? reviewHolds(review) : scan === undefined)
+  const unchecked = state === 'checking' || state === 'scan-failed'
+  const blocked = unchecked || publishing || held || reviewRefused(scan) || ambiguousRetry || !!accessFailure
   const recoveryBlocked = reviewRefused(scan) || ambiguousRetry
   const latestActions = useRef(null)
   useLayoutEffect(() => {
@@ -683,6 +706,8 @@ export function PublishDialog({
     }
   }, [open, state, labelId])
 
+  // a check that runs, failed or was refused is said the way it always is; the review speaks once there is a result
+  const showsReview = reviewed && !unchecked && !reviewRefused(scan)
   const stopped = state === 'stopped'
   const stoppedByPerson = stopped && cancelled
   const stoppedLine = (
@@ -710,6 +735,16 @@ export function PublishDialog({
           {cancelling ? <><Loader className="pub-spin" aria-hidden="true" /> cancelling</> : 'cancel publish'}
         </button>
         <button type="button" className="btn btn-primary" onClick={onClose}>keep going in the background</button>
+      </>
+    )
+  } else if (showsReview && ready) {
+    footer = (
+      <>
+        <span className="pub-foot-note pub-review-note">
+          nothing leaves your machine until you {verb}.
+          {noticeHref ? <> <a className="pub-link" href={noticeHref} target="_blank" rel="noopener noreferrer">{PublishDialogCopy.PrivacyNotice}</a></> : null}
+        </span>
+        <ReviewActions review={review} verb={verb} publishLabel={primaryLabel ?? derived} blocked={blocked} onPublish={runPublish} onClose={onClose} />
       </>
     )
   } else {
@@ -764,13 +799,16 @@ export function PublishDialog({
 
       {!gate && !finished && !stepping && (
         <>
+          {showsReview && ready && <ReviewNotices review={review} verb={verb} />}
           {updating && changes && (
             <section className="pub-section" aria-labelledby={`${sectionId}-changed`}>
               <p className="pub-section-title" id={`${sectionId}-changed`}>what changed</p>
               <p className="pub-line">{changes.summary}</p>
             </section>
           )}
-          <WhatLeaves state={state} scan={scan} onRescan={onRescan} checkingStage={checking} readOnlyReview />
+          {showsReview
+            ? <ReviewSection review={review} titleId={`${sectionId}-leaves`} onRescan={onRescan} disabled={publishing} />
+            : <WhatLeaves state={state} scan={unreadable ? undefined : scan} onRescan={onRescan} checkingStage={checking} readOnlyReview />}
 
           <section className="pub-section" aria-labelledby={`${sectionId}-readers`}>
             <p className="pub-section-title" id={`${sectionId}-readers`}>who can read it</p>
@@ -841,12 +879,12 @@ export function PublishDialog({
           {doneReaders.length ? (
             <p className="pub-line pub-line-ok">
               <CircleCheck aria-hidden="true" />
-              <span className="pub-line-text"><span className="pub-title-content">{joinNames(doneReaders)}</span> can read it.</span>
+              <span className="pub-line-text"><NameList names={doneReaders} /> can read it.</span>
             </p>
           ) : null}
           {worldReadable || !doneReaders.length ? <BeyondCollectives worldReadable={worldReadable} unknown={unknownReach} /> : null}
           {state === 'waits-approval' && pendingReaders.length ? (
-            <p className="pub-line" role="status">{joinNames(pendingReaders)} {pendingReaders.length === 1 ? 'shows' : 'show'} it once {pendingReaders.length === 1 ? 'its owner approves' : 'their owners approve'}.</p>
+            <p className="pub-line" role="status"><span className="pub-line-text"><NameList names={pendingReaders} /> {pendingReaders.length === 1 ? 'shows' : 'show'} it once {pendingReaders.length === 1 ? 'its owner approves' : 'their owners approve'}.</span></p>
           ) : null}
           <div className="pub-link-row">
             <a className="pub-field mono" href={done.url} title={done.url}>{done.url}</a>

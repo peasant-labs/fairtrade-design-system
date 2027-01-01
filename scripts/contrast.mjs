@@ -137,6 +137,11 @@ const PAIRS = [
   // selected/toggled control label + unread count on the golden amber fill (both themes)
   { fg: 'amber-fill-ink', bg: 'amber-fill', kind: 'text', note: 'primary button, toggle/selected chip + unread count label' },
   { fg: 'amber-fill-ink', bg: 'amber-fill-hover', kind: 'text', note: 'primary button hover label' },
+  // the two answers of a privacy review: outlined on the page and on the open step, filled when chosen
+  { fg: 'clay', bg: 'canvas', kind: 'text', note: 'redact button at rest' },
+  { fg: 'olive', bg: 'canvas', kind: 'text', note: 'leave in button at rest' },
+  { fg: 'canvas', bg: 'clay', kind: 'text', note: 'chosen redact button label' },
+  { fg: 'canvas', bg: 'olive', kind: 'text', note: 'chosen leave in button label' },
   // diff body text: required because add/del tokens are used directly as readable diff rows.
   { fg: 'add-text', bg: 'add-bg', bgBase: 'surface', kind: 'text', note: 'diff added line text' },
   { fg: 'del-text', bg: 'del-bg', bgBase: 'surface', kind: 'text', note: 'diff deleted line text' },
