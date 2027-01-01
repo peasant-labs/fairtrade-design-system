@@ -287,11 +287,11 @@ cases:
   - name: the files the agent loaded are one item
     data: files
     see: {title: 1 of 7 to review, done: 0 of 7 done, has: [files your agent loaded, instructions (e.g. CLAUDE.md) and memory]}
-    counts: {files: [[instructions, false, false], [memory, false, false]], started: false}
+    counts: {files: [[instructions (e.g. CLAUDE.md), false, false], [memory, false, false]], started: false}
     do:
       - {press: 4 instructions (e.g. CLAUDE.md) and memory, see: {title: 4 of 7 to review, open: instructions and memory, pressed: [], focus: step, has: ['your agent loaded files that you may want to keep private. if you don’t choose, they’re left out.', CLAUDE.md, 2 files], absent: [by your settings, 'redact in all future transcripts']}}
-      - {press: leave out instructions, see: {title: 4 of 7 to review, open: instructions and memory, pressed: [leave out], focus: leave out, said: 'instructions left out. 4 of 7 to review, instructions (e.g. CLAUDE.md) and memory'}, counts: {files: [[instructions, false, false], [memory, false, false]], started: true}}
-      - {press: include memory, see: {title: 5 of 7 to review, open: ilse (at) mossgate.example, focus: step, results: {files: 'instructions left out, memory included'}, said: 'memory included. 5 of 7 to review, ilse (at) mossgate.example'}, counts: {files: [[instructions, false, false], [memory, true, false]], started: true}}
+      - {press: leave out instructions, see: {title: 4 of 7 to review, open: instructions and memory, pressed: [leave out], focus: leave out, said: 'instructions left out. 4 of 7 to review, instructions (e.g. CLAUDE.md) and memory'}, counts: {files: [[instructions (e.g. CLAUDE.md), false, false], [memory, false, false]], started: true}}
+      - {press: include memory, see: {title: 5 of 7 to review, open: ilse (at) mossgate.example, focus: step, results: {files: 'instructions left out, memory included'}, said: 'memory included. 5 of 7 to review, ilse (at) mossgate.example'}, counts: {files: [[instructions (e.g. CLAUDE.md), false, false], [memory, true, false]], started: true}}
   - name: undo twice after choosing files
     data: files
     start: {openId: files}
@@ -317,15 +317,15 @@ cases:
   - name: a setting decides about files and can be overruled
     data: files left out by settings
     see: {title: 1 of 7 to review, done: 1 of 7 done, results: {files: left out by your settings}, missing: ['undo, files']}
-    counts: {files: [[instructions, false, true], [memory, false, true]], started: false}
+    counts: {files: [[instructions (e.g. CLAUDE.md), false, true], [memory, false, true]], started: false}
     do:
       - {press: files left out by your settings, see: {open: instructions and memory, pressed: [leave out, leave out], has: [left out by your settings], absent: [if you don’t choose]}}
-      - {press: include memory, see: {open: instructions and memory, pressed: [leave out, include], focus: include}, counts: {files: [[instructions, false, true], [memory, true, false]], started: true}}
-      - {press: include memory, see: {pressed: [leave out, leave out], done: 1 of 7 done}, counts: {files: [[instructions, false, true], [memory, false, true]], started: false}}
+      - {press: include memory, see: {open: instructions and memory, pressed: [leave out, include], focus: include}, counts: {files: [[instructions (e.g. CLAUDE.md), false, true], [memory, true, false]], started: true}}
+      - {press: include memory, see: {pressed: [leave out, leave out], done: 1 of 7 done}, counts: {files: [[instructions (e.g. CLAUDE.md), false, true], [memory, false, true]], started: false}}
   - name: a setting can include the files
     data: files included by settings
     see: {results: {files: included by your settings}}
-    counts: {files: [[instructions, true, true], [memory, true, true]], started: false}
+    counts: {files: [[instructions (e.g. CLAUDE.md), true, true], [memory, true, true]], started: false}
     do: []
   - name: only memory was loaded
     data: only memory
@@ -444,5 +444,10 @@ leaders:
     from: {card: {left: 10, top: 600, right: 300, bottom: 700}, spot: null, before: true}
     expected: null
 shownFiles:
+  many:
+    names: [one.md, two.md, three.md, four.md, five.md, six.md, seven.md, eight.md]
+    shown: [one.md, two.md, three.md, four.md, five.md, six.md]
+    button: show 2 more
+    fewer: show fewer
   labels: ['CLAUDE.md, included', 'instructions file, included', 'gardens.md, left out', 'beds.md, left out']
   folded: cold hands

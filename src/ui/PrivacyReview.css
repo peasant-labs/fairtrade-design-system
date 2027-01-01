@@ -103,6 +103,8 @@
   text-align: start;
   cursor: pointer;
 }
+/* without an undo beside it, a row ends where the buttons above it end */
+.prv-row-open:last-child { padding-inline-end: var(--sp-5); }
 .prv-row-open:focus-visible { outline-offset: var(--focus-ring-offset-inset); }
 .prv-row-text { overflow: hidden; letter-spacing: var(--tracking-prose); word-spacing: var(--word-spacing-prose); font-variant-numeric: tabular-nums; font-family: var(--font-body); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
 .prv-row-text > .prv-agent { margin-inline-end: var(--sp-2); }
@@ -189,7 +191,8 @@
 .prv-tx[data-quiet] .prv-strip:not(.is-current) > .prv-thumb[data-redacted] > .prv-pic { opacity: .22; }
 .prv-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .prv-mark { position: absolute; box-sizing: border-box; }
-.prv-mark-open { outline: var(--stroke-emphasis) solid var(--amber); outline-offset: 3px; }
+/* close around the text, so that it stays off the rows above and below in tool output */
+.prv-mark-open { outline: var(--stroke-emphasis) solid var(--amber); outline-offset: 1px; }
 .prv-mark-turn { border-inline-start: var(--stroke-emphasis) solid var(--amber); }
 .prv-mark-other { border-block-end: var(--stroke-emphasis) dotted var(--ink-3); pointer-events: auto; cursor: pointer; }
 .prv-mark-struck::after { content: ""; position: absolute; inset-inline: 0; inset-block-start: 50%; border-block-start: var(--stroke-emphasis) solid var(--del-rail); }
@@ -304,6 +307,7 @@ button.prv-thumb { cursor: pointer; }
 .is-phone .prv-title { font-size: var(--fs-md); white-space: nowrap; }
 .is-phone .prv-group-head { padding-inline: var(--sp-4); }
 .is-phone .prv-row-open { padding-inline-start: var(--sp-4); }
+.is-phone .prv-row-open:last-child { padding-inline-end: var(--sp-4); }
 .is-phone :is(.prv-wait, .prv-tail, .prv-column-foot) { padding-inline: var(--sp-4); }
 .is-phone .prv-link { min-block-size: var(--target-comfortable); }
 .is-phone .check:is(.prv-always, .prv-tile-check) { min-block-size: var(--target-comfortable); }

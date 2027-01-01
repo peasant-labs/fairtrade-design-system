@@ -132,7 +132,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     }
     if (row.see) look(row.see, 'opening')
     // the popup's line about the files comes from the same value
-    const counts = (expected, at) => { if (expected) report.check(same(ui.privacyReviewCounts(data, value).files?.map((kind) => [kind.label, kind.included, kind.bySettings]), expected.files) && ['started', 'ownImages', 'remaining'].every((field) => !(field in expected) || same(ui.privacyReviewCounts(data, value)[field], expected[field])), `${row.name}: after ${at}, the popup must be told ${JSON.stringify(expected)}, received ${JSON.stringify(ui.privacyReviewCounts(data, value))}`) }
+    const counts = (expected, at) => { if (expected) report.check(same(ui.privacyReviewCounts(data, value).files?.map((kind) => [words.kindWords(kind), kind.included, kind.bySettings]), expected.files) && ['started', 'ownImages', 'remaining'].every((field) => !(field in expected) || same(ui.privacyReviewCounts(data, value)[field], expected[field])), `${row.name}: after ${at}, the popup must be told ${JSON.stringify(expected)}, received ${JSON.stringify(ui.privacyReviewCounts(data, value))}`) }
     counts(row.counts, 'opening')
     for (const [index, action] of row.do.entries()) {
       const at = `${index + 1}. ${action.press ?? action.tick ?? (action.arrive ? `arrive ${action.arrive}` : `key ${action.key}`)}`
@@ -164,6 +164,14 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   await shown.act(() => click(window, files()[0]?.querySelector('[aria-expanded]')))
   report.check(text(files()[0]).includes(fixture.shownFiles.folded), 'shown files: a long file must open')
   report.check(!files().some((node) => node.querySelector('pre img')), 'shown files: recorded markup must be drawn as text')
+  // many of them are folded too
+  const { many } = fixture.shownFiles
+  const several = await mount(React.createElement(ui.PrivacyReview, { data: session.withFiles([{ ...session.FILES_WITH_TEXT[0], contents: many.names.map((name) => ({ name, text: name, turnIndex: 0 })) }, session.FILES_WITH_TEXT[1]].map((kind, index) => (index ? { ...kind, contents: undefined } : kind))), value: ui.startPrivacyReview({ openId: 'files' }), onChange() {}, categories: session.REVIEW_SESSION.categories, onContinue() {}, renderTranscript: (props) => React.createElement(ui.ReviewTranscript, { viewModel: session.REVIEW_TRANSCRIPT, ...props }) }))
+  const names = () => [...several.container.querySelectorAll('.prv-file')].map((node) => node.textContent)
+  const more = () => [...several.container.querySelectorAll('.prv-files-shown > .btn')]
+  report.check(names().length === many.shown.length && many.shown.every((name, index) => names()[index].includes(name)) && text(more()[0]) === many.button, `many shown files: expected ${many.shown.join(', ')} and "${many.button}", received ${names().length} files and "${text(more()[0])}"`)
+  await several.act(() => click(window, more()[0]))
+  report.check(names().length === many.names.length && text(more()[0]) === many.fewer, `many shown files: all must open, received ${names().length} and "${text(more()[0])}"`)
   await shown.unmount()
 
   // recorded text is drawn as text: the review never turns a session's words into markup

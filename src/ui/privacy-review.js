@@ -349,6 +349,7 @@ export function reviewCounts(data, value) {
     },
     files: files.length === 0 ? undefined : files.map((kind) => ({
       label: kind.label,
+      example: kind.example,
       names: kind.names,
       count: kind.count,
       included: fileChoice(value, kind) === ReviewChoice.LeaveIn.wire,
