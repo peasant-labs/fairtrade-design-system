@@ -163,23 +163,23 @@ popup:
   - name: ten collectives
     state: ready
     review: {redacted: *redacted, remaining: []}
-    collectives:
+    collectives: &ten
       - {id: tools, name: Allotment Tools, members: 14, checked: false}
-      - {id: bees, name: Bees and Blossom, members: 9, checked: false}
+      - {id: bees, name: Bees and Blossom, members: 9, checked: true}
       - {id: compost, name: Compost Circle, members: 21, checked: false}
       - {id: herbs, name: Herb Spiral, members: 5, checked: false}
       - {id: orchard, name: Hill Orchard, members: 32, checked: false}
       - {id: garden, name: Mossgate Garden, members: 6, note: created by you, checked: true}
       - {id: ponds, name: Pond Keepers, members: 11, checked: false}
       - {id: roots, name: Root Cellar, members: 8, checked: true}
-      - {id: seeds, name: Seed Swap, members: 47, checked: false}
+      - {id: seeds, name: Seed Swap, members: 47, checked: true}
       - {id: terrace, name: Terrace Growers, members: 3, checked: false}
-    lines: [Mossgate Garden, Root Cellar, and 8 more]
+    lines: [Bees and Blossom, Mossgate Garden, Root Cellar, Seed Swap, and 6 more]
     absent: [Allotment Tools, Terrace Growers, show fewer]
-    buttons: {publish to 2 collectives: enabled}
-    primary: publish to 2 collectives
+    buttons: {publish to 4 collectives: enabled}
+    primary: publish to 4 collectives
     presses:
-      - {press: and 8 more, calls: [], say: [Allotment Tools, Seed Swap, Terrace Growers, show fewer]}
+      - {press: and 6 more, calls: [], say: [Allotment Tools, Seed Swap, Terrace Growers, show fewer]}
   - name: no collective chosen
     state: ready
     collectives: []
@@ -296,3 +296,31 @@ popup:
     primary: publish to 2 collectives
     presses:
       - {press: publish to 2 collectives, calls: []}
+# which collectives are in sight, and what the button says, as rows are ticked and the list folds
+folds:
+  - name: a ticked one stays when the list folds again
+    collectives: *ten
+    ticked: [bees, garden, roots, seeds]
+    steps:
+      - {names: [Bees and Blossom, Mossgate Garden, Root Cellar, Seed Swap], button: and 6 more}
+      - {press: and 6 more, names: [Bees and Blossom, Mossgate Garden, Root Cellar, Seed Swap, Allotment Tools, Compost Circle, Herb Spiral, Hill Orchard, Pond Keepers, Terrace Growers], button: show fewer}
+      - {tick: Hill Orchard}
+      - {press: show fewer, names: [Bees and Blossom, Hill Orchard, Mossgate Garden, Root Cellar, Seed Swap], button: and 5 more}
+      - {tick: Mossgate Garden, names: [Bees and Blossom, Hill Orchard, Mossgate Garden, Root Cellar, Seed Swap], button: and 5 more}
+      - {press: and 5 more}
+      - {press: show fewer, names: [Bees and Blossom, Hill Orchard, Root Cellar, Seed Swap], button: and 6 more}
+  - name: one ticked is shown with one more
+    collectives: *ten
+    ticked: [terrace]
+    steps:
+      - {names: [Terrace Growers, Allotment Tools], button: and 8 more}
+  - name: none ticked shows the first two
+    collectives: *ten
+    ticked: []
+    steps:
+      - {names: [Allotment Tools, Bees and Blossom], button: and 8 more}
+  - name: all ticked leaves nothing to fold
+    collectives: *ten
+    ticked: [tools, bees, compost, herbs, orchard, garden, ponds, roots, seeds, terrace]
+    steps:
+      - {names: [Allotment Tools, Bees and Blossom, Compost Circle, Herb Spiral, Hill Orchard, Mossgate Garden, Pond Keepers, Root Cellar, Seed Swap, Terrace Growers], button: null}

@@ -9,14 +9,17 @@ const NAMED = 3
 const FIRST = 2
 
 /**
- * Which names to show, and how many a button has to count.
- * @param {number} count
- * @returns {{ shown: number, folds: boolean, open: boolean, toggle: () => void }}
+ * The ones to show of a list that may be long, in their order: every one that has to stay, and at least the
+ * first two. The button counts the others.
+ * @template T
+ * @param {ReadonlyArray<T>} items
+ * @param {(item: T) => boolean} [stays]
+ * @returns {T[]}
  */
-export function useNameFold(count) {
-  const [open, setOpen] = useState(false)
-  const folds = count > NAMED
-  return { shown: folds && !open ? FIRST : count, folds, open, toggle: () => setOpen((now) => !now) }
+export function foldNames(items, stays = () => false) {
+  if (items.length <= NAMED) return [...items]
+  const fill = items.filter((item) => !stays(item)).slice(0, Math.max(0, FIRST - items.filter(stays).length))
+  return items.filter((item) => stays(item) || fill.includes(item))
 }
 
 /** The button after the names: "and 8 more", and "show fewer" once they are all there.
@@ -26,7 +29,8 @@ export const MoreNames = ({ open, rest, onClick }) => <button type="button" clas
 /** Names inside a sentence, each in its own case: "Allotment Tools, Mossgate Garden and 8 more".
  * @param {{ names: ReadonlyArray<string> }} props */
 export function NameList({ names }) {
-  const { shown, folds, open, toggle } = useNameFold(names.length)
-  const named = names.slice(0, shown)
-  return <><span className="nml-names">{folds && !open ? named.join(', ') : joinWords(named)}</span>{folds && <> <MoreNames open={open} rest={names.length - shown} onClick={toggle} /></>}</>
+  const [open, setOpen] = useState(false)
+  const kept = foldNames(names)
+  const rest = names.length - kept.length
+  return <><span className="nml-names">{rest && !open ? kept.join(', ') : joinWords([...names])}</span>{rest > 0 && <> <MoreNames open={open} rest={rest} onClick={() => setOpen(!open)} /></>}</>
 }
