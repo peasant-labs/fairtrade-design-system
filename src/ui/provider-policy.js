@@ -1,9 +1,10 @@
 // @ts-check
 
 import { Harness as SchemaHarness, isHarness } from '@peasant-labs/schema'
+import { resolveBrand } from './brand-geometry.js'
 
 /** @typedef {import('@peasant-labs/schema').Harness} Harness */
-/** @typedef {'claude'|'gemini'|'openai'|'opencode'|'cursor'|'strike'|'pi'|'grok'|'devin'|'cline'|'kiro'} ProviderBrand */
+/** @typedef {'claude'|'gemini'|'openai'|'opencode'|'cursor'|'strike'|'pi'|'grok'|'antigravity'|'devin'|'cline'|'kiro'} ProviderBrand */
 /** @typedef {'amber'|'teal'|'olive'|'mauve'|'clay'} ProviderAccent */
 
 /** @type {readonly Harness[]} */
@@ -36,7 +37,7 @@ export const PROVIDER_BRANDS = Object.freeze({
   codex: 'openai',
   opencode: 'opencode',
   cursor: 'cursor',
-  antigravity: 'gemini',
+  antigravity: 'antigravity',
   strike: 'strike',
   pi: 'pi',
   'grok-build': 'grok',
@@ -45,8 +46,8 @@ export const PROVIDER_BRANDS = Object.freeze({
   kiro: 'kiro',
   'kiro-cli': 'kiro',
   'kiro-crew': 'kiro',
-  'antigravity-cli': 'gemini',
-  'antigravity-ide': 'gemini',
+  'antigravity-cli': 'antigravity',
+  'antigravity-ide': 'antigravity',
 })
 
 /** @type {Readonly<Record<Harness, ProviderAccent>>} */
@@ -106,4 +107,15 @@ export function providerBrand(harness) {
 export function providerAccent(harness) {
   assertHarness(harness, 'provider accent resolution')
   return PROVIDER_ACCENTS[harness]
+}
+
+/**
+ * The mark for anything that names an agent or a company: a recorded harness id by this policy, any
+ * other name by the mark's own names. Null when there is none, never a throw: the name may come from
+ * an older or newer recording.
+ * @param {unknown} name
+ * @returns {ReturnType<typeof resolveBrand>}
+ */
+export function markFor(name) {
+  return isHarness(name) ? PROVIDER_BRANDS[name] : typeof name === 'string' ? resolveBrand(name) : null
 }

@@ -56,6 +56,11 @@ compareValues('Fairtrade provider policy keys', Object.keys(ui.PROVIDER_ACCENT),
 compareValues('provider rendering surfaces', fixture.surfaces, manifest.requiredSurfaceCases)
 
 for (const entry of fixture.harnesses) {
+  // a recorded id given to BrandMark as it is, the way a host's row does
+  check(
+    renderToStaticMarkup(React.createElement(ui.BrandMark, { name: entry.slug })).includes(`data-brand="${entry.brand}"`),
+    `${entry.slug}: BrandMark expected ${entry.brand} for the recorded id`,
+  )
   const policyAccent = providerAccent(entry.slug)
   check(
     policyAccent === entry.accent && ui.PROVIDER_ACCENT[entry.slug] === entry.accent,

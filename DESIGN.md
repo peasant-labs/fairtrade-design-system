@@ -780,7 +780,7 @@ row mounts no children, so its connector is not drawn.
   the host's: the tree never counts children itself.
 - **The agent as its mark alone:** opt-in (`harnessIcons`), for a list where the same name would repeat
   on every row. The marks stand in one column at the rows' end, each with its name as its accessible
-  name and in a `Tooltip` on hover, on tap, and while the row's title has the focus, so a mark is no
+  name and in a `Tooltip` on hover, on tap, and while the keyboard stands on the row's title, so a mark is no
   tab stop. A press on a mark never ticks the row. An agent without a mark of its own
   gets its first letter, lower case, in a hairline square of the same size.
 
@@ -889,7 +889,7 @@ The data families are the data table, pagination, accordion, timeline, toast and
   decorative; a mark standing alone as the identity passes `label`. Claude, Gemini, OpenAI, Cursor
   and opencode geometry originates from Simple Icons (CC0, inlined). Strike's comes unchanged from
   its official project favicon, used with the project's permission. Cline uses the Simple Icons mark;
-  Grok uses theSVG's mark, and Devin and Kiro use the monochrome brand marks catalogued by Devicons.
+  Grok uses theSVG's mark, Antigravity uses Google's one-colour press icon, and Devin and Kiro use the monochrome brand marks catalogued by Devicons.
   Pi uses the official OAuth mark
   from `earendil-works/pi` (MIT) in the mauve token. The opencode mark is provisional upstream.
 - **The brand stalk** (`#logo`, five paths in `src/sections-react/00-defs.jsx`) is the only inline

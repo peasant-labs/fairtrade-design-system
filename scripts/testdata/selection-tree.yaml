@@ -387,6 +387,7 @@ cases:
       - {do: focus-title, row: session-aider, shown: ['session-aider: aider']}
       - {do: focus-title, row: session-amp, shown: ['session-amp: Amp Code']}
       - {do: focus-title, row: session-symbols, shown: []}
+      - {do: press-title, row: session-codex, shown: []}
       - {do: hover, row: session-claude, shown: ['session-claude: claude code']}
       - {do: press-mark, row: session-claude, shown: ['session-claude: claude code']}
       - {do: leave, row: session-claude, shown: []}
@@ -414,3 +415,8 @@ cases:
     expect:
       marks: {session-claude: null, session-codex: null, session-aider: null}
       harnessNames: {session-claude: claude code, session-codex: codex, session-aider: aider}
+
+  # every harness in the schema, with its icon alone and with its name: its own mark, never a letter
+  - name: every-schema-harness-draws-its-mark
+    everyHarness: true
+    node: {kind: session, state: none, label: Plan the rows}

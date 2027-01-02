@@ -58,7 +58,7 @@ function Demo({ label, children }) {
   )
 }
 
-/* ── Marks — all seven real brand marks, single-color ───────────────────────
+/* ── Marks — every harness's real brand mark, single-color ───────────────────────
    the headline rule made visible: claude-code wears Claude, codex wears OpenAI
    (its parent — a documented fallback, not a stand-in glyph), cursor wears
    Cursor. every mark is paired with its name. */
@@ -80,7 +80,7 @@ export const Marks = {
     const canvas = within(canvasElement)
     // codex must NOT render a generic glyph — it resolves to the real OpenAI mark.
     await expect(canvas.getByLabelText('Codex')).toBeInTheDocument()
-    // cursor and claude-code resolve to their own distinct marks; Antigravity uses Google's mark.
+    // cursor and claude-code resolve to their own distinct marks; Antigravity wears its own, not Gemini's.
     await expect(canvas.getByLabelText('Cursor')).toBeInTheDocument()
     await expect(canvas.getByLabelText('Claude Code')).toBeInTheDocument()
     await expect(canvas.getByLabelText('Google Antigravity')).toBeInTheDocument()

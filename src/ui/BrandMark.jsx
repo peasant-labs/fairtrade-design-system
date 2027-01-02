@@ -15,7 +15,8 @@
    (single-color theming only) and re-theme for free under [data-theme]. They are kept small,
    single-color, undistorted, and paired with the provider's name, never implying endorsement.
 
-   Cline's mark is from Simple Icons (CC0); Grok's is from theSVG (MIT), and the
+   Cline's mark is from Simple Icons (CC0); Grok's is from theSVG (MIT). Antigravity's is
+   Google's own one-colour press icon, by way of theSVG (MIT). The
    monochrome Devin and Kiro marks are from Devicons' brand-asset catalog. Those
    product marks remain their owners' trademarks and identify the product only.
    Source URLs are recorded next to the path data in ./brand-geometry.js.
@@ -25,6 +26,7 @@
    A mark that stands alone AS the identity must pass `label` to become informative
    (role="img" + aria-label). Always focusable=false so it never tab-traps in IE/Edge legacy. */
 import { BRAND_FILL_RULE, BRAND_PATHS, brandViewBox, resolveBrand } from './brand-geometry.js'
+import { markFor } from './provider-policy.js'
 
 export { resolveBrand }
 
@@ -40,6 +42,7 @@ const BRAND_NAME = {
   strike: 'Strike',
   pi: 'Pi',
   grok: 'Grok',
+  antigravity: 'Antigravity',
   devin: 'Devin',
   cline: 'Cline',
   kiro: 'Kiro',
@@ -50,7 +53,8 @@ const BRAND_NAME = {
  *
  * @param {object} props
  * @param {'claude'|'gemini'|'openai'|'cursor'|'opencode'|'strike'|'anthropic'|'google'|'codex'|string} props.name
- *        the company/product; aliases resolve (anthropic->claude, google->gemini, codex->openai).
+ *        the company/product; aliases resolve (anthropic->claude, google->gemini, codex->openai), and so does
+ *        every recorded harness id (antigravity-cli->antigravity, kiro-crew->kiro).
  * @param {number} [props.size] explicit px size; omit to inherit the contextual icon-token size
  *        from the `.brand` rules in src/index.css (so a mark in a chip/tag/button matches its neighbours).
  * @param {string} [props.label] when set, the mark is INFORMATIVE: role="img" + this aria-label.
@@ -59,7 +63,7 @@ const BRAND_NAME = {
  * @returns {JSX.Element|null} null when `name` does not resolve to a known mark.
  */
 export default function BrandMark({ name, size, label, className = '', ...rest }) {
-  const key = resolveBrand(name)
+  const key = markFor(name)
   if (!key) return null
   const classes = ['brand', className].filter(Boolean).join(' ')
   const sizeProps = size != null ? { width: size, height: size, style: { width: size, height: size } } : {}
