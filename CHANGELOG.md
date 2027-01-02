@@ -4,6 +4,10 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.21.1
+
+- draw every recorded agent with its own icon, antigravity's included (#527)
+
 ## 0.21.0
 
 - call the online app village (#523)
