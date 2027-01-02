@@ -778,6 +778,11 @@ row mounts no children, so its connector is not drawn.
   `sessions`; a branch counts `sessions`), and a session counts the sessions it started as
   `child sessions`. Mixed kinds read `children`, and a row with no count draws none. The count is
   the host's: the tree never counts children itself.
+- **The agent as its mark alone:** opt-in (`harnessIcons`), for a list where the same name would repeat
+  on every row. The marks stand in one column at the rows' end, each with its name as its accessible
+  name and in a `Tooltip` on hover, on tap, and while the row's title has the focus, so a mark is no
+  tab stop. A press on a mark never ticks the row. An agent without a mark of its own
+  gets its first letter, lower case, in a hairline square of the same size.
 
 ### Transcript viewer (signature component)
 The reading view both apps embed (`TranscriptViewer`, fed only by `adaptTranscript`). The

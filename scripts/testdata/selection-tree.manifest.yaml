@@ -31,6 +31,9 @@ requiredCaseNames:
   - tree-keeps-its-own-folds-and-still-reports
   - host-facts-replace-the-tally
   - harness-id-is-drawn-as-its-name
+  - harness-marks-stand-alone-with-their-name-in-a-tooltip
+  - harness-marks-without-a-preview-follow-the-checkbox
+  - harnesses-keep-their-names-by-default
 requiredMutationNames:
   - ignore-host-state
   - no-descendant-cascade
@@ -41,6 +44,12 @@ requiredMutationNames:
   - rail-traces-no-rows
   - host-folds-are-ignored
   - harness-id-is-printed
+  - the-mark-is-not-drawn
+  - a-harness-without-a-mark-gets-no-letter
+  - a-letter-keeps-its-capital
+  - the-marks-are-not-opt-in
+  - the-focused-title-shows-no-tooltip
+  - escape-leaves-the-tooltip
 mutations:
   - name: harness-id-is-printed
     file: src/ui/SelectionTree.jsx
@@ -87,3 +96,33 @@ mutations:
     find: 'collapsedIds === undefined ? ownCollapsed : new Set(collapsedIds)'
     replace: 'ownCollapsed'
     expectedDiagnostic: 'host-folds-rows-and-hears-the-full-set'
+  - name: the-mark-is-not-drawn
+    file: src/ui/SelectionTree.jsx
+    find: '{markAlone && ('
+    replace: '{markAlone && false && ('
+    expectedDiagnostic: 'harness-marks-stand-alone-with-their-name-in-a-tooltip: marks expected'
+  - name: a-harness-without-a-mark-gets-no-letter
+    file: src/ui/SelectionTree.jsx
+    find: 'const markAlone = harnessIcons && !!node.harness && letter !== '''''
+    replace: 'const markAlone = harnessIcons && !!node.harness && letter === null'
+    expectedDiagnostic: 'harness-marks-stand-alone-with-their-name-in-a-tooltip: marks expected'
+  - name: a-letter-keeps-its-capital
+    file: src/ui/SelectionTree.jsx
+    find: '?? '''').toLowerCase()'
+    replace: '?? '''')'
+    expectedDiagnostic: 'harness-marks-stand-alone-with-their-name-in-a-tooltip: letters expected'
+  - name: the-marks-are-not-opt-in
+    file: src/ui/SelectionTree.jsx
+    find: 'harnessIcons = false,'
+    replace: 'harnessIcons = true,'
+    expectedDiagnostic: 'harnesses-keep-their-names-by-default'
+  - name: the-focused-title-shows-no-tooltip
+    file: src/ui/Tooltip.jsx
+    find: '{(open || shown) && ('
+    replace: '{open && ('
+    expectedDiagnostic: 'harness-marks-stand-alone-with-their-name-in-a-tooltip: focus-title session-claude'
+  - name: escape-leaves-the-tooltip
+    file: src/ui/SelectionTree.jsx
+    find: 'if (event.key === ''Escape'') setNamed(false)'
+    replace: 'if (event.key === ''Tab'') setNamed(false)'
+    expectedDiagnostic: 'harness-marks-stand-alone-with-their-name-in-a-tooltip: escape session-claude'

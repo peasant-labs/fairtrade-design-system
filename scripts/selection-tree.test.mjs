@@ -52,6 +52,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       ...(row.paging ?? {}),
     }
     if (row.value) props.value = row.value
+    if (row.harnessIcons) props.harnessIcons = true
     if (row.preview) {
       props.onPreview = (id) => { previews.push(id) }
       if (row.preview.previewId) props.previewId = row.preview.previewId
@@ -135,6 +136,30 @@ await withMountedSource(async ({ load, mount, window, React }) => {
     if (expected.harnessNames) {
       const names = Object.fromEntries(Object.keys(expected.harnessNames).map((id) => [id, root.querySelector(`[data-node-id="${id}"] > .st-row .st-harness-name`)?.textContent ?? null]))
       report.check(JSON.stringify(names) === JSON.stringify(expected.harnessNames), `${row.name}: harness names expected ${JSON.stringify(expected.harnessNames)}, received ${JSON.stringify(names)}`)
+    }
+    if (expected.marks) {
+      const rowOf = (id) => root.querySelector(`[data-node-id="${id}"] > .st-row`)
+      const marks = Object.fromEntries(Object.keys(expected.marks).map((id) => [id, rowOf(id)?.querySelector(':scope > .st-mark [role="img"]')?.getAttribute('aria-label') ?? null]))
+      report.check(JSON.stringify(marks) === JSON.stringify(expected.marks), `${row.name}: marks expected ${JSON.stringify(expected.marks)}, received ${JSON.stringify(marks)}`)
+      report.check(root.querySelectorAll('.st-mark [tabindex], .st-mark button, .st-mark a, label .st-mark').length === 0, `${row.name}: a mark must be no stop of its own and sit outside the checkbox label`)
+    }
+    if (expected.letters) {
+      const letters = Object.fromEntries(Object.keys(expected.letters).map((id) => [id, root.querySelector(`[data-node-id="${id}"] > .st-row > .st-mark .st-letter > [aria-hidden="true"]`)?.textContent ?? null]))
+      report.check(JSON.stringify(letters) === JSON.stringify(expected.letters), `${row.name}: letters expected ${JSON.stringify(expected.letters)}, received ${JSON.stringify(letters)}`)
+    }
+    for (const step of row.tooltip ?? []) {
+      const rowEl = root.querySelector(`[data-node-id="${step.row}"] > .st-row`)
+      const mark = rowEl?.querySelector('.st-mark .tip-anchor')
+      const at = `${row.name}: ${step.do} ${step.row}`
+      if (step.do === 'focus-title') await mounted.act(() => rowEl.querySelector('.st-title').focus())
+      else if (step.do === 'focus-checkbox') await mounted.act(() => rowEl.querySelector('input').focus())
+      else if (step.do === 'escape') await mounted.act(() => window.document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
+      else if (step.do === 'hover') await mounted.act(() => mark.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true })))
+      else if (step.do === 'leave') await mounted.act(() => mark.dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true })))
+      else if (step.do === 'press-mark') await mounted.act(() => mark.querySelector('[role="img"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true })))
+      else throw new Error(`selection tree: unknown tooltip step ${step.do}`)
+      const shown = [...root.querySelectorAll('[role="tooltip"]')].map((node) => `${node.closest('[data-node-id]').getAttribute('data-node-id')}: ${node.textContent}`)
+      report.check(JSON.stringify(shown) === JSON.stringify(step.shown), `${at}: tooltips expected ${JSON.stringify(step.shown)}, received ${JSON.stringify(shown)}`)
     }
     if (expected.facts) {
       for (const [id, facts] of Object.entries(expected.facts)) {

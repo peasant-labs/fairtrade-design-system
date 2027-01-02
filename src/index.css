@@ -1006,7 +1006,7 @@
     padding: var(--sp-2) var(--sp-3);
     opacity: 0; pointer-events: none;   /* the tooltip only appears on hover/focus of its trigger */
   }
-  .tip-anchor:hover .tip-bubble, .tip-anchor:focus-within .tip-bubble { opacity: 1; pointer-events: auto; }
+  .tip-anchor:hover .tip-bubble, .tip-anchor:focus-within .tip-bubble, .tip-anchor[data-shown] .tip-bubble { opacity: 1; pointer-events: auto; }
   @media (prefers-reduced-motion: no-preference) { .tip-bubble { transition: opacity var(--dur-1) var(--ease-out); } }
   /* a hairline pointer (square nub) seated on the trigger edge */
   .tip-bubble::before, .tip-bubble::after {

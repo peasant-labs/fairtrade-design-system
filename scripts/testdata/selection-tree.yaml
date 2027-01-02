@@ -367,3 +367,50 @@ cases:
         project-a: 2 Git branches, 24 sessions
         session-a: 2 hours ago
         session-b: session
+
+  # tooltip: what the pointer or the keyboard does in a row, then every tooltip on the page.
+  - name: harness-marks-stand-alone-with-their-name-in-a-tooltip
+    harnessIcons: true
+    preview: {}
+    nodes: &harnesses
+      - {id: project-a, kind: project, state: none, label: orchard-map}
+      - {id: session-claude, parentId: project-a, kind: session, state: none, label: Plan the rows, harness: claude-code}
+      - {id: session-codex, parentId: project-a, kind: session, state: none, label: Draw the map, harness: codex}
+      - {id: session-aider, parentId: project-a, kind: session, state: none, label: Name the trees, harness: aider}
+      - {id: session-amp, parentId: project-a, kind: session, state: none, label: Count the trees, harness: Amp Code}
+      - {id: session-symbols, parentId: project-a, kind: session, state: none, label: Water the trees, harness: '???'}
+    tooltip:
+      - {do: focus-checkbox, row: session-claude, shown: []}
+      - {do: focus-title, row: session-claude, shown: ['session-claude: claude code']}
+      - {do: escape, row: session-claude, shown: []}
+      - {do: focus-title, row: session-codex, shown: ['session-codex: codex']}
+      - {do: focus-title, row: session-aider, shown: ['session-aider: aider']}
+      - {do: focus-title, row: session-amp, shown: ['session-amp: Amp Code']}
+      - {do: focus-title, row: session-symbols, shown: []}
+      - {do: hover, row: session-claude, shown: ['session-claude: claude code']}
+      - {do: press-mark, row: session-claude, shown: ['session-claude: claude code']}
+      - {do: leave, row: session-claude, shown: []}
+    expect:
+      marks: {project-a: null, session-claude: claude code, session-codex: codex, session-aider: aider, session-amp: Amp Code, session-symbols: null}
+      letters: {session-claude: null, session-codex: null, session-aider: a, session-amp: a, session-symbols: null}
+      harnessNames: {project-a: null, session-claude: null, session-codex: null, session-aider: null, session-amp: null, session-symbols: '???'}
+      emitted: []
+      previews: []
+
+  - name: harness-marks-without-a-preview-follow-the-checkbox
+    harnessIcons: true
+    nodes: *harnesses
+    tooltip:
+      - {do: focus-checkbox, row: session-claude, shown: ['session-claude: claude code']}
+      - {do: press-mark, row: session-claude, shown: ['session-claude: claude code']}
+      - {do: press-mark, row: session-aider, shown: ['session-claude: claude code']}
+      - {do: focus-checkbox, row: session-aider, shown: ['session-aider: aider']}
+    expect:
+      marks: {session-claude: claude code, session-codex: codex, session-aider: aider}
+      emitted: []
+
+  - name: harnesses-keep-their-names-by-default
+    nodes: *harnesses
+    expect:
+      marks: {session-claude: null, session-codex: null, session-aider: null}
+      harnessNames: {session-claude: claude code, session-codex: codex, session-aider: aider}

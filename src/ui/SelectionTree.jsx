@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { isHarness } from '@peasant-labs/schema'
-import BrandMark from './BrandMark.jsx'
+import BrandMark, { resolveBrand } from './BrandMark.jsx'
 import Checkbox from './Checkbox.jsx'
+import Tooltip from './Tooltip.jsx'
 import { formatInteger } from './format.js'
 import { providerDisplayName } from './provider-policy.js'
 import {
@@ -91,6 +92,10 @@ import './SelectionTree.css'
  * @property {ReadonlySet<string> | readonly string[]} [collapsedIds] the folded rows, controlled by
  *   the host. Omit it and the tree keeps its own.
  * @property {(ids: readonly string[]) => void} [onCollapsedChange] the full folded set after a change.
+ * @property {boolean} [harnessIcons=false] draws each harness as its mark alone, in one
+ *   column at the rows' end. Its name is the mark's accessible name, and a tooltip shows it on hover
+ *   and while the row's own control (its title, or its checkbox without `onPreview`) has the focus, so
+ *   the mark is no tab stop. A harness without a mark of its own gets its first letter in a square.
  * @property {string} [ariaLabel]
  */
 
@@ -108,6 +113,7 @@ export default function SelectionTree({
   previewId = null,
   collapsedIds,
   onCollapsedChange,
+  harnessIcons = false,
   ariaLabel = 'sessions',
 }) {
   if (!Array.isArray(nodes)) throw new TypeError('SelectionTree: nodes must be an array of server-grouped nodes; pass an empty array while loading.')
@@ -156,6 +162,7 @@ export default function SelectionTree({
       data-unknown-kind={prepared.unknownKind}
       data-unknown-state={prepared.unknownState}
       data-previewable={preview ? 'true' : undefined}
+      data-harness-icons={harnessIcons ? 'true' : undefined}
     >
       <div className="st-body" ref={rail.containerRef}>
         {/* The connector only paints. It sits above the row fills (hover, preview) and below the
@@ -176,6 +183,7 @@ export default function SelectionTree({
               onCollapse={toggleCollapsed}
               onPreview={preview}
               previewId={previewId}
+              harnessIcons={harnessIcons}
               register={rail.register}
               unregister={rail.unregister}
             />
@@ -199,10 +207,11 @@ export default function SelectionTree({
  * @param {(id: string) => void} props.onCollapse
  * @param {((id: string) => void) | null} props.onPreview
  * @param {string | null} props.previewId
+ * @param {boolean} props.harnessIcons
  * @param {(element: Element, depth: number) => void} props.register
  * @param {(element: Element) => void} props.unregister
  */
-function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse, onPreview, previewId, register, unregister }) {
+function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse, onPreview, previewId, harnessIcons, register, unregister }) {
   const children = byParent.get(node.id) ?? []
   const branch = children.length > 0
   const open = branch && !collapsed.has(node.id)
@@ -216,6 +225,16 @@ function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse,
     register(element, depth)
     return () => unregister(element)
   }, [register, unregister, depth])
+  const harnessName = node.harness && isHarness(node.harness) ? providerDisplayName(node.harness).toLowerCase() : node.harness
+  const letter = node.harness && resolveBrand(node.harness) === null ? firstLetter(node.harness) : null
+  const markAlone = harnessIcons && !!node.harness && letter !== ''
+  // the row's control holds the focus, so the mark's tooltip shows its name
+  const [named, setNamed] = useState(false)
+  const naming = markAlone ? {
+    onFocus: (/** @type {import('react').FocusEvent<HTMLElement>} */ event) => setNamed(event.target.matches(onPreview ? '.st-title' : 'input')),
+    onBlur: () => setNamed(false),
+    onKeyDown: (/** @type {import('react').KeyboardEvent<HTMLElement>} */ event) => { if (event.key === 'Escape') setNamed(false) },
+  } : undefined
   const checkboxName = node.locked ? `${node.label}, locked` : node.label
   const checkboxProps = {
     checked: node.state === SelectionNodeState.All,
@@ -235,7 +254,7 @@ function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse,
       data-locked={node.locked ? 'true' : undefined}
       data-depth={depth}
     >
-      <div className="st-row" style={indent} ref={rowRef} data-previewed={previewed ? 'true' : undefined}>
+      <div className="st-row" style={indent} ref={rowRef} data-previewed={previewed ? 'true' : undefined} {...naming}>
         {branch ? (
           <button
             type="button"
@@ -282,13 +301,23 @@ function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse,
             </span>
           )}
           {node.locked && <span className="st-locked">locked</span>}
-          {node.harness && (
+          {node.harness && !markAlone && (
             <span className="st-harness">
               <BrandMark name={node.harness} />
-              <span className="st-harness-name">{isHarness(node.harness) ? providerDisplayName(node.harness).toLowerCase() : node.harness}</span>
+              <span className="st-harness-name">{harnessName}</span>
             </span>
           )}
         </span>
+        {/* outside the checkbox's label, so a press on it never ticks the row */}
+        {markAlone && (
+          <span className="st-mark">
+            <Tooltip content={harnessName} shown={named}>
+              {letter === null
+                ? <BrandMark name={node.harness} label={harnessName} />
+                : <span className="st-letter" role="img" aria-label={harnessName}><span aria-hidden="true">{letter}</span></span>}
+            </Tooltip>
+          </span>
+        )}
       </div>
       {open && (
         <ul className="st-children" id={panelId}>
@@ -303,6 +332,7 @@ function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse,
               onCollapse={onCollapse}
               onPreview={onPreview}
               previewId={previewId}
+              harnessIcons={harnessIcons}
               register={register}
               unregister={unregister}
             />
@@ -311,6 +341,11 @@ function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse,
       )}
     </li>
   )
+}
+
+/** The first letter or digit of a name, lower case, for an agent without a mark; '' when it has none. @param {string} name */
+function firstLetter(name) {
+  return (name.match(/[\p{L}\p{N}]/u)?.[0] ?? '').toLowerCase()
 }
 
 /**
