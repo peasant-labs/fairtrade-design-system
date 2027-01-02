@@ -256,11 +256,6 @@
   grid-template-columns: auto auto minmax(0, 1fr) auto var(--target-min);
 }
 
-/* a name without a mark before it stands apart from the host's words, which it would otherwise run on from. */
-.st[data-harness-icons] .st-harness {
-  margin-inline-start: var(--sp-2);
-}
-
 .st-mark {
   grid-column: 5;
   display: inline-flex;
@@ -279,9 +274,25 @@
   z-index: 2;
 }
 
+/* an agent without a mark: its first letter in a square of the marks' size. */
+.st-letter {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ic-md);
+  height: var(--ic-md);
+  padding-block-end: 2px; /* room for a tail (g, p) above the edge */
+  border: var(--stroke-hairline) solid currentColor;
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  line-height: 1;
+}
+
 /* the mark stands at the tree's end, so its tooltip grows towards the title, with the nub on the mark. */
 .st-mark .tip-bubble {
   inset-inline: auto 0;
+  text-transform: none;
 }
 
 .st-mark .tip-bubble::before,

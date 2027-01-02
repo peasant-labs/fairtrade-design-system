@@ -45,7 +45,8 @@ requiredMutationNames:
   - host-folds-are-ignored
   - harness-id-is-printed
   - the-mark-is-not-drawn
-  - a-harness-without-a-mark-loses-its-name
+  - a-harness-without-a-mark-gets-no-letter
+  - a-letter-keeps-its-capital
   - the-marks-are-not-opt-in
   - the-focused-title-shows-no-tooltip
   - escape-leaves-the-tooltip
@@ -100,11 +101,16 @@ mutations:
     find: '{markAlone && ('
     replace: '{markAlone && false && ('
     expectedDiagnostic: 'harness-marks-stand-alone-with-their-name-in-a-tooltip: marks expected'
-  - name: a-harness-without-a-mark-loses-its-name
+  - name: a-harness-without-a-mark-gets-no-letter
     file: src/ui/SelectionTree.jsx
-    find: 'const markAlone = harnessIcons && !!node.harness && resolveBrand(node.harness) !== null'
-    replace: 'const markAlone = harnessIcons && !!node.harness'
-    expectedDiagnostic: 'harness-marks-stand-alone-with-their-name-in-a-tooltip'
+    find: 'const markAlone = harnessIcons && !!node.harness && letter !== '''''
+    replace: 'const markAlone = harnessIcons && !!node.harness && letter === null'
+    expectedDiagnostic: 'harness-marks-stand-alone-with-their-name-in-a-tooltip: marks expected'
+  - name: a-letter-keeps-its-capital
+    file: src/ui/SelectionTree.jsx
+    find: '?? '''').toLowerCase()'
+    replace: '?? '''')'
+    expectedDiagnostic: 'harness-marks-stand-alone-with-their-name-in-a-tooltip: letters expected'
   - name: the-marks-are-not-opt-in
     file: src/ui/SelectionTree.jsx
     find: 'harnessIcons = false,'

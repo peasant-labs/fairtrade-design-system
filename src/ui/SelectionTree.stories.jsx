@@ -212,14 +212,16 @@ export const HostFolding = {
 }
 
 /* the import list: sessions of several agents. each has its mark alone, in one column, and its name in
-   a tooltip, on hover and while the row's title has the focus. an agent without a mark keeps its name. */
+   a tooltip, on hover and while the row's title has the focus. an agent without a mark
+   has its first letter in a square; the tooltip tells two with the same letter apart. */
 const session = (id, label, harness, facts) => ({ id, parentId: 'project-orchard', kind: kind(SelectionNodeKind.Session), state: state(SelectionNodeState.None), label, harness, facts })
 const AGENT_NODES = [
-  { id: 'project-orchard', kind: kind(SelectionNodeKind.Project), state: state(SelectionNodeState.None), label: 'orchard-map', facts: '2 Git branches, 6 sessions' },
+  { id: 'project-orchard', kind: kind(SelectionNodeKind.Project), state: state(SelectionNodeState.None), label: 'orchard-map', facts: '2 Git branches, 7 sessions' },
   session('session-rows', 'Plan the rows for the new apple trees', 'claude-code', '2 hours ago'),
   session('session-map', 'Draw the map from the survey points', 'codex', 'yesterday'),
   session('session-water', 'Work out why the watering plan skips the last row when the north gate is closed', 'cursor', '3 days ago'),
   session('session-names', 'Name every tree after its row', 'aider', '5 days ago'),
+  session('session-count', 'Count the trees on the east slope', 'amp', '6 days ago'),
   session('session-frost', 'Add the frost dates', 'gemini-cli', 'last week'),
   session('session-print', 'Print the map on one page', 'opencode', 'last week'),
 ]

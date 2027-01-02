@@ -92,10 +92,10 @@ import './SelectionTree.css'
  * @property {ReadonlySet<string> | readonly string[]} [collapsedIds] the folded rows, controlled by
  *   the host. Omit it and the tree keeps its own.
  * @property {(ids: readonly string[]) => void} [onCollapsedChange] the full folded set after a change.
- * @property {boolean} [harnessIcons=false] draws a harness that has a mark as the mark alone, in one
+ * @property {boolean} [harnessIcons=false] draws each harness as its mark alone, in one
  *   column at the rows' end. Its name is the mark's accessible name, and a tooltip shows it on hover
  *   and while the row's own control (its title, or its checkbox without `onPreview`) has the focus, so
- *   the mark is no tab stop. A harness without a mark keeps its name as text.
+ *   the mark is no tab stop. A harness without a mark of its own gets its first letter in a square.
  * @property {string} [ariaLabel]
  */
 
@@ -226,7 +226,8 @@ function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse,
     return () => unregister(element)
   }, [register, unregister, depth])
   const harnessName = node.harness && isHarness(node.harness) ? providerDisplayName(node.harness).toLowerCase() : node.harness
-  const markAlone = harnessIcons && !!node.harness && resolveBrand(node.harness) !== null
+  const letter = node.harness && resolveBrand(node.harness) === null ? firstLetter(node.harness) : null
+  const markAlone = harnessIcons && !!node.harness && letter !== ''
   // the row's control holds the focus, so the mark's tooltip shows its name
   const [named, setNamed] = useState(false)
   const naming = markAlone ? {
@@ -310,7 +311,11 @@ function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse,
         {/* outside the checkbox's label, so a press on it never ticks the row */}
         {markAlone && (
           <span className="st-mark">
-            <Tooltip content={harnessName} shown={named}><BrandMark name={node.harness} label={harnessName} /></Tooltip>
+            <Tooltip content={harnessName} shown={named}>
+              {letter === null
+                ? <BrandMark name={node.harness} label={harnessName} />
+                : <span className="st-letter" role="img" aria-label={harnessName}><span aria-hidden="true">{letter}</span></span>}
+            </Tooltip>
           </span>
         )}
       </div>
@@ -336,6 +341,11 @@ function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse,
       )}
     </li>
   )
+}
+
+/** The first letter or digit of a name, lower case, for an agent without a mark; '' when it has none. @param {string} name */
+function firstLetter(name) {
+  return (name.match(/[\p{L}\p{N}]/u)?.[0] ?? '').toLowerCase()
 }
 
 /**

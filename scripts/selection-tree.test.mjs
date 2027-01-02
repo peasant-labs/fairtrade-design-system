@@ -143,6 +143,10 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       report.check(JSON.stringify(marks) === JSON.stringify(expected.marks), `${row.name}: marks expected ${JSON.stringify(expected.marks)}, received ${JSON.stringify(marks)}`)
       report.check(root.querySelectorAll('.st-mark [tabindex], .st-mark button, .st-mark a, label .st-mark').length === 0, `${row.name}: a mark must be no stop of its own and sit outside the checkbox label`)
     }
+    if (expected.letters) {
+      const letters = Object.fromEntries(Object.keys(expected.letters).map((id) => [id, root.querySelector(`[data-node-id="${id}"] > .st-row > .st-mark .st-letter > [aria-hidden="true"]`)?.textContent ?? null]))
+      report.check(JSON.stringify(letters) === JSON.stringify(expected.letters), `${row.name}: letters expected ${JSON.stringify(expected.letters)}, received ${JSON.stringify(letters)}`)
+    }
     for (const step of row.tooltip ?? []) {
       const rowEl = root.querySelector(`[data-node-id="${step.row}"] > .st-row`)
       const mark = rowEl?.querySelector('.st-mark .tip-anchor')
@@ -152,7 +156,7 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       else if (step.do === 'escape') await mounted.act(() => window.document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
       else if (step.do === 'hover') await mounted.act(() => mark.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true })))
       else if (step.do === 'leave') await mounted.act(() => mark.dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true })))
-      else if (step.do === 'press-mark') await mounted.act(() => mark.querySelector('svg').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true })))
+      else if (step.do === 'press-mark') await mounted.act(() => mark.querySelector('[role="img"]').dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true })))
       else throw new Error(`selection tree: unknown tooltip step ${step.do}`)
       const shown = [...root.querySelectorAll('[role="tooltip"]')].map((node) => `${node.closest('[data-node-id]').getAttribute('data-node-id')}: ${node.textContent}`)
       report.check(JSON.stringify(shown) === JSON.stringify(step.shown), `${at}: tooltips expected ${JSON.stringify(step.shown)}, received ${JSON.stringify(shown)}`)
