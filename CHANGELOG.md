@@ -4,6 +4,11 @@ All notable changes to `@peasant-labs/fairtrade` are documented here.
 Format loosely follows [Keep a Changelog](https://keepachangelog.com/); this
 package is pre-1.0, so minor/patch semantics are best-effort.
 
+## 0.21.0
+
+- call the online app village (#523)
+- show an agent as its icon alone in the import list (#524)
+
 ## 0.20.2
 
 - keep text still above notes, file names whole, and the focus ring ours in Firefox (#512)
