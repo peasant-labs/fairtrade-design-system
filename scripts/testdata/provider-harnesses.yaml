@@ -1,5 +1,5 @@
 expectedHarnessCount: 16
-expectedBrandCount: 11
+expectedBrandCount: 12
 expectedAliasCount: 9
 expectedInvalidHarnessCount: 3
 expectedSurfaceCount: 4
@@ -34,6 +34,8 @@ brands:
     accessibleName: Pi
   - key: grok
     accessibleName: Grok
+  - key: antigravity
+    accessibleName: Antigravity
   - key: devin
     accessibleName: Devin
   - key: cline
@@ -82,7 +84,7 @@ harnesses:
     accent: clay
   - slug: antigravity
     accessibleName: Google Antigravity
-    brand: gemini
+    brand: antigravity
     accent: teal
   - slug: strike
     accessibleName: Strike
@@ -118,11 +120,11 @@ harnesses:
     accent: mauve
   - slug: antigravity-cli
     accessibleName: Antigravity CLI
-    brand: gemini
+    brand: antigravity
     accent: teal
   - slug: antigravity-ide
     accessibleName: Antigravity IDE
-    brand: gemini
+    brand: antigravity
     accent: teal
 invalidHarnesses:
   - id: company-name

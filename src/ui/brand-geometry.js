@@ -9,7 +9,7 @@
    geometry byte-for-byte, but that geometry occupies only a 10x20 area of its source 32x32 canvas,
    which would render the bolt at roughly half its peers' optical weight. The viewBox below is a
    crop window centred on the glyph (5 units clearance each side, exact height fit) so the mark
-   matches the others without altering a single path coordinate.
+   matches the others without altering a single path coordinate. Antigravity's is cropped the same way.
    The wheat logo is a separate brand glyph, not a provider mark: it is WHEAT_LOGO at the end.
    opencode's mark is provisional upstream (permissions in review). */
 /** @type {Record<string, string>} */
@@ -32,6 +32,9 @@ export const BRAND_PATHS = {
   cline: 'm23.365 13.556-1.442-2.895V8.994c0-2.764-2.218-5.002-4.954-5.002h-2.464c.178-.367.276-.779.276-1.213A2.77 2.77 0 0 0 12.018 0a2.77 2.77 0 0 0-2.763 2.779c0 .434.098.846.276 1.213H7.067c-2.736 0-4.954 2.238-4.954 5.002v1.667L.64 13.549c-.149.29-.149.636 0 .927l1.472 2.855v1.667C2.113 21.762 4.33 24 7.067 24h9.902c2.736 0 4.954-2.238 4.954-5.002V17.33l1.44-2.865c.143-.286.143-.622.002-.91m-12.854 2.36a2.27 2.27 0 0 1-2.261 2.273 2.27 2.27 0 0 1-2.261-2.273v-4.042A2.27 2.27 0 0 1 8.249 9.6a2.267 2.267 0 0 1 2.262 2.274zm7.285 0a2.27 2.27 0 0 1-2.26 2.273 2.27 2.27 0 0 1-2.262-2.273v-4.042A2.267 2.267 0 0 1 15.535 9.6a2.267 2.267 0 0 1 2.261 2.274z',
   // https://github.com/glincker/thesvg/blob/main/public/icons/grok-xai/default.svg (MIT)
   grok: 'M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815',
+  // Google's one-colour press icon (https://antigravity.google/press/), geometry as in
+  // https://github.com/glincker/thesvg/blob/066b478145f2/public/icons/antigravity-google/mono.svg (MIT)
+  antigravity: 'M175.277 181.636c9.913 7.435 24.783 2.479 11.152-11.152-40.893-39.654-32.218-148.702-83.025-148.702-50.806 0-42.132 109.048-83.025 148.702-14.87 14.87 1.24 18.587 11.153 11.152 38.415-26.022 35.936-71.872 71.872-71.872s33.458 45.85 71.873 71.872',
   // https://devicons.io/devicons/font/devin-icon.svg (Devin brand asset)
   devin: 'M38.3 201.7V77.6c0-5.5 3-10.5 7.7-13.3l107.5-62a15 15 0 0 1 15.3 0l107.5 62c4.7 2.8 7.6 7.8 7.6 13.3V141a62.4 62.4 0 0 0 92.4 53.3l55-31.7a15 15 0 0 1 15.2 0l107.5 62c4.7 2.8 7.7 7.9 7.7 13.3V362c0 5.5-3 10.5-7.7 13.3l-107.5 62a15 15 0 0 1-15.3 0L376.8 406a62.4 62.4 0 0 0-92.9 53.1v63.4c0 5.5-3 10.5-7.6 13.2l-107.5 62.1a15 15 0 0 1-15.3 0L46 535.7a15 15 0 0 1-7.7-13.3V398.3c0-5.5 3-10.5 7.7-13.3l107.5-62a15 15 0 0 1 15.3 0l55 31.8a62.4 62.4 0 0 0 92.3-54A66 66 0 0 0 285 246a62 62 0 0 0-61.2-.6l-55.2 32a15 15 0 0 1-15.3 0L45.9 214.9a15 15 0 0 1-7.6-13.2',
   // https://devicons.io/devicons/font/kiro-icon.svg (Kiro brand asset)
@@ -39,7 +42,7 @@ export const BRAND_PATHS = {
 }
 
 /** @type {Record<string, string>} */
-export const BRAND_VIEW_BOX = { strike: '6 6 20 20', pi: '0 0 800 800', devin: '0 0 600 600', kiro: '0 0 600 600' }
+export const BRAND_VIEW_BOX = { strike: '6 6 20 20', antigravity: '9 9 189 189', pi: '0 0 800 800', devin: '0 0 600 600', kiro: '0 0 600 600' }
 
 /* Pi's mark has a hole cut by its inner square, drawn with the even-odd fill rule */
 export const BRAND_FILL_RULE = { pi: 'evenodd', grok: 'evenodd', kiro: 'evenodd' }
@@ -63,7 +66,7 @@ export const BRAND_ALIAS = {
 /**
  * resolve any accepted name/alias to a canonical mark key, or null when unknown.
  * @param {string} name
- * @returns {('claude'|'gemini'|'openai'|'cursor'|'opencode'|'strike'|'pi'|'github'|'grok'|'devin'|'cline'|'kiro')|null}
+ * @returns {('claude'|'gemini'|'openai'|'cursor'|'opencode'|'strike'|'pi'|'github'|'grok'|'antigravity'|'devin'|'cline'|'kiro')|null}
  */
 export function resolveBrand(name) {
   if (!name) return null

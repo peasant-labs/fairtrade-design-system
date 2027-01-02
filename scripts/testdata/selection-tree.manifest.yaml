@@ -34,6 +34,7 @@ requiredCaseNames:
   - harness-marks-stand-alone-with-their-name-in-a-tooltip
   - harness-marks-without-a-preview-follow-the-checkbox
   - harnesses-keep-their-names-by-default
+  - every-schema-harness-draws-its-mark
 requiredMutationNames:
   - ignore-host-state
   - no-descendant-cascade
@@ -50,6 +51,8 @@ requiredMutationNames:
   - the-marks-are-not-opt-in
   - the-focused-title-shows-no-tooltip
   - escape-leaves-the-tooltip
+  - a-harness-id-is-not-looked-up
+  - a-pressed-title-opens-the-tooltip
 mutations:
   - name: harness-id-is-printed
     file: src/ui/SelectionTree.jsx
@@ -126,3 +129,13 @@ mutations:
     find: 'if (event.key === ''Escape'') setNamed(false)'
     replace: 'if (event.key === ''Tab'') setNamed(false)'
     expectedDiagnostic: 'harness-marks-stand-alone-with-their-name-in-a-tooltip: escape session-claude'
+  - name: a-harness-id-is-not-looked-up
+    file: src/ui/provider-policy.js
+    find: 'isHarness(name) ? PROVIDER_BRANDS[name] : typeof name'
+    replace: 'typeof name'
+    expectedDiagnostic: 'every-schema-harness-draws-its-mark: antigravity'
+  - name: a-pressed-title-opens-the-tooltip
+    file: src/ui/SelectionTree.jsx
+    find: '.st-title:focus-visible'
+    replace: '.st-title'
+    expectedDiagnostic: 'harness-marks-stand-alone-with-their-name-in-a-tooltip: press-title session-codex'

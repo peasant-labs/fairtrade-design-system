@@ -216,7 +216,7 @@ export const HostFolding = {
    has its first letter in a square; the tooltip tells two with the same letter apart. */
 const session = (id, label, harness, facts) => ({ id, parentId: 'project-orchard', kind: kind(SelectionNodeKind.Session), state: state(SelectionNodeState.None), label, harness, facts })
 const AGENT_NODES = [
-  { id: 'project-orchard', kind: kind(SelectionNodeKind.Project), state: state(SelectionNodeState.None), label: 'orchard-map', facts: '2 Git branches, 7 sessions' },
+  { id: 'project-orchard', kind: kind(SelectionNodeKind.Project), state: state(SelectionNodeState.None), label: 'orchard-map', facts: '2 Git branches, 8 sessions' },
   session('session-rows', 'Plan the rows for the new apple trees', 'claude-code', '2 hours ago'),
   session('session-map', 'Draw the map from the survey points', 'codex', 'yesterday'),
   session('session-water', 'Work out why the watering plan skips the last row when the north gate is closed', 'cursor', '3 days ago'),
@@ -224,6 +224,7 @@ const AGENT_NODES = [
   session('session-count', 'Count the trees on the east slope', 'amp', '6 days ago'),
   session('session-frost', 'Add the frost dates', 'gemini-cli', 'last week'),
   session('session-print', 'Print the map on one page', 'opencode', 'last week'),
+  session('session-float', 'Let the labels float above the trees', 'antigravity', 'last month'),
 ]
 function ImportTree() {
   const [ids, setIds] = useState(/** @type {readonly string[]} */ ([]))
@@ -241,7 +242,10 @@ export const AgentIcons = {
     await userEvent.click(mark)
     await userEvent.unhover(mark)
     await expect(canvasElement.querySelectorAll('input:checked')).toHaveLength(0)
-    await userEvent.click(canvas.getByRole('button', { name: `preview ${AGENT_NODES[1].label}` }))
+    const title = canvas.getByRole('button', { name: `preview ${AGENT_NODES[1].label}` })
+    await userEvent.click(title)
+    title.blur()
+    title.focus()
     await expect(canvas.getByRole('tooltip')).toBeVisible()
   },
 }

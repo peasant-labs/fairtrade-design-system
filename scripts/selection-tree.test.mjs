@@ -3,6 +3,8 @@
    The component under test is the barrel export, the same path a host imports. */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { Harness } from '@peasant-labs/schema'
+import { providerBrand, providerDisplayName } from '../src/ui/provider-policy.js'
 import { createReport, loadFixturePair, withMountedSource } from './mounted-parts.mjs'
 
 const FIXTURE = 'scripts/testdata/selection-tree.yaml'
@@ -16,6 +18,26 @@ await withMountedSource(async ({ load, mount, window, React }) => {
   const { SelectionTree } = ui
 
   for (const row of fixture.cases) {
+    if (row.everyHarness) {
+      // the schema's own list, so a harness it adds is covered the day it arrives
+      const harnesses = Object.values(Harness)
+      const nodes = harnesses.map((harness) => ({ ...row.node, id: harness, harness }))
+      for (const harnessIcons of [true, false]) {
+        const mounted = await mount(React.createElement(SelectionTree, { nodes, value: [], harnessIcons, onSelectionChange() {} }))
+        for (const harness of harnesses) {
+          const rowEl = mounted.container.querySelector(`[data-node-id="${harness}"] > .st-row`)
+          const mark = rowEl?.querySelector('svg.brand')
+          const at = `${row.name}: ${harness}, ${harnessIcons ? 'icon alone' : 'icon and name'}`
+          report.check(mark?.getAttribute('data-brand') === providerBrand(harness), `${at}: mark expected ${providerBrand(harness)}, received ${mark?.getAttribute('data-brand') ?? 'none'}`)
+          report.check(rowEl?.querySelector('.st-letter') === null, `${at}: no letter may stand in for a mark`)
+          const name = harnessIcons ? mark?.getAttribute('aria-label') : rowEl?.querySelector('.st-harness-name')?.textContent
+          report.check(name === providerDisplayName(harness).toLowerCase(), `${at}: name received ${JSON.stringify(name)}`)
+        }
+        await mounted.unmount()
+      }
+      continue
+    }
+
     if (row.steps) {
       for (const [index, step] of row.steps.entries()) {
         const emitted = await renderAndToggle(mount, window, React, SelectionTree, step)
@@ -151,8 +173,9 @@ await withMountedSource(async ({ load, mount, window, React }) => {
       const rowEl = root.querySelector(`[data-node-id="${step.row}"] > .st-row`)
       const mark = rowEl?.querySelector('.st-mark .tip-anchor')
       const at = `${row.name}: ${step.do} ${step.row}`
-      if (step.do === 'focus-title') await mounted.act(() => rowEl.querySelector('.st-title').focus())
-      else if (step.do === 'focus-checkbox') await mounted.act(() => rowEl.querySelector('input').focus())
+      if (step.do === 'focus-title') await mounted.act(() => focusBy(rowEl.querySelector('.st-title'), true))
+      else if (step.do === 'press-title') await mounted.act(() => focusBy(rowEl.querySelector('.st-title'), false))
+      else if (step.do === 'focus-checkbox') await mounted.act(() => focusBy(rowEl.querySelector('input'), true))
       else if (step.do === 'escape') await mounted.act(() => window.document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })))
       else if (step.do === 'hover') await mounted.act(() => mark.dispatchEvent(new window.MouseEvent('mouseover', { bubbles: true })))
       else if (step.do === 'leave') await mounted.act(() => mark.dispatchEvent(new window.MouseEvent('mouseout', { bubbles: true })))
@@ -298,4 +321,16 @@ async function fireChange(mounted, window, id) {
   await mounted.act(() => {
     input.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }))
   })
+}
+
+/**
+ * jsdom does not tell a tabbed focus from a pressed one, as a browser does, so the test says which it is.
+ * @param {HTMLElement} control
+ * @param {boolean} keyboard
+ */
+function focusBy(control, keyboard) {
+  const matches = control.matches.bind(control)
+  control.matches = (selector) => matches(selector.replace(':focus-visible', '')) && (keyboard || !selector.includes(':focus-visible'))
+  control.focus()
+  delete control.matches
 }

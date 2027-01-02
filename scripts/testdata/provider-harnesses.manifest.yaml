@@ -13,6 +13,7 @@ requiredBrandCases:
   - strike
   - pi
   - grok
+  - antigravity
   - devin
   - cline
   - kiro
@@ -51,7 +52,7 @@ mutations:
   - name: strike-brand-is-observable
     target: provider-policy
     strategy: mutate-strike-brand
-    expectedFailedCheckCount: 5
+    expectedFailedCheckCount: 8
     expectedError: "strike: brand"
   - name: strike-accent-is-observable
     target: provider-policy

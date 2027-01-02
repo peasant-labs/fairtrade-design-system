@@ -26,10 +26,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Grok, Devin and Kiro brand marks
+## Grok, Antigravity, Devin and Kiro brand marks
 
 Grok geometry is reproduced from theSVG's `public/icons/grok-xai/default.svg`
-(https://github.com/glincker/thesvg). Devin and Kiro monochrome geometry is
+(https://github.com/glincker/thesvg), and Antigravity geometry from its
+`public/icons/antigravity-google/mono.svg`, which is Google's one-colour icon
+from https://antigravity.google/press/. Devin and Kiro monochrome geometry is
 reproduced from Devicons (https://github.com/vorillaz/devicons). The product
 marks identify recorded harnesses and do not imply endorsement.
 

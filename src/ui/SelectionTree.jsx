@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { isHarness } from '@peasant-labs/schema'
-import BrandMark, { resolveBrand } from './BrandMark.jsx'
+import BrandMark from './BrandMark.jsx'
 import Checkbox from './Checkbox.jsx'
 import Tooltip from './Tooltip.jsx'
 import { formatInteger } from './format.js'
-import { providerDisplayName } from './provider-policy.js'
+import { markFor, providerDisplayName } from './provider-policy.js'
 import {
   childCountNoun,
   parseNodeKind,
@@ -94,7 +94,7 @@ import './SelectionTree.css'
  * @property {(ids: readonly string[]) => void} [onCollapsedChange] the full folded set after a change.
  * @property {boolean} [harnessIcons=false] draws each harness as its mark alone, in one
  *   column at the rows' end. Its name is the mark's accessible name, and a tooltip shows it on hover
- *   and while the row's own control (its title, or its checkbox without `onPreview`) has the focus, so
+ *   and while the row's own control (its title, or its checkbox without `onPreview`) has the keyboard's focus, so
  *   the mark is no tab stop. A harness without a mark of its own gets its first letter in a square.
  * @property {string} [ariaLabel]
  */
@@ -226,12 +226,13 @@ function SelectionNode({ node, depth, byParent, collapsed, onToggle, onCollapse,
     return () => unregister(element)
   }, [register, unregister, depth])
   const harnessName = node.harness && isHarness(node.harness) ? providerDisplayName(node.harness).toLowerCase() : node.harness
-  const letter = node.harness && resolveBrand(node.harness) === null ? firstLetter(node.harness) : null
+  const letter = node.harness && markFor(node.harness) === null ? firstLetter(node.harness) : null
   const markAlone = harnessIcons && !!node.harness && letter !== ''
-  // the row's control holds the focus, so the mark's tooltip shows its name
+  // the keyboard stands on the row's control, so the mark's tooltip shows its name. a pressed title holds the
+  // focus too, but there the tooltip would stay over the list until the next press somewhere else
   const [named, setNamed] = useState(false)
   const naming = markAlone ? {
-    onFocus: (/** @type {import('react').FocusEvent<HTMLElement>} */ event) => setNamed(event.target.matches(onPreview ? '.st-title' : 'input')),
+    onFocus: (/** @type {import('react').FocusEvent<HTMLElement>} */ event) => setNamed(event.target.matches(onPreview ? '.st-title:focus-visible' : 'input:focus-visible')),
     onBlur: () => setNamed(false),
     onKeyDown: (/** @type {import('react').KeyboardEvent<HTMLElement>} */ event) => { if (event.key === 'Escape') setNamed(false) },
   } : undefined
