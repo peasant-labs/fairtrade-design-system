@@ -5,7 +5,7 @@
    Recorded text (repository names, branch names, session titles) keeps its case. */
 
 export const KICKSTART_STOPS = Object.freeze([
-  { id: 'connection', label: 'peasant online', shortLabel: 'online' },
+  { id: 'connection', label: 'village', shortLabel: 'online' },
   { id: 'selection', label: 'choose sessions to import', shortLabel: 'sessions' },
   { id: 'auto-ingest', label: 'auto-ingest new branches', shortLabel: 'auto ingest' },
   { id: 'publication', label: 'publication', shortLabel: 'publish' },
