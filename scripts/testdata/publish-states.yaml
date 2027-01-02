@@ -51,7 +51,7 @@ popup:
     heading: publish “Fix flaky ingest test”
     primary: null
     rescan: null
-    lines: [connect this computer to peasant online once to publish., continue with GitHub]
+    lines: ["connect this computer once to village, the site where you share sessions with others.", continue with GitHub]
     removeButtons: []
     steps:
       - {press: continue with GitHub, calls: [[onConnect]]}
@@ -240,7 +240,7 @@ popup:
     heading: publish “Fix flaky ingest test”
     primary: {label: publish to 2 collectives, enabled: false}
     rescan: {enabled: false}
-    lines: [publishing to 2 collectives, sending your redacted transcript to peasant online.]
+    lines: [publishing to 2 collectives, sending your redacted transcript to village.]
     absent: [nothing leaves your machine until]
     removeButtons: []
     steps:
@@ -277,12 +277,12 @@ popup:
   # one recovery action.
   - name: stopped with a detail
     state: stopped
-    stoppedDetail: 'list collectives: reach peasant online: connection refused'
+    stoppedDetail: 'list collectives: reach village: connection refused'
     heading: publish “Fix flaky ingest test”
     primary: {label: retry, enabled: true}
     rescan: {enabled: true}
     alert: stopped while setting who can read it.
-    lines: [details, 'list collectives: reach peasant online: connection refused']
+    lines: [details, 'list collectives: reach village: connection refused']
     absent: [review who can read it.]
     removeButtons: [remove Acme Platform, remove Acme Company]
     steps:
